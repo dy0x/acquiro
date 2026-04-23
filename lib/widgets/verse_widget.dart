@@ -11,6 +11,8 @@ class VerseWidget extends StatefulWidget {
   final List<Segment> segments;
   final bool tappable;
   final AppColors colors;
+  final double fontSize;
+  final String? fontFamily;
 
   const VerseWidget({
     super.key,
@@ -19,6 +21,8 @@ class VerseWidget extends StatefulWidget {
     required this.segments,
     required this.tappable,
     required this.colors,
+    required this.fontSize,
+    this.fontFamily,
   });
 
   @override
@@ -36,9 +40,7 @@ class _VerseWidgetState extends State<VerseWidget>
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-      duration: const Duration(milliseconds: 220),
-      vsync: this,
-    );
+        duration: const Duration(milliseconds: 220), vsync: this);
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
   }
 
@@ -48,13 +50,9 @@ class _VerseWidgetState extends State<VerseWidget>
     super.dispose();
   }
 
-  void _toggleTranslation() {
+  void _toggle() {
     setState(() => _showTranslation = !_showTranslation);
-    if (_showTranslation) {
-      _ctrl.forward();
-    } else {
-      _ctrl.reverse();
-    }
+    _showTranslation ? _ctrl.forward() : _ctrl.reverse();
   }
 
   @override
@@ -69,15 +67,13 @@ class _VerseWidgetState extends State<VerseWidget>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Target verse row
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Verse number
               SizedBox(
                 width: 28,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 5),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '${verse.verse}',
                     style: TextStyle(
@@ -91,77 +87,55 @@ class _VerseWidgetState extends State<VerseWidget>
                 ),
               ),
               const SizedBox(width: 14),
-              // Target text
               Expanded(
                 child: widget.tappable
                     ? TappableChineseText(
                         segments: widget.segments,
                         colors: colors,
-                        onTap: hasTranslation ? _toggleTranslation : () {},
+                        fontSize: widget.fontSize,
+                        fontFamily: widget.fontFamily,
+                        onTap: hasTranslation ? _toggle : () {},
                       )
                     : GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: hasTranslation ? _toggleTranslation : null,
+                        onTap: hasTranslation ? _toggle : null,
                         child: Text(
                           verse.text,
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: widget.fontSize,
                             height: 1.9,
                             color: colors.text,
                             letterSpacing: 0.1,
+                            fontFamily: widget.fontFamily,
                           ),
                         ),
                       ),
               ),
             ],
           ),
-
-          // Expandable native translation
           if (hasTranslation)
             AnimatedSize(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeInOut,
               child: _showTranslation
-                  ? _TranslationView(
-                      text: native.text,
-                      fade: _fade,
-                      colors: colors,
+                  ? FadeTransition(
+                      opacity: _fade,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
+                        child: Text(
+                          native.text,
+                          style: TextStyle(
+                            fontSize: widget.fontSize * 0.76,
+                            height: 1.6,
+                            color: colors.muted,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
                     )
                   : const SizedBox.shrink(),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _TranslationView extends StatelessWidget {
-  final String text;
-  final Animation<double> fade;
-  final AppColors colors;
-
-  const _TranslationView({
-    required this.text,
-    required this.fade,
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: fade,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 15,
-            height: 1.6,
-            color: colors.muted,
-            fontStyle: FontStyle.italic,
-            letterSpacing: 0.1,
-          ),
-        ),
       ),
     );
   }

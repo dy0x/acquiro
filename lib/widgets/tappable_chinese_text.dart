@@ -1,28 +1,25 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 
 import '../models/dictionary_entry.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
-import 'definition_sheet.dart';
+import 'definition_overlay.dart';
 
-/// Renders segmented Chinese text using pure TextSpan (no WidgetSpan) so that
-/// Flutter's text layout engine handles baseline alignment and line-breaking
-/// (including Chinese no-break-before-punctuation rules) correctly.
-///
-///   - Tap anywhere  → calls [onTap] (verse toggles its translation)
-///   - Long press a known word → shows dictionary popup
 class TappableChineseText extends StatefulWidget {
   final List<Segment> segments;
   final AppColors colors;
+  final double fontSize;
+  final String? fontFamily;
   final VoidCallback onTap;
 
   const TappableChineseText({
     super.key,
     required this.segments,
     required this.colors,
+    required this.fontSize,
     required this.onTap,
+    this.fontFamily,
   });
 
   @override
@@ -30,90 +27,104 @@ class TappableChineseText extends StatefulWidget {
 }
 
 class _TappableChineseTextState extends State<TappableChineseText> {
-  final List<LongPressGestureRecognizer> _recognizers = [];
+  final _textKey = GlobalKey();
+
+  // Character-range index built from merged spans: (start, end, entry)
+  List<(int, int, DictionaryEntry?)> _charRanges = [];
+
+  List<(String, DictionaryEntry?, int)> _merged = [];
 
   @override
   void initState() {
     super.initState();
-    _buildRecognizers();
+    _rebuild();
   }
 
   @override
   void didUpdateWidget(TappableChineseText old) {
     super.didUpdateWidget(old);
-    if (old.segments != widget.segments) {
-      _disposeRecognizers();
-      _buildRecognizers();
+    if (old.segments != widget.segments) _rebuild();
+  }
+
+  void _rebuild() {
+    _merged = _mergePunctuation(widget.segments);
+    _charRanges = [];
+    int cursor = 0;
+    for (final (text, entry, _) in _merged) {
+      _charRanges.add((cursor, cursor + text.length, entry));
+      cursor += text.length;
     }
   }
 
-  void _buildRecognizers() {
-    for (final seg in widget.segments) {
-      final entry = seg.entry;
-      if (entry != null && !seg.isPunctuation) {
-        _recognizers.add(LongPressGestureRecognizer()
-          ..onLongPress = () => _onLongPress(entry));
-      } else {
-        _recognizers.add(LongPressGestureRecognizer()); // no-op placeholder
-      }
+  DictionaryEntry? _entryAtGlobal(Offset globalOffset) {
+    final ctx = _textKey.currentContext;
+    if (ctx == null) return null;
+    final para = ctx.findRenderObject();
+    if (para is! RenderParagraph) return null;
+
+    final local = para.globalToLocal(globalOffset);
+    final textPos = para.getPositionForOffset(local);
+    final charIdx = textPos.offset;
+
+    for (final (start, end, entry) in _charRanges) {
+      if (charIdx >= start && charIdx < end) return entry;
+    }
+    return null;
+  }
+
+  void _onLongPressStart(LongPressStartDetails details) {
+    final entry = _entryAtGlobal(details.globalPosition);
+    if (entry != null) {
+      WordDefinitionOverlay.show(
+        context: context,
+        entry: entry,
+        globalPosition: details.globalPosition,
+        colors: widget.colors,
+      );
     }
   }
 
-  void _disposeRecognizers() {
-    for (final r in _recognizers) {
-      r.dispose();
-    }
-    _recognizers.clear();
+  void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
+    final entry = _entryAtGlobal(details.globalPosition);
+    WordDefinitionOverlay.update(
+      entry: entry,
+      globalPosition: details.globalPosition,
+    );
   }
 
-  void _onLongPress(DictionaryEntry entry) {
-    HapticFeedback.mediumImpact();
-    showDefinitionSheet(context, entry, widget.colors);
-  }
-
-  @override
-  void dispose() {
-    _disposeRecognizers();
-    super.dispose();
+  void _onLongPressEnd(LongPressEndDetails details) {
+    WordDefinitionOverlay.hide();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    // Merge punctuation onto the preceding word span so the line-breaker
-    // never places punctuation at the start of a new line.
-    final merged = _mergePunctuation(widget.segments);
-
     final spans = <InlineSpan>[];
-    for (final (text, entry, recIdx) in merged) {
-      spans.add(TextSpan(
-        text: text,
-        recognizer: entry != null ? _recognizers[recIdx] : null,
-        style: TextStyle(color: colors.text),
-      ));
+
+    for (final (text, _, _) in _merged) {
+      spans.add(TextSpan(text: text));
     }
 
-    // GestureDetector wraps the whole block for tap → verse translation.
-    // LongPressGestureRecognizer on individual spans handles word lookup.
-    // These two gesture types don't conflict in Flutter's gesture arena.
     return GestureDetector(
       onTap: widget.onTap,
+      onLongPressStart: _onLongPressStart,
+      onLongPressMoveUpdate: _onLongPressMoveUpdate,
+      onLongPressEnd: _onLongPressEnd,
       behavior: HitTestBehavior.opaque,
       child: Text.rich(
         TextSpan(children: spans),
+        key: _textKey,
         style: TextStyle(
-          fontSize: 20,
+          fontSize: widget.fontSize,
           height: 1.9,
           color: colors.text,
           letterSpacing: 0.2,
+          fontFamily: widget.fontFamily,
         ),
       ),
     );
   }
 
-  /// Returns (displayText, dictionaryEntry | null, originalSegmentIndex).
-  /// Punctuation segments are appended to the text of the preceding entry
-  /// instead of becoming their own spans.
   static List<(String, DictionaryEntry?, int)> _mergePunctuation(
       List<Segment> segs) {
     final result = <(String, DictionaryEntry?, int)>[];

@@ -8,6 +8,7 @@ import '../models/language.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/definition_overlay.dart';
 import '../widgets/paragraph_view.dart';
 import '../widgets/verse_widget.dart';
 
@@ -22,30 +23,43 @@ class ReaderScreen extends ConsumerStatefulWidget {
 }
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  late final PageController _pageController;
   late int _currentChapter;
+  bool _showNav = true;
+
+  // Global segment cache across all chapters
   final Map<String, List<Segment>> _segmentCache = {};
 
   @override
   void initState() {
     super.initState();
     _currentChapter = widget.chapter;
+    _pageController = PageController(initialPage: widget.chapter - 1);
+  }
+
+  @override
+  void dispose() {
+    WordDefinitionOverlay.hide();
+    _pageController.dispose();
+    super.dispose();
   }
 
   List<Segment> _getSegments(Verse verse) {
     final seg = ref.read(segmentationServiceProvider);
-    if (seg == null) return _plainSegments(verse);
     final key = '${verse.bookAbbr}.${verse.chapter}:${verse.verse}';
+    if (seg == null) {
+      return verse.text.runes
+          .map((r) => Segment(text: String.fromCharCode(r)))
+          .toList();
+    }
     return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
   }
 
-  List<Segment> _plainSegments(Verse verse) =>
-      verse.text.runes.map((r) => Segment(text: String.fromCharCode(r))).toList();
-
-  void _changeChapter(int ch) {
-    setState(() {
-      _currentChapter = ch;
-      _segmentCache.clear();
-    });
+  void _onScrollNotification(ScrollUpdateNotification n) {
+    if (n.metrics.axis != Axis.vertical) return;
+    final delta = n.scrollDelta ?? 0;
+    if (delta > 4 && _showNav) setState(() => _showNav = false);
+    if (delta < -4 && !_showNav) setState(() => _showNav = true);
   }
 
   @override
@@ -54,8 +68,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final targetLang = ref.watch(targetLanguageProvider);
     final nativeLang = ref.watch(nativeLanguageProvider);
     final readingMode = ref.watch(readingModeProvider);
+    final fontStyle = ref.watch(fontStyleProvider);
+    final fontSize = ref.watch(fontSizeProvider);
     final seg = ref.watch(segmentationServiceProvider);
     final colors = AppColors.of(context);
+
+    final fontFamily = fontStyle == ReaderFontStyle.serif ? 'Songti SC' : null;
 
     return bibleAsync.when(
       loading: () => const Scaffold(
@@ -71,20 +89,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         }
 
         final safeChapter = _currentChapter.clamp(1, targetBook.chapterCount);
-        final targetVerses = targetBook.chapter(safeChapter);
-        final nativeVerses = nativeBook?.chapter(safeChapter) ?? [];
-        final nativeMap = {for (final v in nativeVerses) v.verse: v};
-
-        final hasDictionary = targetLang.hasDictionary && seg != null;
         final primaryName = targetLang == TargetLanguage.chineseCUV
             ? targetBook.chineseName
             : targetBook.englishName;
+        final hasDictionary = targetLang.hasDictionary && seg != null;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text('$primaryName $safeChapter'),
+            title: Text('$primaryName $_currentChapter'),
             actions: [
-              // Reading mode toggle
               IconButton(
                 tooltip: readingMode == ReadingMode.verse
                     ? 'Paragraph mode'
@@ -110,33 +123,75 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
           body: Column(
             children: [
+              // Font controls toolbar
+              _FontToolbar(colors: colors),
               Expanded(
-                child: readingMode == ReadingMode.verse
-                    ? _VerseList(
-                        targetVerses: targetVerses,
-                        nativeMap: nativeMap,
-                        hasDictionary: hasDictionary,
-                        colors: colors,
-                        getSegments: _getSegments,
-                        plainSegments: _plainSegments,
-                      )
-                    : ParagraphView(
-                        targetVerses: targetVerses,
-                        getSegments: _getSegments,
-                        hasDictionary: hasDictionary,
-                        colors: colors,
-                      ),
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (n) {
+                    _onScrollNotification(n);
+                    return false;
+                  },
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: targetBook.chapterCount,
+                    onPageChanged: (page) {
+                      setState(() => _currentChapter = page + 1);
+                      // Update appbar title
+                    },
+                    itemBuilder: (context, index) {
+                      final chapter = index + 1;
+                      final targetVerses = targetBook.chapter(chapter);
+                      final nativeVerses =
+                          nativeBook?.chapter(chapter) ?? const [];
+                      final nativeMap = {
+                        for (final v in nativeVerses) v.verse: v
+                      };
+
+                      if (readingMode == ReadingMode.verse) {
+                        return _VerseListPage(
+                          targetVerses: targetVerses,
+                          nativeMap: nativeMap,
+                          hasDictionary: hasDictionary,
+                          colors: colors,
+                          fontSize: fontSize,
+                          fontFamily: fontFamily,
+                          getSegments: _getSegments,
+                        );
+                      } else {
+                        return ParagraphView(
+                          targetVerses: targetVerses,
+                          getSegments: _getSegments,
+                          hasDictionary: hasDictionary,
+                          colors: colors,
+                          fontSize: fontSize,
+                          fontFamily: fontFamily,
+                        );
+                      }
+                    },
+                  ),
+                ),
               ),
-              _ChapterNav(
-                chapter: safeChapter,
-                total: targetBook.chapterCount,
-                colors: colors,
-                onPrev: safeChapter > 1
-                    ? () => _changeChapter(safeChapter - 1)
-                    : null,
-                onNext: safeChapter < targetBook.chapterCount
-                    ? () => _changeChapter(safeChapter + 1)
-                    : null,
+              // Auto-hiding chapter nav
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                child: _showNav
+                    ? _ChapterNav(
+                        chapter: safeChapter,
+                        total: targetBook.chapterCount,
+                        colors: colors,
+                        onPrev: safeChapter > 1
+                            ? () => _pageController.previousPage(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut)
+                            : null,
+                        onNext: safeChapter < targetBook.chapterCount
+                            ? () => _pageController.nextPage(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut)
+                            : null,
+                      )
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
@@ -146,21 +201,132 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-class _VerseList extends StatelessWidget {
+// ── Font controls toolbar ────────────────────────────────────────────────────
+
+class _FontToolbar extends ConsumerWidget {
+  final AppColors colors;
+
+  const _FontToolbar({required this.colors});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fontSize = ref.watch(fontSizeProvider);
+    final fontStyle = ref.watch(fontStyleProvider);
+    final isSans = fontStyle == ReaderFontStyle.sans;
+
+    return Container(
+      height: 38,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.border, width: 0.5)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          // Font size
+          _ToolbarBtn(
+            icon: Icons.remove,
+            onTap: fontSize > 14
+                ? () => ref.read(fontSizeProvider.notifier).state = fontSize - 2
+                : null,
+            colors: colors,
+          ),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 32,
+            child: Text(
+              '${fontSize.toInt()}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: colors.muted),
+            ),
+          ),
+          const SizedBox(width: 4),
+          _ToolbarBtn(
+            icon: Icons.add,
+            onTap: fontSize < 32
+                ? () => ref.read(fontSizeProvider.notifier).state = fontSize + 2
+                : null,
+            colors: colors,
+          ),
+          // Separator
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Container(width: 0.5, height: 18, color: colors.border),
+          ),
+          // Font style toggle
+          GestureDetector(
+            onTap: () => ref.read(fontStyleProvider.notifier).state =
+                isSans ? ReaderFontStyle.serif : ReaderFontStyle.sans,
+            child: Row(
+              children: [
+                Text(
+                  'Sans',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight:
+                        isSans ? FontWeight.w600 : FontWeight.w400,
+                    color: isSans ? colors.text : colors.muted,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text('·',
+                      style: TextStyle(fontSize: 12, color: colors.verseNumber)),
+                ),
+                Text(
+                  'Serif',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontFamily: 'Songti SC',
+                    fontWeight:
+                        !isSans ? FontWeight.w600 : FontWeight.w400,
+                    color: !isSans ? colors.text : colors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolbarBtn extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final AppColors colors;
+
+  const _ToolbarBtn({required this.icon, this.onTap, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Icon(icon, size: 16,
+          color: onTap != null ? colors.text : colors.verseNumber),
+    );
+  }
+}
+
+// ── Verse list page ──────────────────────────────────────────────────────────
+
+class _VerseListPage extends StatelessWidget {
   final List<Verse> targetVerses;
   final Map<int, Verse> nativeMap;
   final bool hasDictionary;
   final AppColors colors;
+  final double fontSize;
+  final String? fontFamily;
   final List<Segment> Function(Verse) getSegments;
-  final List<Segment> Function(Verse) plainSegments;
 
-  const _VerseList({
+  const _VerseListPage({
     required this.targetVerses,
     required this.nativeMap,
     required this.hasDictionary,
     required this.colors,
+    required this.fontSize,
+    required this.fontFamily,
     required this.getSegments,
-    required this.plainSegments,
   });
 
   @override
@@ -170,19 +336,25 @@ class _VerseList extends StatelessWidget {
       itemCount: targetVerses.length,
       itemBuilder: (context, i) {
         final verse = targetVerses[i];
-        final segments =
-            hasDictionary ? getSegments(verse) : plainSegments(verse);
         return VerseWidget(
           targetVerse: verse,
           nativeVerse: nativeMap[verse.verse],
-          segments: segments,
+          segments: hasDictionary ? getSegments(verse) : _plain(verse),
           tappable: hasDictionary,
           colors: colors,
+          fontSize: fontSize,
+          fontFamily: fontFamily,
         );
       },
     );
   }
+
+  List<Segment> _plain(Verse verse) => verse.text.runes
+      .map((r) => Segment(text: String.fromCharCode(r)))
+      .toList();
 }
+
+// ── Chapter navigation bar ───────────────────────────────────────────────────
 
 class _ChapterNav extends StatelessWidget {
   final int chapter;
@@ -215,13 +387,19 @@ class _ChapterNav extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _NavBtn(icon: Icons.arrow_back_ios_rounded, onTap: onPrev, colors: colors),
-          Text(
-            '$chapter / $total',
-            style: TextStyle(
-                fontSize: 13, color: colors.muted, fontWeight: FontWeight.w500),
-          ),
-          _NavBtn(icon: Icons.arrow_forward_ios_rounded, onTap: onNext, colors: colors),
+          _NavBtn(
+              icon: Icons.arrow_back_ios_rounded,
+              onTap: onPrev,
+              colors: colors),
+          Text('$chapter / $total',
+              style: TextStyle(
+                  fontSize: 13,
+                  color: colors.muted,
+                  fontWeight: FontWeight.w500)),
+          _NavBtn(
+              icon: Icons.arrow_forward_ios_rounded,
+              onTap: onNext,
+              colors: colors),
         ],
       ),
     );

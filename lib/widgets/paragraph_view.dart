@@ -1,21 +1,19 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 
 import '../models/dictionary_entry.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
-import 'definition_sheet.dart';
+import 'definition_overlay.dart';
 
-/// Renders a full chapter as flowing paragraph text with inline verse numbers.
-/// Uses pure TextSpan throughout so baseline alignment and Chinese line-breaking
-/// (no orphaned punctuation) work correctly.
 class ParagraphView extends StatefulWidget {
   final List<Verse> targetVerses;
   final List<Segment> Function(Verse) getSegments;
   final bool hasDictionary;
   final AppColors colors;
+  final double fontSize;
+  final String? fontFamily;
 
   const ParagraphView({
     super.key,
@@ -23,6 +21,8 @@ class ParagraphView extends StatefulWidget {
     required this.getSegments,
     required this.hasDictionary,
     required this.colors,
+    required this.fontSize,
+    required this.fontFamily,
   });
 
   @override
@@ -30,82 +30,119 @@ class ParagraphView extends StatefulWidget {
 }
 
 class _ParagraphViewState extends State<ParagraphView> {
-  // All long-press recognizers keyed by a unique id per word
-  final Map<int, LongPressGestureRecognizer> _recognizers = {};
-  int _nextId = 0;
+  final _textKey = GlobalKey();
 
-  int _allocId(DictionaryEntry entry) {
-    final id = _nextId++;
-    _recognizers[id] = LongPressGestureRecognizer()
-      ..onLongPress = () {
-        HapticFeedback.mediumImpact();
-        showDefinitionSheet(context, entry, widget.colors);
-      };
-    return id;
-  }
+  // Character ranges for hit-testing: (startChar, endChar, entry)
+  List<(int, int, DictionaryEntry?)> _charRanges = [];
 
   @override
-  void dispose() {
-    for (final r in _recognizers.values) {
-      r.dispose();
+  void didUpdateWidget(ParagraphView old) {
+    super.didUpdateWidget(old);
+    // Ranges are rebuilt in build(); no separate state needed
+  }
+
+  List<(String, DictionaryEntry?, int)> _buildMergedSpans() {
+    final allMerged = <(String, DictionaryEntry?, int)>[];
+    for (final verse in widget.targetVerses) {
+      // verse number pseudo-span (no entry)
+      allMerged.add(('${verse.verse} ', null, -1));
+
+      if (widget.hasDictionary) {
+        final segs = widget.getSegments(verse);
+        allMerged.addAll(_mergePunctuation(segs));
+      } else {
+        allMerged.add((verse.text, null, -1));
+      }
+
+      allMerged.add((' ', null, -1)); // inter-verse space
     }
-    super.dispose();
+    return allMerged;
+  }
+
+  DictionaryEntry? _entryAtGlobal(Offset globalOffset) {
+    final ctx = _textKey.currentContext;
+    if (ctx == null) return null;
+    final para = ctx.findRenderObject();
+    if (para is! RenderParagraph) return null;
+
+    final local = para.globalToLocal(globalOffset);
+    final textPos = para.getPositionForOffset(local);
+    final charIdx = textPos.offset;
+
+    for (final (start, end, entry) in _charRanges) {
+      if (charIdx >= start && charIdx < end && entry != null) return entry;
+    }
+    return null;
+  }
+
+  void _onLongPressStart(LongPressStartDetails d) {
+    final entry = _entryAtGlobal(d.globalPosition);
+    if (entry != null) {
+      WordDefinitionOverlay.show(
+        context: context,
+        entry: entry,
+        globalPosition: d.globalPosition,
+        colors: widget.colors,
+      );
+    }
+  }
+
+  void _onLongPressMoveUpdate(LongPressMoveUpdateDetails d) {
+    WordDefinitionOverlay.update(
+      entry: _entryAtGlobal(d.globalPosition),
+      globalPosition: d.globalPosition,
+    );
+  }
+
+  void _onLongPressEnd(LongPressEndDetails d) {
+    WordDefinitionOverlay.hide();
   }
 
   @override
   Widget build(BuildContext context) {
-    _recognizers.clear();
-    _nextId = 0;
-
     final colors = widget.colors;
-    final spans = <InlineSpan>[];
+    final merged = _buildMergedSpans();
 
-    for (int vi = 0; vi < widget.targetVerses.length; vi++) {
-      final verse = widget.targetVerses[vi];
-
-      // Inline verse number — small, superscript-style
-      spans.add(TextSpan(
-        text: '${verse.verse} ',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: colors.verseNumber,
-          height: 1.9,
-        ),
-      ));
-
-      if (widget.hasDictionary) {
-        final segs = widget.getSegments(verse);
-        final merged = _mergePunctuation(segs);
-        for (final (text, entry, _) in merged) {
-          final recId = entry != null ? _allocId(entry) : null;
-          spans.add(TextSpan(
-            text: text,
-            recognizer: recId != null ? _recognizers[recId] : null,
-            style: TextStyle(color: colors.text),
-          ));
-        }
-      } else {
-        spans.add(TextSpan(
-          text: verse.text,
-          style: TextStyle(color: colors.text),
-        ));
-      }
-
-      if (vi < widget.targetVerses.length - 1) {
-        spans.add(const TextSpan(text: ' '));
-      }
+    // Rebuild char ranges
+    _charRanges = [];
+    int cursor = 0;
+    for (final (text, entry, _) in merged) {
+      _charRanges.add((cursor, cursor + text.length, entry));
+      cursor += text.length;
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
-      child: Text.rich(
-        TextSpan(children: spans),
-        style: TextStyle(
-          fontSize: 20,
-          height: 1.9,
-          color: colors.text,
-          letterSpacing: 0.2,
+    final spans = <InlineSpan>[];
+    for (final (text, _, segIdx) in merged) {
+      final isVerseNum = segIdx == -1 && (text.trimRight() == text.trim() && RegExp(r'^\d+ $').hasMatch(text));
+      spans.add(TextSpan(
+        text: text,
+        style: isVerseNum
+            ? TextStyle(
+                fontSize: widget.fontSize * 0.55,
+                fontWeight: FontWeight.w600,
+                color: colors.verseNumber,
+              )
+            : null,
+      ));
+    }
+
+    return GestureDetector(
+      onLongPressStart: _onLongPressStart,
+      onLongPressMoveUpdate: _onLongPressMoveUpdate,
+      onLongPressEnd: _onLongPressEnd,
+      behavior: HitTestBehavior.opaque,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
+        child: Text.rich(
+          TextSpan(children: spans),
+          key: _textKey,
+          style: TextStyle(
+            fontSize: widget.fontSize,
+            height: 1.9,
+            color: colors.text,
+            letterSpacing: 0.2,
+            fontFamily: widget.fontFamily,
+          ),
         ),
       ),
     );

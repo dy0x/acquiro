@@ -12,6 +12,14 @@ final nativeLanguageProvider =
 final readingModeProvider =
     StateProvider<ReadingMode>((ref) => ReadingMode.verse);
 
+enum ReaderFontStyle { sans, serif }
+
+final fontStyleProvider =
+    StateProvider<ReaderFontStyle>((ref) => ReaderFontStyle.sans);
+
+// Font size in logical pixels for the main body text
+final fontSizeProvider = StateProvider<double>((ref) => 20.0);
+
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
         TargetLanguage.chineseCUV => BibleLanguage.chinese,
