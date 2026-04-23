@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../data/bible_repository.dart';
+import '../data/preferences.dart';
+import '../models/book.dart';
+import '../models/language.dart';
+import '../theme/app_theme.dart';
+
+class ChapterGridScreen extends ConsumerWidget {
+  final String bookAbbr;
+
+  const ChapterGridScreen({super.key, required this.bookAbbr});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bibleAsync = ref.watch(bibleRepositoryProvider);
+    final targetLang = ref.watch(targetLanguageProvider);
+    final colors = AppColors.of(context);
+
+    return bibleAsync.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator(strokeWidth: 1.5))),
+      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      data: (bible) {
+        final book = bible.bookByAbbr(bookAbbr, targetLang.bibleLanguage);
+        if (book == null) return const Scaffold(body: Center(child: Text('Book not found')));
+        return _ChapterGrid(book: book, targetLang: targetLang, colors: colors);
+      },
+    );
+  }
+}
+
+class _ChapterGrid extends StatelessWidget {
+  final Book book;
+  final TargetLanguage targetLang;
+  final AppColors colors;
+
+  const _ChapterGrid({required this.book, required this.targetLang, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryName = targetLang == TargetLanguage.chineseCUV ? book.chineseName : book.englishName;
+    final secondaryName = targetLang == TargetLanguage.chineseCUV ? book.englishName : book.chineseName;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(primaryName),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(28),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(secondaryName, style: TextStyle(fontSize: 12, color: colors.muted)),
+            ),
+          ),
+        ),
+      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(20),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 5,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 1,
+        ),
+        itemCount: book.chapterCount,
+        itemBuilder: (context, index) {
+          final num = index + 1;
+          return _ChapterTile(
+            number: num,
+            colors: colors,
+            onTap: () => context.push('/book/${book.abbreviation}/$num'),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ChapterTile extends StatelessWidget {
+  final int number;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _ChapterTile({required this.number, required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.border, width: 0.5),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '$number',
+          style: TextStyle(fontSize: 16, color: colors.text),
+        ),
+      ),
+    );
+  }
+}
