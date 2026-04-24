@@ -57,23 +57,37 @@ class _ChapterGrid extends StatelessWidget {
           ),
         ),
       ),
-      body: GridView.builder(
-        padding: const EdgeInsets.all(20),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 5,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 1,
-        ),
-        itemCount: book.chapterCount,
-        itemBuilder: (context, index) {
-          final num = index + 1;
-          return _ChapterTile(
-            number: num,
-            colors: colors,
-            onTap: () => context.push('/book/${book.abbreviation}/$num'),
-          );
-        },
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Text('Select a chapter',
+                  style: TextStyle(fontSize: 12, color: colors.muted,
+                      fontWeight: FontWeight.w500, letterSpacing: 0.3)),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 5,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1,
+              ),
+              itemCount: book.chapterCount,
+              itemBuilder: (context, index) {
+                final num = index + 1;
+                return _ChapterTile(
+                  number: num,
+                  colors: colors,
+                  onTap: () => context.push('/bible/book/${book.abbreviation}/$num'),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

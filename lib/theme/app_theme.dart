@@ -88,10 +88,11 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static AppColors forMode(AppThemeMode mode) => switch (mode) {
-        AppThemeMode.light  => light,
-        AppThemeMode.sepia  => sepia,
-        AppThemeMode.dark   => dark,
-        AppThemeMode.amoled => amoled,
+        AppThemeMode.light   => light,
+        AppThemeMode.sepia   => sepia,
+        AppThemeMode.dark    => dark,
+        AppThemeMode.amoled  => amoled,
+        AppThemeMode.system  => light, // resolved at runtime via ThemeMode.system
       };
 
   static AppColors of(BuildContext context) =>
@@ -173,6 +174,14 @@ ThemeData buildTheme(AppThemeMode mode) {
       titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: c.text),
     ),
     dividerTheme: DividerThemeData(color: c.divider, thickness: 0.5, space: 0),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      textStyle: TextStyle(fontSize: 15, color: c.text, fontFamily: 'NotoSansSC'),
+      labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 15, color: c.text, fontFamily: 'NotoSansSC')),
+    ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surface,
       shape: const RoundedRectangleBorder(

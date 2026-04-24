@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../data/bible_repository.dart';
 import '../data/dictionary_repository.dart' show segmentationServiceProvider;
 import '../data/preferences.dart';
+import '../models/book.dart';
 import '../models/language.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
@@ -36,11 +38,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   final Map<String, List<Segment>> _segmentCache = {};
 
+  // Cross-book swiping
+  late final String? _prevBookAbbr;
+  late final String? _nextBookAbbr;
+  late final int _pageOffset; // 1 if prev book exists, else 0
+
   @override
   void initState() {
     super.initState();
     _currentChapter = widget.chapter;
-    _pageController = PageController(initialPage: widget.chapter - 1);
+
+    final idx = kBookMetadata.indexWhere((m) => m.abbr == widget.bookAbbr);
+    _prevBookAbbr = idx > 0 ? kBookMetadata[idx - 1].abbr : null;
+    _nextBookAbbr = idx < kBookMetadata.length - 1 ? kBookMetadata[idx + 1].abbr : null;
+    _pageOffset = _prevBookAbbr != null ? 1 : 0;
+
+    _pageController = PageController(initialPage: widget.chapter - 1 + _pageOffset);
   }
 
   @override
@@ -126,15 +139,37 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   },
                   child: PageView.builder(
                     controller: _pageController,
-                    itemCount: targetBook.chapterCount,
+                    itemCount: targetBook.chapterCount + _pageOffset + (_nextBookAbbr != null ? 1 : 0),
                     onPageChanged: (page) {
-                      setState(() => _currentChapter = page + 1);
+                      if (_prevBookAbbr != null && page == 0) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) context.go('/bible/book/$_prevBookAbbr/1/1');
+                        });
+                        return;
+                      }
+                      final lastPage = targetBook.chapterCount + _pageOffset;
+                      if (_nextBookAbbr != null && page == lastPage) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) context.go('/bible/book/$_nextBookAbbr/1/1');
+                        });
+                        return;
+                      }
+                      setState(() => _currentChapter = page - _pageOffset + 1);
                     },
                     itemBuilder: (context, index) {
-                      final chapter = index + 1;
+                      // Boundary pages — show adjacent book name while navigating
+                      if (_prevBookAbbr != null && index == 0) {
+                        return _AdjacentBookPage(abbr: _prevBookAbbr, colors: colors);
+                      }
+                      if (_nextBookAbbr != null && index == targetBook.chapterCount + _pageOffset) {
+                        return _AdjacentBookPage(abbr: _nextBookAbbr, colors: colors);
+                      }
+                      final chapter = index - _pageOffset + 1;
                       final targetVerses = targetBook.chapter(chapter);
-                      final nativeVerses =
-                          nativeBook?.chapter(chapter) ?? const [];
+                      final nativeVerses = (nativeBook != null &&
+                              chapter <= nativeBook.chapterCount)
+                          ? nativeBook.chapter(chapter)
+                          : const <Verse>[];
                       final nativeMap = {
                         for (final v in nativeVerses) v.verse: v
                       };
@@ -241,7 +276,7 @@ class _VerseListPageState extends State<_VerseListPage> {
   }
 
   void _scrollToVerse(int verse) {
-    // Approximate: each verse row ≈ fontSize * lineHeight * ~2 lines + vertical padding
+    if (!_scrollController.hasClients) return;
     final estimatedRowH = widget.fontSize * 1.9 * 2.2 + 10;
     final offset = (verse - 1) * estimatedRowH;
     _scrollController.animateTo(
@@ -338,6 +373,33 @@ class _NavBtn extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Icon(icon, size: 16,
             color: onTap != null ? colors.text : colors.verseNumber),
+      ),
+    );
+  }
+}
+
+// ── Adjacent book transition page ────────────────────────────────────────────
+
+class _AdjacentBookPage extends StatelessWidget {
+  final String abbr;
+  final AppColors colors;
+
+  const _AdjacentBookPage({required this.abbr, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = kBookMetadata.firstWhere((m) => m.abbr == abbr,
+        orElse: () => (abbr: abbr, zh: abbr, en: abbr, isOT: true));
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(meta.zh,
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300, color: colors.text)),
+          const SizedBox(height: 6),
+          Text(meta.en,
+              style: TextStyle(fontSize: 14, color: colors.muted)),
+        ],
       ),
     );
   }

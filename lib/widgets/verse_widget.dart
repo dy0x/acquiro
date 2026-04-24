@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart' show Share;
 
+import '../data/preferences.dart';
+import '../data/saved_verses_provider.dart';
+import '../models/book.dart';
+import '../models/language.dart';
+import '../models/saved_verse.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'tappable_chinese_text.dart';
 
-class VerseWidget extends StatefulWidget {
+class VerseWidget extends ConsumerStatefulWidget {
   final Verse targetVerse;
   final Verse? nativeVerse;
   final List<Segment> segments;
@@ -26,12 +34,13 @@ class VerseWidget extends StatefulWidget {
   });
 
   @override
-  State<VerseWidget> createState() => _VerseWidgetState();
+  ConsumerState<VerseWidget> createState() => _VerseWidgetState();
 }
 
-class _VerseWidgetState extends State<VerseWidget>
+class _VerseWidgetState extends ConsumerState<VerseWidget>
     with SingleTickerProviderStateMixin {
   bool _showTranslation = false;
+  final _verseNumKey = GlobalKey();
 
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
@@ -55,6 +64,94 @@ class _VerseWidgetState extends State<VerseWidget>
     _showTranslation ? _ctrl.forward() : _ctrl.reverse();
   }
 
+  Future<void> _onVerseNumLongPress() async {
+    HapticFeedback.mediumImpact();
+    final ctx = _verseNumKey.currentContext;
+    if (ctx == null) return;
+    final box = ctx.findRenderObject() as RenderBox;
+    final offset = box.localToGlobal(Offset.zero);
+    final screenW = MediaQuery.of(context).size.width;
+    final screenH = MediaQuery.of(context).size.height;
+
+    final position = RelativeRect.fromLTRB(
+      offset.dx,
+      offset.dy + box.size.height + 4,
+      screenW - offset.dx - box.size.width,
+      screenH - offset.dy - box.size.height,
+    );
+
+    final verse = widget.targetVerse;
+    final savedVerse = SavedVerse(
+      bookAbbr: verse.bookAbbr,
+      chapter: verse.chapter,
+      verse: verse.verse,
+      text: verse.text,
+    );
+    final isSaved = ref.read(savedVersesProvider.notifier).isSaved(savedVerse);
+
+    final result = await showMenu<String>(
+      context: context,
+      position: position,
+      elevation: 6,
+      items: [
+        PopupMenuItem(
+          value: 'copy',
+          child: _MenuItem(icon: Icons.copy_outlined, label: 'Copy verse'),
+        ),
+        PopupMenuItem(
+          value: 'share',
+          child: _MenuItem(icon: Icons.share_outlined, label: 'Share'),
+        ),
+        PopupMenuItem(
+          value: 'save',
+          child: _MenuItem(
+            icon: isSaved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+            label: isSaved ? 'Remove saved' : 'Save verse',
+          ),
+        ),
+      ],
+    );
+
+    if (!mounted) return;
+
+    switch (result) {
+      case 'copy':
+        final targetLang = ref.read(targetLanguageProvider);
+        final meta = kBookMetadata.firstWhere((m) => m.abbr == verse.bookAbbr,
+            orElse: () => (abbr: verse.bookAbbr, zh: verse.bookAbbr, en: verse.bookAbbr, isOT: true));
+        final bookName = targetLang == TargetLanguage.chineseCUV ? meta.zh : meta.en;
+        final ref2 = '$bookName ${verse.chapter}:${verse.verse}';
+        await Clipboard.setData(ClipboardData(text: '$ref2\n${verse.text}'));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Verse copied'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ));
+        }
+      case 'share':
+        final targetLangShare = ref.read(targetLanguageProvider);
+        final metaShare = kBookMetadata.firstWhere(
+            (m) => m.abbr == verse.bookAbbr,
+            orElse: () =>
+                (abbr: verse.bookAbbr, zh: verse.bookAbbr, en: verse.bookAbbr, isOT: true));
+        final bookNameShare = targetLangShare == TargetLanguage.chineseCUV
+            ? metaShare.zh
+            : metaShare.en;
+        final shareRef = '$bookNameShare ${verse.chapter}:${verse.verse}';
+        await Share.share('$shareRef\n${verse.text}');
+      case 'save':
+        ref.read(savedVersesProvider.notifier).toggle(savedVerse);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(isSaved ? 'Verse removed' : 'Verse saved'),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ));
+        }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
@@ -70,19 +167,23 @@ class _VerseWidgetState extends State<VerseWidget>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 28,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    '${verse.verse}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: colors.verseNumber,
-                      fontWeight: FontWeight.w500,
-                      height: 1.9,
+              GestureDetector(
+                onLongPress: _onVerseNumLongPress,
+                child: SizedBox(
+                  key: _verseNumKey,
+                  width: 28,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${verse.verse}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.verseNumber,
+                        fontWeight: FontWeight.w500,
+                        height: 1.9,
+                      ),
+                      textAlign: TextAlign.right,
                     ),
-                    textAlign: TextAlign.right,
                   ),
                 ),
               ),
@@ -121,14 +222,14 @@ class _VerseWidgetState extends State<VerseWidget>
                   ? FadeTransition(
                       opacity: _fade,
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
+                        padding:
+                            const EdgeInsets.only(left: 42, top: 2, bottom: 8),
                         child: Text(
                           native.text,
                           style: TextStyle(
                             fontSize: widget.fontSize * 0.76,
                             height: 1.6,
                             color: colors.muted,
-                            fontStyle: FontStyle.italic,
                           ),
                         ),
                       ),
@@ -137,6 +238,25 @@ class _VerseWidgetState extends State<VerseWidget>
             ),
         ],
       ),
+    );
+  }
+}
+
+class _MenuItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _MenuItem({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 12),
+        Text(label),
+      ],
     );
   }
 }

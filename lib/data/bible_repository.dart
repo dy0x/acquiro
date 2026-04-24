@@ -46,6 +46,24 @@ class BibleRepository {
   Book? bookByAbbr(String abbr, BibleLanguage lang) =>
       lang == BibleLanguage.chinese ? _chineseByAbbr[abbr] : _englishByAbbr[abbr];
 
+  /// Linear scan — fast enough for 31k verses on the main isolate.
+  List<Verse> search(String query, BibleLanguage lang) {
+    if (query.isEmpty) return [];
+    final q = query.toLowerCase();
+    final out = <Verse>[];
+    for (final book in books(lang)) {
+      for (final chapter in book.chapters) {
+        for (final verse in chapter) {
+          if (verse.text.toLowerCase().contains(q)) {
+            out.add(verse);
+            if (out.length >= 300) return out;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   List<Book> oldTestament(BibleLanguage lang) =>
       books(lang).where((b) => _isOT(b.abbreviation)).toList();
 

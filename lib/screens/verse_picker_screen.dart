@@ -42,23 +42,37 @@ class VersePicker extends ConsumerWidget {
               child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
             ),
           ),
-          body: GridView.builder(
-            padding: const EdgeInsets.all(20),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1,
-            ),
-            itemCount: verseCount,
-            itemBuilder: (context, index) {
-              final num = index + 1;
-              return _VerseTile(
-                number: num,
-                colors: colors,
-                onTap: () => context.push('/book/$bookAbbr/$safeChapter/$num'),
-              );
-            },
+          body: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  child: Text('Select a verse',
+                      style: TextStyle(fontSize: 12, color: colors.muted,
+                          fontWeight: FontWeight.w500, letterSpacing: 0.3)),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 5,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 1,
+                  ),
+                  itemCount: verseCount,
+                  itemBuilder: (context, index) {
+                    final num = index + 1;
+                    return _VerseTile(
+                      number: num,
+                      colors: colors,
+                      onTap: () => context.push('/bible/book/$bookAbbr/$safeChapter/$num'),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         );
       },

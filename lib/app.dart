@@ -5,36 +5,70 @@ import 'package:go_router/go_router.dart';
 import 'data/preferences.dart';
 import 'screens/book_list_screen.dart';
 import 'screens/chapter_grid_screen.dart';
-import 'screens/verse_picker_screen.dart';
+import 'screens/more_screen.dart';
 import 'screens/reader_screen.dart';
+import 'screens/search_screen.dart';
+import 'screens/verse_picker_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_shell.dart';
 
 final _router = GoRouter(
+  initialLocation: '/bible',
   routes: [
-    GoRoute(
-      path: '/',
-      builder: (context, state) => const BookListScreen(),
-    ),
-    GoRoute(
-      path: '/book/:abbr',
-      builder: (context, state) => ChapterGridScreen(
-        bookAbbr: state.pathParameters['abbr']!,
-      ),
-    ),
-    GoRoute(
-      path: '/book/:abbr/:chapter',
-      builder: (context, state) => VersePicker(
-        bookAbbr: state.pathParameters['abbr']!,
-        chapter: int.parse(state.pathParameters['chapter']!),
-      ),
-    ),
-    GoRoute(
-      path: '/book/:abbr/:chapter/:verse',
-      builder: (context, state) => ReaderScreen(
-        bookAbbr: state.pathParameters['abbr']!,
-        chapter: int.parse(state.pathParameters['chapter']!),
-        initialVerse: int.parse(state.pathParameters['verse']!),
-      ),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
+      branches: [
+        // ── Bible branch ──────────────────────────────────────────────────
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: '/bible',
+            builder: (c, s) => const BookListScreen(),
+            routes: [
+              GoRoute(
+                path: 'book/:abbr',
+                builder: (c, s) =>
+                    ChapterGridScreen(bookAbbr: s.pathParameters['abbr']!),
+                routes: [
+                  GoRoute(
+                    path: ':chapter',
+                    builder: (c, s) => VersePicker(
+                      bookAbbr: s.pathParameters['abbr']!,
+                      chapter: int.parse(s.pathParameters['chapter']!),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: ':verse',
+                        builder: (c, s) => ReaderScreen(
+                          bookAbbr: s.pathParameters['abbr']!,
+                          chapter: int.parse(s.pathParameters['chapter']!),
+                          initialVerse: int.parse(s.pathParameters['verse']!),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ]),
+
+        // ── Search branch ─────────────────────────────────────────────────
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: '/search',
+            builder: (c, s) => const SearchScreen(),
+          ),
+        ]),
+
+        // ── More branch ───────────────────────────────────────────────────
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: '/more',
+            builder: (c, s) => const MoreScreen(),
+          ),
+        ]),
+      ],
     ),
   ],
 );
@@ -44,11 +78,13 @@ class AcquiroApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(appThemeModeProvider);
+    final mode = ref.watch(appThemeModeProvider);
+    final isSystem = mode == AppThemeMode.system;
     return MaterialApp.router(
       title: 'Acquiro',
-      theme: buildTheme(themeMode),
-      themeMode: ThemeMode.light,
+      theme: buildTheme(isSystem ? AppThemeMode.light : mode),
+      darkTheme: buildTheme(AppThemeMode.dark),
+      themeMode: isSystem ? ThemeMode.system : ThemeMode.light,
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
     );

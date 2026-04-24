@@ -131,7 +131,7 @@ class _BookTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => context.push('/book/${book.abbreviation}'),
+      onTap: () => context.push('/bible/book/${book.abbreviation}'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(

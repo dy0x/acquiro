@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../models/dictionary_entry.dart';
 import '../models/verse.dart';
@@ -32,8 +33,8 @@ class ParagraphView extends StatefulWidget {
 class _ParagraphViewState extends State<ParagraphView> {
   final _textKey = GlobalKey();
 
-  // Character ranges for hit-testing: (startChar, endChar, entry)
   List<(int, int, DictionaryEntry?)> _charRanges = [];
+  int? _activeIdx;
 
   @override
   void didUpdateWidget(ParagraphView old) {
@@ -59,25 +60,26 @@ class _ParagraphViewState extends State<ParagraphView> {
     return allMerged;
   }
 
-  DictionaryEntry? _entryAtGlobal(Offset globalOffset) {
+  (DictionaryEntry?, int?) _hitAtGlobal(Offset globalOffset) {
     final ctx = _textKey.currentContext;
-    if (ctx == null) return null;
+    if (ctx == null) return (null, null);
     final para = ctx.findRenderObject();
-    if (para is! RenderParagraph) return null;
+    if (para is! RenderParagraph) return (null, null);
 
-    final local = para.globalToLocal(globalOffset);
-    final textPos = para.getPositionForOffset(local);
-    final charIdx = textPos.offset;
-
-    for (final (start, end, entry) in _charRanges) {
-      if (charIdx >= start && charIdx < end && entry != null) return entry;
+    final charIdx =
+        para.getPositionForOffset(para.globalToLocal(globalOffset)).offset;
+    for (int i = 0; i < _charRanges.length; i++) {
+      final (start, end, entry) = _charRanges[i];
+      if (charIdx >= start && charIdx < end) return (entry, i);
     }
-    return null;
+    return (null, null);
   }
 
   void _onLongPressStart(LongPressStartDetails d) {
-    final entry = _entryAtGlobal(d.globalPosition);
+    final (entry, idx) = _hitAtGlobal(d.globalPosition);
+    setState(() => _activeIdx = idx);
     if (entry != null) {
+      HapticFeedback.mediumImpact();
       WordDefinitionOverlay.show(
         context: context,
         entry: entry,
@@ -89,13 +91,16 @@ class _ParagraphViewState extends State<ParagraphView> {
   }
 
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails d) {
+    final (entry, idx) = _hitAtGlobal(d.globalPosition);
+    if (idx != _activeIdx) setState(() => _activeIdx = idx);
     WordDefinitionOverlay.update(
-      entry: _entryAtGlobal(d.globalPosition),
+      entry: entry,
       globalPosition: d.globalPosition,
     );
   }
 
   void _onLongPressEnd(LongPressEndDetails d) {
+    setState(() => _activeIdx = null);
     WordDefinitionOverlay.hide();
   }
 
@@ -113,8 +118,11 @@ class _ParagraphViewState extends State<ParagraphView> {
     }
 
     final spans = <InlineSpan>[];
-    for (final (text, _, segIdx) in merged) {
-      final isVerseNum = segIdx == -1 && (text.trimRight() == text.trim() && RegExp(r'^\d+ $').hasMatch(text));
+    for (int i = 0; i < merged.length; i++) {
+      final (text, _, segIdx) = merged[i];
+      final isVerseNum = segIdx == -1 &&
+          RegExp(r'^\d+ $').hasMatch(text);
+      final isActive = _activeIdx == i && !isVerseNum;
       spans.add(TextSpan(
         text: text,
         style: isVerseNum
@@ -123,7 +131,9 @@ class _ParagraphViewState extends State<ParagraphView> {
                 fontWeight: FontWeight.w600,
                 color: colors.verseNumber,
               )
-            : null,
+            : isActive
+                ? TextStyle(backgroundColor: colors.highlight)
+                : null,
       ));
     }
 

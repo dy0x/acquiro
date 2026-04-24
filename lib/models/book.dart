@@ -15,7 +15,10 @@ class Book {
 
   int get chapterCount => chapters.length;
 
-  List<Verse> chapter(int number) => chapters[number - 1];
+  List<Verse> chapter(int number) {
+    if (number < 1 || number > chapters.length) return const [];
+    return chapters[number - 1];
+  }
 }
 
 typedef BookMeta = ({String abbr, String zh, String en, bool isOT});

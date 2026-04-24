@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../models/dictionary_entry.dart';
 import '../services/segmentation_service.dart';
@@ -29,10 +30,11 @@ class TappableChineseText extends StatefulWidget {
 class _TappableChineseTextState extends State<TappableChineseText> {
   final _textKey = GlobalKey();
 
-  // Character-range index built from merged spans: (start, end, entry)
   List<(int, int, DictionaryEntry?)> _charRanges = [];
-
   List<(String, DictionaryEntry?, int)> _merged = [];
+
+  // Index into _merged for the currently long-pressed segment
+  int? _activeIdx;
 
   @override
   void initState() {
@@ -56,25 +58,26 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     }
   }
 
-  DictionaryEntry? _entryAtGlobal(Offset globalOffset) {
+  /// Returns both the entry and the _merged index at [globalOffset].
+  (DictionaryEntry?, int?) _hitAtGlobal(Offset globalOffset) {
     final ctx = _textKey.currentContext;
-    if (ctx == null) return null;
+    if (ctx == null) return (null, null);
     final para = ctx.findRenderObject();
-    if (para is! RenderParagraph) return null;
+    if (para is! RenderParagraph) return (null, null);
 
-    final local = para.globalToLocal(globalOffset);
-    final textPos = para.getPositionForOffset(local);
-    final charIdx = textPos.offset;
-
-    for (final (start, end, entry) in _charRanges) {
-      if (charIdx >= start && charIdx < end) return entry;
+    final charIdx = para.getPositionForOffset(para.globalToLocal(globalOffset)).offset;
+    for (int i = 0; i < _charRanges.length; i++) {
+      final (start, end, entry) = _charRanges[i];
+      if (charIdx >= start && charIdx < end) return (entry, i);
     }
-    return null;
+    return (null, null);
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
-    final entry = _entryAtGlobal(details.globalPosition);
+    final (entry, idx) = _hitAtGlobal(details.globalPosition);
+    setState(() => _activeIdx = idx);
     if (entry != null) {
+      HapticFeedback.mediumImpact();
       WordDefinitionOverlay.show(
         context: context,
         entry: entry,
@@ -86,7 +89,8 @@ class _TappableChineseTextState extends State<TappableChineseText> {
   }
 
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
-    final entry = _entryAtGlobal(details.globalPosition);
+    final (entry, idx) = _hitAtGlobal(details.globalPosition);
+    if (idx != _activeIdx) setState(() => _activeIdx = idx);
     WordDefinitionOverlay.update(
       entry: entry,
       globalPosition: details.globalPosition,
@@ -94,6 +98,7 @@ class _TappableChineseTextState extends State<TappableChineseText> {
   }
 
   void _onLongPressEnd(LongPressEndDetails details) {
+    setState(() => _activeIdx = null);
     WordDefinitionOverlay.hide();
   }
 
@@ -102,8 +107,15 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     final colors = widget.colors;
     final spans = <InlineSpan>[];
 
-    for (final (text, _, _) in _merged) {
-      spans.add(TextSpan(text: text));
+    for (int i = 0; i < _merged.length; i++) {
+      final (text, _, _) = _merged[i];
+      final isActive = _activeIdx == i;
+      spans.add(TextSpan(
+        text: text,
+        style: isActive
+            ? TextStyle(backgroundColor: colors.highlight)
+            : null,
+      ));
     }
 
     return GestureDetector(

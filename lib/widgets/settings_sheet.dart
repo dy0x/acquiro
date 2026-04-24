@@ -114,17 +114,18 @@ class _ThemePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const options = [
-      (AppThemeMode.light,  'Light',  Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
-      (AppThemeMode.sepia,  'Sepia',  Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
-      (AppThemeMode.dark,   'Dark',   Color(0xFF0E0E10), Color(0xFFECECF0)),
-      (AppThemeMode.amoled, 'AMOLED', Color(0xFF000000), Color(0xFFECECF0)),
+      (AppThemeMode.system, 'System'),
+      (AppThemeMode.light,  'Light'),
+      (AppThemeMode.sepia,  'Sepia'),
+      (AppThemeMode.dark,   'Dark'),
+      (AppThemeMode.amoled, 'AMOLED'),
     ];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: Row(
         children: options.map((opt) {
-          final (mode, label, bg, fg) = opt;
+          final (mode, label) = opt;
           final selected = current == mode;
           return Expanded(
             child: GestureDetector(
@@ -133,10 +134,9 @@ class _ThemePicker extends StatelessWidget {
                 children: [
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
-                    width: 46,
-                    height: 46,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: bg,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: selected ? colors.text : colors.border,
@@ -150,23 +150,13 @@ class _ThemePicker extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Center(
-                      child: Text(
-                        'A',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: fg,
-                          fontFamily: 'NotoSansSC',
-                        ),
-                      ),
-                    ),
+                    child: ClipOval(child: _ThemeCircleContent(mode: mode)),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       color: selected ? colors.text : colors.muted,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),
@@ -176,6 +166,38 @@ class _ThemePicker extends StatelessWidget {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+}
+
+class _ThemeCircleContent extends StatelessWidget {
+  final AppThemeMode mode;
+  const _ThemeCircleContent({required this.mode});
+
+  @override
+  Widget build(BuildContext context) {
+    if (mode == AppThemeMode.system) {
+      // Half light / half dark
+      return Row(children: [
+        Expanded(child: Container(color: const Color(0xFFFFFFFF),
+            child: const Center(child: Text('A', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1C1C1E)))))),
+        Expanded(child: Container(color: const Color(0xFF0E0E10),
+            child: const Center(child: Text('A', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFECECF0)))))),
+      ]);
+    }
+    const palette = {
+      AppThemeMode.light:  (Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
+      AppThemeMode.sepia:  (Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
+      AppThemeMode.dark:   (Color(0xFF0E0E10), Color(0xFFECECF0)),
+      AppThemeMode.amoled: (Color(0xFF000000), Color(0xFFECECF0)),
+    };
+    final (bg, fg) = palette[mode]!;
+    return Container(
+      color: bg,
+      child: Center(
+        child: Text('A', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
+            color: fg, fontFamily: 'NotoSansSC')),
       ),
     );
   }

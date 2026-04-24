@@ -19,10 +19,10 @@ final fontStyleProvider =
 
 final fontSizeProvider = StateProvider<double>((ref) => 20.0);
 
-enum AppThemeMode { light, sepia, dark, amoled }
+enum AppThemeMode { system, light, sepia, dark, amoled }
 
 final appThemeModeProvider =
-    StateProvider<AppThemeMode>((ref) => AppThemeMode.light);
+    StateProvider<AppThemeMode>((ref) => AppThemeMode.system);
 
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
