@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app.dart' show themeModeProvider;
 import '../data/preferences.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
@@ -10,29 +9,42 @@ void showSettingsSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    builder: (context) => const _SettingsSheet(),
+    useRootNavigator: true,
+    builder: (context) => DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      minChildSize: 0.3,
+      maxChildSize: 0.92,
+      expand: false,
+      snap: true,
+      snapSizes: const [0.6, 0.92],
+      builder: (context, scrollController) =>
+          _SettingsSheet(scrollController: scrollController),
+    ),
   );
 }
 
 class _SettingsSheet extends ConsumerWidget {
-  const _SettingsSheet();
+  final ScrollController scrollController;
+
+  const _SettingsSheet({required this.scrollController});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
     final target = ref.watch(targetLanguageProvider);
     final native = ref.watch(nativeLanguageProvider);
-    final themeMode = ref.watch(themeModeProvider);
+    final themeMode = ref.watch(appThemeModeProvider);
+    final fontSize = ref.watch(fontSizeProvider);
+    final fontStyle = ref.watch(fontStyleProvider);
+    final readingMode = ref.watch(readingModeProvider);
 
     return Container(
       color: colors.surface,
-      padding: EdgeInsets.only(
-        top: 0,
-        bottom: MediaQuery.of(context).padding.bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: ListView(
+        controller: scrollController,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).padding.bottom + 24,
+        ),
         children: [
           // Handle
           Center(
@@ -48,6 +60,16 @@ class _SettingsSheet extends ConsumerWidget {
               ),
             ),
           ),
+
+          _SectionLabel(label: 'THEME', colors: colors),
+          _ThemePicker(current: themeMode, colors: colors, ref: ref),
+
+          _SectionLabel(label: 'READER', colors: colors),
+          _FontSizeRow(fontSize: fontSize, colors: colors, ref: ref),
+          _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
+          _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
+
+          const SizedBox(height: 8),
           _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
           ...TargetLanguage.values.map((lang) => _LanguageOption(
                 title: lang.displayName,
@@ -60,6 +82,7 @@ class _SettingsSheet extends ConsumerWidget {
                     ? () => ref.read(targetLanguageProvider.notifier).state = lang
                     : null,
               )),
+
           const SizedBox(height: 8),
           _SectionLabel(label: 'NATIVE LANGUAGE', colors: colors),
           ...NativeLanguage.values.map((lang) => _LanguageOption(
@@ -73,14 +96,306 @@ class _SettingsSheet extends ConsumerWidget {
                     ? () => ref.read(nativeLanguageProvider.notifier).state = lang
                     : null,
               )),
-          const SizedBox(height: 8),
-          _SectionLabel(label: 'APPEARANCE', colors: colors),
-          _AppearanceRow(colors: colors, themeMode: themeMode, ref: ref),
         ],
       ),
     );
   }
 }
+
+// ── Theme picker ──────────────────────────────────────────────────────────────
+
+class _ThemePicker extends StatelessWidget {
+  final AppThemeMode current;
+  final AppColors colors;
+  final WidgetRef ref;
+
+  const _ThemePicker({required this.current, required this.colors, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    const options = [
+      (AppThemeMode.light,  'Light',  Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
+      (AppThemeMode.sepia,  'Sepia',  Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
+      (AppThemeMode.dark,   'Dark',   Color(0xFF0E0E10), Color(0xFFECECF0)),
+      (AppThemeMode.amoled, 'AMOLED', Color(0xFF000000), Color(0xFFECECF0)),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Row(
+        children: options.map((opt) {
+          final (mode, label, bg, fg) = opt;
+          final selected = current == mode;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => ref.read(appThemeModeProvider.notifier).state = mode,
+              child: Column(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: bg,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected ? colors.text : colors.border,
+                        width: selected ? 2.5 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(20),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        'A',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                          fontFamily: 'NotoSansSC',
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: selected ? colors.text : colors.muted,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+// ── Font size row ─────────────────────────────────────────────────────────────
+
+class _FontSizeRow extends StatelessWidget {
+  final double fontSize;
+  final AppColors colors;
+  final WidgetRef ref;
+
+  const _FontSizeRow({required this.fontSize, required this.colors, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Text('Font size', style: TextStyle(fontSize: 16, color: colors.text)),
+          const Spacer(),
+          _StepBtn(
+            icon: Icons.remove,
+            enabled: fontSize > 14,
+            colors: colors,
+            onTap: () => ref.read(fontSizeProvider.notifier).state = fontSize - 2,
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${fontSize.toInt()}',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: colors.text, fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 12),
+          _StepBtn(
+            icon: Icons.add,
+            enabled: fontSize < 32,
+            colors: colors,
+            onTap: () => ref.read(fontSizeProvider.notifier).state = fontSize + 2,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepBtn extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _StepBtn({required this.icon, required this.enabled, required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colors.border, width: 0.5),
+          color: colors.background,
+        ),
+        child: Icon(icon, size: 16, color: enabled ? colors.text : colors.verseNumber),
+      ),
+    );
+  }
+}
+
+// ── Font style row ────────────────────────────────────────────────────────────
+
+class _FontStyleRow extends StatelessWidget {
+  final ReaderFontStyle fontStyle;
+  final AppColors colors;
+  final WidgetRef ref;
+
+  const _FontStyleRow({required this.fontStyle, required this.colors, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    final isSans = fontStyle == ReaderFontStyle.sans;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Text('Font style', style: TextStyle(fontSize: 16, color: colors.text)),
+          const Spacer(),
+          _SegmentedToggle(
+            left: 'Sans',
+            right: 'Serif',
+            leftFamily: 'NotoSansSC',
+            rightFamily: 'NotoSerifSC',
+            leftSelected: isSans,
+            colors: colors,
+            onTap: () => ref.read(fontStyleProvider.notifier).state =
+                isSans ? ReaderFontStyle.serif : ReaderFontStyle.sans,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Reading mode row ──────────────────────────────────────────────────────────
+
+class _ReadingModeRow extends StatelessWidget {
+  final ReadingMode readingMode;
+  final AppColors colors;
+  final WidgetRef ref;
+
+  const _ReadingModeRow({required this.readingMode, required this.colors, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    final isVerse = readingMode == ReadingMode.verse;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Text('Layout', style: TextStyle(fontSize: 16, color: colors.text)),
+          const Spacer(),
+          _SegmentedToggle(
+            left: 'Verse',
+            right: 'Paragraph',
+            leftSelected: isVerse,
+            colors: colors,
+            onTap: () => ref.read(readingModeProvider.notifier).state =
+                isVerse ? ReadingMode.paragraph : ReadingMode.verse,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Shared segmented toggle ───────────────────────────────────────────────────
+
+class _SegmentedToggle extends StatelessWidget {
+  final String left;
+  final String right;
+  final String? leftFamily;
+  final String? rightFamily;
+  final bool leftSelected;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _SegmentedToggle({
+    required this.left,
+    required this.right,
+    this.leftFamily,
+    this.rightFamily,
+    required this.leftSelected,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colors.border, width: 0.5),
+          color: colors.background,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Segment(label: left, selected: leftSelected, family: leftFamily, colors: colors, isLeft: true),
+            _Segment(label: right, selected: !leftSelected, family: rightFamily, colors: colors, isLeft: false),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final String? family;
+  final AppColors colors;
+  final bool isLeft;
+
+  const _Segment({required this.label, required this.selected, this.family, required this.colors, required this.isLeft});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      decoration: BoxDecoration(
+        color: selected ? colors.text : Colors.transparent,
+        borderRadius: BorderRadius.horizontal(
+          left: isLeft ? const Radius.circular(7) : Radius.zero,
+          right: !isLeft ? const Radius.circular(7) : Radius.zero,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13,
+          fontFamily: family,
+          fontWeight: FontWeight.w500,
+          color: selected ? colors.background : colors.muted,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Section label ─────────────────────────────────────────────────────────────
 
 class _SectionLabel extends StatelessWidget {
   final String label;
@@ -105,6 +420,8 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+// ── Language option ───────────────────────────────────────────────────────────
+
 class _LanguageOption extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -127,7 +444,6 @@ class _LanguageOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textColor = available ? colors.text : colors.muted;
-
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -158,75 +474,9 @@ class _LanguageOption extends StatelessWidget {
               ),
             ),
             if (trailing.isNotEmpty)
-              Text(trailing,
-                  style: TextStyle(fontSize: 14, color: colors.muted)),
+              Text(trailing, style: TextStyle(fontSize: 14, color: colors.muted)),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AppearanceRow extends StatelessWidget {
-  final AppColors colors;
-  final ThemeMode themeMode;
-  final WidgetRef ref;
-
-  const _AppearanceRow(
-      {required this.colors, required this.themeMode, required this.ref});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = themeMode == ThemeMode.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Icon(isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-              size: 20, color: colors.muted),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(isDark ? 'Dark' : 'Light',
-                style: TextStyle(fontSize: 16, color: colors.text)),
-          ),
-          GestureDetector(
-            onTap: () => ref.read(themeModeProvider.notifier).state =
-                isDark ? ThemeMode.light : ThemeMode.dark,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 48,
-              height: 28,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: isDark ? colors.text : colors.border,
-              ),
-              child: AnimatedAlign(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeInOut,
-                alignment:
-                    isDark ? Alignment.centerRight : Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isDark ? colors.background : Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(30),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        )
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

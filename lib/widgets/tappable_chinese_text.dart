@@ -10,7 +10,7 @@ class TappableChineseText extends StatefulWidget {
   final List<Segment> segments;
   final AppColors colors;
   final double fontSize;
-  final String? fontFamily;
+  final String fontFamily;
   final VoidCallback onTap;
 
   const TappableChineseText({
@@ -18,8 +18,8 @@ class TappableChineseText extends StatefulWidget {
     required this.segments,
     required this.colors,
     required this.fontSize,
+    required this.fontFamily,
     required this.onTap,
-    this.fontFamily,
   });
 
   @override
@@ -80,6 +80,7 @@ class _TappableChineseTextState extends State<TappableChineseText> {
         entry: entry,
         globalPosition: details.globalPosition,
         colors: widget.colors,
+        fontFamily: widget.fontFamily,
       );
     }
   }

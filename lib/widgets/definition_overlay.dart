@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/dictionary_entry.dart';
 import '../theme/app_theme.dart';
 
-/// Manages a non-blocking floating definition card rendered in the app Overlay.
-/// The card appears above the pressed word and updates as the finger slides
-/// to adjacent words — without ever blocking the text behind it.
 class WordDefinitionOverlay {
   WordDefinitionOverlay._();
 
@@ -17,9 +14,10 @@ class WordDefinitionOverlay {
     required DictionaryEntry entry,
     required Offset globalPosition,
     required AppColors colors,
+    required String fontFamily,
   }) {
     _notifier.value = _OverlayData(
-        entry: entry, globalPosition: globalPosition, colors: colors);
+        entry: entry, globalPosition: globalPosition, colors: colors, fontFamily: fontFamily);
     if (_entry == null) {
       _entry = OverlayEntry(
         builder: (_) => _OverlayWidget(notifier: _notifier),
@@ -40,7 +38,8 @@ class WordDefinitionOverlay {
     _notifier.value = _OverlayData(
         entry: entry,
         globalPosition: globalPosition,
-        colors: prev.colors);
+        colors: prev.colors,
+        fontFamily: prev.fontFamily);
     _entry!.markNeedsBuild();
   }
 
@@ -55,11 +54,13 @@ class _OverlayData {
   final DictionaryEntry entry;
   final Offset globalPosition;
   final AppColors colors;
+  final String fontFamily;
 
   const _OverlayData({
     required this.entry,
     required this.globalPosition,
     required this.colors,
+    required this.fontFamily,
   });
 }
 
@@ -117,11 +118,9 @@ class _OverlayWidgetState extends State<_OverlayWidget>
     const arrowH = 8.0;
     const gap = 16.0;
 
-    // Horizontal: centre on finger, clamp to screen
     final fingerX = data.globalPosition.dx;
-    double left = (fingerX - cardWidth / 2).clamp(12.0, screen.width - cardWidth - 12);
+    final left = (fingerX - cardWidth / 2).clamp(12.0, screen.width - cardWidth - 12);
 
-    // Vertical: try above finger, fall back to below
     final fingerY = data.globalPosition.dy;
     const estimatedCardH = 220.0;
     final showAbove = fingerY - estimatedCardH - arrowH - gap > safeTop + 8;
@@ -138,7 +137,7 @@ class _OverlayWidgetState extends State<_OverlayWidget>
         child: ScaleTransition(
           scale: _scaleAnim,
           alignment: showAbove ? Alignment.bottomCenter : Alignment.topCenter,
-          child: _DefinitionCard(entry: entry, colors: colors),
+          child: _DefinitionCard(entry: entry, colors: colors, fontFamily: data.fontFamily),
         ),
       ),
     );
@@ -148,8 +147,9 @@ class _OverlayWidgetState extends State<_OverlayWidget>
 class _DefinitionCard extends StatelessWidget {
   final DictionaryEntry entry;
   final AppColors colors;
+  final String fontFamily;
 
-  const _DefinitionCard({required this.entry, required this.colors});
+  const _DefinitionCard({required this.entry, required this.colors, required this.fontFamily});
 
   @override
   Widget build(BuildContext context) {
@@ -174,28 +174,29 @@ class _DefinitionCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: word + pinyin
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(entry.term,
-                        style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            color: colors.text)),
+                    Text(
+                      entry.term,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                        fontFamily: fontFamily,
+                      ),
+                    ),
                     if (entry.reading.isNotEmpty)
-                      Text(entry.reading,
-                          style: TextStyle(
-                              fontSize: 13,
-                              color: colors.muted,
-                              fontStyle: FontStyle.italic)),
+                      Text(
+                        entry.reading,
+                        style: TextStyle(fontSize: 13, color: colors.muted),
+                      ),
                   ],
                 ),
               ),
               Divider(height: 1, color: colors.divider),
-              // Definitions — scrollable
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -212,8 +213,7 @@ class _DefinitionCard extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text('${e.key + 1}. ',
-                                      style: TextStyle(
-                                          fontSize: 12, color: colors.muted)),
+                                      style: TextStyle(fontSize: 12, color: colors.muted)),
                                   Expanded(
                                     child: Text(e.value,
                                         style: TextStyle(

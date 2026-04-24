@@ -10,13 +10,20 @@ import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/definition_overlay.dart';
 import '../widgets/paragraph_view.dart';
+import '../widgets/settings_sheet.dart';
 import '../widgets/verse_widget.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
   final int chapter;
+  final int initialVerse;
 
-  const ReaderScreen({super.key, required this.bookAbbr, required this.chapter});
+  const ReaderScreen({
+    super.key,
+    required this.bookAbbr,
+    required this.chapter,
+    this.initialVerse = 1,
+  });
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -27,7 +34,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late int _currentChapter;
   bool _showNav = true;
 
-  // Global segment cache across all chapters
   final Map<String, List<Segment>> _segmentCache = {};
 
   @override
@@ -73,7 +79,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final seg = ref.watch(segmentationServiceProvider);
     final colors = AppColors.of(context);
 
-    final fontFamily = fontStyle == ReaderFontStyle.serif ? 'Songti SC' : null;
+    final fontFamily = fontStyle == ReaderFontStyle.serif ? 'NotoSerifSC' : 'NotoSansSC';
 
     return bibleAsync.when(
       loading: () => const Scaffold(
@@ -99,20 +105,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             title: Text('$primaryName $_currentChapter'),
             actions: [
               IconButton(
-                tooltip: readingMode == ReadingMode.verse
-                    ? 'Paragraph mode'
-                    : 'Verse mode',
-                icon: Icon(
-                  readingMode == ReadingMode.verse
-                      ? Icons.format_align_justify_rounded
-                      : Icons.format_list_numbered_rounded,
-                  size: 20,
-                  color: colors.muted,
-                ),
-                onPressed: () => ref.read(readingModeProvider.notifier).state =
-                    readingMode == ReadingMode.verse
-                        ? ReadingMode.paragraph
-                        : ReadingMode.verse,
+                tooltip: 'Settings',
+                icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+                onPressed: () => showSettingsSheet(context),
               ),
               const SizedBox(width: 4),
             ],
@@ -123,8 +118,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
           body: Column(
             children: [
-              // Font controls toolbar
-              _FontToolbar(colors: colors),
               Expanded(
                 child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: (n) {
@@ -136,7 +129,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     itemCount: targetBook.chapterCount,
                     onPageChanged: (page) {
                       setState(() => _currentChapter = page + 1);
-                      // Update appbar title
                     },
                     itemBuilder: (context, index) {
                       final chapter = index + 1;
@@ -146,6 +138,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       final nativeMap = {
                         for (final v in nativeVerses) v.verse: v
                       };
+                      final scrollToVerse =
+                          chapter == widget.chapter ? widget.initialVerse : null;
 
                       if (readingMode == ReadingMode.verse) {
                         return _VerseListPage(
@@ -156,6 +150,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           fontSize: fontSize,
                           fontFamily: fontFamily,
                           getSegments: _getSegments,
+                          initialVerse: scrollToVerse,
                         );
                       } else {
                         return ParagraphView(
@@ -171,7 +166,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   ),
                 ),
               ),
-              // Auto-hiding chapter nav
               AnimatedSize(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeInOut,
@@ -201,123 +195,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-// ── Font controls toolbar ────────────────────────────────────────────────────
-
-class _FontToolbar extends ConsumerWidget {
-  final AppColors colors;
-
-  const _FontToolbar({required this.colors});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final fontSize = ref.watch(fontSizeProvider);
-    final fontStyle = ref.watch(fontStyleProvider);
-    final isSans = fontStyle == ReaderFontStyle.sans;
-
-    return Container(
-      height: 38,
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.border, width: 0.5)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          // Font size
-          _ToolbarBtn(
-            icon: Icons.remove,
-            onTap: fontSize > 14
-                ? () => ref.read(fontSizeProvider.notifier).state = fontSize - 2
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 4),
-          SizedBox(
-            width: 32,
-            child: Text(
-              '${fontSize.toInt()}',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: colors.muted),
-            ),
-          ),
-          const SizedBox(width: 4),
-          _ToolbarBtn(
-            icon: Icons.add,
-            onTap: fontSize < 32
-                ? () => ref.read(fontSizeProvider.notifier).state = fontSize + 2
-                : null,
-            colors: colors,
-          ),
-          // Separator
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Container(width: 0.5, height: 18, color: colors.border),
-          ),
-          // Font style toggle
-          GestureDetector(
-            onTap: () => ref.read(fontStyleProvider.notifier).state =
-                isSans ? ReaderFontStyle.serif : ReaderFontStyle.sans,
-            child: Row(
-              children: [
-                Text(
-                  'Sans',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight:
-                        isSans ? FontWeight.w600 : FontWeight.w400,
-                    color: isSans ? colors.text : colors.muted,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('·',
-                      style: TextStyle(fontSize: 12, color: colors.verseNumber)),
-                ),
-                Text(
-                  'Serif',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontFamily: 'Songti SC',
-                    fontWeight:
-                        !isSans ? FontWeight.w600 : FontWeight.w400,
-                    color: !isSans ? colors.text : colors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToolbarBtn extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final AppColors colors;
-
-  const _ToolbarBtn({required this.icon, this.onTap, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Icon(icon, size: 16,
-          color: onTap != null ? colors.text : colors.verseNumber),
-    );
-  }
-}
-
 // ── Verse list page ──────────────────────────────────────────────────────────
 
-class _VerseListPage extends StatelessWidget {
+class _VerseListPage extends StatefulWidget {
   final List<Verse> targetVerses;
   final Map<int, Verse> nativeMap;
   final bool hasDictionary;
   final AppColors colors;
   final double fontSize;
-  final String? fontFamily;
+  final String fontFamily;
   final List<Segment> Function(Verse) getSegments;
+  final int? initialVerse;
 
   const _VerseListPage({
     required this.targetVerses,
@@ -327,23 +215,60 @@ class _VerseListPage extends StatelessWidget {
     required this.fontSize,
     required this.fontFamily,
     required this.getSegments,
+    this.initialVerse,
   });
+
+  @override
+  State<_VerseListPage> createState() => _VerseListPageState();
+}
+
+class _VerseListPageState extends State<_VerseListPage> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final target = widget.initialVerse;
+    if (target != null && target > 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToVerse(target));
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToVerse(int verse) {
+    // Approximate: each verse row ≈ fontSize * lineHeight * ~2 lines + vertical padding
+    final estimatedRowH = widget.fontSize * 1.9 * 2.2 + 10;
+    final offset = (verse - 1) * estimatedRowH;
+    _scrollController.animateTo(
+      offset.clamp(0.0, _scrollController.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
+      controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(0, 20, 0, 20),
-      itemCount: targetVerses.length,
+      itemCount: widget.targetVerses.length,
       itemBuilder: (context, i) {
-        final verse = targetVerses[i];
+        final verse = widget.targetVerses[i];
         return VerseWidget(
           targetVerse: verse,
-          nativeVerse: nativeMap[verse.verse],
-          segments: hasDictionary ? getSegments(verse) : _plain(verse),
-          tappable: hasDictionary,
-          colors: colors,
-          fontSize: fontSize,
-          fontFamily: fontFamily,
+          nativeVerse: widget.nativeMap[verse.verse],
+          segments: widget.hasDictionary
+              ? widget.getSegments(verse)
+              : _plain(verse),
+          tappable: widget.hasDictionary,
+          colors: widget.colors,
+          fontSize: widget.fontSize,
+          fontFamily: widget.fontFamily,
         );
       },
     );
@@ -387,19 +312,11 @@ class _ChapterNav extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _NavBtn(
-              icon: Icons.arrow_back_ios_rounded,
-              onTap: onPrev,
-              colors: colors),
+          _NavBtn(icon: Icons.arrow_back_ios_rounded, onTap: onPrev, colors: colors),
           Text('$chapter / $total',
               style: TextStyle(
-                  fontSize: 13,
-                  color: colors.muted,
-                  fontWeight: FontWeight.w500)),
-          _NavBtn(
-              icon: Icons.arrow_forward_ios_rounded,
-              onTap: onNext,
-              colors: colors),
+                  fontSize: 13, color: colors.muted, fontWeight: FontWeight.w500)),
+          _NavBtn(icon: Icons.arrow_forward_ios_rounded, onTap: onNext, colors: colors),
         ],
       ),
     );

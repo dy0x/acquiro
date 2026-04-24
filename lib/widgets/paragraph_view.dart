@@ -13,7 +13,7 @@ class ParagraphView extends StatefulWidget {
   final bool hasDictionary;
   final AppColors colors;
   final double fontSize;
-  final String? fontFamily;
+  final String fontFamily;
 
   const ParagraphView({
     super.key,
@@ -83,6 +83,7 @@ class _ParagraphViewState extends State<ParagraphView> {
         entry: entry,
         globalPosition: d.globalPosition,
         colors: widget.colors,
+        fontFamily: widget.fontFamily,
       );
     }
   }

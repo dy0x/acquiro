@@ -17,8 +17,12 @@ enum ReaderFontStyle { sans, serif }
 final fontStyleProvider =
     StateProvider<ReaderFontStyle>((ref) => ReaderFontStyle.sans);
 
-// Font size in logical pixels for the main body text
 final fontSizeProvider = StateProvider<double>((ref) => 20.0);
+
+enum AppThemeMode { light, sepia, dark, amoled }
+
+final appThemeModeProvider =
+    StateProvider<AppThemeMode>((ref) => AppThemeMode.light);
 
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {

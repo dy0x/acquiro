@@ -1,26 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-// Light palette
-const _lightBg = Color(0xFFFFFFFF);
-const _lightText = Color(0xFF1C1C1E);
-const _lightMuted = Color(0xFF8E8E93);
-const _lightVerseNum = Color(0xFFC7C7CC);
-const _lightDivider = Color(0xFFF2F2F7);
-const _lightHighlight = Color(0xFFEEF0F5);
-const _lightBorder = Color(0xFFE5E5EA);
+import '../data/preferences.dart';
 
-// Dark palette
-const _darkBg = Color(0xFF0E0E10);
-const _darkSurface = Color(0xFF1C1C1E);
-const _darkText = Color(0xFFECECF0);
-const _darkMuted = Color(0xFF8E8E93);
-const _darkVerseNum = Color(0xFF48484A);
-const _darkDivider = Color(0xFF2C2C2E);
-const _darkHighlight = Color(0xFF2C2C3A);
-const _darkBorder = Color(0xFF2C2C2E);
+// ── Palettes ─────────────────────────────────────────────────────────────────
 
-class AppColors {
+// Light
+const _lBg        = Color(0xFFFFFFFF);
+const _lText      = Color(0xFF1C1C1E);
+const _lMuted     = Color(0xFF8E8E93);
+const _lVerseNum  = Color(0xFFC7C7CC);
+const _lDivider   = Color(0xFFF2F2F7);
+const _lHighlight = Color(0xFFEEF0F5);
+const _lBorder    = Color(0xFFE5E5EA);
+
+// Sepia (paperwhite)
+const _sBg        = Color(0xFFF5EDD6);
+const _sSurface   = Color(0xFFEFE4C5);
+const _sText      = Color(0xFF2C1A0E);
+const _sMuted     = Color(0xFF9B7D5A);
+const _sVerseNum  = Color(0xFFC9A97A);
+const _sDivider   = Color(0xFFE3D5B5);
+const _sHighlight = Color(0xFFE8D9A8);
+const _sBorder    = Color(0xFFD9C89A);
+
+// Dark
+const _dBg        = Color(0xFF0E0E10);
+const _dSurface   = Color(0xFF1C1C1E);
+const _dText      = Color(0xFFECECF0);
+const _dMuted     = Color(0xFF8E8E93);
+const _dVerseNum  = Color(0xFF48484A);
+const _dDivider   = Color(0xFF2C2C2E);
+const _dHighlight = Color(0xFF2C2C3A);
+const _dBorder    = Color(0xFF2C2C2E);
+
+// AMOLED (true black)
+const _aBg        = Color(0xFF000000);
+const _aSurface   = Color(0xFF0A0A0A);
+const _aText      = Color(0xFFECECF0);
+const _aMuted     = Color(0xFF636366);
+const _aVerseNum  = Color(0xFF3A3A3C);
+const _aDivider   = Color(0xFF1C1C1E);
+const _aHighlight = Color(0xFF1A1A2E);
+const _aBorder    = Color(0xFF1C1C1E);
+
+// ── AppColors ThemeExtension ──────────────────────────────────────────────────
+
+class AppColors extends ThemeExtension<AppColors> {
   final Color background;
   final Color surface;
   final Color text;
@@ -42,87 +68,116 @@ class AppColors {
   });
 
   static const light = AppColors._(
-    background: _lightBg,
-    surface: _lightBg,
-    text: _lightText,
-    muted: _lightMuted,
-    verseNumber: _lightVerseNum,
-    divider: _lightDivider,
-    highlight: _lightHighlight,
-    border: _lightBorder,
+    background: _lBg, surface: _lBg,      text: _lText,   muted: _lMuted,
+    verseNumber: _lVerseNum, divider: _lDivider, highlight: _lHighlight, border: _lBorder,
+  );
+
+  static const sepia = AppColors._(
+    background: _sBg, surface: _sSurface, text: _sText,   muted: _sMuted,
+    verseNumber: _sVerseNum, divider: _sDivider, highlight: _sHighlight, border: _sBorder,
   );
 
   static const dark = AppColors._(
-    background: _darkBg,
-    surface: _darkSurface,
-    text: _darkText,
-    muted: _darkMuted,
-    verseNumber: _darkVerseNum,
-    divider: _darkDivider,
-    highlight: _darkHighlight,
-    border: _darkBorder,
+    background: _dBg, surface: _dSurface, text: _dText,   muted: _dMuted,
+    verseNumber: _dVerseNum, divider: _dDivider, highlight: _dHighlight, border: _dBorder,
   );
 
-  static AppColors of(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static const amoled = AppColors._(
+    background: _aBg, surface: _aSurface, text: _aText,   muted: _aMuted,
+    verseNumber: _aVerseNum, divider: _aDivider, highlight: _aHighlight, border: _aBorder,
+  );
+
+  static AppColors forMode(AppThemeMode mode) => switch (mode) {
+        AppThemeMode.light  => light,
+        AppThemeMode.sepia  => sepia,
+        AppThemeMode.dark   => dark,
+        AppThemeMode.amoled => amoled,
+      };
+
+  static AppColors of(BuildContext context) =>
+      Theme.of(context).extension<AppColors>()!;
+
+  @override
+  AppColors copyWith({
+    Color? background, Color? surface, Color? text, Color? muted,
+    Color? verseNumber, Color? divider, Color? highlight, Color? border,
+  }) => AppColors._(
+    background: background ?? this.background,
+    surface: surface ?? this.surface,
+    text: text ?? this.text,
+    muted: muted ?? this.muted,
+    verseNumber: verseNumber ?? this.verseNumber,
+    divider: divider ?? this.divider,
+    highlight: highlight ?? this.highlight,
+    border: border ?? this.border,
+  );
+
+  @override
+  AppColors lerp(AppColors? other, double t) {
+    if (other == null) return this;
+    return AppColors._(
+      background:  Color.lerp(background,  other.background,  t)!,
+      surface:     Color.lerp(surface,     other.surface,     t)!,
+      text:        Color.lerp(text,        other.text,        t)!,
+      muted:       Color.lerp(muted,       other.muted,       t)!,
+      verseNumber: Color.lerp(verseNumber, other.verseNumber, t)!,
+      divider:     Color.lerp(divider,     other.divider,     t)!,
+      highlight:   Color.lerp(highlight,   other.highlight,   t)!,
+      border:      Color.lerp(border,      other.border,      t)!,
+    );
   }
 }
 
-ThemeData buildTheme(Brightness brightness) {
-  final isDark = brightness == Brightness.dark;
-  final bg = isDark ? _darkBg : _lightBg;
-  final text = isDark ? _darkText : _lightText;
-  final muted = isDark ? _darkMuted : _lightMuted;
-  final surface = isDark ? _darkSurface : _lightBg;
+// ── ThemeData builder ─────────────────────────────────────────────────────────
+
+ThemeData buildTheme(AppThemeMode mode) {
+  final c = AppColors.forMode(mode);
+  final isDark = mode == AppThemeMode.dark || mode == AppThemeMode.amoled;
+  final brightness = isDark ? Brightness.dark : Brightness.light;
 
   return ThemeData(
     brightness: brightness,
+    extensions: [c],
     colorScheme: ColorScheme(
       brightness: brightness,
-      primary: text,
-      onPrimary: bg,
-      secondary: muted,
-      onSecondary: bg,
+      primary: c.text,
+      onPrimary: c.background,
+      secondary: c.muted,
+      onSecondary: c.background,
       error: Colors.red,
       onError: Colors.white,
-      surface: surface,
-      onSurface: text,
+      surface: c.surface,
+      onSurface: c.text,
     ),
-    scaffoldBackgroundColor: bg,
-    // fontFamily: 'NotoSansSC', // uncomment after adding font to assets/fonts/
+    scaffoldBackgroundColor: c.background,
+    fontFamily: 'NotoSansSC',
     appBarTheme: AppBarTheme(
-      backgroundColor: bg,
-      foregroundColor: text,
+      backgroundColor: c.background,
+      foregroundColor: c.text,
       elevation: 0,
       scrolledUnderElevation: 0,
       systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w600,
-        color: text,
+        color: c.text,
         letterSpacing: -0.3,
+        fontFamily: 'NotoSansSC',
       ),
     ),
     textTheme: TextTheme(
-      bodyLarge: TextStyle(fontSize: 20, height: 1.9, letterSpacing: 0.2, color: text),
-      bodyMedium: TextStyle(fontSize: 16, height: 1.6, color: text),
-      bodySmall: TextStyle(fontSize: 12, color: muted),
-      titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: text, letterSpacing: -0.3),
-      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: text),
+      bodyLarge:   TextStyle(fontSize: 20, height: 1.9, letterSpacing: 0.2, color: c.text),
+      bodyMedium:  TextStyle(fontSize: 16, height: 1.6, color: c.text),
+      bodySmall:   TextStyle(fontSize: 12, color: c.muted),
+      titleLarge:  TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.text, letterSpacing: -0.3),
+      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: c.text),
     ),
-    dividerTheme: DividerThemeData(
-      color: isDark ? _darkDivider : _lightDivider,
-      thickness: 0.5,
-      space: 0,
-    ),
+    dividerTheme: DividerThemeData(color: c.divider, thickness: 0.5, space: 0),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: surface,
+      backgroundColor: c.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
     ),
   );
 }
-
-final lightTheme = buildTheme(Brightness.light);
-final darkTheme = buildTheme(Brightness.dark);

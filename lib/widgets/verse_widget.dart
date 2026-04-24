@@ -12,7 +12,7 @@ class VerseWidget extends StatefulWidget {
   final bool tappable;
   final AppColors colors;
   final double fontSize;
-  final String? fontFamily;
+  final String fontFamily;
 
   const VerseWidget({
     super.key,
@@ -22,7 +22,7 @@ class VerseWidget extends StatefulWidget {
     required this.tappable,
     required this.colors,
     required this.fontSize,
-    this.fontFamily,
+    required this.fontFamily,
   });
 
   @override

@@ -26,9 +26,14 @@ flutter:
     - assets/data/kjv.txt
     - assets/data/cedict_yomitan/
 
-  # fonts:
-  #   - family: NotoSansSC
-  #     fonts:
-  #       - asset: assets/fonts/NotoSansSC-Regular.ttf
-  #       - asset: assets/fonts/NotoSansSC-Bold.ttf
-  #         weight: 700
+  fonts:
+    - family: NotoSansSC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-Regular.ttf
+        - asset: assets/fonts/NotoSansSC-Bold.ttf
+          weight: 700
+    - family: NotoSerifSC
+      fonts:
+        - asset: assets/fonts/NotoSerifSC-Regular.ttf
+        - asset: assets/fonts/NotoSerifSC-Bold.ttf
+          weight: 700
