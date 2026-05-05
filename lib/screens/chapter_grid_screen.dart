@@ -41,21 +41,26 @@ class _ChapterGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primaryName = targetLang == TargetLanguage.chineseCUV ? book.chineseName : book.englishName;
-    final secondaryName = targetLang == TargetLanguage.chineseCUV ? book.englishName : book.chineseName;
+    final secondaryName = targetLang == TargetLanguage.chineseCUV ? book.englishName : '';
 
     return Scaffold(
       appBar: AppBar(
         title: Text(primaryName),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(28),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(secondaryName, style: TextStyle(fontSize: 12, color: colors.muted)),
-            ),
-          ),
-        ),
+        bottom: secondaryName.isNotEmpty
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(28),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(secondaryName, style: TextStyle(fontSize: 12, color: colors.muted)),
+                  ),
+                ),
+              )
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(0.5),
+                child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
+              ),
       ),
       body: CustomScrollView(
         slivers: [
