@@ -63,9 +63,7 @@ class _BookList extends StatelessWidget {
           : book.englishName;
 
   String _secondaryName(Book book) =>
-      targetLang == TargetLanguage.chineseCUV
-          ? book.englishName
-          : book.chineseName;
+      targetLang == TargetLanguage.chineseCUV ? book.englishName : '';
 
   @override
   Widget build(BuildContext context) {
@@ -148,9 +146,11 @@ class _BookTile extends StatelessWidget {
                           fontSize: 17,
                           color: colors.text,
                           fontWeight: FontWeight.w400)),
-                  const SizedBox(height: 2),
-                  Text(secondary,
-                      style: TextStyle(fontSize: 12, color: colors.muted)),
+                  if (secondary.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(secondary,
+                        style: TextStyle(fontSize: 12, color: colors.muted)),
+                  ],
                 ],
               ),
             ),
