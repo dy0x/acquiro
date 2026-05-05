@@ -91,10 +91,15 @@ class _TappableChineseTextState extends State<TappableChineseText> {
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
     final (entry, idx) = _hitAtGlobal(details.globalPosition);
     if (idx != _activeIdx) setState(() => _activeIdx = idx);
-    WordDefinitionOverlay.update(
-      entry: entry,
-      globalPosition: details.globalPosition,
-    );
+    if (entry != null) {
+      WordDefinitionOverlay.show(
+        context: context,
+        entry: entry,
+        globalPosition: details.globalPosition,
+        colors: widget.colors,
+        fontFamily: widget.fontFamily,
+      );
+    }
   }
 
   void _onLongPressEnd(LongPressEndDetails details) {

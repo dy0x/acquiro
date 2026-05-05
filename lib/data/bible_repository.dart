@@ -6,16 +6,19 @@ import '../models/book.dart';
 import '../models/verse.dart';
 import 'bible_parser.dart';
 import 'kjv_parser.dart';
+import 'vulgate_parser.dart';
 
-enum BibleLanguage { chinese, english }
+enum BibleLanguage { chinese, english, latin }
 
 class BibleRepository {
   BibleRepository._();
 
   late final List<Book> chineseBooks;
   late final List<Book> englishBooks;
+  late final List<Book> latinBooks;
   late final Map<String, Book> _chineseByAbbr;
   late final Map<String, Book> _englishByAbbr;
+  late final Map<String, Book> _latinByAbbr;
 
   static Future<BibleRepository> load() async {
     final repo = BibleRepository._();
@@ -27,24 +30,34 @@ class BibleRepository {
     final results = await Future.wait([
       rootBundle.loadString('assets/data/CUVS.txt'),
       rootBundle.loadString('assets/data/kjv.txt'),
+      rootBundle.loadString('assets/data/vulgate.txt'),
     ]);
 
     final verseMapResults = await Future.wait([
       compute(BibleParser.parse, results[0]),
       compute(KjvParser.parse, results[1]),
+      compute(VulgateParser.parse, results[2]),
     ]);
 
     chineseBooks = _assembleBooks(verseMapResults[0]);
     englishBooks = _assembleBooks(verseMapResults[1]);
+    latinBooks = _assembleBooks(verseMapResults[2]);
     _chineseByAbbr = {for (final b in chineseBooks) b.abbreviation: b};
     _englishByAbbr = {for (final b in englishBooks) b.abbreviation: b};
+    _latinByAbbr = {for (final b in latinBooks) b.abbreviation: b};
   }
 
-  List<Book> books(BibleLanguage lang) =>
-      lang == BibleLanguage.chinese ? chineseBooks : englishBooks;
+  List<Book> books(BibleLanguage lang) => switch (lang) {
+        BibleLanguage.chinese => chineseBooks,
+        BibleLanguage.english => englishBooks,
+        BibleLanguage.latin => latinBooks,
+      };
 
-  Book? bookByAbbr(String abbr, BibleLanguage lang) =>
-      lang == BibleLanguage.chinese ? _chineseByAbbr[abbr] : _englishByAbbr[abbr];
+  Book? bookByAbbr(String abbr, BibleLanguage lang) => switch (lang) {
+        BibleLanguage.chinese => _chineseByAbbr[abbr],
+        BibleLanguage.english => _englishByAbbr[abbr],
+        BibleLanguage.latin => _latinByAbbr[abbr],
+      };
 
   /// Linear scan — fast enough for 31k verses on the main isolate.
   List<Verse> search(String query, BibleLanguage lang) {

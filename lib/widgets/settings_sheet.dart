@@ -69,7 +69,8 @@ class _SettingsSheet extends ConsumerWidget {
           _FontSizeRow(fontSize: fontSize, colors: colors, ref: ref),
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
-          _ParallelModeRow(parallelMode: parallelMode, colors: colors, ref: ref),
+          if (readingMode == ReadingMode.verse)
+            _ParallelModeRow(parallelMode: parallelMode, colors: colors, ref: ref),
 
           const SizedBox(height: 8),
           _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
@@ -357,7 +358,7 @@ class _ParallelModeRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          Text('Parallel', style: TextStyle(fontSize: 16, color: colors.text)),
+          Text('Show translation', style: TextStyle(fontSize: 16, color: colors.text)),
           const Spacer(),
           _SegmentedToggle(
             left: 'Off',

@@ -161,13 +161,16 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final native = widget.nativeVerse;
     final hasTranslation = native != null;
     final isParallel = widget.parallelMode;
+    final targetLang = ref.watch(targetLanguageProvider);
     final nativeLang = ref.watch(nativeLanguageProvider);
+
+    final scaledFontSize = widget.fontSize * targetLang.fontSizeScale;
 
     Widget textContent = widget.tappable
         ? TappableChineseText(
             segments: widget.segments,
             colors: colors,
-            fontSize: widget.fontSize,
+            fontSize: scaledFontSize,
             fontFamily: widget.fontFamily,
             onTap: (hasTranslation && !isParallel) ? _toggle : () {},
           )
@@ -177,7 +180,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             child: Text(
               verse.text,
               style: TextStyle(
-                fontSize: widget.fontSize,
+                fontSize: scaledFontSize,
                 height: 1.9,
                 color: colors.text,
                 letterSpacing: 0.1,
@@ -187,7 +190,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
           );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -219,12 +222,15 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                 child: isParallel && hasTranslation
                     ? Stack(
                         children: [
-                          textContent,
+                          Padding(
+                            padding: const EdgeInsets.only(right: 36),
+                            child: textContent,
+                          ),
                           Positioned(
                             top: 2,
                             right: 0,
                             child: Text(
-                              nativeLang.shortName,
+                              targetLang.shortName,
                               style: TextStyle(
                                 fontSize: 9,
                                 letterSpacing: 0.4,
@@ -242,13 +248,33 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             isParallel
                 ? Padding(
                     padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
-                    child: Text(
-                      native.text,
-                      style: TextStyle(
-                        fontSize: widget.fontSize * 0.76,
-                        height: 1.6,
-                        color: colors.muted,
-                      ),
+                    child: Stack(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 36),
+                          child: Text(
+                            native.text,
+                            style: TextStyle(
+                              fontSize: widget.fontSize,
+                              height: 1.6,
+                              color: colors.text,
+                              fontFamily: widget.fontFamily,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 2,
+                          right: 0,
+                          child: Text(
+                            nativeLang.shortName,
+                            style: TextStyle(
+                              fontSize: 9,
+                              letterSpacing: 0.4,
+                              color: colors.muted.withAlpha(90),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 : AnimatedSize(

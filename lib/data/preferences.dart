@@ -29,11 +29,13 @@ final parallelModeProvider = StateProvider<bool>((ref) => false);
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
         TargetLanguage.chineseCUV => BibleLanguage.chinese,
+        TargetLanguage.latin => BibleLanguage.latin,
         _ => BibleLanguage.chinese,
       };
 
   bool get hasDictionary => switch (this) {
         TargetLanguage.chineseCUV => true,
+        TargetLanguage.latin => true,
         _ => false,
       };
 }
