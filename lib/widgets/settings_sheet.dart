@@ -37,6 +37,7 @@ class _SettingsSheet extends ConsumerWidget {
     final fontSize = ref.watch(fontSizeProvider);
     final fontStyle = ref.watch(fontStyleProvider);
     final readingMode = ref.watch(readingModeProvider);
+    final parallelMode = ref.watch(parallelModeProvider);
 
     return Container(
       color: colors.surface,
@@ -68,6 +69,7 @@ class _SettingsSheet extends ConsumerWidget {
           _FontSizeRow(fontSize: fontSize, colors: colors, ref: ref),
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
+          _ParallelModeRow(parallelMode: parallelMode, colors: colors, ref: ref),
 
           const SizedBox(height: 8),
           _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
@@ -333,6 +335,36 @@ class _ReadingModeRow extends StatelessWidget {
             colors: colors,
             onTap: () => ref.read(readingModeProvider.notifier).state =
                 isVerse ? ReadingMode.paragraph : ReadingMode.verse,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Parallel mode row ─────────────────────────────────────────────────────────
+
+class _ParallelModeRow extends StatelessWidget {
+  final bool parallelMode;
+  final AppColors colors;
+  final WidgetRef ref;
+
+  const _ParallelModeRow({required this.parallelMode, required this.colors, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Text('Parallel', style: TextStyle(fontSize: 16, color: colors.text)),
+          const Spacer(),
+          _SegmentedToggle(
+            left: 'Off',
+            right: 'On',
+            leftSelected: !parallelMode,
+            colors: colors,
+            onTap: () => ref.read(parallelModeProvider.notifier).state = !parallelMode,
           ),
         ],
       ),

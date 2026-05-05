@@ -89,6 +89,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final readingMode = ref.watch(readingModeProvider);
     final fontStyle = ref.watch(fontStyleProvider);
     final fontSize = ref.watch(fontSizeProvider);
+    final parallelMode = ref.watch(parallelModeProvider);
     final seg = ref.watch(segmentationServiceProvider);
     final colors = AppColors.of(context);
 
@@ -186,6 +187,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           fontFamily: fontFamily,
                           getSegments: _getSegments,
                           initialVerse: scrollToVerse,
+                          parallelMode: parallelMode,
                         );
                       } else {
                         return ParagraphView(
@@ -241,6 +243,7 @@ class _VerseListPage extends StatefulWidget {
   final String fontFamily;
   final List<Segment> Function(Verse) getSegments;
   final int? initialVerse;
+  final bool parallelMode;
 
   const _VerseListPage({
     required this.targetVerses,
@@ -251,6 +254,7 @@ class _VerseListPage extends StatefulWidget {
     required this.fontFamily,
     required this.getSegments,
     this.initialVerse,
+    required this.parallelMode,
   });
 
   @override
@@ -304,6 +308,7 @@ class _VerseListPageState extends State<_VerseListPage> {
           colors: widget.colors,
           fontSize: widget.fontSize,
           fontFamily: widget.fontFamily,
+          parallelMode: widget.parallelMode,
         );
       },
     );

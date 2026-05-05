@@ -21,6 +21,7 @@ class VerseWidget extends ConsumerStatefulWidget {
   final AppColors colors;
   final double fontSize;
   final String fontFamily;
+  final bool parallelMode;
 
   const VerseWidget({
     super.key,
@@ -31,6 +32,7 @@ class VerseWidget extends ConsumerStatefulWidget {
     required this.colors,
     required this.fontSize,
     required this.fontFamily,
+    this.parallelMode = false,
   });
 
   @override
@@ -158,6 +160,31 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final verse = widget.targetVerse;
     final native = widget.nativeVerse;
     final hasTranslation = native != null;
+    final isParallel = widget.parallelMode;
+    final nativeLang = ref.watch(nativeLanguageProvider);
+
+    Widget textContent = widget.tappable
+        ? TappableChineseText(
+            segments: widget.segments,
+            colors: colors,
+            fontSize: widget.fontSize,
+            fontFamily: widget.fontFamily,
+            onTap: (hasTranslation && !isParallel) ? _toggle : () {},
+          )
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: (hasTranslation && !isParallel) ? _toggle : null,
+            child: Text(
+              verse.text,
+              style: TextStyle(
+                fontSize: widget.fontSize,
+                height: 1.9,
+                color: colors.text,
+                letterSpacing: 0.1,
+                fontFamily: widget.fontFamily,
+              ),
+            ),
+          );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
@@ -189,53 +216,62 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: widget.tappable
-                    ? TappableChineseText(
-                        segments: widget.segments,
-                        colors: colors,
-                        fontSize: widget.fontSize,
-                        fontFamily: widget.fontFamily,
-                        onTap: hasTranslation ? _toggle : () {},
-                      )
-                    : GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: hasTranslation ? _toggle : null,
-                        child: Text(
-                          verse.text,
-                          style: TextStyle(
-                            fontSize: widget.fontSize,
-                            height: 1.9,
-                            color: colors.text,
-                            letterSpacing: 0.1,
-                            fontFamily: widget.fontFamily,
+                child: isParallel && hasTranslation
+                    ? Stack(
+                        children: [
+                          textContent,
+                          Positioned(
+                            top: 2,
+                            right: 0,
+                            child: Text(
+                              nativeLang.shortName,
+                              style: TextStyle(
+                                fontSize: 9,
+                                letterSpacing: 0.4,
+                                color: colors.muted.withAlpha(90),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
+                        ],
+                      )
+                    : textContent,
               ),
             ],
           ),
           if (hasTranslation)
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeInOut,
-              child: _showTranslation
-                  ? FadeTransition(
-                      opacity: _fade,
-                      child: Padding(
-                        padding:
-                            const EdgeInsets.only(left: 42, top: 2, bottom: 8),
-                        child: Text(
-                          native.text,
-                          style: TextStyle(
-                            fontSize: widget.fontSize * 0.76,
-                            height: 1.6,
-                            color: colors.muted,
-                          ),
-                        ),
+            isParallel
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
+                    child: Text(
+                      native.text,
+                      style: TextStyle(
+                        fontSize: widget.fontSize * 0.76,
+                        height: 1.6,
+                        color: colors.muted,
                       ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+                    ),
+                  )
+                : AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeInOut,
+                    child: _showTranslation
+                        ? FadeTransition(
+                            opacity: _fade,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                  left: 42, top: 2, bottom: 8),
+                              child: Text(
+                                native.text,
+                                style: TextStyle(
+                                  fontSize: widget.fontSize * 0.76,
+                                  height: 1.6,
+                                  color: colors.muted,
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
         ],
       ),
     );

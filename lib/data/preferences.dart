@@ -24,6 +24,8 @@ enum AppThemeMode { system, light, sepia, dark, amoled }
 final appThemeModeProvider =
     StateProvider<AppThemeMode>((ref) => AppThemeMode.system);
 
+final parallelModeProvider = StateProvider<bool>((ref) => false);
+
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
         TargetLanguage.chineseCUV => BibleLanguage.chinese,

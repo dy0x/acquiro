@@ -41,16 +41,19 @@ enum NativeLanguage {
   english(
     displayName: 'English',
     subtitle: 'KJV 1611',
+    shortName: 'KJV',
     available: true,
   );
 
   final String displayName;
   final String subtitle;
+  final String shortName;
   final bool available;
 
   const NativeLanguage({
     required this.displayName,
     required this.subtitle,
+    required this.shortName,
     required this.available,
   });
 }
