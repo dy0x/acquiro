@@ -1,20 +1,22 @@
 # Acquiro
 
-A minimalist iOS Bible reader for language learners. Read scripture in Chinese (CUV 1919) with English (KJV) translation available per verse, and tap any Chinese character to look up its dictionary definition — all offline.
+A minimalist iOS Bible reader for language learners. Read scripture in Chinese (CUV 1919) or Latin (Vulgate), with English (KJV) translation available per verse and tap-to-lookup dictionary definitions — all offline.
 
 ---
 
 ## Features
 
 - **Chinese Union Version** (和合本 CUV 1919) — full 66 books, 31,101 verses
+- **Latin Vulgate** (Biblia Sacra Vulgata) — full 66 books *(beta)*
 - **KJV English** toggle — tap any verse to reveal the English translation inline
-- **Word lookup** — long-press any Chinese character to see pinyin + definitions from CC-CEDICT
+- **Word lookup** — long-press any word to see definitions (CC-CEDICT for Chinese, wty Yomitan for Latin)
 - **Search** — full-text search across the entire Bible
 - **Saved verses** — bookmark verses, accessible from the More tab
 - **Five themes** — System, Light, Sepia, Dark, AMOLED
 - **Two fonts** — NotoSans SC and NotoSerif SC
 - **Paragraph mode** — read chapters as flowing text rather than numbered verses
 - **Adjustable font size** — 14–32pt
+- **Persistent settings** — theme, font, language, and reading mode saved across restarts
 - **Fully offline** — no network requests after install
 
 ---
@@ -26,9 +28,10 @@ A minimalist iOS Bible reader for language learners. Read scripture in Chinese (
 | Framework | Flutter (iOS · Android · Web) |
 | State | Riverpod 2 |
 | Navigation | go_router 14 |
-| Dictionary | CC-CEDICT via Yomitan JSON format |
+| Dictionary | CC-CEDICT (Chinese) + wty Yomitan (Latin), both in Yomitan JSON format |
 | Fonts | NotoSansSC + NotoSerifSC (bundled) |
-| Bible text | CUVS.txt + kjv.txt (bundled assets) |
+| Bible text | CUVS.txt + kjv.txt + vulgate.txt (bundled assets) |
+| Persistence | shared_preferences |
 
 ---
 
@@ -39,12 +42,15 @@ lib/
 ├── app.dart                    # GoRouter config, AcquiroApp root
 ├── main.dart                   # Entry point
 ├── data/
-│   ├── bible_repository.dart   # In-memory Bible store + search
-│   ├── bible_parser.dart       # Parses CUVS.txt in compute() isolate
-│   ├── kjv_parser.dart         # Parses kjv.txt
-│   ├── dictionary_loader.dart  # Loads CC-CEDICT Yomitan JSON
+│   ├── bible_repository.dart        # In-memory Bible store + search (CUV, KJV, Vulgate)
+│   ├── bible_parser.dart            # Parses CUVS.txt in compute() isolate
+│   ├── kjv_parser.dart              # Parses kjv.txt
+│   ├── vulgate_parser.dart          # Parses vulgate.txt (TSV)
+│   ├── dictionary_loader.dart       # Loads CC-CEDICT Yomitan JSON
 │   ├── dictionary_repository.dart
-│   ├── preferences.dart        # All Riverpod state providers
+│   ├── latin_dictionary_loader.dart # Loads wty Latin Yomitan JSON
+│   ├── latin_dictionary_repository.dart  # Latin lookup + enclitic stripping
+│   ├── preferences.dart             # All Riverpod state providers + SharedPreferences persistence
 │   └── saved_verses_provider.dart
 ├── models/
 │   ├── book.dart               # Book model + kBookMetadata (66 entries)
@@ -88,10 +94,15 @@ The following large files must be obtained separately:
 **Bible text** — place in `assets/data/`:
 - `CUVS.txt` — Chinese Union Version Simplified (~4.3 MB)
 - `kjv.txt` — King James Version (~4 MB)
+- `vulgate.txt` — Latin Vulgate TSV (~3 MB) from [LukeSmithxyz/vul](https://github.com/LukeSmithxyz/vul)
 
-**Dictionary** — extract to `assets/data/cedict_yomitan/`:
+**Chinese dictionary** — extract to `assets/data/cedict_yomitan/`:
 - Download `[Yomitan] CC-CEDICT` from [MarvNC/yomitan-dictionaries](https://github.com/MarvNC/yomitan-dictionaries)
 - Extract the ZIP — place `index.json` and all `term_bank_*.json` files in the folder
+
+**Latin dictionary** — extract to `assets/data/latin_yomitan/`:
+- Download the wty Latin dictionary in Yomitan JSON format
+- Place `index.json` and all `term_bank_*.json` files in the folder
 
 **Fonts** — place in `assets/fonts/`:
 - `NotoSansSC-Regular.ttf` + `NotoSansSC-Bold.ttf`
@@ -115,10 +126,16 @@ flutter test
 
 ## How word lookup works
 
-1. On first load, `DictionaryLoader` reads all `term_bank_*.json` files via `AssetManifest` and builds a `Map<String, DictionaryEntry>` (~120k entries, ~12 MB in memory)
+**Chinese:**
+1. `DictionaryLoader` reads all `term_bank_*.json` from `cedict_yomitan/` via `AssetManifest`, building a `Map<String, DictionaryEntry>` (~120k entries)
 2. `SegmentationService` runs greedy longest-match (max 6 chars) forward scan over each verse
 3. Results are cached per verse in `ReaderScreen._segmentCache`
-4. Long-pressing a character uses `RenderParagraph.getPositionForOffset` to identify which segment was touched, then shows `WordDefinitionOverlay`
+4. Long-pressing uses `RenderParagraph.getPositionForOffset` to find the touched segment, then shows `WordDefinitionOverlay`
+
+**Latin:**
+1. `LatinDictionaryLoader` reads `term_bank_*.json` from `latin_yomitan/` the same way
+2. `LatinSegmentationService` splits on whitespace and looks up each token; if not found, strips common enclitics (`-que`, `-ve`, `-ne`) and retries
+3. Same overlay and caching as Chinese
 
 ---
 
@@ -128,5 +145,7 @@ flutter test
 |---|---|
 | 和合本圣经 CUV 1919 | Public domain |
 | King James Version KJV 1611 | Public domain |
+| Biblia Sacra Vulgata (LukeSmithxyz/vul) | Public domain |
 | CC-CEDICT | CC BY-SA 4.0 (MDBG) |
+| wty Latin Yomitan dictionary | See source licence |
 | NotoSansSC / NotoSerifSC | SIL Open Font Licence 1.1 |

@@ -1,7 +1,7 @@
 # Acquiro — Claude Instructions
 
 ## Project overview
-Acquiro is a minimalist Bible reader for language learners. The primary use case is reading the Chinese Union Version (CUV 1919) with an English (KJV) translation toggle per verse, and a tap-to-lookup dictionary powered by CC-CEDICT. All data is local — no network calls at runtime.
+Acquiro is a minimalist Bible reader for language learners. Users can read the Chinese Union Version (CUV 1919) or the Latin Vulgate, with an English (KJV) translation toggle per verse and a tap-to-lookup dictionary (CC-CEDICT for Chinese, wty Yomitan for Latin). All data is local — no network calls at runtime.
 
 Target platforms: iOS (current focus), Android, and desktop web (future). Flutter SDK, Dart.
 
@@ -20,16 +20,17 @@ Target platforms: iOS (current focus), Android, and desktop web (future). Flutte
 ### State — Riverpod
 All providers live in `lib/data/preferences.dart` and `lib/data/saved_verses_provider.dart`. Key providers:
 - `appThemeModeProvider` — `AppThemeMode` enum (system/light/sepia/dark/amoled)
-- `targetLanguageProvider` — `TargetLanguage` (Chinese CUV is the only active one)
+- `targetLanguageProvider` — `TargetLanguage` (chineseCUV or latin)
 - `nativeLanguageProvider` — `NativeLanguage` (English KJV)
 - `readingModeProvider` — `ReadingMode` (verse/paragraph)
 - `fontStyleProvider` — `ReaderFontStyle` (sans/serif)
 - `fontSizeProvider` — `double` (14–32, step 2)
 - `bibleRepositoryProvider` — `AsyncNotifierProvider<BibleRepository>`
-- `segmentationServiceProvider` — lazy-loaded after dictionary is ready
+- `segmentationServiceProvider` — lazy-loaded CC-CEDICT service (Chinese)
+- `latinSegmentationServiceProvider` — lazy-loaded wty Yomitan service (Latin)
 - `savedVersesProvider` — `NotifierProvider<SavedVersesNotifier, List<SavedVerse>>`
 
-**Note:** State is in-memory only — nothing persists across app restarts yet.
+All preference providers persist across restarts via `shared_preferences` — initial values are injected as `ProviderScope` overrides in `main.dart`, and `_PrefsObserver` (a `ProviderObserver`) writes changes on `didUpdateProvider`.
 
 ### Theme — AppColors ThemeExtension
 `lib/theme/app_theme.dart` defines `AppColors extends ThemeExtension<AppColors>` with 5 palettes (light, sepia, dark, amoled, system). Always read colors via `AppColors.of(context)`, never hardcode hex values in widgets. `buildTheme(AppThemeMode)` constructs the full `ThemeData`.
@@ -40,6 +41,8 @@ All providers live in `lib/data/preferences.dart` and `lib/data/saved_verses_pro
 ### Word segmentation
 `SegmentationService` in `lib/services/segmentation_service.dart` does greedy longest-match forward scan (max 6 chars) against the CC-CEDICT dictionary map. Results are cached per verse key (`"BookAbbr.Ch:V"`) in `_ReaderScreenState._segmentCache`.
 
+`LatinSegmentationService` in `lib/data/latin_dictionary_repository.dart` does the same for Latin using the wty Yomitan dictionary. It also strips common enclitics (`-que`, `-ve`, `-ne`) and retries lookup on the stem if the full form is not found.
+
 ---
 
 ## Key files
@@ -47,11 +50,14 @@ All providers live in `lib/data/preferences.dart` and `lib/data/saved_verses_pro
 | File | Role |
 |---|---|
 | `lib/app.dart` | Router config, `AcquiroApp` root widget |
-| `lib/data/bible_repository.dart` | `BibleRepository` — loads + queries Bible text; `search()` method |
+| `lib/data/bible_repository.dart` | `BibleRepository` — loads + queries CUV, KJV, and Vulgate text; `search()` method |
 | `lib/data/bible_parser.dart` | Parses CUVS.txt in `compute()` isolate |
 | `lib/data/kjv_parser.dart` | Parses kjv.txt (multi-line verses, title→abbr map) |
+| `lib/data/vulgate_parser.dart` | Parses vulgate.txt (TSV: `book\tchapter\tverse\ttext`) |
 | `lib/data/dictionary_loader.dart` | Loads CC-CEDICT Yomitan JSON via `AssetManifest` |
-| `lib/data/preferences.dart` | All user preference providers + language/theme enums |
+| `lib/data/latin_dictionary_loader.dart` | Loads wty Yomitan Latin JSON via `AssetManifest` |
+| `lib/data/latin_dictionary_repository.dart` | Latin dictionary lookup + enclitic stripping + segmentation |
+| `lib/data/preferences.dart` | All user preference providers + language/theme enums; SharedPreferences persistence via `_PrefsObserver` |
 | `lib/models/book.dart` | `Book`, `BookMeta`, `kBookMetadata` (66-entry list, source of truth for book names/order) |
 | `lib/models/language.dart` | `TargetLanguage`, `NativeLanguage`, `ReadingMode` enums |
 | `lib/screens/reader_screen.dart` | Main reader — `PageController` chapter swiping, cross-book navigation |
@@ -91,7 +97,9 @@ Don't add comments unless the why is genuinely non-obvious. Well-named identifie
 |---|---|---|
 | `assets/data/CUVS.txt` | ~4.3 MB | Line format: `BookAbbr.Ch:V space-separated-chars` |
 | `assets/data/kjv.txt` | ~4 MB | Book title headers + `Ch:V text` lines (multi-line verses) |
+| `assets/data/vulgate.txt` | ~3 MB | TSV: `book\tchapter\tverse\ttext` (LukeSmithxyz/vul) |
 | `assets/data/cedict_yomitan/` | ~12 MB | CC-CEDICT in Yomitan JSON format (~20 term_bank_*.json files) |
+| `assets/data/latin_yomitan/` | ~5 MB | wty Latin dictionary in Yomitan JSON format |
 | `assets/fonts/NotoSansSC-Regular.ttf` | ~2 MB | CJK subset |
 | `assets/fonts/NotoSerifSC-Regular.ttf` | ~2 MB | CJK subset |
 
@@ -101,7 +109,6 @@ CUVS abbreviation format matches `kBookMetadata.abbr` exactly (e.g. `1Sam`, `Ps`
 
 ## Things to avoid
 
-- Don't add `shared_preferences` or any persistence without the user asking — it's a known missing piece
 - Don't add `google_fonts` — fonts are bundled for offline use
 - Don't change `kBookMetadata` order — it is canonical Bible order and used for cross-book swipe navigation
 - Don't use `Navigator 1.0` APIs — go_router only
