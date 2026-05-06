@@ -1,7 +1,7 @@
 import '../models/verse.dart';
 
 class KjvParser {
-  static final _verseStart = RegExp(r'^(\d+):(\d+)\s+(.+)$');
+  static final _verseRef = RegExp(r'(\d+):(\d+)(?:\s+|$)');
 
   static const Map<String, String> _titleToAbbr = {
     'The First Book of Moses': 'Gen',
@@ -98,14 +98,39 @@ class KjvParser {
       buffer.clear();
     }
 
+    // Splits a line on verse refs (e.g. "text 3:2 more" or "3:1 text").
+    // Handles verse refs mid-line (KJV format runs verses together in paragraphs).
+    void processLine(String line) {
+      if (currentAbbr == null) return;
+      int pos = 0;
+      for (final m in _verseRef.allMatches(line)) {
+        if (m.start > pos && currentVerse != null) {
+          final before = line.substring(pos, m.start).trim();
+          if (before.isNotEmpty) {
+            if (buffer.isNotEmpty) buffer.write(' ');
+            buffer.write(before);
+          }
+        }
+        flushVerse();
+        currentChapter = int.parse(m.group(1)!);
+        currentVerse = int.parse(m.group(2)!);
+        pos = m.end;
+      }
+      if (currentVerse != null && pos < line.length) {
+        final remaining = line.substring(pos).trim();
+        if (remaining.isNotEmpty) {
+          if (buffer.isNotEmpty) buffer.write(' ');
+          buffer.write(remaining);
+        }
+      }
+    }
+
     // Strip BOM if present
     var text = rawText;
     if (text.startsWith('﻿')) text = text.substring(1);
 
     for (final raw in text.split('\n')) {
-      final line = raw.trimRight();
-      final trimmed = line.trim();
-
+      final trimmed = raw.trim();
       if (trimmed.isEmpty) continue;
 
       // Check for book title
@@ -124,23 +149,7 @@ class KjvParser {
         continue;
       }
 
-      if (currentAbbr == null) continue;
-
-      // Check for verse start
-      final match = _verseStart.firstMatch(trimmed);
-      if (match != null) {
-        flushVerse();
-        currentChapter = int.parse(match.group(1)!);
-        currentVerse = int.parse(match.group(2)!);
-        buffer.write(match.group(3)!);
-        continue;
-      }
-
-      // Continuation line — append to current verse
-      if (currentVerse != null) {
-        buffer.write(' ');
-        buffer.write(trimmed);
-      }
+      processLine(trimmed);
     }
     flushVerse();
 

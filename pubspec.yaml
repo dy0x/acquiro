@@ -13,6 +13,7 @@ dependencies:
   flutter_riverpod: ^2.6.1
   go_router: ^14.6.3
   share_plus: ^10.1.4
+  shared_preferences: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -26,6 +27,8 @@ flutter:
     - assets/data/CUVS.txt
     - assets/data/kjv.txt
     - assets/data/cedict_yomitan/
+    - assets/data/vulgate.txt
+    - assets/data/latin_yomitan/
 
   fonts:
     - family: NotoSansSC

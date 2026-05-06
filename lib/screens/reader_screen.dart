@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/bible_repository.dart';
 import '../data/dictionary_repository.dart' show segmentationServiceProvider;
+import '../data/latin_dictionary_repository.dart' show latinSegmentationServiceProvider;
 import '../data/preferences.dart';
 import '../models/book.dart';
 import '../models/language.dart';
@@ -64,15 +65,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   List<Segment> _getSegments(Verse verse) {
-    final seg = ref.read(segmentationServiceProvider);
+    final targetLang = ref.read(targetLanguageProvider);
     final key = '${verse.bookAbbr}.${verse.chapter}:${verse.verse}';
-    if (seg == null) {
-      return verse.text.runes
-          .map((r) => Segment(text: String.fromCharCode(r)))
-          .toList();
+    if (targetLang == TargetLanguage.latin) {
+      final seg = ref.read(latinSegmentationServiceProvider);
+      if (seg == null) return _plainSegments(verse);
+      return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
     }
+    final seg = ref.read(segmentationServiceProvider);
+    if (seg == null) return _plainSegments(verse);
     return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
   }
+
+  List<Segment> _plainSegments(Verse verse) =>
+      verse.text.runes.map((r) => Segment(text: String.fromCharCode(r))).toList();
 
   void _onScrollNotification(ScrollUpdateNotification n) {
     if (n.metrics.axis != Axis.vertical) return;
@@ -91,6 +97,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final fontSize = ref.watch(fontSizeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
     final seg = ref.watch(segmentationServiceProvider);
+    final latinSeg = ref.watch(latinSegmentationServiceProvider);
     final colors = AppColors.of(context);
 
     final fontFamily = fontStyle == ReaderFontStyle.serif ? 'NotoSerifSC' : 'NotoSansSC';
@@ -112,7 +119,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         final primaryName = targetLang == TargetLanguage.chineseCUV
             ? targetBook.chineseName
             : targetBook.englishName;
-        final hasDictionary = targetLang.hasDictionary && seg != null;
+        final activeSeg = targetLang == TargetLanguage.latin ? latinSeg : seg;
+        final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
         return Scaffold(
           appBar: AppBar(
