@@ -6,6 +6,7 @@ enum TargetLanguage {
     shortName: '和合本',
     fontSizeScale: 1.1,
     available: true,
+    isBeta: false,
   ),
   ancientGreek(
     displayName: 'Ancient Greek',
@@ -14,6 +15,7 @@ enum TargetLanguage {
     shortName: 'GRK',
     fontSizeScale: 1.0,
     available: false,
+    isBeta: false,
   ),
   hebrew(
     displayName: 'Hebrew',
@@ -22,6 +24,7 @@ enum TargetLanguage {
     shortName: 'HEB',
     fontSizeScale: 1.0,
     available: false,
+    isBeta: false,
   ),
   latin(
     displayName: 'Latin',
@@ -30,6 +33,7 @@ enum TargetLanguage {
     shortName: 'VUL',
     fontSizeScale: 1.0,
     available: true,
+    isBeta: true,
   );
 
   final String displayName;
@@ -38,6 +42,7 @@ enum TargetLanguage {
   final String shortName;
   final double fontSizeScale;
   final bool available;
+  final bool isBeta;
 
   const TargetLanguage({
     required this.displayName,
@@ -46,6 +51,7 @@ enum TargetLanguage {
     required this.shortName,
     required this.fontSizeScale,
     required this.available,
+    required this.isBeta,
   });
 }
 

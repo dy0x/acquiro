@@ -78,6 +78,7 @@ class _SettingsSheet extends ConsumerWidget {
                 title: lang.displayName,
                 subtitle: lang.subtitle,
                 trailing: lang.nativeName,
+                beta: lang.isBeta,
                 selected: lang == target,
                 available: lang.available,
                 colors: colors,
@@ -92,6 +93,7 @@ class _SettingsSheet extends ConsumerWidget {
                 title: lang.displayName,
                 subtitle: lang.subtitle,
                 trailing: '',
+                beta: false,
                 selected: lang == native,
                 available: lang.available,
                 colors: colors,
@@ -481,6 +483,7 @@ class _LanguageOption extends StatelessWidget {
   final String title;
   final String subtitle;
   final String trailing;
+  final bool beta;
   final bool selected;
   final bool available;
   final AppColors colors;
@@ -490,6 +493,7 @@ class _LanguageOption extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.trailing,
+    required this.beta,
     required this.selected,
     required this.available,
     required this.colors,
@@ -521,8 +525,27 @@ class _LanguageOption extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: TextStyle(fontSize: 16, color: textColor, fontWeight: FontWeight.w400)),
+                  Row(
+                    children: [
+                      Text(title,
+                          style: TextStyle(fontSize: 16, color: textColor, fontWeight: FontWeight.w400)),
+                      if (beta) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: colors.muted.withAlpha(30),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: colors.muted.withAlpha(60), width: 0.5),
+                          ),
+                          child: Text(
+                            'beta',
+                            style: TextStyle(fontSize: 10, color: colors.muted, fontWeight: FontWeight.w500, letterSpacing: 0.3),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                   Text(subtitle,
                       style: TextStyle(fontSize: 12, color: colors.muted)),
                 ],
