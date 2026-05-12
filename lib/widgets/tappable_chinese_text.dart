@@ -13,6 +13,7 @@ class TappableChineseText extends StatefulWidget {
   final double fontSize;
   final String fontFamily;
   final VoidCallback onTap;
+  final String? verseContext;
 
   const TappableChineseText({
     super.key,
@@ -21,6 +22,7 @@ class TappableChineseText extends StatefulWidget {
     required this.fontSize,
     required this.fontFamily,
     required this.onTap,
+    this.verseContext,
   });
 
   @override
@@ -84,6 +86,7 @@ class _TappableChineseTextState extends State<TappableChineseText> {
         globalPosition: details.globalPosition,
         colors: widget.colors,
         fontFamily: widget.fontFamily,
+        verseContext: widget.verseContext,
       );
     }
   }
@@ -98,6 +101,7 @@ class _TappableChineseTextState extends State<TappableChineseText> {
         globalPosition: details.globalPosition,
         colors: widget.colors,
         fontFamily: widget.fontFamily,
+        verseContext: widget.verseContext,
       );
     }
   }

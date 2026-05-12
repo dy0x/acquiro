@@ -26,6 +26,8 @@ final appThemeModeProvider =
 
 final parallelModeProvider = StateProvider<bool>((ref) => false);
 
+final claudeApiKeyProvider = StateProvider<String>((ref) => '');
+
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
         TargetLanguage.chineseCUV => BibleLanguage.chinese,

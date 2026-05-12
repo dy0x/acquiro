@@ -173,6 +173,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             fontSize: scaledFontSize,
             fontFamily: widget.fontFamily,
             onTap: (hasTranslation && !isParallel) ? _toggle : () {},
+            verseContext: verse.text,
           )
         : GestureDetector(
             behavior: HitTestBehavior.opaque,

@@ -34,6 +34,7 @@ class _ParagraphViewState extends State<ParagraphView> {
   final _textKey = GlobalKey();
 
   List<(int, int, DictionaryEntry?)> _charRanges = [];
+  List<String?> _charVerseTexts = [];
   int? _activeIdx;
 
   @override
@@ -42,20 +43,22 @@ class _ParagraphViewState extends State<ParagraphView> {
     // Ranges are rebuilt in build(); no separate state needed
   }
 
-  List<(String, DictionaryEntry?, int)> _buildMergedSpans() {
-    final allMerged = <(String, DictionaryEntry?, int)>[];
+  List<(String, DictionaryEntry?, int, String?)> _buildMergedSpans() {
+    final allMerged = <(String, DictionaryEntry?, int, String?)>[];
     for (final verse in widget.targetVerses) {
-      // verse number pseudo-span (no entry)
-      allMerged.add(('${verse.verse} ', null, -1));
+      final vText = verse.text;
+      allMerged.add(('${verse.verse} ', null, -1, null));
 
       if (widget.hasDictionary) {
         final segs = widget.getSegments(verse);
-        allMerged.addAll(_mergePunctuation(segs));
+        for (final (text, entry, idx) in _mergePunctuation(segs)) {
+          allMerged.add((text, entry, idx, vText));
+        }
       } else {
-        allMerged.add((verse.text, null, -1));
+        allMerged.add((vText, null, -1, vText));
       }
 
-      allMerged.add((' ', null, -1)); // inter-verse space
+      allMerged.add((' ', null, -1, null));
     }
     return allMerged;
   }
@@ -75,6 +78,11 @@ class _ParagraphViewState extends State<ParagraphView> {
     return (null, null);
   }
 
+  String? _verseContextAt(int? idx) {
+    if (idx == null || idx < 0 || idx >= _charVerseTexts.length) return null;
+    return _charVerseTexts[idx];
+  }
+
   void _onLongPressStart(LongPressStartDetails d) {
     final (entry, idx) = _hitAtGlobal(d.globalPosition);
     setState(() => _activeIdx = idx);
@@ -86,6 +94,7 @@ class _ParagraphViewState extends State<ParagraphView> {
         globalPosition: d.globalPosition,
         colors: widget.colors,
         fontFamily: widget.fontFamily,
+        verseContext: _verseContextAt(idx),
       );
     }
   }
@@ -111,15 +120,17 @@ class _ParagraphViewState extends State<ParagraphView> {
 
     // Rebuild char ranges
     _charRanges = [];
+    _charVerseTexts = [];
     int cursor = 0;
-    for (final (text, entry, _) in merged) {
+    for (final (text, entry, _, verseText) in merged) {
       _charRanges.add((cursor, cursor + text.length, entry));
+      _charVerseTexts.add(verseText);
       cursor += text.length;
     }
 
     final spans = <InlineSpan>[];
     for (int i = 0; i < merged.length; i++) {
-      final (text, _, segIdx) = merged[i];
+      final (text, _, segIdx, ignored) = merged[i];
       final isVerseNum = segIdx == -1 &&
           RegExp(r'^\d+ $').hasMatch(text);
       final isActive = _activeIdx == i && !isVerseNum;

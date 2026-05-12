@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/dictionary_entry.dart';
 import '../theme/app_theme.dart';
+import 'grammar_sheet.dart';
 
 class WordDefinitionOverlay {
   WordDefinitionOverlay._();
@@ -15,9 +16,14 @@ class WordDefinitionOverlay {
     required Offset globalPosition,
     required AppColors colors,
     required String fontFamily,
+    String? verseContext,
   }) {
     _notifier.value = _OverlayData(
-        entry: entry, globalPosition: globalPosition, colors: colors, fontFamily: fontFamily);
+        entry: entry,
+        globalPosition: globalPosition,
+        colors: colors,
+        fontFamily: fontFamily,
+        verseContext: verseContext);
     if (_entry == null) {
       _entry = OverlayEntry(
         builder: (_) => _OverlayWidget(notifier: _notifier),
@@ -55,12 +61,14 @@ class _OverlayData {
   final Offset globalPosition;
   final AppColors colors;
   final String fontFamily;
+  final String? verseContext;
 
   const _OverlayData({
     required this.entry,
     required this.globalPosition,
     required this.colors,
     required this.fontFamily,
+    this.verseContext,
   });
 }
 
@@ -137,7 +145,12 @@ class _OverlayWidgetState extends State<_OverlayWidget>
         child: ScaleTransition(
           scale: _scaleAnim,
           alignment: showAbove ? Alignment.bottomCenter : Alignment.topCenter,
-          child: _DefinitionCard(entry: entry, colors: colors, fontFamily: data.fontFamily),
+          child: _DefinitionCard(
+            entry: entry,
+            colors: colors,
+            fontFamily: data.fontFamily,
+            verseContext: data.verseContext,
+          ),
         ),
       ),
     );
@@ -148,8 +161,14 @@ class _DefinitionCard extends StatelessWidget {
   final DictionaryEntry entry;
   final AppColors colors;
   final String fontFamily;
+  final String? verseContext;
 
-  const _DefinitionCard({required this.entry, required this.colors, required this.fontFamily});
+  const _DefinitionCard({
+    required this.entry,
+    required this.colors,
+    required this.fontFamily,
+    this.verseContext,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +218,7 @@ class _DefinitionCard extends StatelessWidget {
               Divider(height: 1, color: colors.divider),
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: entry.glosses
@@ -225,6 +244,29 @@ class _DefinitionCard extends StatelessWidget {
                               ),
                             ))
                         .toList(),
+                  ),
+                ),
+              ),
+              Divider(height: 1, color: colors.divider),
+              InkWell(
+                onTap: () {
+                  WordDefinitionOverlay.hide();
+                  showGrammarSheet(
+                    context: context,
+                    entry: entry,
+                    colors: colors,
+                    verseContext: verseContext,
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_awesome, size: 15, color: colors.muted),
+                      const SizedBox(width: 6),
+                      Text('Explain grammar',
+                          style: TextStyle(fontSize: 13, color: colors.muted)),
+                    ],
                   ),
                 ),
               ),

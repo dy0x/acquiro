@@ -24,6 +24,8 @@ void main() async {
           (ref) => prefs.getDouble('fontSize') ?? 20.0),
       parallelModeProvider.overrideWith(
           (ref) => prefs.getBool('parallelMode') ?? false),
+      claudeApiKeyProvider.overrideWith(
+          (ref) => prefs.getString('claudeApiKey') ?? ''),
     ],
     observers: [_PrefsObserver(prefs)],
     child: const AcquiroApp(),
@@ -54,6 +56,8 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setDouble('fontSize', newValue as double);
     } else if (provider == parallelModeProvider) {
       _prefs.setBool('parallelMode', newValue as bool);
+    } else if (provider == claudeApiKeyProvider) {
+      _prefs.setString('claudeApiKey', newValue as String);
     }
   }
 }

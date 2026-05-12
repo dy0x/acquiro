@@ -11,13 +11,19 @@ import '../models/saved_verse.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
 
-class MoreScreen extends ConsumerWidget {
+class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends ConsumerState<MoreScreen> {
+  @override
+  Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final savedVerses = ref.watch(savedVersesProvider);
+    final apiKey = ref.watch(claudeApiKeyProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -84,7 +90,16 @@ class MoreScreen extends ConsumerWidget {
             colors: colors,
             onTap: savedVerses.isEmpty
                 ? null
-                : () => _showSavedVerses(context, ref, colors, savedVerses),
+                : () => _showSavedVerses(context, colors, savedVerses),
+          ),
+
+          _SectionLabel(label: 'AI FEATURES', colors: colors),
+          _ActionTile(
+            icon: Icons.auto_awesome_outlined,
+            label: 'Claude API Key',
+            subtitle: apiKey.isEmpty ? 'Not set — tap to add' : 'Set (tap to change)',
+            colors: colors,
+            onTap: () => _showApiKeyDialog(context, ref, colors, apiKey),
           ),
 
           _SectionLabel(label: 'SUPPORT', colors: colors),
@@ -140,6 +155,72 @@ class MoreScreen extends ConsumerWidget {
     );
   }
 
+  void _showApiKeyDialog(
+      BuildContext context, WidgetRef ref, AppColors colors, String current) {
+    final ctrl = TextEditingController(text: current);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: colors.surface,
+        title: Text('Claude API Key',
+            style: TextStyle(color: colors.text, fontSize: 17, fontWeight: FontWeight.w600)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Used for grammar explanations. Never sent anywhere except api.anthropic.com.',
+                style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              obscureText: true,
+              style: TextStyle(fontSize: 14, color: colors.text),
+              decoration: InputDecoration(
+                hintText: 'sk-ant-...',
+                hintStyle: TextStyle(color: colors.muted),
+                enabledBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: colors.border),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: colors.muted),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: TextStyle(color: colors.muted)),
+          ),
+          if (current.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                ref.read(claudeApiKeyProvider.notifier).state = '';
+                Navigator.of(ctx).pop();
+              },
+              child: Text('Remove', style: TextStyle(color: colors.muted)),
+            ),
+          TextButton(
+            onPressed: () {
+              final key = ctrl.text.trim();
+              if (key.isNotEmpty) {
+                ref.read(claudeApiKeyProvider.notifier).state = key;
+              }
+              Navigator.of(ctx).pop();
+            },
+            child: Text('Save', style: TextStyle(color: colors.text, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _stub(BuildContext context, String action) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -150,8 +231,7 @@ class MoreScreen extends ConsumerWidget {
     );
   }
 
-  void _showSavedVerses(BuildContext context, WidgetRef ref, AppColors colors, List<SavedVerse> verses) {
-    final navContext = context;
+  void _showSavedVerses(BuildContext context, AppColors colors, List<SavedVerse> verses) {
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -170,7 +250,7 @@ class MoreScreen extends ConsumerWidget {
           targetLang: ref.read(targetLanguageProvider),
           onTap: (v) {
             Navigator.of(sheetContext, rootNavigator: true).pop();
-            navContext.push('/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}');
+            context.push('/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}');
           },
           onRemove: (v) => ref.read(savedVersesProvider.notifier).toggle(v),
         ),
