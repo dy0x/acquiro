@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../data/bible_repository.dart';
 import '../data/dictionary_repository.dart' show segmentationServiceProvider;
+import '../data/greek_dictionary_repository.dart'
+    show greekSegmentationServiceProvider;
 import '../data/latin_dictionary_repository.dart'
     show latinSegmentationServiceProvider;
 import '../data/preferences.dart';
@@ -78,6 +80,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (seg == null) return _plainSegments(verse);
       return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
     }
+    if (targetLang == TargetLanguage.ancientGreek) {
+      final seg = ref.read(greekSegmentationServiceProvider);
+      if (seg == null) return _plainSegments(verse);
+      return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
+    }
     final seg = ref.read(segmentationServiceProvider);
     if (seg == null) return _plainSegments(verse);
     return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
@@ -106,6 +113,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final parallelMode = ref.watch(parallelModeProvider);
     final seg = ref.watch(segmentationServiceProvider);
     final latinSeg = ref.watch(latinSegmentationServiceProvider);
+    final greekSeg = ref.watch(greekSegmentationServiceProvider);
     final colors = AppColors.of(context);
 
     final fontFamily = fontStyle == ReaderFontStyle.serif
@@ -132,8 +140,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
         final safeChapter = _currentChapter.clamp(1, targetBook.chapterCount);
         final primaryName = targetBook.primaryNameFor(targetLang);
-        final activeSeg = targetLang == TargetLanguage.latin ? latinSeg : seg;
-        final hasDictionary = targetLang.hasDictionary && activeSeg != null;
+        final activeSeg = switch (targetLang) {
+          TargetLanguage.latin => latinSeg,
+          TargetLanguage.ancientGreek => greekSeg,
+          _ => seg,
+        };
+        final hasDictionary =
+            targetLang.hasDictionary &&
+            activeSeg != null &&
+            (targetLang != TargetLanguage.ancientGreek ||
+                !bookMetaForAbbr(widget.bookAbbr).isOT);
 
         return Scaffold(
           appBar: AppBar(

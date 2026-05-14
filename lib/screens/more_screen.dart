@@ -535,6 +535,11 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.menu_book_outlined,
       ),
       (
+        'Kaikki Ancient Greek Dictionary',
+        'Ancient Greek lexicon export from Kaikki/Wiktionary, compacted into an offline NT lookup index for this app.',
+        Icons.translate_outlined,
+      ),
+      (
         'CC-CEDICT',
         'Chinese–English dictionary maintained by MDBG.\nLicensed under CC BY-SA 4.0.',
         Icons.translate_outlined,

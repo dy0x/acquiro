@@ -49,7 +49,7 @@ extension TargetLanguageBible on TargetLanguage {
   bool get hasDictionary => switch (this) {
     TargetLanguage.chineseCUV => true,
     TargetLanguage.latin => true,
-    TargetLanguage.ancientGreek => false,
+    TargetLanguage.ancientGreek => true,
     _ => false,
   };
 }

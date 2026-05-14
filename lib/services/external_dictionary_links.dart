@@ -5,10 +5,7 @@ class ExternalDictionaryLink {
   final String label;
   final String url;
 
-  const ExternalDictionaryLink({
-    required this.label,
-    required this.url,
-  });
+  const ExternalDictionaryLink({required this.label, required this.url});
 }
 
 List<ExternalDictionaryLink> buildExternalDictionaryLinks(
@@ -23,11 +20,29 @@ List<ExternalDictionaryLink> buildExternalDictionaryLinks(
       ),
       ExternalDictionaryLink(
         label: 'MDBG',
-        url: 'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
+        url:
+            'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
       ),
       ExternalDictionaryLink(
         label: 'Pleco Search',
         url: 'https://www.pleco.com/manual/30200/screen_reader.html',
+      ),
+    ];
+  }
+
+  if (selection.language == TargetLanguage.ancientGreek) {
+    return [
+      ExternalDictionaryLink(
+        label: 'Wiktionary',
+        url: 'https://en.wiktionary.org/wiki/$query#Ancient_Greek',
+      ),
+      ExternalDictionaryLink(
+        label: 'Logeion',
+        url: 'https://logeion.uchicago.edu/$query',
+      ),
+      ExternalDictionaryLink(
+        label: 'Perseus',
+        url: 'https://www.perseus.tufts.edu/hopper/morph?l=$query&la=greek',
       ),
     ];
   }
