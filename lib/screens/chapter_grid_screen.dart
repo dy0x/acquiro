@@ -20,11 +20,15 @@ class ChapterGridScreen extends ConsumerWidget {
     final colors = AppColors.of(context);
 
     return bibleAsync.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator(strokeWidth: 1.5))),
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
+      ),
       error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (bible) {
         final book = bible.bookByAbbr(bookAbbr, targetLang.bibleLanguage);
-        if (book == null) return const Scaffold(body: Center(child: Text('Book not found')));
+        if (book == null) {
+          return const Scaffold(body: Center(child: Text('Book not found')));
+        }
         return _ChapterGrid(book: book, targetLang: targetLang, colors: colors);
       },
     );
@@ -36,12 +40,16 @@ class _ChapterGrid extends StatelessWidget {
   final TargetLanguage targetLang;
   final AppColors colors;
 
-  const _ChapterGrid({required this.book, required this.targetLang, required this.colors});
+  const _ChapterGrid({
+    required this.book,
+    required this.targetLang,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final primaryName = targetLang == TargetLanguage.chineseCUV ? book.chineseName : book.englishName;
-    final secondaryName = targetLang == TargetLanguage.chineseCUV ? book.englishName : '';
+    final primaryName = book.primaryNameFor(targetLang);
+    final secondaryName = book.secondaryNameFor(targetLang);
 
     return Scaffold(
       appBar: AppBar(
@@ -53,13 +61,20 @@ class _ChapterGrid extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(secondaryName, style: TextStyle(fontSize: 12, color: colors.muted)),
+                    child: Text(
+                      secondaryName,
+                      style: TextStyle(fontSize: 12, color: colors.muted),
+                    ),
                   ),
                 ),
               )
             : PreferredSize(
                 preferredSize: const Size.fromHeight(0.5),
-                child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
+                child: Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  color: colors.border,
+                ),
               ),
       ),
       body: CustomScrollView(
@@ -67,9 +82,15 @@ class _ChapterGrid extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-              child: Text('Select a chapter',
-                  style: TextStyle(fontSize: 12, color: colors.muted,
-                      fontWeight: FontWeight.w500, letterSpacing: 0.3)),
+              child: Text(
+                'Select a chapter',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: colors.muted,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
+                ),
+              ),
             ),
           ),
           SliverPadding(
@@ -87,7 +108,8 @@ class _ChapterGrid extends StatelessWidget {
                 return _ChapterTile(
                   number: num,
                   colors: colors,
-                  onTap: () => context.push('/bible/book/${book.abbreviation}/$num'),
+                  onTap: () =>
+                      context.push('/bible/book/${book.abbreviation}/$num'),
                 );
               },
             ),
@@ -103,7 +125,11 @@ class _ChapterTile extends StatelessWidget {
   final AppColors colors;
   final VoidCallback onTap;
 
-  const _ChapterTile({required this.number, required this.colors, required this.onTap});
+  const _ChapterTile({
+    required this.number,
+    required this.colors,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {

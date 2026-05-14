@@ -4,8 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/definition_panel_controller.dart';
 import '../data/preferences.dart';
+import '../data/saved_verses_provider.dart';
 import '../models/image_search_result.dart';
 import '../models/reader_selection.dart';
+import '../models/saved_verse.dart';
 import '../services/ai_service.dart';
 import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
@@ -35,6 +37,14 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     final colors = AppColors.of(context);
     final state = ref.watch(definitionPanelControllerProvider);
     final selection = state.selection;
+    final savedVerses = ref.watch(savedVersesProvider);
+    final savedVerse = SavedVerse(
+      bookAbbr: selection?.bookAbbr ?? '',
+      chapter: selection?.chapter ?? 0,
+      verse: selection?.verse ?? 0,
+      text: selection?.verseContext ?? '',
+    );
+    final isSaved = selection != null && savedVerses.contains(savedVerse);
     if (selection == null) return const SizedBox.shrink();
 
     return FractionallySizedBox(
@@ -102,6 +112,19 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
+                        onPressed: () {
+                          ref
+                              .read(savedVersesProvider.notifier)
+                              .toggle(savedVerse);
+                        },
+                        icon: Icon(
+                          isSaved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_outline_rounded,
+                          color: isSaved ? colors.text : colors.muted,
+                        ),
+                      ),
+                      IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(Icons.close_rounded, color: colors.muted),
                       ),
@@ -114,7 +137,10 @@ class _DefinitionPanelSheet extends ConsumerWidget {
             SizedBox(
               height: 62,
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 scrollDirection: Axis.horizontal,
                 children: DefinitionPanelSection.values
                     .map((section) => _ActionChip(section: section))
@@ -191,8 +217,8 @@ class _ActionChip extends ConsumerWidget {
                 color: selected
                     ? colors.background
                     : enabled
-                        ? colors.text
-                        : colors.muted,
+                    ? colors.text
+                    : colors.muted,
               ),
               const SizedBox(width: 8),
               Text(
@@ -203,8 +229,8 @@ class _ActionChip extends ConsumerWidget {
                   color: selected
                       ? colors.background
                       : enabled
-                          ? colors.text
-                          : colors.muted,
+                      ? colors.text
+                      : colors.muted,
                 ),
               ),
               if (!enabled) ...[
@@ -250,40 +276,42 @@ class _PanelContent extends ConsumerWidget {
     }
 
     return switch (section) {
-      DefinitionPanelSection.dictionary => _DictionaryContent(selection: selection),
+      DefinitionPanelSection.dictionary => _DictionaryContent(
+        selection: selection,
+      ),
       DefinitionPanelSection.audio => const _ComingSoonView(
-          title: 'Word audio',
-          message: 'Audio sourcing is not wired yet in this build.',
-        ),
+        title: 'Word audio',
+        message: 'Audio sourcing is not wired yet in this build.',
+      ),
       DefinitionPanelSection.images => _ImagesContent(selection: selection),
       DefinitionPanelSection.examples => const _ComingSoonView(
-          title: 'Example sentences',
-          message: 'Example sentence sourcing is not wired yet in this build.',
-        ),
+        title: 'Example sentences',
+        message: 'Example sentence sourcing is not wired yet in this build.',
+      ),
       DefinitionPanelSection.explain => _AiContent(
-          title: 'Explain in context',
-          task: AiTask.explain,
-          future: AiService.explainWordInContext(
-            apiKey: ref.watch(openAiApiKeyProvider),
-            selection: selection,
-          ),
+        title: 'Explain in context',
+        task: AiTask.explain,
+        future: AiService.explainWordInContext(
+          apiKey: ref.watch(openAiApiKeyProvider),
+          selection: selection,
         ),
+      ),
       DefinitionPanelSection.breakdown => _AiContent(
-          title: 'Sentence breakdown',
-          task: AiTask.breakdown,
-          future: AiService.breakDownSentence(
-            apiKey: ref.watch(openAiApiKeyProvider),
-            selection: selection,
-          ),
+        title: 'Sentence breakdown',
+        task: AiTask.breakdown,
+        future: AiService.breakDownSentence(
+          apiKey: ref.watch(openAiApiKeyProvider),
+          selection: selection,
         ),
+      ),
       DefinitionPanelSection.translate => _AiContent(
-          title: 'Translate',
-          task: AiTask.translate,
-          future: AiService.translateSelection(
-            apiKey: ref.watch(openAiApiKeyProvider),
-            selection: selection,
-          ),
+        title: 'Translate',
+        task: AiTask.translate,
+        future: AiService.translateSelection(
+          apiKey: ref.watch(openAiApiKeyProvider),
+          selection: selection,
         ),
+      ),
       DefinitionPanelSection.links => _LinksContent(selection: selection),
     };
   }
@@ -317,7 +345,8 @@ class _DictionaryContent extends StatelessWidget {
     final colors = AppColors.of(context);
     return ListView(
       children: [
-        if (selection.verseContext != null && selection.verseContext!.isNotEmpty) ...[
+        if (selection.verseContext != null &&
+            selection.verseContext!.isNotEmpty) ...[
           Text(
             'Verse context',
             style: TextStyle(
@@ -330,11 +359,7 @@ class _DictionaryContent extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             selection.verseContext!,
-            style: TextStyle(
-              fontSize: 16,
-              height: 1.6,
-              color: colors.text,
-            ),
+            style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
           ),
           const SizedBox(height: 20),
         ],
@@ -349,32 +374,32 @@ class _DictionaryContent extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         ...selection.glosses.asMap().entries.map(
-              (entry) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 22,
-                      child: Text(
-                        '${entry.key + 1}.',
-                        style: TextStyle(fontSize: 14, color: colors.muted),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        entry.value,
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.5,
-                          color: colors.text,
-                        ),
-                      ),
-                    ),
-                  ],
+          (entry) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Text(
+                    '${entry.key + 1}.',
+                    style: TextStyle(fontSize: 14, color: colors.muted),
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: Text(
+                    entry.value,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.5,
+                      color: colors.text,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ),
+        ),
       ],
     );
   }
@@ -395,18 +420,14 @@ class _ImagesContentState extends State<_ImagesContent> {
   @override
   void initState() {
     super.initState();
-    _future = imageSearchService.search(
-      selection: widget.selection,
-    );
+    _future = imageSearchService.search(selection: widget.selection);
   }
 
   @override
   void didUpdateWidget(covariant _ImagesContent oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selection.cacheKey != widget.selection.cacheKey) {
-      _future = imageSearchService.search(
-        selection: widget.selection,
-      );
+      _future = imageSearchService.search(selection: widget.selection);
     }
   }
 
@@ -418,7 +439,10 @@ class _ImagesContentState extends State<_ImagesContent> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Center(
-            child: CircularProgressIndicator(strokeWidth: 2, color: colors.muted),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: colors.muted,
+            ),
           );
         }
         if (snapshot.hasError) {
@@ -469,7 +493,10 @@ class _ImagesContentState extends State<_ImagesContent> {
                           result.thumbnailUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => Center(
-                            child: Icon(Icons.broken_image_outlined, color: colors.muted),
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: colors.muted,
+                            ),
                           ),
                         ),
                       ),
@@ -479,7 +506,10 @@ class _ImagesContentState extends State<_ImagesContent> {
                       right: 10,
                       bottom: 10,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withAlpha(140),
                           borderRadius: BorderRadius.circular(10),
@@ -545,7 +575,10 @@ class _ImagesContentState extends State<_ImagesContent> {
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) => Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Icon(Icons.broken_image_outlined, color: colors.muted),
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          color: colors.muted,
+                        ),
                       ),
                     ),
                   ),
@@ -578,7 +611,10 @@ class _AiContent extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Center(
-            child: CircularProgressIndicator(strokeWidth: 2, color: colors.muted),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: colors.muted,
+            ),
           );
         }
         if (snapshot.hasError) {
@@ -632,7 +668,11 @@ class _StructuredAiView extends StatelessWidget {
   }
 
   List<Widget> _buildExplain(BuildContext context, String text) {
-    final sections = _parseLabeledSections(text, const ['Meaning', 'Grammar', 'Context']);
+    final sections = _parseLabeledSections(text, const [
+      'Meaning',
+      'Grammar',
+      'Context',
+    ]);
     if (sections.isEmpty) return [_PlainAiText(text: text)];
     return sections.entries
         .map((entry) => _SectionCard(title: entry.key, body: entry.value))
@@ -640,7 +680,11 @@ class _StructuredAiView extends StatelessWidget {
   }
 
   List<Widget> _buildTranslate(BuildContext context, String text) {
-    final sections = _parseLabeledSections(text, const ['Word', 'Verse', 'Note']);
+    final sections = _parseLabeledSections(text, const [
+      'Word',
+      'Verse',
+      'Note',
+    ]);
     if (sections.isEmpty) return [_PlainAiText(text: text)];
     return sections.entries
         .map((entry) => _SectionCard(title: entry.key, body: entry.value))
@@ -697,7 +741,10 @@ class _StructuredAiView extends StatelessWidget {
   }
 
   List<_BreakdownItem> _parseBreakdownItems(String text) {
-    final cleaned = text.replaceFirst(RegExp(r'^Sentence breakdown:\s*', caseSensitive: false), '');
+    final cleaned = text.replaceFirst(
+      RegExp(r'^Sentence breakdown:\s*', caseSensitive: false),
+      '',
+    );
     final chunks = cleaned
         .split(RegExp(r'\n\s*\n'))
         .map((chunk) => chunk.trim())
@@ -707,15 +754,22 @@ class _StructuredAiView extends StatelessWidget {
     final items = <_BreakdownItem>[];
     for (int i = 0; i < chunks.length; i++) {
       final chunk = chunks[i];
-      if (chunk.startsWith('Meaning:') || chunk.startsWith('Explanation:')) continue;
+      if (chunk.startsWith('Meaning:') || chunk.startsWith('Explanation:')) {
+        continue;
+      }
       final remainder = chunks.skip(i + 1).join('\n\n');
-      final sections = _parseLabeledSections('$chunk\n\n$remainder', const ['Meaning', 'Explanation']);
+      final sections = _parseLabeledSections('$chunk\n\n$remainder', const [
+        'Meaning',
+        'Explanation',
+      ]);
       if (sections.isEmpty) continue;
-      items.add(_BreakdownItem(
-        segment: chunk.split('\n').first.trim(),
-        meaning: sections['Meaning'] ?? '',
-        explanation: sections['Explanation'] ?? '',
-      ));
+      items.add(
+        _BreakdownItem(
+          segment: chunk.split('\n').first.trim(),
+          meaning: sections['Meaning'] ?? '',
+          explanation: sections['Explanation'] ?? '',
+        ),
+      );
       if (items.length >= 6) break;
     }
     return items;
@@ -726,10 +780,7 @@ class _SectionCard extends StatelessWidget {
   final String title;
   final String body;
 
-  const _SectionCard({
-    required this.title,
-    required this.body,
-  });
+  const _SectionCard({required this.title, required this.body});
 
   @override
   Widget build(BuildContext context) {
@@ -757,11 +808,7 @@ class _SectionCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             body,
-            style: TextStyle(
-              fontSize: 16,
-              height: 1.6,
-              color: colors.text,
-            ),
+            style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
           ),
         ],
       ),
@@ -848,11 +895,7 @@ class _PlainAiText extends StatelessWidget {
     final colors = AppColors.of(context);
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 16,
-        height: 1.6,
-        color: colors.text,
-      ),
+      style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
     );
   }
 }
@@ -896,7 +939,11 @@ class _LinksContent extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: colors.muted),
           ),
-          trailing: Icon(Icons.open_in_new_rounded, size: 18, color: colors.muted),
+          trailing: Icon(
+            Icons.open_in_new_rounded,
+            size: 18,
+            color: colors.muted,
+          ),
           onTap: () => _launch(link.url),
         );
       },
@@ -913,10 +960,7 @@ class _LockedView extends StatelessWidget {
   final String title;
   final String message;
 
-  const _LockedView({
-    required this.title,
-    required this.message,
-  });
+  const _LockedView({required this.title, required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -941,11 +985,7 @@ class _LockedView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.5,
-                color: colors.muted,
-              ),
+              style: TextStyle(fontSize: 15, height: 1.5, color: colors.muted),
             ),
           ],
         ),
@@ -958,10 +998,7 @@ class _ComingSoonView extends StatelessWidget {
   final String title;
   final String message;
 
-  const _ComingSoonView({
-    required this.title,
-    required this.message,
-  });
+  const _ComingSoonView({required this.title, required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -986,11 +1023,7 @@ class _ComingSoonView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.5,
-                color: colors.muted,
-              ),
+              style: TextStyle(fontSize: 15, height: 1.5, color: colors.muted),
             ),
           ],
         ),
@@ -1003,10 +1036,7 @@ class _ErrorView extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
 
-  const _ErrorView({
-    required this.message,
-    this.onRetry,
-  });
+  const _ErrorView({required this.message, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -1022,11 +1052,7 @@ class _ErrorView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.5,
-                color: colors.text,
-              ),
+              style: TextStyle(fontSize: 15, height: 1.5, color: colors.text),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 16),

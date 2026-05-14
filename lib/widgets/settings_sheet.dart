@@ -33,11 +33,19 @@ class _SettingsSheet extends ConsumerWidget {
     final colors = AppColors.of(context);
     final target = ref.watch(targetLanguageProvider);
     final native = ref.watch(nativeLanguageProvider);
+    final englishVersion = ref.watch(englishBibleVersionProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     final fontSize = ref.watch(fontSizeProvider);
     final fontStyle = ref.watch(fontStyleProvider);
     final readingMode = ref.watch(readingModeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
+
+    final availableTargetLanguages = [
+      ...TargetLanguage.values.where((lang) => lang.available),
+    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
+    final comingSoonTargetLanguages = [
+      ...TargetLanguage.values.where((lang) => !lang.available),
+    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
 
     return Container(
       color: colors.surface,
@@ -70,37 +78,76 @@ class _SettingsSheet extends ConsumerWidget {
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
           if (readingMode == ReadingMode.verse)
-            _ParallelModeRow(parallelMode: parallelMode, colors: colors, ref: ref),
+            _ParallelModeRow(
+              parallelMode: parallelMode,
+              colors: colors,
+              ref: ref,
+            ),
 
           const SizedBox(height: 8),
           _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
-          ...TargetLanguage.values.map((lang) => _LanguageOption(
-                title: lang.displayName,
-                subtitle: lang.subtitle,
-                trailing: lang.nativeName,
-                beta: lang.isBeta,
-                selected: lang == target,
-                available: lang.available,
-                colors: colors,
-                onTap: lang.available
-                    ? () => ref.read(targetLanguageProvider.notifier).state = lang
-                    : null,
-              )),
+          ...availableTargetLanguages.map(
+            (lang) => _LanguageOption(
+              title: lang.displayName,
+              subtitle: lang.subtitle,
+              trailing: lang.nativeName,
+              beta: lang.isBeta,
+              selected: lang == target,
+              available: lang.available,
+              colors: colors,
+              onTap: lang.available
+                  ? () => ref.read(targetLanguageProvider.notifier).state = lang
+                  : null,
+            ),
+          ),
+          ...comingSoonTargetLanguages.map(
+            (lang) => _LanguageOption(
+              title: lang.displayName,
+              subtitle: lang.subtitle,
+              trailing: lang.nativeName,
+              beta: lang.isBeta,
+              selected: lang == target,
+              available: lang.available,
+              colors: colors,
+              onTap: lang.available
+                  ? () => ref.read(targetLanguageProvider.notifier).state = lang
+                  : null,
+            ),
+          ),
 
           const SizedBox(height: 8),
           _SectionLabel(label: 'NATIVE LANGUAGE', colors: colors),
-          ...NativeLanguage.values.map((lang) => _LanguageOption(
-                title: lang.displayName,
-                subtitle: lang.subtitle,
-                trailing: '',
-                beta: false,
-                selected: lang == native,
-                available: lang.available,
-                colors: colors,
-                onTap: lang.available
-                    ? () => ref.read(nativeLanguageProvider.notifier).state = lang
-                    : null,
-              )),
+          ...NativeLanguage.values.map(
+            (lang) => _LanguageOption(
+              title: lang.displayName,
+              subtitle: lang.subtitle,
+              trailing: '',
+              beta: false,
+              selected: lang == native,
+              available: lang.available,
+              colors: colors,
+              onTap: lang.available
+                  ? () => ref.read(nativeLanguageProvider.notifier).state = lang
+                  : null,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+          _SectionLabel(label: 'ENGLISH VERSION', colors: colors),
+          ...EnglishBibleVersion.values.map(
+            (version) => _LanguageOption(
+              title: version.displayName,
+              subtitle: version.subtitle,
+              trailing: version.shortName,
+              beta: false,
+              selected: version == englishVersion,
+              available: true,
+              colors: colors,
+              onTap: () =>
+                  ref.read(englishBibleVersionProvider.notifier).state =
+                      version,
+            ),
+          ),
         ],
       ),
     );
@@ -114,15 +161,19 @@ class _ThemePicker extends StatelessWidget {
   final AppColors colors;
   final WidgetRef ref;
 
-  const _ThemePicker({required this.current, required this.colors, required this.ref});
+  const _ThemePicker({
+    required this.current,
+    required this.colors,
+    required this.ref,
+  });
 
   @override
   Widget build(BuildContext context) {
     const options = [
       (AppThemeMode.system, 'System'),
-      (AppThemeMode.light,  'Light'),
-      (AppThemeMode.sepia,  'Sepia'),
-      (AppThemeMode.dark,   'Dark'),
+      (AppThemeMode.light, 'Light'),
+      (AppThemeMode.sepia, 'Sepia'),
+      (AppThemeMode.dark, 'Dark'),
       (AppThemeMode.amoled, 'AMOLED'),
     ];
 
@@ -184,25 +235,60 @@ class _ThemeCircleContent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (mode == AppThemeMode.system) {
       // Half light / half dark
-      return Row(children: [
-        Expanded(child: Container(color: const Color(0xFFFFFFFF),
-            child: const Center(child: Text('A', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1C1C1E)))))),
-        Expanded(child: Container(color: const Color(0xFF0E0E10),
-            child: const Center(child: Text('A', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFECECF0)))))),
-      ]);
+      return Row(
+        children: [
+          Expanded(
+            child: Container(
+              color: const Color(0xFFFFFFFF),
+              child: const Center(
+                child: Text(
+                  'A',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1C1C1E),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              color: const Color(0xFF0E0E10),
+              child: const Center(
+                child: Text(
+                  'A',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFECECF0),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
     }
     const palette = {
-      AppThemeMode.light:  (Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
-      AppThemeMode.sepia:  (Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
-      AppThemeMode.dark:   (Color(0xFF0E0E10), Color(0xFFECECF0)),
+      AppThemeMode.light: (Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
+      AppThemeMode.sepia: (Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
+      AppThemeMode.dark: (Color(0xFF0E0E10), Color(0xFFECECF0)),
       AppThemeMode.amoled: (Color(0xFF000000), Color(0xFFECECF0)),
     };
     final (bg, fg) = palette[mode]!;
     return Container(
       color: bg,
       child: Center(
-        child: Text('A', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
-            color: fg, fontFamily: 'NotoSansSC')),
+        child: Text(
+          'A',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: fg,
+            fontFamily: 'NotoSansSC',
+          ),
+        ),
       ),
     );
   }
@@ -215,7 +301,11 @@ class _FontSizeRow extends StatelessWidget {
   final AppColors colors;
   final WidgetRef ref;
 
-  const _FontSizeRow({required this.fontSize, required this.colors, required this.ref});
+  const _FontSizeRow({
+    required this.fontSize,
+    required this.colors,
+    required this.ref,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +319,8 @@ class _FontSizeRow extends StatelessWidget {
             icon: Icons.remove,
             enabled: fontSize > 14,
             colors: colors,
-            onTap: () => ref.read(fontSizeProvider.notifier).state = fontSize - 2,
+            onTap: () =>
+                ref.read(fontSizeProvider.notifier).state = fontSize - 2,
           ),
           const SizedBox(width: 12),
           SizedBox(
@@ -237,7 +328,11 @@ class _FontSizeRow extends StatelessWidget {
             child: Text(
               '${fontSize.toInt()}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, color: colors.text, fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontSize: 15,
+                color: colors.text,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -245,7 +340,8 @@ class _FontSizeRow extends StatelessWidget {
             icon: Icons.add,
             enabled: fontSize < 32,
             colors: colors,
-            onTap: () => ref.read(fontSizeProvider.notifier).state = fontSize + 2,
+            onTap: () =>
+                ref.read(fontSizeProvider.notifier).state = fontSize + 2,
           ),
         ],
       ),
@@ -259,7 +355,12 @@ class _StepBtn extends StatelessWidget {
   final AppColors colors;
   final VoidCallback onTap;
 
-  const _StepBtn({required this.icon, required this.enabled, required this.colors, required this.onTap});
+  const _StepBtn({
+    required this.icon,
+    required this.enabled,
+    required this.colors,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -273,7 +374,11 @@ class _StepBtn extends StatelessWidget {
           border: Border.all(color: colors.border, width: 0.5),
           color: colors.background,
         ),
-        child: Icon(icon, size: 16, color: enabled ? colors.text : colors.verseNumber),
+        child: Icon(
+          icon,
+          size: 16,
+          color: enabled ? colors.text : colors.verseNumber,
+        ),
       ),
     );
   }
@@ -286,7 +391,11 @@ class _FontStyleRow extends StatelessWidget {
   final AppColors colors;
   final WidgetRef ref;
 
-  const _FontStyleRow({required this.fontStyle, required this.colors, required this.ref});
+  const _FontStyleRow({
+    required this.fontStyle,
+    required this.colors,
+    required this.ref,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +404,10 @@ class _FontStyleRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          Text('Font style', style: TextStyle(fontSize: 16, color: colors.text)),
+          Text(
+            'Font style',
+            style: TextStyle(fontSize: 16, color: colors.text),
+          ),
           const Spacer(),
           _SegmentedToggle(
             left: 'Sans',
@@ -304,8 +416,9 @@ class _FontStyleRow extends StatelessWidget {
             rightFamily: 'NotoSerifSC',
             leftSelected: isSans,
             colors: colors,
-            onTap: () => ref.read(fontStyleProvider.notifier).state =
-                isSans ? ReaderFontStyle.serif : ReaderFontStyle.sans,
+            onTap: () => ref.read(fontStyleProvider.notifier).state = isSans
+                ? ReaderFontStyle.serif
+                : ReaderFontStyle.sans,
           ),
         ],
       ),
@@ -320,7 +433,11 @@ class _ReadingModeRow extends StatelessWidget {
   final AppColors colors;
   final WidgetRef ref;
 
-  const _ReadingModeRow({required this.readingMode, required this.colors, required this.ref});
+  const _ReadingModeRow({
+    required this.readingMode,
+    required this.colors,
+    required this.ref,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -336,8 +453,9 @@ class _ReadingModeRow extends StatelessWidget {
             right: 'Paragraph',
             leftSelected: isVerse,
             colors: colors,
-            onTap: () => ref.read(readingModeProvider.notifier).state =
-                isVerse ? ReadingMode.paragraph : ReadingMode.verse,
+            onTap: () => ref.read(readingModeProvider.notifier).state = isVerse
+                ? ReadingMode.paragraph
+                : ReadingMode.verse,
           ),
         ],
       ),
@@ -352,7 +470,11 @@ class _ParallelModeRow extends StatelessWidget {
   final AppColors colors;
   final WidgetRef ref;
 
-  const _ParallelModeRow({required this.parallelMode, required this.colors, required this.ref});
+  const _ParallelModeRow({
+    required this.parallelMode,
+    required this.colors,
+    required this.ref,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -360,14 +482,18 @@ class _ParallelModeRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          Text('Show translation', style: TextStyle(fontSize: 16, color: colors.text)),
+          Text(
+            'Show translation',
+            style: TextStyle(fontSize: 16, color: colors.text),
+          ),
           const Spacer(),
           _SegmentedToggle(
             left: 'Off',
             right: 'On',
             leftSelected: !parallelMode,
             colors: colors,
-            onTap: () => ref.read(parallelModeProvider.notifier).state = !parallelMode,
+            onTap: () =>
+                ref.read(parallelModeProvider.notifier).state = !parallelMode,
           ),
         ],
       ),
@@ -409,8 +535,20 @@ class _SegmentedToggle extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Segment(label: left, selected: leftSelected, family: leftFamily, colors: colors, isLeft: true),
-            _Segment(label: right, selected: !leftSelected, family: rightFamily, colors: colors, isLeft: false),
+            _Segment(
+              label: left,
+              selected: leftSelected,
+              family: leftFamily,
+              colors: colors,
+              isLeft: true,
+            ),
+            _Segment(
+              label: right,
+              selected: !leftSelected,
+              family: rightFamily,
+              colors: colors,
+              isLeft: false,
+            ),
           ],
         ),
       ),
@@ -425,7 +563,13 @@ class _Segment extends StatelessWidget {
   final AppColors colors;
   final bool isLeft;
 
-  const _Segment({required this.label, required this.selected, this.family, required this.colors, required this.isLeft});
+  const _Segment({
+    required this.label,
+    required this.selected,
+    this.family,
+    required this.colors,
+    required this.isLeft,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -527,32 +671,54 @@ class _LanguageOption extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(title,
-                          style: TextStyle(fontSize: 16, color: textColor, fontWeight: FontWeight.w400)),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: textColor,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
                       if (beta) ...[
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             color: colors.muted.withAlpha(30),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: colors.muted.withAlpha(60), width: 0.5),
+                            border: Border.all(
+                              color: colors.muted.withAlpha(60),
+                              width: 0.5,
+                            ),
                           ),
                           child: Text(
                             'beta',
-                            style: TextStyle(fontSize: 10, color: colors.muted, fontWeight: FontWeight.w500, letterSpacing: 0.3),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: colors.muted,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
                       ],
                     ],
                   ),
-                  Text(subtitle,
-                      style: TextStyle(fontSize: 12, color: colors.muted)),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 12, color: colors.muted),
+                  ),
                 ],
               ),
             ),
             if (trailing.isNotEmpty)
-              Text(trailing, style: TextStyle(fontSize: 14, color: colors.muted)),
+              Text(
+                trailing,
+                style: TextStyle(fontSize: 14, color: colors.muted),
+              ),
           ],
         ),
       ),

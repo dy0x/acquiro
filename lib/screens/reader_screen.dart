@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../data/bible_repository.dart';
 import '../data/dictionary_repository.dart' show segmentationServiceProvider;
-import '../data/latin_dictionary_repository.dart' show latinSegmentationServiceProvider;
+import '../data/latin_dictionary_repository.dart'
+    show latinSegmentationServiceProvider;
 import '../data/preferences.dart';
 import '../models/book.dart';
 import '../models/language.dart';
@@ -51,10 +52,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
     final idx = kBookMetadata.indexWhere((m) => m.abbr == widget.bookAbbr);
     _prevBookAbbr = idx > 0 ? kBookMetadata[idx - 1].abbr : null;
-    _nextBookAbbr = idx < kBookMetadata.length - 1 ? kBookMetadata[idx + 1].abbr : null;
+    _nextBookAbbr = idx < kBookMetadata.length - 1
+        ? kBookMetadata[idx + 1].abbr
+        : null;
     _pageOffset = _prevBookAbbr != null ? 1 : 0;
 
-    _pageController = PageController(initialPage: widget.chapter - 1 + _pageOffset);
+    _pageController = PageController(
+      initialPage: widget.chapter - 1 + _pageOffset,
+    );
   }
 
   @override
@@ -66,7 +71,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   List<Segment> _getSegments(Verse verse) {
     final targetLang = ref.read(targetLanguageProvider);
-    final key = '${verse.bookAbbr}.${verse.chapter}:${verse.verse}';
+    final key =
+        '${targetLang.name}:${verse.bookAbbr}.${verse.chapter}:${verse.verse}';
     if (targetLang == TargetLanguage.latin) {
       final seg = ref.read(latinSegmentationServiceProvider);
       if (seg == null) return _plainSegments(verse);
@@ -77,8 +83,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
   }
 
-  List<Segment> _plainSegments(Verse verse) =>
-      verse.text.runes.map((r) => Segment(text: String.fromCharCode(r))).toList();
+  List<Segment> _plainSegments(Verse verse) => verse.text.runes
+      .map((r) => Segment(text: String.fromCharCode(r)))
+      .toList();
 
   void _onScrollNotification(ScrollUpdateNotification n) {
     if (n.metrics.axis != Axis.vertical) return;
@@ -92,6 +99,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final bibleAsync = ref.watch(bibleRepositoryProvider);
     final targetLang = ref.watch(targetLanguageProvider);
     final nativeLang = ref.watch(nativeLanguageProvider);
+    final englishVersion = ref.watch(englishBibleVersionProvider);
     final readingMode = ref.watch(readingModeProvider);
     final fontStyle = ref.watch(fontStyleProvider);
     final fontSize = ref.watch(fontSizeProvider);
@@ -100,25 +108,30 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final latinSeg = ref.watch(latinSegmentationServiceProvider);
     final colors = AppColors.of(context);
 
-    final fontFamily = fontStyle == ReaderFontStyle.serif ? 'NotoSerifSC' : 'NotoSansSC';
+    final fontFamily = fontStyle == ReaderFontStyle.serif
+        ? 'NotoSerifSC'
+        : 'NotoSansSC';
 
     return bibleAsync.when(
       loading: () => const Scaffold(
-          body: Center(child: CircularProgressIndicator(strokeWidth: 1.5))),
+        body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
+      ),
       error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (bible) {
-        final targetBook =
-            bible.bookByAbbr(widget.bookAbbr, targetLang.bibleLanguage);
-        final nativeBook =
-            bible.bookByAbbr(widget.bookAbbr, nativeLang.bibleLanguage);
+        final targetBook = bible.bookByAbbr(
+          widget.bookAbbr,
+          targetLang.bibleLanguage,
+        );
+        final nativeBook = bible.bookByAbbr(
+          widget.bookAbbr,
+          nativeLang.bibleLanguageFor(englishVersion),
+        );
         if (targetBook == null) {
           return const Scaffold(body: Center(child: Text('Book not found')));
         }
 
         final safeChapter = _currentChapter.clamp(1, targetBook.chapterCount);
-        final primaryName = targetLang == TargetLanguage.chineseCUV
-            ? targetBook.chineseName
-            : targetBook.englishName;
+        final primaryName = targetBook.primaryNameFor(targetLang);
         final activeSeg = targetLang == TargetLanguage.latin ? latinSeg : seg;
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
@@ -148,18 +161,25 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   },
                   child: PageView.builder(
                     controller: _pageController,
-                    itemCount: targetBook.chapterCount + _pageOffset + (_nextBookAbbr != null ? 1 : 0),
+                    itemCount:
+                        targetBook.chapterCount +
+                        _pageOffset +
+                        (_nextBookAbbr != null ? 1 : 0),
                     onPageChanged: (page) {
                       if (_prevBookAbbr != null && page == 0) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) context.go('/bible/book/$_prevBookAbbr/1/1');
+                          if (mounted) {
+                            context.go('/bible/book/$_prevBookAbbr/1/1');
+                          }
                         });
                         return;
                       }
                       final lastPage = targetBook.chapterCount + _pageOffset;
                       if (_nextBookAbbr != null && page == lastPage) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) context.go('/bible/book/$_nextBookAbbr/1/1');
+                          if (mounted) {
+                            context.go('/bible/book/$_nextBookAbbr/1/1');
+                          }
                         });
                         return;
                       }
@@ -168,22 +188,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     itemBuilder: (context, index) {
                       // Boundary pages — show adjacent book name while navigating
                       if (_prevBookAbbr != null && index == 0) {
-                        return _AdjacentBookPage(abbr: _prevBookAbbr, colors: colors);
+                        return _AdjacentBookPage(
+                          abbr: _prevBookAbbr,
+                          colors: colors,
+                        );
                       }
-                      if (_nextBookAbbr != null && index == targetBook.chapterCount + _pageOffset) {
-                        return _AdjacentBookPage(abbr: _nextBookAbbr, colors: colors);
+                      if (_nextBookAbbr != null &&
+                          index == targetBook.chapterCount + _pageOffset) {
+                        return _AdjacentBookPage(
+                          abbr: _nextBookAbbr,
+                          colors: colors,
+                        );
                       }
                       final chapter = index - _pageOffset + 1;
                       final targetVerses = targetBook.chapter(chapter);
-                      final nativeVerses = (nativeBook != null &&
+                      final nativeVerses =
+                          (nativeBook != null &&
                               chapter <= nativeBook.chapterCount)
                           ? nativeBook.chapter(chapter)
                           : const <Verse>[];
                       final nativeMap = {
-                        for (final v in nativeVerses) v.verse: v
+                        for (final v in nativeVerses) v.verse: v,
                       };
-                      final scrollToVerse =
-                          chapter == widget.chapter ? widget.initialVerse : null;
+                      final scrollToVerse = chapter == widget.chapter
+                          ? widget.initialVerse
+                          : null;
 
                       if (readingMode == ReadingMode.verse) {
                         return _VerseListPage(
@@ -223,12 +252,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         onPrev: safeChapter > 1
                             ? () => _pageController.previousPage(
                                 duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut)
+                                curve: Curves.easeInOut,
+                              )
                             : null,
                         onNext: safeChapter < targetBook.chapterCount
                             ? () => _pageController.nextPage(
                                 duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut)
+                                curve: Curves.easeInOut,
+                              )
                             : null,
                       )
                     : const SizedBox.shrink(),
@@ -278,7 +309,9 @@ class _VerseListPageState extends State<_VerseListPage> {
     super.initState();
     final target = widget.initialVerse;
     if (target != null && target > 1) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToVerse(target));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToVerse(target),
+      );
     }
   }
 
@@ -361,11 +394,24 @@ class _ChapterNav extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _NavBtn(icon: Icons.arrow_back_ios_rounded, onTap: onPrev, colors: colors),
-          Text('$chapter / $total',
-              style: TextStyle(
-                  fontSize: 13, color: colors.muted, fontWeight: FontWeight.w500)),
-          _NavBtn(icon: Icons.arrow_forward_ios_rounded, onTap: onNext, colors: colors),
+          _NavBtn(
+            icon: Icons.arrow_back_ios_rounded,
+            onTap: onPrev,
+            colors: colors,
+          ),
+          Text(
+            '$chapter / $total',
+            style: TextStyle(
+              fontSize: 13,
+              color: colors.muted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          _NavBtn(
+            icon: Icons.arrow_forward_ios_rounded,
+            onTap: onNext,
+            colors: colors,
+          ),
         ],
       ),
     );
@@ -385,8 +431,11 @@ class _NavBtn extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: Icon(icon, size: 16,
-            color: onTap != null ? colors.text : colors.verseNumber),
+        child: Icon(
+          icon,
+          size: 16,
+          color: onTap != null ? colors.text : colors.verseNumber,
+        ),
       ),
     );
   }
@@ -394,25 +443,33 @@ class _NavBtn extends StatelessWidget {
 
 // ── Adjacent book transition page ────────────────────────────────────────────
 
-class _AdjacentBookPage extends StatelessWidget {
+class _AdjacentBookPage extends ConsumerWidget {
   final String abbr;
   final AppColors colors;
 
   const _AdjacentBookPage({required this.abbr, required this.colors});
 
   @override
-  Widget build(BuildContext context) {
-    final meta = kBookMetadata.firstWhere((m) => m.abbr == abbr,
-        orElse: () => (abbr: abbr, zh: abbr, en: abbr, isOT: true));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final targetLang = ref.watch(targetLanguageProvider);
+    final meta = bookMetaForAbbr(abbr);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(meta.zh,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300, color: colors.text)),
+          Text(
+            meta.titleFor(targetLang),
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w300,
+              color: colors.text,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text(meta.en,
-              style: TextStyle(fontSize: 14, color: colors.muted)),
+          Text(
+            meta.secondaryTitleFor(targetLang),
+            style: TextStyle(fontSize: 14, color: colors.muted),
+          ),
         ],
       ),
     );

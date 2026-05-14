@@ -6,7 +6,6 @@ import 'package:share_plus/share_plus.dart' show Share;
 import '../data/preferences.dart';
 import '../data/saved_verses_provider.dart';
 import '../models/book.dart';
-import '../models/language.dart';
 import '../models/saved_verse.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
@@ -51,7 +50,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        duration: const Duration(milliseconds: 220), vsync: this);
+      duration: const Duration(milliseconds: 220),
+      vsync: this,
+    );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
   }
 
@@ -107,7 +108,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
         PopupMenuItem(
           value: 'save',
           child: _MenuItem(
-            icon: isSaved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+            icon: isSaved
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_outline_rounded,
             label: isSaved ? 'Remove saved' : 'Save verse',
           ),
         ),
@@ -119,37 +122,35 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     switch (result) {
       case 'copy':
         final targetLang = ref.read(targetLanguageProvider);
-        final meta = kBookMetadata.firstWhere((m) => m.abbr == verse.bookAbbr,
-            orElse: () => (abbr: verse.bookAbbr, zh: verse.bookAbbr, en: verse.bookAbbr, isOT: true));
-        final bookName = targetLang == TargetLanguage.chineseCUV ? meta.zh : meta.en;
+        final meta = bookMetaForAbbr(verse.bookAbbr);
+        final bookName = meta.titleFor(targetLang);
         final ref2 = '$bookName ${verse.chapter}:${verse.verse}';
         await Clipboard.setData(ClipboardData(text: '$ref2\n${verse.text}'));
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Verse copied'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Verse copied'),
+              behavior: SnackBarBehavior.floating,
+              duration: Duration(seconds: 2),
+            ),
+          );
         }
       case 'share':
         final targetLangShare = ref.read(targetLanguageProvider);
-        final metaShare = kBookMetadata.firstWhere(
-            (m) => m.abbr == verse.bookAbbr,
-            orElse: () =>
-                (abbr: verse.bookAbbr, zh: verse.bookAbbr, en: verse.bookAbbr, isOT: true));
-        final bookNameShare = targetLangShare == TargetLanguage.chineseCUV
-            ? metaShare.zh
-            : metaShare.en;
+        final metaShare = bookMetaForAbbr(verse.bookAbbr);
+        final bookNameShare = metaShare.titleFor(targetLangShare);
         final shareRef = '$bookNameShare ${verse.chapter}:${verse.verse}';
         await Share.share('$shareRef\n${verse.text}');
       case 'save':
         ref.read(savedVersesProvider.notifier).toggle(savedVerse);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(isSaved ? 'Verse removed' : 'Verse saved'),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 2),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(isSaved ? 'Verse removed' : 'Verse saved'),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 2),
+            ),
+          );
         }
     }
   }
@@ -162,7 +163,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final hasTranslation = native != null;
     final isParallel = widget.parallelMode;
     final targetLang = ref.watch(targetLanguageProvider);
-    final nativeLang = ref.watch(nativeLanguageProvider);
+    final englishVersion = ref.watch(englishBibleVersionProvider);
 
     final scaledFontSize = widget.fontSize * targetLang.fontSizeScale;
 
@@ -271,7 +272,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                           top: 2,
                           right: 0,
                           child: Text(
-                            nativeLang.shortName,
+                            englishVersion.shortName,
                             style: TextStyle(
                               fontSize: 9,
                               letterSpacing: 0.4,
@@ -290,7 +291,10 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                             opacity: _fade,
                             child: Padding(
                               padding: const EdgeInsets.only(
-                                  left: 42, top: 2, bottom: 8),
+                                left: 42,
+                                top: 2,
+                                bottom: 8,
+                              ),
                               child: Text(
                                 native.text,
                                 style: TextStyle(

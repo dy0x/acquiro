@@ -102,7 +102,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   suffixIcon: _query.isNotEmpty
                       ? GestureDetector(
                           onTap: _clear,
-                          child: Icon(Icons.cancel, color: colors.muted, size: 18),
+                          child: Icon(
+                            Icons.cancel,
+                            color: colors.muted,
+                            size: 18,
+                          ),
                         )
                       : null,
                   border: InputBorder.none,
@@ -117,13 +121,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: _query.isEmpty
                 ? _EmptyState(colors: colors, targetLang: targetLang)
                 : _results.isEmpty
-                    ? _NoResults(query: _query, colors: colors)
-                    : _ResultsList(
-                        results: _results,
-                        query: _query,
-                        colors: colors,
-                        targetLang: targetLang,
-                      ),
+                ? _NoResults(query: _query, colors: colors)
+                : _ResultsList(
+                    results: _results,
+                    query: _query,
+                    colors: colors,
+                    targetLang: targetLang,
+                  ),
           ),
         ],
       ),
@@ -147,9 +151,8 @@ class _ResultsList extends StatelessWidget {
   });
 
   String _ref(Verse v) {
-    final meta = kBookMetadata.firstWhere((m) => m.abbr == v.bookAbbr,
-        orElse: () => (abbr: v.bookAbbr, zh: v.bookAbbr, en: v.bookAbbr, isOT: true));
-    final name = targetLang == TargetLanguage.chineseCUV ? meta.zh : meta.en;
+    final meta = bookMetaForAbbr(v.bookAbbr);
+    final name = meta.titleFor(targetLang);
     return '$name ${v.chapter}:${v.verse}';
   }
 
@@ -163,40 +166,53 @@ class _ResultsList extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: Text('${results.length} result${results.length == 1 ? '' : 's'}',
-                  style: TextStyle(fontSize: 12, color: colors.muted)),
+              child: Text(
+                '${results.length} result${results.length == 1 ? '' : 's'}',
+                style: TextStyle(fontSize: 12, color: colors.muted),
+              ),
             ),
           );
         }
         final verse = results[i];
         return InkWell(
           onTap: () => context.push(
-              '/bible/book/${verse.bookAbbr}/${verse.chapter}/${verse.verse}'),
+            '/bible/book/${verse.bookAbbr}/${verse.chapter}/${verse.verse}',
+          ),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),
+              border: Border(
+                bottom: BorderSide(color: colors.divider, width: 0.5),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_ref(verse),
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
-                        color: colors.muted)),
+                Text(
+                  _ref(verse),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    color: colors.muted,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 _HighlightedText(
                   text: verse.text,
                   query: query,
-                  baseStyle: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
+                  baseStyle: TextStyle(
+                    fontSize: 16,
+                    height: 1.6,
+                    color: colors.text,
+                  ),
                   highlightStyle: TextStyle(
-                      fontSize: 16,
-                      height: 1.6,
-                      color: colors.text,
-                      backgroundColor: colors.highlight,
-                      fontWeight: FontWeight.w600),
+                    fontSize: 16,
+                    height: 1.6,
+                    color: colors.text,
+                    backgroundColor: colors.highlight,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -238,7 +254,12 @@ class _HighlightedText extends StatelessWidget {
       if (idx > start) {
         spans.add(TextSpan(text: text.substring(start, idx), style: baseStyle));
       }
-      spans.add(TextSpan(text: text.substring(idx, idx + query.length), style: highlightStyle));
+      spans.add(
+        TextSpan(
+          text: text.substring(idx, idx + query.length),
+          style: highlightStyle,
+        ),
+      );
       start = idx + query.length;
     }
     return Text.rich(TextSpan(children: spans));
@@ -262,7 +283,9 @@ class _EmptyState extends StatelessWidget {
           Icon(Icons.search, size: 48, color: colors.verseNumber),
           const SizedBox(height: 12),
           Text(
-            targetLang == TargetLanguage.chineseCUV ? '搜索经文' : 'Search scripture',
+            targetLang == TargetLanguage.chineseCUV
+                ? '搜索经文'
+                : 'Search scripture',
             style: TextStyle(fontSize: 15, color: colors.muted),
           ),
         ],
@@ -280,8 +303,10 @@ class _NoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Text('No results for "$query"',
-          style: TextStyle(fontSize: 15, color: colors.muted)),
+      child: Text(
+        'No results for "$query"',
+        style: TextStyle(fontSize: 15, color: colors.muted),
+      ),
     );
   }
 }

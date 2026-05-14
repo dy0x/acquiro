@@ -56,25 +56,33 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
-                    child: Text('A',
-                        style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                            color: colors.background,
-                            fontFamily: 'NotoSerifSC')),
+                    child: Text(
+                      'A',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: colors.background,
+                        fontFamily: 'NotoSerifSC',
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Acquiro',
-                        style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            color: colors.text)),
-                    Text('Learn languages through the Bible',
-                        style: TextStyle(fontSize: 13, color: colors.muted)),
+                    Text(
+                      'Acquiro',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
+                    ),
+                    Text(
+                      'Learn languages through the Bible',
+                      style: TextStyle(fontSize: 13, color: colors.muted),
+                    ),
                   ],
                 ),
               ],
@@ -98,7 +106,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           _ActionTile(
             icon: Icons.auto_awesome_outlined,
             label: 'OpenAI API Key',
-            subtitle: apiKey.isEmpty ? 'Not set — tap to add' : 'Set (tap to change)',
+            subtitle: apiKey.isEmpty
+                ? 'Not set — tap to add'
+                : 'Set (tap to change)',
             colors: colors,
             onTap: () => _showApiKeyDialog(context, ref, colors, apiKey),
           ),
@@ -167,8 +177,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
           const SizedBox(height: 48),
           Center(
-            child: Text('Version 1.0.0',
-                style: TextStyle(fontSize: 12, color: colors.verseNumber)),
+            child: Text(
+              'Version 1.0.0',
+              style: TextStyle(fontSize: 12, color: colors.verseNumber),
+            ),
           ),
           const SizedBox(height: 32),
         ],
@@ -177,20 +189,32 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
   void _showApiKeyDialog(
-      BuildContext context, WidgetRef ref, AppColors colors, String current) {
+    BuildContext context,
+    WidgetRef ref,
+    AppColors colors,
+    String current,
+  ) {
     final ctrl = TextEditingController(text: current);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
-        title: Text('OpenAI API Key',
-            style: TextStyle(color: colors.text, fontSize: 17, fontWeight: FontWeight.w600)),
+        title: Text(
+          'OpenAI API Key',
+          style: TextStyle(
+            color: colors.text,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Used for AI explanations, sentence breakdowns, and translations. Never sent anywhere except api.openai.com.',
-                style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4)),
+            Text(
+              'Used for AI explanations, sentence breakdowns, and translations. Never sent anywhere except api.openai.com.',
+              style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: ctrl,
@@ -208,8 +232,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   borderSide: BorderSide(color: colors.muted),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
             ),
           ],
@@ -235,7 +261,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               }
               Navigator.of(ctx).pop();
             },
-            child: Text('Save', style: TextStyle(color: colors.text, fontWeight: FontWeight.w600)),
+            child: Text(
+              'Save',
+              style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -252,7 +281,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  void _showSavedVerses(BuildContext context, AppColors colors, List<SavedVerse> verses) {
+  void _showSavedVerses(
+    BuildContext context,
+    AppColors colors,
+    List<SavedVerse> verses,
+  ) {
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -318,9 +351,8 @@ class _SavedVerseTile extends StatelessWidget {
   });
 
   String get _ref {
-    final meta = kBookMetadata.firstWhere((m) => m.abbr == saved.bookAbbr,
-        orElse: () => (abbr: saved.bookAbbr, zh: saved.bookAbbr, en: saved.bookAbbr, isOT: true));
-    final name = targetLang == TargetLanguage.chineseCUV ? meta.zh : meta.en;
+    final meta = bookMetaForAbbr(saved.bookAbbr);
+    final name = meta.titleFor(targetLang);
     return '$name ${saved.chapter}:${saved.verse}';
   }
 
@@ -341,7 +373,9 @@ class _SavedVerseTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),
+            border: Border(
+              bottom: BorderSide(color: colors.divider, width: 0.5),
+            ),
           ),
           child: Row(
             children: [
@@ -351,18 +385,25 @@ class _SavedVerseTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_ref,
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                            color: colors.muted)),
+                    Text(
+                      _ref,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: colors.muted,
+                      ),
+                    ),
                     const SizedBox(height: 3),
                     Text(
                       saved.text,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, color: colors.text, height: 1.4),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: colors.text,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -388,12 +429,15 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              color: colors.muted)),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.2,
+          color: colors.muted,
+        ),
+      ),
     );
   }
 }
@@ -430,11 +474,15 @@ class _ActionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label,
-                      style: TextStyle(fontSize: 16, color: colors.text)),
+                  Text(
+                    label,
+                    style: TextStyle(fontSize: 16, color: colors.text),
+                  ),
                   if (subtitle != null)
-                    Text(subtitle!,
-                        style: TextStyle(fontSize: 12, color: colors.muted)),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(fontSize: 12, color: colors.muted),
+                    ),
                 ],
               ),
             ),
@@ -472,6 +520,21 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.menu_book_outlined,
       ),
       (
+        'American Standard Version (ASV)',
+        'Public domain 1901 text from eBible.org verse-per-line distribution.',
+        Icons.menu_book_outlined,
+      ),
+      (
+        'Douay-Rheims (DRA)',
+        'Public domain Challoner 1899 edition from eBible.org verse-per-line distribution.',
+        Icons.menu_book_outlined,
+      ),
+      (
+        'Ancient Greek Bible Texts',
+        'Brenton Septuagint and Robinson-Pierpont Byzantine NT via eBible.org public-domain distributions.',
+        Icons.menu_book_outlined,
+      ),
+      (
         'CC-CEDICT',
         'Chinese–English dictionary maintained by MDBG.\nLicensed under CC BY-SA 4.0.',
         Icons.translate_outlined,
@@ -487,13 +550,16 @@ class _AcknowledgementsSheet extends StatelessWidget {
       color: colors.surface,
       child: ListView(
         controller: scrollController,
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).padding.bottom + 24,
+        ),
         children: [
           Center(
             child: Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 4),
               child: Container(
-                width: 36, height: 4,
+                width: 36,
+                height: 4,
                 decoration: BoxDecoration(
                   color: colors.border,
                   borderRadius: BorderRadius.circular(2),
@@ -503,13 +569,21 @@ class _AcknowledgementsSheet extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text('Acknowledgements',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: colors.text)),
+            child: Text(
+              'Acknowledgements',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Text('Acquiro is built on the shoulders of these open resources.',
-                style: TextStyle(fontSize: 14, color: colors.muted, height: 1.5)),
+            child: Text(
+              'Acquiro is built on the shoulders of these open resources.',
+              style: TextStyle(fontSize: 14, color: colors.muted, height: 1.5),
+            ),
           ),
           Divider(height: 0.5, thickness: 0.5, color: colors.border),
           ...items.map((item) {
@@ -517,7 +591,9 @@ class _AcknowledgementsSheet extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),
+                border: Border(
+                  bottom: BorderSide(color: colors.divider, width: 0.5),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,17 +607,23 @@ class _AcknowledgementsSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title,
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: colors.text)),
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: colors.text,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text(body,
-                            style: TextStyle(
-                                fontSize: 13,
-                                color: colors.muted,
-                                height: 1.5)),
+                        Text(
+                          body,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colors.muted,
+                            height: 1.5,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -580,13 +662,16 @@ class _SavedVersesSheet extends StatelessWidget {
       color: colors.surface,
       child: ListView(
         controller: scrollController,
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).padding.bottom + 24,
+        ),
         children: [
           Center(
             child: Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 4),
               child: Container(
-                width: 36, height: 4,
+                width: 36,
+                height: 4,
                 decoration: BoxDecoration(
                   color: colors.border,
                   borderRadius: BorderRadius.circular(2),
@@ -596,17 +681,25 @@ class _SavedVersesSheet extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text('Saved Verses',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: colors.text)),
+            child: Text(
+              'Saved Verses',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
           ),
           Divider(height: 0.5, thickness: 0.5, color: colors.border),
-          ...verses.map((v) => _SavedVerseTile(
-                saved: v,
-                colors: colors,
-                targetLang: targetLang,
-                onTap: () => onTap(v),
-                onRemove: () => onRemove(v),
-              )),
+          ...verses.map(
+            (v) => _SavedVerseTile(
+              saved: v,
+              colors: colors,
+              targetLang: targetLang,
+              onTap: () => onTap(v),
+              onRemove: () => onRemove(v),
+            ),
+          ),
         ],
       ),
     );

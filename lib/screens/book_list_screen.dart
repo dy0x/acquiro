@@ -20,13 +20,12 @@ class BookListScreen extends ConsumerWidget {
 
     return bibleAsync.when(
       loading: () => const Scaffold(
-          body: Center(child: CircularProgressIndicator(strokeWidth: 1.5))),
+        body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
+      ),
       error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (bible) => Scaffold(
         appBar: AppBar(
-          title: Text(
-            targetLang == TargetLanguage.chineseCUV ? '圣经' : 'Bible',
-          ),
+          title: Text(targetLang == TargetLanguage.chineseCUV ? '圣经' : 'Bible'),
           actions: [
             IconButton(
               icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
@@ -39,11 +38,7 @@ class BookListScreen extends ConsumerWidget {
             child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
           ),
         ),
-        body: _BookList(
-          bible: bible,
-          targetLang: targetLang,
-          colors: colors,
-        ),
+        body: _BookList(bible: bible, targetLang: targetLang, colors: colors),
       ),
     );
   }
@@ -54,16 +49,15 @@ class _BookList extends StatelessWidget {
   final TargetLanguage targetLang;
   final AppColors colors;
 
-  const _BookList(
-      {required this.bible, required this.targetLang, required this.colors});
+  const _BookList({
+    required this.bible,
+    required this.targetLang,
+    required this.colors,
+  });
 
-  String _primaryName(Book book) =>
-      targetLang == TargetLanguage.chineseCUV
-          ? book.chineseName
-          : book.englishName;
+  String _primaryName(Book book) => book.primaryNameFor(targetLang);
 
-  String _secondaryName(Book book) =>
-      targetLang == TargetLanguage.chineseCUV ? book.englishName : '';
+  String _secondaryName(Book book) => book.secondaryNameFor(targetLang);
 
   @override
   Widget build(BuildContext context) {
@@ -81,13 +75,16 @@ class _BookList extends StatelessWidget {
     );
   }
 
-  List<Widget> _tiles(BuildContext context, List<Book> books) =>
-      books.map((b) => _BookTile(
-            book: b,
-            primary: _primaryName(b),
-            secondary: _secondaryName(b),
-            colors: colors,
-          )).toList();
+  List<Widget> _tiles(BuildContext context, List<Book> books) => books
+      .map(
+        (b) => _BookTile(
+          book: b,
+          primary: _primaryName(b),
+          secondary: _secondaryName(b),
+          colors: colors,
+        ),
+      )
+      .toList();
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -141,15 +138,20 @@ class _BookTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(primary,
-                      style: TextStyle(
-                          fontSize: 17,
-                          color: colors.text,
-                          fontWeight: FontWeight.w400)),
+                  Text(
+                    primary,
+                    style: TextStyle(
+                      fontSize: 17,
+                      color: colors.text,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
                   if (secondary.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(secondary,
-                        style: TextStyle(fontSize: 12, color: colors.muted)),
+                    Text(
+                      secondary,
+                      style: TextStyle(fontSize: 12, color: colors.muted),
+                    ),
                   ],
                 ],
               ),

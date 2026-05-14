@@ -28,8 +28,12 @@ flutter:
   assets:
     - assets/data/CUVS.txt
     - assets/data/kjv.txt
+    - assets/data/eng-asv_vpl.txt
+    - assets/data/engDRA_vpl.txt
     - assets/data/cedict_yomitan/
     - assets/data/vulgate.txt
+    - assets/data/grcmt_vpl.txt
+    - assets/data/grcbrent_vpl.txt
     - assets/data/latin_yomitan/
 
   fonts:

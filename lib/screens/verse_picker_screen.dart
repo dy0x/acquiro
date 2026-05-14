@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../data/bible_repository.dart';
 import '../data/preferences.dart';
-import '../models/language.dart';
 import '../theme/app_theme.dart';
 
 class VersePicker extends ConsumerWidget {
@@ -20,19 +19,21 @@ class VersePicker extends ConsumerWidget {
     final colors = AppColors.of(context);
 
     return bibleAsync.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator(strokeWidth: 1.5))),
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
+      ),
       error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (bible) {
         final book = bible.bookByAbbr(bookAbbr, targetLang.bibleLanguage);
-        if (book == null) return const Scaffold(body: Center(child: Text('Book not found')));
+        if (book == null) {
+          return const Scaffold(body: Center(child: Text('Book not found')));
+        }
 
         final safeChapter = chapter.clamp(1, book.chapterCount);
         final verses = book.chapter(safeChapter);
         final verseCount = verses.length;
 
-        final primaryName = targetLang == TargetLanguage.chineseCUV
-            ? book.chineseName
-            : book.englishName;
+        final primaryName = book.primaryNameFor(targetLang);
 
         return Scaffold(
           appBar: AppBar(
@@ -47,9 +48,15 @@ class VersePicker extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Text('Select a verse',
-                      style: TextStyle(fontSize: 12, color: colors.muted,
-                          fontWeight: FontWeight.w500, letterSpacing: 0.3)),
+                  child: Text(
+                    'Select a verse',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.muted,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
                 ),
               ),
               SliverPadding(
@@ -67,7 +74,9 @@ class VersePicker extends ConsumerWidget {
                     return _VerseTile(
                       number: num,
                       colors: colors,
-                      onTap: () => context.push('/bible/book/$bookAbbr/$safeChapter/$num'),
+                      onTap: () => context.push(
+                        '/bible/book/$bookAbbr/$safeChapter/$num',
+                      ),
                     );
                   },
                 ),
@@ -85,7 +94,11 @@ class _VerseTile extends StatelessWidget {
   final AppColors colors;
   final VoidCallback onTap;
 
-  const _VerseTile({required this.number, required this.colors, required this.onTap});
+  const _VerseTile({
+    required this.number,
+    required this.colors,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
