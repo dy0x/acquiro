@@ -806,7 +806,7 @@ class _SectionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
+          _InlineMarkdownText(
             body,
             style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
           ),
@@ -860,7 +860,7 @@ class _BreakdownCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          _InlineMarkdownText(
             meaning,
             style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
@@ -875,7 +875,7 @@ class _BreakdownCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          _InlineMarkdownText(
             explanation,
             style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
@@ -893,10 +893,54 @@ class _PlainAiText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Text(
+    return _InlineMarkdownText(
       text,
       style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
     );
+  }
+}
+
+class _InlineMarkdownText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _InlineMarkdownText(this.text, {required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(TextSpan(style: style, children: _parseInline(text)));
+  }
+
+  List<InlineSpan> _parseInline(String value) {
+    final spans = <InlineSpan>[];
+    final pattern = RegExp(r'\*\*(.+?)\*\*', dotAll: true);
+    int cursor = 0;
+
+    for (final match in pattern.allMatches(value)) {
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: value.substring(cursor, match.start)));
+      }
+      final boldText = match.group(1);
+      if (boldText != null && boldText.isNotEmpty) {
+        spans.add(
+          TextSpan(
+            text: boldText,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+      }
+      cursor = match.end;
+    }
+
+    if (cursor < value.length) {
+      spans.add(TextSpan(text: value.substring(cursor)));
+    }
+
+    if (spans.isEmpty) {
+      spans.add(TextSpan(text: value));
+    }
+
+    return spans;
   }
 }
 
