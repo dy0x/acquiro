@@ -115,9 +115,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final fontStyle = ref.watch(fontStyleProvider);
     final fontSize = ref.watch(fontSizeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
-    final seg = ref.watch(segmentationServiceProvider);
-    final latinSeg = ref.watch(latinSegmentationServiceProvider);
-    final greekSeg = ref.watch(greekSegmentationServiceProvider);
+    final activeSeg = switch (targetLang) {
+      TargetLanguage.chineseCUV => ref.watch(segmentationServiceProvider),
+      TargetLanguage.latin => ref.watch(latinSegmentationServiceProvider),
+      TargetLanguage.ancientGreek => ref.watch(
+        greekSegmentationServiceProvider,
+      ),
+      _ => null,
+    };
     final colors = AppColors.of(context);
 
     final fontFamily = fontStyle == ReaderFontStyle.serif
@@ -144,11 +149,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
         final safeChapter = _currentChapter.clamp(1, targetBook.chapterCount);
         final primaryName = targetBook.primaryNameFor(targetLang);
-        final activeSeg = switch (targetLang) {
-          TargetLanguage.latin => latinSeg,
-          TargetLanguage.ancientGreek => greekSeg,
-          _ => seg,
-        };
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
         return Scaffold(

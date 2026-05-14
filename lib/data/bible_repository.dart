@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/book.dart';
 import '../models/verse.dart';
 import 'bible_parser.dart';
+import 'preferences.dart';
 import 'kjv_parser.dart';
 import 'vulgate_parser.dart';
 import 'vpl_parser.dart';
@@ -21,82 +22,75 @@ enum BibleLanguage {
 class BibleRepository {
   BibleRepository._();
 
-  late final List<Book> chineseBooks;
-  late final List<Book> englishKjvBooks;
-  late final List<Book> englishAsvBooks;
-  late final List<Book> englishDouayRheimsBooks;
-  late final List<Book> latinBooks;
-  late final List<Book> greekBooks;
-  late final Map<String, Book> _chineseByAbbr;
-  late final Map<String, Book> _englishKjvByAbbr;
-  late final Map<String, Book> _englishAsvByAbbr;
-  late final Map<String, Book> _englishDouayRheimsByAbbr;
-  late final Map<String, Book> _latinByAbbr;
-  late final Map<String, Book> _greekByAbbr;
+  final Map<BibleLanguage, List<Book>> _booksByLanguage = {};
+  final Map<BibleLanguage, Map<String, Book>> _abbrIndexByLanguage = {};
 
-  static Future<BibleRepository> load() async {
+  static Future<BibleRepository> load({
+    required Set<BibleLanguage> languages,
+  }) async {
     final repo = BibleRepository._();
-    await repo._initialize();
+    await repo._initialize(languages);
     return repo;
   }
 
-  Future<void> _initialize() async {
-    final results = await Future.wait([
-      rootBundle.loadString('assets/data/CUVS.txt'),
-      rootBundle.loadString('assets/data/kjv.txt'),
-      rootBundle.loadString('assets/data/eng-asv_vpl.txt'),
-      rootBundle.loadString('assets/data/engDRA_vpl.txt'),
-      rootBundle.loadString('assets/data/vulgate.txt'),
-      rootBundle.loadString('assets/data/grcmt_vpl.txt'),
-      rootBundle.loadString('assets/data/grcbrent_vpl.txt'),
-    ]);
-
-    final verseMapResults = await Future.wait([
-      compute(BibleParser.parse, results[0]),
-      compute(KjvParser.parse, results[1]),
-      compute(VplParser.parse, results[2]),
-      compute(VplParser.parse, results[3]),
-      compute(VulgateParser.parse, results[4]),
-      compute(VplParser.parse, results[5]),
-      compute(VplParser.parse, results[6]),
-    ]);
-
-    chineseBooks = _assembleBooks(verseMapResults[0]);
-    englishKjvBooks = _assembleBooks(verseMapResults[1]);
-    englishAsvBooks = _assembleBooks(verseMapResults[2]);
-    englishDouayRheimsBooks = _assembleBooks(verseMapResults[3]);
-    latinBooks = _assembleBooks(verseMapResults[4]);
-    greekBooks = _assembleGreekBooks(
-      oldTestamentMap: verseMapResults[6],
-      newTestamentMap: verseMapResults[5],
-    );
-    _chineseByAbbr = {for (final b in chineseBooks) b.abbreviation: b};
-    _englishKjvByAbbr = {for (final b in englishKjvBooks) b.abbreviation: b};
-    _englishAsvByAbbr = {for (final b in englishAsvBooks) b.abbreviation: b};
-    _englishDouayRheimsByAbbr = {
-      for (final b in englishDouayRheimsBooks) b.abbreviation: b,
-    };
-    _latinByAbbr = {for (final b in latinBooks) b.abbreviation: b};
-    _greekByAbbr = {for (final b in greekBooks) b.abbreviation: b};
+  Future<void> _initialize(Set<BibleLanguage> languages) async {
+    await Future.wait(languages.map(_loadLanguage));
   }
 
-  List<Book> books(BibleLanguage lang) => switch (lang) {
-    BibleLanguage.chinese => chineseBooks,
-    BibleLanguage.englishKjv => englishKjvBooks,
-    BibleLanguage.englishAsv => englishAsvBooks,
-    BibleLanguage.englishDouayRheims => englishDouayRheimsBooks,
-    BibleLanguage.latin => latinBooks,
-    BibleLanguage.greek => greekBooks,
-  };
+  Future<void> _loadLanguage(BibleLanguage lang) async {
+    if (_booksByLanguage.containsKey(lang)) return;
 
-  Book? bookByAbbr(String abbr, BibleLanguage lang) => switch (lang) {
-    BibleLanguage.chinese => _chineseByAbbr[abbr],
-    BibleLanguage.englishKjv => _englishKjvByAbbr[abbr],
-    BibleLanguage.englishAsv => _englishAsvByAbbr[abbr],
-    BibleLanguage.englishDouayRheims => _englishDouayRheimsByAbbr[abbr],
-    BibleLanguage.latin => _latinByAbbr[abbr],
-    BibleLanguage.greek => _greekByAbbr[abbr],
-  };
+    switch (lang) {
+      case BibleLanguage.chinese:
+        final raw = await rootBundle.loadString('assets/data/CUVS.txt');
+        final verseMap = await compute(BibleParser.parse, raw);
+        _storeLanguage(lang, _assembleBooks(verseMap));
+      case BibleLanguage.englishKjv:
+        final raw = await rootBundle.loadString('assets/data/kjv.txt');
+        final verseMap = await compute(KjvParser.parse, raw);
+        _storeLanguage(lang, _assembleBooks(verseMap));
+      case BibleLanguage.englishAsv:
+        final raw = await rootBundle.loadString('assets/data/eng-asv_vpl.txt');
+        final verseMap = await compute(VplParser.parse, raw);
+        _storeLanguage(lang, _assembleBooks(verseMap));
+      case BibleLanguage.englishDouayRheims:
+        final raw = await rootBundle.loadString('assets/data/engDRA_vpl.txt');
+        final verseMap = await compute(VplParser.parse, raw);
+        _storeLanguage(lang, _assembleBooks(verseMap));
+      case BibleLanguage.latin:
+        final raw = await rootBundle.loadString('assets/data/vulgate.txt');
+        final verseMap = await compute(VulgateParser.parse, raw);
+        _storeLanguage(lang, _assembleBooks(verseMap));
+      case BibleLanguage.greek:
+        final results = await Future.wait([
+          rootBundle.loadString('assets/data/grcmt_vpl.txt'),
+          rootBundle.loadString('assets/data/grcbrent_vpl.txt'),
+        ]);
+        final verseMaps = await Future.wait([
+          compute(VplParser.parse, results[0]),
+          compute(VplParser.parse, results[1]),
+        ]);
+        _storeLanguage(
+          lang,
+          _assembleGreekBooks(
+            oldTestamentMap: verseMaps[1],
+            newTestamentMap: verseMaps[0],
+          ),
+        );
+    }
+  }
+
+  void _storeLanguage(BibleLanguage lang, List<Book> books) {
+    _booksByLanguage[lang] = books;
+    _abbrIndexByLanguage[lang] = {
+      for (final book in books) book.abbreviation: book,
+    };
+  }
+
+  List<Book> books(BibleLanguage lang) => _booksByLanguage[lang] ?? const [];
+
+  Book? bookByAbbr(String abbr, BibleLanguage lang) =>
+      _abbrIndexByLanguage[lang]?[abbr];
 
   /// Linear scan — fast enough for 31k verses on the main isolate.
   List<Verse> search(String query, BibleLanguage lang) {
@@ -187,7 +181,17 @@ final bibleRepositoryProvider =
 
 class _BibleNotifier extends AsyncNotifier<BibleRepository> {
   @override
-  Future<BibleRepository> build() => BibleRepository.load();
+  Future<BibleRepository> build() {
+    final targetLang = ref.watch(targetLanguageProvider);
+    final nativeLang = ref.watch(nativeLanguageProvider);
+    final englishVersion = ref.watch(englishBibleVersionProvider);
+    return BibleRepository.load(
+      languages: {
+        targetLang.bibleLanguage,
+        nativeLang.bibleLanguageFor(englishVersion),
+      },
+    );
+  }
 }
 
 final languageProvider = StateProvider<BibleLanguage>(
