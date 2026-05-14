@@ -9,7 +9,8 @@ import 'greek_dictionary_loader.dart';
 class GreekDictionaryRepository {
   GreekDictionaryRepository._();
 
-  late final Map<String, DictionaryEntry> _index;
+  late final Map<String, DictionaryEntry> _oldTestamentIndex;
+  late final Map<String, DictionaryEntry> _newTestamentIndex;
 
   static Future<GreekDictionaryRepository> load() async {
     final repo = GreekDictionaryRepository._();
@@ -19,18 +20,28 @@ class GreekDictionaryRepository {
 
   Future<void> _initialize() async {
     try {
-      final jsonString = await rootBundle.loadString(
+      final ntJsonString = await rootBundle.loadString(
         'assets/data/greek_nt_dictionary.json',
       );
-      _index = await compute(GreekDictionaryLoader.buildIndex, jsonString);
+      final otJsonString = await rootBundle.loadString(
+        'assets/data/greek_ot_dictionary.json',
+      );
+      final results = await Future.wait([
+        compute(GreekDictionaryLoader.buildIndex, otJsonString),
+        compute(GreekDictionaryLoader.buildIndex, ntJsonString),
+      ]);
+      _oldTestamentIndex = results[0];
+      _newTestamentIndex = results[1];
     } catch (_) {
-      _index = {};
+      _oldTestamentIndex = {};
+      _newTestamentIndex = {};
     }
   }
 
-  DictionaryEntry? lookup(String word) {
+  DictionaryEntry? lookup(String word, {required bool isOldTestament}) {
     if (word.isEmpty) return null;
-    return _index[_normalize(word)] ?? _index[word];
+    final index = isOldTestament ? _oldTestamentIndex : _newTestamentIndex;
+    return index[_normalize(word)] ?? index[word];
   }
 
   GreekSegmentationService get segmentationService =>
@@ -48,7 +59,7 @@ class GreekSegmentationService {
   final GreekDictionaryRepository _repo;
   static final _trim = RegExp(r"^[^A-Za-zΑ-ωἀ-῾]+|[^A-Za-zΑ-ωἀ-῾]+$");
 
-  List<Segment> segment(String text) {
+  List<Segment> segment(String text, {required bool isOldTestament}) {
     final segments = <Segment>[];
     int pos = 0;
 
@@ -60,7 +71,9 @@ class GreekSegmentationService {
       }
       final token = m[0]!;
       final cleaned = token.replaceAll(_trim, '');
-      final entry = cleaned.isEmpty ? null : _repo.lookup(cleaned);
+      final entry = cleaned.isEmpty
+          ? null
+          : _repo.lookup(cleaned, isOldTestament: isOldTestament);
       segments.add(Segment(text: token, entry: entry));
       pos = m.end;
     }

@@ -536,7 +536,7 @@ class _AcknowledgementsSheet extends StatelessWidget {
       ),
       (
         'Kaikki Ancient Greek Dictionary',
-        'Ancient Greek lexicon export from Kaikki/Wiktionary, compacted into an offline NT lookup index for this app.',
+        'Ancient Greek lexicon export from Kaikki/Wiktionary, compacted into offline OT and NT lookup indices for this app.',
         Icons.translate_outlined,
       ),
       (

@@ -83,7 +83,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (targetLang == TargetLanguage.ancientGreek) {
       final seg = ref.read(greekSegmentationServiceProvider);
       if (seg == null) return _plainSegments(verse);
-      return _segmentCache.putIfAbsent(key, () => seg.segment(verse.text));
+      final isOldTestament = bookMetaForAbbr(verse.bookAbbr).isOT;
+      return _segmentCache.putIfAbsent(
+        key,
+        () => seg.segment(verse.text, isOldTestament: isOldTestament),
+      );
     }
     final seg = ref.read(segmentationServiceProvider);
     if (seg == null) return _plainSegments(verse);
@@ -145,11 +149,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           TargetLanguage.ancientGreek => greekSeg,
           _ => seg,
         };
-        final hasDictionary =
-            targetLang.hasDictionary &&
-            activeSeg != null &&
-            (targetLang != TargetLanguage.ancientGreek ||
-                !bookMetaForAbbr(widget.bookAbbr).isOT);
+        final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
         return Scaffold(
           appBar: AppBar(
