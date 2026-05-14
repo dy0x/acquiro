@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/dictionary_entry.dart';
+import '../models/language.dart';
+import '../models/reader_selection.dart';
+import '../data/definition_panel_controller.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
+import 'definition_panel.dart';
 
 class TappableChineseText extends StatefulWidget {
   final List<Segment> segments;
@@ -14,6 +19,10 @@ class TappableChineseText extends StatefulWidget {
   final String fontFamily;
   final VoidCallback onTap;
   final String? verseContext;
+  final String bookAbbr;
+  final int chapter;
+  final int verse;
+  final TargetLanguage language;
 
   const TappableChineseText({
     super.key,
@@ -23,6 +32,10 @@ class TappableChineseText extends StatefulWidget {
     required this.fontFamily,
     required this.onTap,
     this.verseContext,
+    required this.bookAbbr,
+    required this.chapter,
+    required this.verse,
+    required this.language,
   });
 
   @override
@@ -79,14 +92,16 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     final (entry, idx) = _hitAtGlobal(details.globalPosition);
     setState(() => _activeIdx = idx);
     if (entry != null) {
+      final selection = _buildSelection(entry, details.globalPosition);
+      ProviderScope.containerOf(context, listen: false)
+          .read(definitionPanelControllerProvider.notifier)
+          .setSelection(selection);
       HapticFeedback.mediumImpact();
       WordDefinitionOverlay.show(
         context: context,
-        entry: entry,
-        globalPosition: details.globalPosition,
+        selection: selection,
         colors: widget.colors,
         fontFamily: widget.fontFamily,
-        verseContext: widget.verseContext,
       );
     }
   }
@@ -95,13 +110,15 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     final (entry, idx) = _hitAtGlobal(details.globalPosition);
     if (idx != _activeIdx) setState(() => _activeIdx = idx);
     if (entry != null) {
+      final selection = _buildSelection(entry, details.globalPosition);
+      ProviderScope.containerOf(context, listen: false)
+          .read(definitionPanelControllerProvider.notifier)
+          .setSelection(selection);
       WordDefinitionOverlay.show(
         context: context,
-        entry: entry,
-        globalPosition: details.globalPosition,
+        selection: selection,
         colors: widget.colors,
         fontFamily: widget.fontFamily,
-        verseContext: widget.verseContext,
       );
     }
   }
@@ -109,6 +126,32 @@ class _TappableChineseTextState extends State<TappableChineseText> {
   void _onLongPressEnd(LongPressEndDetails details) {
     setState(() => _activeIdx = null);
     WordDefinitionOverlay.hide();
+  }
+
+  Future<void> _onTapUp(TapUpDetails details) async {
+    final (entry, _) = _hitAtGlobal(details.globalPosition);
+    if (entry == null) {
+      widget.onTap();
+      return;
+    }
+    final selection = _buildSelection(entry, details.globalPosition);
+    ProviderScope.containerOf(context, listen: false)
+        .read(definitionPanelControllerProvider.notifier)
+        .setSelection(selection);
+    await showDefinitionPanel(context);
+  }
+
+  ReaderSelection _buildSelection(DictionaryEntry entry, Offset globalPosition) {
+    return ReaderSelection(
+      entry: entry,
+      selectedText: entry.term,
+      verseContext: widget.verseContext,
+      bookAbbr: widget.bookAbbr,
+      chapter: widget.chapter,
+      verse: widget.verse,
+      language: widget.language,
+      anchorPosition: globalPosition,
+    );
   }
 
   @override
@@ -128,7 +171,7 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     }
 
     return GestureDetector(
-      onTap: widget.onTap,
+      onTapUp: _onTapUp,
       onLongPressStart: _onLongPressStart,
       onLongPressMoveUpdate: _onLongPressMoveUpdate,
       onLongPressEnd: _onLongPressEnd,

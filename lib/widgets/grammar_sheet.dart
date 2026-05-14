@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/preferences.dart';
 import '../models/dictionary_entry.dart';
 import '../models/language.dart';
-import '../services/grammar_service.dart';
+import '../models/reader_selection.dart';
+import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
 
 Future<void> showGrammarSheet({
@@ -14,7 +15,7 @@ Future<void> showGrammarSheet({
   String? verseContext,
 }) {
   final container = ProviderScope.containerOf(context);
-  final apiKey = container.read(claudeApiKeyProvider);
+  final apiKey = container.read(openAiApiKeyProvider);
   final language = container.read(targetLanguageProvider);
 
   return showModalBottomSheet(
@@ -67,19 +68,24 @@ class _GrammarSheetState extends State<_GrammarSheet> {
   Future<void> _fetch() async {
     if (widget.apiKey.isEmpty) {
       setState(() {
-        _error = 'No API key set. Add your Claude API key in More → Settings.';
+        _error = 'No OpenAI API key set. Add it in More → Settings.';
         _loading = false;
       });
       return;
     }
     try {
-      final text = await GrammarService.explain(
+      final text = await AiService.explainWordInContext(
         apiKey: widget.apiKey,
-        word: widget.entry.term,
-        reading: widget.entry.reading,
-        glosses: widget.entry.glosses,
-        language: widget.language,
-        verseContext: widget.verseContext,
+        selection: ReaderSelection(
+          entry: widget.entry,
+          selectedText: widget.entry.term,
+          verseContext: widget.verseContext,
+          bookAbbr: '',
+          chapter: 0,
+          verse: 0,
+          language: widget.language,
+          anchorPosition: Offset.zero,
+        ),
       );
       if (mounted) setState(() { _result = text; _loading = false; });
     } catch (e) {

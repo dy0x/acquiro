@@ -23,7 +23,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final savedVerses = ref.watch(savedVersesProvider);
-    final apiKey = ref.watch(claudeApiKeyProvider);
+    final apiKey = ref.watch(openAiApiKeyProvider);
+    final premiumEnabled = ref.watch(premiumEnabledProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -96,10 +97,30 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           _SectionLabel(label: 'AI FEATURES', colors: colors),
           _ActionTile(
             icon: Icons.auto_awesome_outlined,
-            label: 'Claude API Key',
+            label: 'OpenAI API Key',
             subtitle: apiKey.isEmpty ? 'Not set — tap to add' : 'Set (tap to change)',
             colors: colors,
             onTap: () => _showApiKeyDialog(context, ref, colors, apiKey),
+          ),
+          SwitchListTile.adaptive(
+            value: premiumEnabled,
+            onChanged: (value) {
+              ref.read(premiumEnabledProvider.notifier).state = value;
+            },
+            activeThumbColor: colors.text,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            title: Text(
+              'Premium Features',
+              style: TextStyle(
+                fontSize: 15,
+                color: colors.text,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            subtitle: Text(
+              'Temporary toggle for locked definition-panel actions',
+              style: TextStyle(fontSize: 13, color: colors.muted),
+            ),
           ),
 
           _SectionLabel(label: 'SUPPORT', colors: colors),
@@ -162,13 +183,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
-        title: Text('Claude API Key',
+        title: Text('OpenAI API Key',
             style: TextStyle(color: colors.text, fontSize: 17, fontWeight: FontWeight.w600)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Used for grammar explanations. Never sent anywhere except api.anthropic.com.',
+            Text('Used for AI explanations, sentence breakdowns, and translations. Never sent anywhere except api.openai.com.',
                 style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4)),
             const SizedBox(height: 16),
             TextField(
@@ -201,7 +222,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           if (current.isNotEmpty)
             TextButton(
               onPressed: () {
-                ref.read(claudeApiKeyProvider.notifier).state = '';
+                ref.read(openAiApiKeyProvider.notifier).state = '';
                 Navigator.of(ctx).pop();
               },
               child: Text('Remove', style: TextStyle(color: colors.muted)),
@@ -210,7 +231,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             onPressed: () {
               final key = ctrl.text.trim();
               if (key.isNotEmpty) {
-                ref.read(claudeApiKeyProvider.notifier).state = key;
+                ref.read(openAiApiKeyProvider.notifier).state = key;
               }
               Navigator.of(ctx).pop();
             },

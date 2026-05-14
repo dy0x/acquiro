@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/definition_panel_controller.dart';
 import '../models/dictionary_entry.dart';
+import '../models/language.dart';
+import '../models/reader_selection.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
+import 'definition_panel.dart';
 
 class ParagraphView extends StatefulWidget {
   final List<Verse> targetVerses;
@@ -15,6 +20,7 @@ class ParagraphView extends StatefulWidget {
   final AppColors colors;
   final double fontSize;
   final String fontFamily;
+  final TargetLanguage language;
 
   const ParagraphView({
     super.key,
@@ -24,6 +30,7 @@ class ParagraphView extends StatefulWidget {
     required this.colors,
     required this.fontSize,
     required this.fontFamily,
+    required this.language,
   });
 
   @override
@@ -35,6 +42,7 @@ class _ParagraphViewState extends State<ParagraphView> {
 
   List<(int, int, DictionaryEntry?)> _charRanges = [];
   List<String?> _charVerseTexts = [];
+  List<Verse?> _charVerses = [];
   int? _activeIdx;
 
   @override
@@ -43,22 +51,22 @@ class _ParagraphViewState extends State<ParagraphView> {
     // Ranges are rebuilt in build(); no separate state needed
   }
 
-  List<(String, DictionaryEntry?, int, String?)> _buildMergedSpans() {
-    final allMerged = <(String, DictionaryEntry?, int, String?)>[];
+  List<(String, DictionaryEntry?, int, String?, Verse?)> _buildMergedSpans() {
+    final allMerged = <(String, DictionaryEntry?, int, String?, Verse?)>[];
     for (final verse in widget.targetVerses) {
       final vText = verse.text;
-      allMerged.add(('${verse.verse} ', null, -1, null));
+      allMerged.add(('${verse.verse} ', null, -1, null, null));
 
       if (widget.hasDictionary) {
         final segs = widget.getSegments(verse);
         for (final (text, entry, idx) in _mergePunctuation(segs)) {
-          allMerged.add((text, entry, idx, vText));
+          allMerged.add((text, entry, idx, vText, verse));
         }
       } else {
-        allMerged.add((vText, null, -1, vText));
+        allMerged.add((vText, null, -1, vText, verse));
       }
 
-      allMerged.add((' ', null, -1, null));
+      allMerged.add((' ', null, -1, null, null));
     }
     return allMerged;
   }
@@ -83,18 +91,36 @@ class _ParagraphViewState extends State<ParagraphView> {
     return _charVerseTexts[idx];
   }
 
+  Verse? _verseAt(int? idx) {
+    if (idx == null || idx < 0 || idx >= _charVerses.length) return null;
+    return _charVerses[idx];
+  }
+
   void _onLongPressStart(LongPressStartDetails d) {
     final (entry, idx) = _hitAtGlobal(d.globalPosition);
     setState(() => _activeIdx = idx);
     if (entry != null) {
+      final verse = _verseAt(idx);
+      if (verse == null) return;
+      final selection = ReaderSelection(
+        entry: entry,
+        selectedText: entry.term,
+        verseContext: _verseContextAt(idx),
+        bookAbbr: verse.bookAbbr,
+        chapter: verse.chapter,
+        verse: verse.verse,
+        language: widget.language,
+        anchorPosition: d.globalPosition,
+      );
+      ProviderScope.containerOf(context, listen: false)
+          .read(definitionPanelControllerProvider.notifier)
+          .setSelection(selection);
       HapticFeedback.mediumImpact();
       WordDefinitionOverlay.show(
         context: context,
-        entry: entry,
-        globalPosition: d.globalPosition,
+        selection: selection,
         colors: widget.colors,
         fontFamily: widget.fontFamily,
-        verseContext: _verseContextAt(idx),
       );
     }
   }
@@ -102,15 +128,47 @@ class _ParagraphViewState extends State<ParagraphView> {
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails d) {
     final (entry, idx) = _hitAtGlobal(d.globalPosition);
     if (idx != _activeIdx) setState(() => _activeIdx = idx);
-    WordDefinitionOverlay.update(
+    final verse = _verseAt(idx);
+    if (entry == null || verse == null) return;
+    final selection = ReaderSelection(
       entry: entry,
-      globalPosition: d.globalPosition,
+      selectedText: entry.term,
+      verseContext: _verseContextAt(idx),
+      bookAbbr: verse.bookAbbr,
+      chapter: verse.chapter,
+      verse: verse.verse,
+      language: widget.language,
+      anchorPosition: d.globalPosition,
     );
+    ProviderScope.containerOf(context, listen: false)
+        .read(definitionPanelControllerProvider.notifier)
+        .setSelection(selection);
+    WordDefinitionOverlay.update(selection: selection);
   }
 
   void _onLongPressEnd(LongPressEndDetails d) {
     setState(() => _activeIdx = null);
     WordDefinitionOverlay.hide();
+  }
+
+  Future<void> _onTapUp(TapUpDetails details) async {
+    final (entry, idx) = _hitAtGlobal(details.globalPosition);
+    final verse = _verseAt(idx);
+    if (entry == null || verse == null) return;
+    final selection = ReaderSelection(
+      entry: entry,
+      selectedText: entry.term,
+      verseContext: _verseContextAt(idx),
+      bookAbbr: verse.bookAbbr,
+      chapter: verse.chapter,
+      verse: verse.verse,
+      language: widget.language,
+      anchorPosition: details.globalPosition,
+    );
+    ProviderScope.containerOf(context, listen: false)
+        .read(definitionPanelControllerProvider.notifier)
+        .setSelection(selection);
+    await showDefinitionPanel(context);
   }
 
   @override
@@ -121,16 +179,20 @@ class _ParagraphViewState extends State<ParagraphView> {
     // Rebuild char ranges
     _charRanges = [];
     _charVerseTexts = [];
+    _charVerses = [];
     int cursor = 0;
-    for (final (text, entry, _, verseText) in merged) {
+    for (final (text, entry, _, verseText, verse) in merged) {
       _charRanges.add((cursor, cursor + text.length, entry));
       _charVerseTexts.add(verseText);
+      _charVerses.add(verse);
       cursor += text.length;
     }
 
     final spans = <InlineSpan>[];
     for (int i = 0; i < merged.length; i++) {
-      final (text, _, segIdx, ignored) = merged[i];
+      final item = merged[i];
+      final text = item.$1;
+      final segIdx = item.$3;
       final isVerseNum = segIdx == -1 &&
           RegExp(r'^\d+ $').hasMatch(text);
       final isActive = _activeIdx == i && !isVerseNum;
@@ -149,6 +211,7 @@ class _ParagraphViewState extends State<ParagraphView> {
     }
 
     return GestureDetector(
+      onTapUp: _onTapUp,
       onLongPressStart: _onLongPressStart,
       onLongPressMoveUpdate: _onLongPressMoveUpdate,
       onLongPressEnd: _onLongPressEnd,

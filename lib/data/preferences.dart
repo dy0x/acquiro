@@ -26,7 +26,8 @@ final appThemeModeProvider =
 
 final parallelModeProvider = StateProvider<bool>((ref) => false);
 
-final claudeApiKeyProvider = StateProvider<String>((ref) => '');
+final openAiApiKeyProvider = StateProvider<String>((ref) => '');
+final premiumEnabledProvider = StateProvider<bool>((ref) => false);
 
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {

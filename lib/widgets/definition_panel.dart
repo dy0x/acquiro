@@ -1,0 +1,1043 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../data/definition_panel_controller.dart';
+import '../data/preferences.dart';
+import '../models/image_search_result.dart';
+import '../models/reader_selection.dart';
+import '../services/ai_service.dart';
+import '../services/external_dictionary_links.dart';
+import '../services/image_search_service.dart';
+import '../theme/app_theme.dart';
+
+Future<void> showDefinitionPanel(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final controller = container.read(definitionPanelControllerProvider.notifier);
+  controller.openPanel();
+
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const _DefinitionPanelSheet(),
+  );
+
+  controller.closePanel();
+}
+
+class _DefinitionPanelSheet extends ConsumerWidget {
+  const _DefinitionPanelSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    final state = ref.watch(definitionPanelControllerProvider);
+    final selection = state.selection;
+    if (selection == null) return const SizedBox.shrink();
+
+    return FractionallySizedBox(
+      heightFactor: 0.82,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+              child: Column(
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selection.selectedText,
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w600,
+                                color: colors.text,
+                              ),
+                            ),
+                            if (selection.reading.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  selection.reading,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: colors.muted,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 10),
+                            Text(
+                              selection.glosses.isEmpty
+                                  ? 'No dictionary gloss available'
+                                  : selection.glosses.first,
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: colors.text,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(Icons.close_rounded, color: colors.muted),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: colors.divider),
+            SizedBox(
+              height: 62,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                scrollDirection: Axis.horizontal,
+                children: DefinitionPanelSection.values
+                    .map((section) => _ActionChip(section: section))
+                    .toList(),
+              ),
+            ),
+            Divider(height: 1, color: colors.divider),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: _PanelContent(selection: selection),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionChip extends ConsumerWidget {
+  final DefinitionPanelSection section;
+
+  const _ActionChip({required this.section});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    final state = ref.watch(definitionPanelControllerProvider);
+    final enabled = _isSectionEnabled(ref, section);
+    final selected = state.activeSection == section;
+    final icon = switch (section) {
+      DefinitionPanelSection.dictionary => Icons.menu_book_rounded,
+      DefinitionPanelSection.audio => Icons.volume_up_rounded,
+      DefinitionPanelSection.images => Icons.image_rounded,
+      DefinitionPanelSection.examples => Icons.subject_rounded,
+      DefinitionPanelSection.explain => Icons.auto_awesome_rounded,
+      DefinitionPanelSection.breakdown => Icons.psychology_alt_rounded,
+      DefinitionPanelSection.translate => Icons.translate_rounded,
+      DefinitionPanelSection.links => Icons.link_rounded,
+    };
+    final label = switch (section) {
+      DefinitionPanelSection.dictionary => 'Dictionary',
+      DefinitionPanelSection.audio => 'Audio',
+      DefinitionPanelSection.images => 'Images',
+      DefinitionPanelSection.examples => 'Examples',
+      DefinitionPanelSection.explain => 'Explain',
+      DefinitionPanelSection.breakdown => 'Breakdown',
+      DefinitionPanelSection.translate => 'Translate',
+      DefinitionPanelSection.links => 'Links',
+    };
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          ref
+              .read(definitionPanelControllerProvider.notifier)
+              .setSection(section);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? colors.text : colors.background,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: selected ? colors.text : colors.border),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: selected
+                    ? colors.background
+                    : enabled
+                        ? colors.text
+                        : colors.muted,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? colors.background
+                      : enabled
+                          ? colors.text
+                          : colors.muted,
+                ),
+              ),
+              if (!enabled) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.lock_rounded,
+                  size: 14,
+                  color: selected ? colors.background : colors.muted,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _isSectionEnabled(WidgetRef ref, DefinitionPanelSection section) {
+    if (section == DefinitionPanelSection.dictionary ||
+        section == DefinitionPanelSection.links) {
+      return true;
+    }
+    return ref.watch(premiumEnabledProvider);
+  }
+}
+
+class _PanelContent extends ConsumerWidget {
+  final ReaderSelection selection;
+
+  const _PanelContent({required this.selection});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final section = ref.watch(definitionPanelControllerProvider).activeSection;
+    final premiumEnabled = ref.watch(premiumEnabledProvider);
+    final gated = !_isSectionFree(section) && !premiumEnabled;
+    if (gated) {
+      return _LockedView(
+        title: _titleForSection(section),
+        message:
+            'This action is part of the premium toolset. Enable the premium toggle in More to test it for now.',
+      );
+    }
+
+    return switch (section) {
+      DefinitionPanelSection.dictionary => _DictionaryContent(selection: selection),
+      DefinitionPanelSection.audio => const _ComingSoonView(
+          title: 'Word audio',
+          message: 'Audio sourcing is not wired yet in this build.',
+        ),
+      DefinitionPanelSection.images => _ImagesContent(selection: selection),
+      DefinitionPanelSection.examples => const _ComingSoonView(
+          title: 'Example sentences',
+          message: 'Example sentence sourcing is not wired yet in this build.',
+        ),
+      DefinitionPanelSection.explain => _AiContent(
+          title: 'Explain in context',
+          task: AiTask.explain,
+          future: AiService.explainWordInContext(
+            apiKey: ref.watch(openAiApiKeyProvider),
+            selection: selection,
+          ),
+        ),
+      DefinitionPanelSection.breakdown => _AiContent(
+          title: 'Sentence breakdown',
+          task: AiTask.breakdown,
+          future: AiService.breakDownSentence(
+            apiKey: ref.watch(openAiApiKeyProvider),
+            selection: selection,
+          ),
+        ),
+      DefinitionPanelSection.translate => _AiContent(
+          title: 'Translate',
+          task: AiTask.translate,
+          future: AiService.translateSelection(
+            apiKey: ref.watch(openAiApiKeyProvider),
+            selection: selection,
+          ),
+        ),
+      DefinitionPanelSection.links => _LinksContent(selection: selection),
+    };
+  }
+
+  bool _isSectionFree(DefinitionPanelSection section) {
+    return section == DefinitionPanelSection.dictionary ||
+        section == DefinitionPanelSection.links;
+  }
+
+  String _titleForSection(DefinitionPanelSection section) {
+    return switch (section) {
+      DefinitionPanelSection.dictionary => 'Dictionary',
+      DefinitionPanelSection.audio => 'Word audio',
+      DefinitionPanelSection.images => 'Images',
+      DefinitionPanelSection.examples => 'Example sentences',
+      DefinitionPanelSection.explain => 'Explain in context',
+      DefinitionPanelSection.breakdown => 'Sentence breakdown',
+      DefinitionPanelSection.translate => 'Translate',
+      DefinitionPanelSection.links => 'Links',
+    };
+  }
+}
+
+class _DictionaryContent extends StatelessWidget {
+  final ReaderSelection selection;
+
+  const _DictionaryContent({required this.selection});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return ListView(
+      children: [
+        if (selection.verseContext != null && selection.verseContext!.isNotEmpty) ...[
+          Text(
+            'Verse context',
+            style: TextStyle(
+              fontSize: 12,
+              letterSpacing: 0.3,
+              fontWeight: FontWeight.w700,
+              color: colors.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            selection.verseContext!,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.6,
+              color: colors.text,
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        Text(
+          'Definitions',
+          style: TextStyle(
+            fontSize: 12,
+            letterSpacing: 0.3,
+            fontWeight: FontWeight.w700,
+            color: colors.muted,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...selection.glosses.asMap().entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      child: Text(
+                        '${entry.key + 1}.',
+                        style: TextStyle(fontSize: 14, color: colors.muted),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        entry.value,
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.5,
+                          color: colors.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _ImagesContent extends StatefulWidget {
+  final ReaderSelection selection;
+
+  const _ImagesContent({required this.selection});
+
+  @override
+  State<_ImagesContent> createState() => _ImagesContentState();
+}
+
+class _ImagesContentState extends State<_ImagesContent> {
+  late Future<List<ImageSearchResult>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = imageSearchService.search(
+      selection: widget.selection,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _ImagesContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selection.cacheKey != widget.selection.cacheKey) {
+      _future = imageSearchService.search(
+        selection: widget.selection,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return FutureBuilder<List<ImageSearchResult>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Center(
+            child: CircularProgressIndicator(strokeWidth: 2, color: colors.muted),
+          );
+        }
+        if (snapshot.hasError) {
+          return _ErrorView(
+            message: snapshot.error.toString().replaceFirst('Exception: ', ''),
+            onRetry: () {
+              setState(() {
+                _future = imageSearchService.search(
+                  selection: widget.selection,
+                );
+              });
+            },
+          );
+        }
+        final results = snapshot.data ?? const <ImageSearchResult>[];
+        if (results.isEmpty) {
+          return const _ComingSoonView(
+            title: 'No images found',
+            message: 'Try a broader term or a different dictionary entry.',
+          );
+        }
+
+        return GridView.builder(
+          itemCount: results.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.0,
+          ),
+          itemBuilder: (context, index) {
+            final result = results[index];
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _showImageViewer(context, result),
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: colors.background,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(
+                          result.thumbnailUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Center(
+                            child: Icon(Icons.broken_image_outlined, color: colors.muted),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 10,
+                      right: 10,
+                      bottom: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withAlpha(140),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          result.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showImageViewer(BuildContext context, ImageSearchResult result) {
+    final colors = AppColors.of(context);
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: colors.surface,
+        insetPadding: const EdgeInsets.all(20),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      result.title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: Icon(Icons.close_rounded, color: colors.muted),
+                  ),
+                ],
+              ),
+              Flexible(
+                child: InteractiveViewer(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      result.imageUrl,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Icon(Icons.broken_image_outlined, color: colors.muted),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AiContent extends StatelessWidget {
+  final String title;
+  final AiTask task;
+  final Future<String> future;
+
+  const _AiContent({
+    required this.title,
+    required this.task,
+    required this.future,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return FutureBuilder<String>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Center(
+            child: CircularProgressIndicator(strokeWidth: 2, color: colors.muted),
+          );
+        }
+        if (snapshot.hasError) {
+          return _ErrorView(
+            message: snapshot.error.toString().replaceFirst('Exception: ', ''),
+          );
+        }
+        return _StructuredAiView(
+          title: title,
+          task: task,
+          text: snapshot.data ?? '',
+        );
+      },
+    );
+  }
+}
+
+class _StructuredAiView extends StatelessWidget {
+  final String title;
+  final AiTask task;
+  final String text;
+
+  const _StructuredAiView({
+    required this.title,
+    required this.task,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return ListView(
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            letterSpacing: 0.3,
+            fontWeight: FontWeight.w700,
+            color: colors.muted,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...switch (task) {
+          AiTask.explain => _buildExplain(context, text),
+          AiTask.breakdown => _buildBreakdown(context, text),
+          AiTask.translate => _buildTranslate(context, text),
+        },
+      ],
+    );
+  }
+
+  List<Widget> _buildExplain(BuildContext context, String text) {
+    final sections = _parseLabeledSections(text, const ['Meaning', 'Grammar', 'Context']);
+    if (sections.isEmpty) return [_PlainAiText(text: text)];
+    return sections.entries
+        .map((entry) => _SectionCard(title: entry.key, body: entry.value))
+        .toList();
+  }
+
+  List<Widget> _buildTranslate(BuildContext context, String text) {
+    final sections = _parseLabeledSections(text, const ['Word', 'Verse', 'Note']);
+    if (sections.isEmpty) return [_PlainAiText(text: text)];
+    return sections.entries
+        .map((entry) => _SectionCard(title: entry.key, body: entry.value))
+        .toList();
+  }
+
+  List<Widget> _buildBreakdown(BuildContext context, String text) {
+    final items = _parseBreakdownItems(text);
+    if (items.isEmpty) return [_PlainAiText(text: text)];
+    return items
+        .map(
+          (item) => _BreakdownCard(
+            segment: item.segment,
+            meaning: item.meaning,
+            explanation: item.explanation,
+          ),
+        )
+        .toList();
+  }
+
+  Map<String, String> _parseLabeledSections(String text, List<String> labels) {
+    final lines = text.split('\n');
+    final result = <String, String>{};
+    String? current;
+    final buffer = StringBuffer();
+
+    void flush() {
+      if (current == null) return;
+      final value = buffer.toString().trim();
+      if (value.isNotEmpty) result[current] = value;
+      buffer.clear();
+    }
+
+    for (final raw in lines) {
+      final line = raw.trim();
+      String? matched;
+      for (final label in labels) {
+        if (line == '$label:') {
+          matched = label;
+          break;
+        }
+      }
+      if (matched != null) {
+        flush();
+        current = matched;
+        continue;
+      }
+      if (current == null) continue;
+      if (buffer.isNotEmpty) buffer.writeln();
+      buffer.write(line);
+    }
+    flush();
+    return result;
+  }
+
+  List<_BreakdownItem> _parseBreakdownItems(String text) {
+    final cleaned = text.replaceFirst(RegExp(r'^Sentence breakdown:\s*', caseSensitive: false), '');
+    final chunks = cleaned
+        .split(RegExp(r'\n\s*\n'))
+        .map((chunk) => chunk.trim())
+        .where((chunk) => chunk.isNotEmpty)
+        .toList();
+
+    final items = <_BreakdownItem>[];
+    for (int i = 0; i < chunks.length; i++) {
+      final chunk = chunks[i];
+      if (chunk.startsWith('Meaning:') || chunk.startsWith('Explanation:')) continue;
+      final remainder = chunks.skip(i + 1).join('\n\n');
+      final sections = _parseLabeledSections('$chunk\n\n$remainder', const ['Meaning', 'Explanation']);
+      if (sections.isEmpty) continue;
+      items.add(_BreakdownItem(
+        segment: chunk.split('\n').first.trim(),
+        meaning: sections['Meaning'] ?? '',
+        explanation: sections['Explanation'] ?? '',
+      ));
+      if (items.length >= 6) break;
+    }
+    return items;
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final String body;
+
+  const _SectionCard({
+    required this.title,
+    required this.body,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+              color: colors.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.6,
+              color: colors.text,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BreakdownCard extends StatelessWidget {
+  final String segment;
+  final String meaning;
+  final String explanation;
+
+  const _BreakdownCard({
+    required this.segment,
+    required this.meaning,
+    required this.explanation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            segment,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: colors.text,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Meaning',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+              color: colors.muted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            meaning,
+            style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Explanation',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+              color: colors.muted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            explanation,
+            style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlainAiText extends StatelessWidget {
+  final String text;
+
+  const _PlainAiText({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 16,
+        height: 1.6,
+        color: colors.text,
+      ),
+    );
+  }
+}
+
+class _BreakdownItem {
+  final String segment;
+  final String meaning;
+  final String explanation;
+
+  const _BreakdownItem({
+    required this.segment,
+    required this.meaning,
+    required this.explanation,
+  });
+}
+
+class _LinksContent extends StatelessWidget {
+  final ReaderSelection selection;
+
+  const _LinksContent({required this.selection});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final links = buildExternalDictionaryLinks(selection);
+    return ListView.separated(
+      itemCount: links.length,
+      separatorBuilder: (context, index) =>
+          Divider(height: 1, color: colors.divider),
+      itemBuilder: (context, index) {
+        final link = links[index];
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            link.label,
+            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            link.url,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colors.muted),
+          ),
+          trailing: Icon(Icons.open_in_new_rounded, size: 18, color: colors.muted),
+          onTap: () => _launch(link.url),
+        );
+      },
+    );
+  }
+
+  Future<void> _launch(String value) async {
+    final uri = Uri.parse(value);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+}
+
+class _LockedView extends StatelessWidget {
+  final String title;
+  final String message;
+
+  const _LockedView({
+    required this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_rounded, size: 30, color: colors.muted),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: colors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ComingSoonView extends StatelessWidget {
+  final String title;
+  final String message;
+
+  const _ComingSoonView({
+    required this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.hourglass_bottom_rounded, size: 30, color: colors.muted),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: colors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+
+  const _ErrorView({
+    required this.message,
+    this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 30, color: colors.muted),
+            const SizedBox(height: 14),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: colors.text,
+              ),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: onRetry,
+                child: Text('Retry', style: TextStyle(color: colors.text)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

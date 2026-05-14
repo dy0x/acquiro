@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../models/dictionary_entry.dart';
+import '../models/reader_selection.dart';
 import '../theme/app_theme.dart';
-import 'grammar_sheet.dart';
 
 class WordDefinitionOverlay {
   WordDefinitionOverlay._();
@@ -12,18 +11,15 @@ class WordDefinitionOverlay {
 
   static void show({
     required BuildContext context,
-    required DictionaryEntry entry,
-    required Offset globalPosition,
+    required ReaderSelection selection,
     required AppColors colors,
     required String fontFamily,
-    String? verseContext,
   }) {
     _notifier.value = _OverlayData(
-        entry: entry,
-        globalPosition: globalPosition,
-        colors: colors,
-        fontFamily: fontFamily,
-        verseContext: verseContext);
+      selection: selection,
+      colors: colors,
+      fontFamily: fontFamily,
+    );
     if (_entry == null) {
       _entry = OverlayEntry(
         builder: (_) => _OverlayWidget(notifier: _notifier),
@@ -35,17 +31,16 @@ class WordDefinitionOverlay {
   }
 
   static void update({
-    required DictionaryEntry? entry,
-    required Offset globalPosition,
+    required ReaderSelection? selection,
   }) {
-    if (_entry == null || entry == null) return;
+    if (_entry == null || selection == null) return;
     final prev = _notifier.value;
     if (prev == null) return;
     _notifier.value = _OverlayData(
-        entry: entry,
-        globalPosition: globalPosition,
-        colors: prev.colors,
-        fontFamily: prev.fontFamily);
+      selection: selection,
+      colors: prev.colors,
+      fontFamily: prev.fontFamily,
+    );
     _entry!.markNeedsBuild();
   }
 
@@ -57,18 +52,14 @@ class WordDefinitionOverlay {
 }
 
 class _OverlayData {
-  final DictionaryEntry entry;
-  final Offset globalPosition;
+  final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
-  final String? verseContext;
 
   const _OverlayData({
-    required this.entry,
-    required this.globalPosition,
+    required this.selection,
     required this.colors,
     required this.fontFamily,
-    this.verseContext,
   });
 }
 
@@ -86,23 +77,27 @@ class _OverlayWidgetState extends State<_OverlayWidget>
   late final AnimationController _ctrl;
   late final Animation<double> _scaleAnim;
   late final Animation<double> _fadeAnim;
-  DictionaryEntry? _displayedEntry;
+  ReaderSelection? _displayedSelection;
 
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        duration: const Duration(milliseconds: 180), vsync: this);
+      duration: const Duration(milliseconds: 180),
+      vsync: this,
+    );
     _scaleAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack)
         .drive(Tween(begin: 0.85, end: 1.0));
     _fadeAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _displayedEntry = widget.notifier.value?.entry;
+    _displayedSelection = widget.notifier.value?.selection;
     _ctrl.forward();
     widget.notifier.addListener(_onUpdate);
   }
 
   void _onUpdate() {
-    if (mounted) setState(() => _displayedEntry = widget.notifier.value?.entry);
+    if (mounted) {
+      setState(() => _displayedSelection = widget.notifier.value?.selection);
+    }
   }
 
   @override
@@ -119,18 +114,21 @@ class _OverlayWidgetState extends State<_OverlayWidget>
 
     final screen = MediaQuery.of(context).size;
     final safeTop = MediaQuery.of(context).padding.top;
-    final entry = _displayedEntry ?? data.entry;
+    final selection = _displayedSelection ?? data.selection;
     final colors = data.colors;
 
     const cardWidth = 320.0;
     const arrowH = 8.0;
     const gap = 16.0;
 
-    final fingerX = data.globalPosition.dx;
-    final left = (fingerX - cardWidth / 2).clamp(12.0, screen.width - cardWidth - 12);
+    final fingerX = selection.anchorPosition.dx;
+    final left = (fingerX - cardWidth / 2).clamp(
+      12.0,
+      screen.width - cardWidth - 12,
+    );
 
-    final fingerY = data.globalPosition.dy;
-    const estimatedCardH = 220.0;
+    final fingerY = selection.anchorPosition.dy;
+    const estimatedCardH = 248.0;
     final showAbove = fingerY - estimatedCardH - arrowH - gap > safeTop + 8;
     final top = showAbove
         ? fingerY - estimatedCardH - arrowH - gap
@@ -146,10 +144,9 @@ class _OverlayWidgetState extends State<_OverlayWidget>
           scale: _scaleAnim,
           alignment: showAbove ? Alignment.bottomCenter : Alignment.topCenter,
           child: _DefinitionCard(
-            entry: entry,
+            selection: selection,
             colors: colors,
             fontFamily: data.fontFamily,
-            verseContext: data.verseContext,
           ),
         ),
       ),
@@ -158,16 +155,14 @@ class _OverlayWidgetState extends State<_OverlayWidget>
 }
 
 class _DefinitionCard extends StatelessWidget {
-  final DictionaryEntry entry;
+  final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
-  final String? verseContext;
 
   const _DefinitionCard({
-    required this.entry,
+    required this.selection,
     required this.colors,
     required this.fontFamily,
-    this.verseContext,
   });
 
   @override
@@ -175,7 +170,7 @@ class _DefinitionCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 260),
+        constraints: const BoxConstraints(maxHeight: 280),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(12),
@@ -199,7 +194,7 @@ class _DefinitionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry.term,
+                      selection.selectedText,
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
@@ -207,9 +202,9 @@ class _DefinitionCard extends StatelessWidget {
                         fontFamily: fontFamily,
                       ),
                     ),
-                    if (entry.reading.isNotEmpty)
+                    if (selection.reading.isNotEmpty)
                       Text(
-                        entry.reading,
+                        selection.reading,
                         style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
                   ],
@@ -221,52 +216,36 @@ class _DefinitionCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: entry.glosses
+                    children: selection.glosses
                         .take(6)
                         .toList()
                         .asMap()
                         .entries
-                        .map((e) => Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('${e.key + 1}. ',
-                                      style: TextStyle(fontSize: 12, color: colors.muted)),
-                                  Expanded(
-                                    child: Text(e.value,
-                                        style: TextStyle(
-                                            fontSize: 15,
-                                            color: colors.text,
-                                            height: 1.4)),
+                        .map(
+                          (e) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${e.key + 1}. ',
+                                  style: TextStyle(fontSize: 12, color: colors.muted),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    e.value,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: colors.text,
+                                      height: 1.4,
+                                    ),
                                   ),
-                                ],
-                              ),
-                            ))
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
                         .toList(),
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: colors.divider),
-              InkWell(
-                onTap: () {
-                  WordDefinitionOverlay.hide();
-                  showGrammarSheet(
-                    context: context,
-                    entry: entry,
-                    colors: colors,
-                    verseContext: verseContext,
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      Icon(Icons.auto_awesome, size: 15, color: colors.muted),
-                      const SizedBox(width: 6),
-                      Text('Explain grammar',
-                          style: TextStyle(fontSize: 13, color: colors.muted)),
-                    ],
                   ),
                 ),
               ),

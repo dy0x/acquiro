@@ -205,6 +205,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           colors: colors,
                           fontSize: fontSize,
                           fontFamily: fontFamily,
+                          language: targetLang,
                         );
                       }
                     },
