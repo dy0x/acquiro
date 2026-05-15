@@ -14,11 +14,21 @@ class WordDefinitionOverlay {
     required ReaderSelection selection,
     required AppColors colors,
     required String fontFamily,
+    required bool canMovePrevious,
+    required bool canMoveNext,
+    VoidCallback? onMovePrevious,
+    VoidCallback? onMoveNext,
+    VoidCallback? onExpand,
   }) {
     _notifier.value = _OverlayData(
       selection: selection,
       colors: colors,
       fontFamily: fontFamily,
+      canMovePrevious: canMovePrevious,
+      canMoveNext: canMoveNext,
+      onMovePrevious: onMovePrevious,
+      onMoveNext: onMoveNext,
+      onExpand: onExpand,
     );
     if (_entry == null) {
       _entry = OverlayEntry(
@@ -28,20 +38,6 @@ class WordDefinitionOverlay {
     } else {
       _entry!.markNeedsBuild();
     }
-  }
-
-  static void update({
-    required ReaderSelection? selection,
-  }) {
-    if (_entry == null || selection == null) return;
-    final prev = _notifier.value;
-    if (prev == null) return;
-    _notifier.value = _OverlayData(
-      selection: selection,
-      colors: prev.colors,
-      fontFamily: prev.fontFamily,
-    );
-    _entry!.markNeedsBuild();
   }
 
   static void hide() {
@@ -55,11 +51,21 @@ class _OverlayData {
   final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
+  final bool canMovePrevious;
+  final bool canMoveNext;
+  final VoidCallback? onMovePrevious;
+  final VoidCallback? onMoveNext;
+  final VoidCallback? onExpand;
 
   const _OverlayData({
     required this.selection,
     required this.colors,
     required this.fontFamily,
+    required this.canMovePrevious,
+    required this.canMoveNext,
+    this.onMovePrevious,
+    this.onMoveNext,
+    this.onExpand,
   });
 }
 
@@ -86,8 +92,10 @@ class _OverlayWidgetState extends State<_OverlayWidget>
       duration: const Duration(milliseconds: 180),
       vsync: this,
     );
-    _scaleAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack)
-        .drive(Tween(begin: 0.85, end: 1.0));
+    _scaleAnim = CurvedAnimation(
+      parent: _ctrl,
+      curve: Curves.easeOutBack,
+    ).drive(Tween(begin: 0.85, end: 1.0));
     _fadeAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _displayedSelection = widget.notifier.value?.selection;
     _ctrl.forward();
@@ -120,6 +128,7 @@ class _OverlayWidgetState extends State<_OverlayWidget>
     const cardWidth = 320.0;
     const arrowH = 8.0;
     const gap = 16.0;
+    const verticalOffset = 12.0;
 
     final fingerX = selection.anchorPosition.dx;
     final left = (fingerX - cardWidth / 2).clamp(
@@ -128,27 +137,47 @@ class _OverlayWidgetState extends State<_OverlayWidget>
     );
 
     final fingerY = selection.anchorPosition.dy;
-    const estimatedCardH = 248.0;
+    const estimatedCardH = 284.0;
     final showAbove = fingerY - estimatedCardH - arrowH - gap > safeTop + 8;
     final top = showAbove
-        ? fingerY - estimatedCardH - arrowH - gap
-        : fingerY + arrowH + gap;
+        ? fingerY - estimatedCardH - arrowH - gap + verticalOffset
+        : fingerY + arrowH + gap + verticalOffset;
 
-    return Positioned(
-      left: left,
-      top: top,
-      width: cardWidth,
-      child: FadeTransition(
-        opacity: _fadeAnim,
-        child: ScaleTransition(
-          scale: _scaleAnim,
-          alignment: showAbove ? Alignment.bottomCenter : Alignment.topCenter,
-          child: _DefinitionCard(
-            selection: selection,
-            colors: colors,
-            fontFamily: data.fontFamily,
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: WordDefinitionOverlay.hide,
+              child: const SizedBox.expand(),
+            ),
           ),
-        ),
+          Positioned(
+            left: left,
+            top: top,
+            width: cardWidth,
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: ScaleTransition(
+                scale: _scaleAnim,
+                alignment: showAbove
+                    ? Alignment.bottomCenter
+                    : Alignment.topCenter,
+                child: _DefinitionCard(
+                  selection: selection,
+                  colors: colors,
+                  fontFamily: data.fontFamily,
+                  canMovePrevious: data.canMovePrevious,
+                  canMoveNext: data.canMoveNext,
+                  onMovePrevious: data.onMovePrevious,
+                  onMoveNext: data.onMoveNext,
+                  onExpand: data.onExpand,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -158,11 +187,21 @@ class _DefinitionCard extends StatelessWidget {
   final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
+  final bool canMovePrevious;
+  final bool canMoveNext;
+  final VoidCallback? onMovePrevious;
+  final VoidCallback? onMoveNext;
+  final VoidCallback? onExpand;
 
   const _DefinitionCard({
     required this.selection,
     required this.colors,
     required this.fontFamily,
+    required this.canMovePrevious,
+    required this.canMoveNext,
+    this.onMovePrevious,
+    this.onMoveNext,
+    this.onExpand,
   });
 
   @override
@@ -170,7 +209,7 @@ class _DefinitionCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 280),
+        constraints: const BoxConstraints(maxHeight: 320),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(12),
@@ -188,26 +227,46 @@ class _DefinitionCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      selection.selectedText,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        color: colors.text,
-                        fontFamily: fontFamily,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onExpand,
+                onVerticalDragEnd: (details) {
+                  if ((details.primaryVelocity ?? 0) < -180) {
+                    onExpand?.call();
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 34,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: colors.border,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ),
-                    ),
-                    if (selection.reading.isNotEmpty)
+                      const SizedBox(height: 12),
                       Text(
-                        selection.reading,
-                        style: TextStyle(fontSize: 13, color: colors.muted),
+                        selection.selectedText,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          color: colors.text,
+                          fontFamily: fontFamily,
+                        ),
                       ),
-                  ],
+                      if (selection.reading.isNotEmpty)
+                        Text(
+                          selection.reading,
+                          style: TextStyle(fontSize: 13, color: colors.muted),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               Divider(height: 1, color: colors.divider),
@@ -222,18 +281,21 @@ class _DefinitionCard extends StatelessWidget {
                         .asMap()
                         .entries
                         .map(
-                          (e) => Padding(
+                          (entry) => Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${e.key + 1}. ',
-                                  style: TextStyle(fontSize: 12, color: colors.muted),
+                                  '${entry.key + 1}. ',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.muted,
+                                  ),
                                 ),
                                 Expanded(
                                   child: Text(
-                                    e.value,
+                                    entry.value,
                                     style: TextStyle(
                                       fontSize: 15,
                                       color: colors.text,
@@ -249,10 +311,57 @@ class _DefinitionCard extends StatelessWidget {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Row(
+                  children: [
+                    _NavIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      enabled: canMovePrevious,
+                      colors: colors,
+                      onTap: onMovePrevious,
+                    ),
+                    const Spacer(),
+                    _NavIconButton(
+                      icon: Icons.arrow_forward_ios_rounded,
+                      enabled: canMoveNext,
+                      colors: colors,
+                      onTap: onMoveNext,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _NavIconButton extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final AppColors colors;
+  final VoidCallback? onTap;
+
+  const _NavIconButton({
+    required this.icon,
+    required this.enabled,
+    required this.colors,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: enabled ? onTap : null,
+      icon: Icon(
+        icon,
+        size: 16,
+        color: enabled ? colors.text : colors.verseNumber,
+      ),
+      splashRadius: 20,
     );
   }
 }

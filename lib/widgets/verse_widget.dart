@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,10 +43,12 @@ class VerseWidget extends ConsumerStatefulWidget {
 class _VerseWidgetState extends ConsumerState<VerseWidget>
     with SingleTickerProviderStateMixin {
   bool _showTranslation = false;
+  bool _translationBlurred = true;
   final _verseNumKey = GlobalKey();
 
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
+  ProviderSubscription<bool>? _blurTranslationSubscription;
 
   @override
   void initState() {
@@ -54,10 +58,19 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
       vsync: this,
     );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+    _blurTranslationSubscription = ref.listenManual<bool>(
+      blurTranslationProvider,
+      (previous, next) {
+        if (next && mounted) {
+          setState(() => _translationBlurred = true);
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
+    _blurTranslationSubscription?.close();
     _ctrl.dispose();
     super.dispose();
   }
@@ -65,6 +78,10 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   void _toggle() {
     setState(() => _showTranslation = !_showTranslation);
     _showTranslation ? _ctrl.forward() : _ctrl.reverse();
+  }
+
+  void _toggleTranslationBlur() {
+    setState(() => _translationBlurred = !_translationBlurred);
   }
 
   Future<void> _onVerseNumLongPress() async {
@@ -164,6 +181,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final isParallel = widget.parallelMode;
     final targetLang = ref.watch(targetLanguageProvider);
     final englishVersion = ref.watch(englishBibleVersionProvider);
+    final blurTranslation = ref.watch(blurTranslationProvider);
 
     final scaledFontSize = widget.fontSize * targetLang.fontSizeScale;
 
@@ -254,33 +272,35 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             isParallel
                 ? Padding(
                     padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
-                    child: Stack(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 36),
-                          child: Text(
-                            native.text,
-                            style: TextStyle(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: blurTranslation ? _toggleTranslationBlur : null,
+                      child: Stack(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 36),
+                            child: _ParallelTranslationText(
+                              text: native.text,
                               fontSize: widget.fontSize,
-                              height: 1.6,
-                              color: colors.text,
                               fontFamily: widget.fontFamily,
+                              colors: colors,
+                              blurred: blurTranslation && _translationBlurred,
                             ),
                           ),
-                        ),
-                        Positioned(
-                          top: 2,
-                          right: 0,
-                          child: Text(
-                            englishVersion.shortName,
-                            style: TextStyle(
-                              fontSize: 9,
-                              letterSpacing: 0.4,
-                              color: colors.muted.withAlpha(90),
+                          Positioned(
+                            top: 2,
+                            right: 0,
+                            child: Text(
+                              englishVersion.shortName,
+                              style: TextStyle(
+                                fontSize: 9,
+                                letterSpacing: 0.4,
+                                color: colors.muted.withAlpha(90),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   )
                 : AnimatedSize(
@@ -308,6 +328,43 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                         : const SizedBox.shrink(),
                   ),
         ],
+      ),
+    );
+  }
+}
+
+class _ParallelTranslationText extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  final String fontFamily;
+  final AppColors colors;
+  final bool blurred;
+
+  const _ParallelTranslationText({
+    required this.text,
+    required this.fontSize,
+    required this.fontFamily,
+    required this.colors,
+    required this.blurred,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final child = Text(
+      text,
+      style: TextStyle(
+        fontSize: fontSize,
+        height: 1.6,
+        color: colors.text,
+        fontFamily: fontFamily,
+      ),
+    );
+    if (!blurred) return child;
+
+    return ClipRect(
+      child: ImageFiltered(
+        imageFilter: ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+        child: child,
       ),
     );
   }

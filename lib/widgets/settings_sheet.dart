@@ -39,6 +39,7 @@ class _SettingsSheet extends ConsumerWidget {
     final fontStyle = ref.watch(fontStyleProvider);
     final readingMode = ref.watch(readingModeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
+    final blurTranslation = ref.watch(blurTranslationProvider);
 
     final availableTargetLanguages = [
       ...TargetLanguage.values.where((lang) => lang.available),
@@ -80,6 +81,12 @@ class _SettingsSheet extends ConsumerWidget {
           if (readingMode == ReadingMode.verse)
             _ParallelModeRow(
               parallelMode: parallelMode,
+              colors: colors,
+              ref: ref,
+            ),
+          if (readingMode == ReadingMode.verse && parallelMode)
+            _BlurTranslationRow(
+              blurTranslation: blurTranslation,
               colors: colors,
               ref: ref,
             ),
@@ -494,6 +501,42 @@ class _ParallelModeRow extends StatelessWidget {
             colors: colors,
             onTap: () =>
                 ref.read(parallelModeProvider.notifier).state = !parallelMode,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BlurTranslationRow extends StatelessWidget {
+  final bool blurTranslation;
+  final AppColors colors;
+  final WidgetRef ref;
+
+  const _BlurTranslationRow({
+    required this.blurTranslation,
+    required this.colors,
+    required this.ref,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Text(
+            'Blur translation',
+            style: TextStyle(fontSize: 16, color: colors.text),
+          ),
+          const Spacer(),
+          _SegmentedToggle(
+            left: 'Off',
+            right: 'On',
+            leftSelected: !blurTranslation,
+            colors: colors,
+            onTap: () => ref.read(blurTranslationProvider.notifier).state =
+                !blurTranslation,
           ),
         ],
       ),

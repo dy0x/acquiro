@@ -77,8 +77,9 @@ class _ParagraphViewState extends State<ParagraphView> {
     final para = ctx.findRenderObject();
     if (para is! RenderParagraph) return (null, null);
 
-    final charIdx =
-        para.getPositionForOffset(para.globalToLocal(globalOffset)).offset;
+    final charIdx = para
+        .getPositionForOffset(para.globalToLocal(globalOffset))
+        .offset;
     for (int i = 0; i < _charRanges.length; i++) {
       final (start, end, entry) = _charRanges[i];
       if (charIdx >= start && charIdx < end) return (entry, i);
@@ -97,78 +98,115 @@ class _ParagraphViewState extends State<ParagraphView> {
   }
 
   void _onLongPressStart(LongPressStartDetails d) {
-    final (entry, idx) = _hitAtGlobal(d.globalPosition);
+    final (_, idx) = _hitAtGlobal(d.globalPosition);
     setState(() => _activeIdx = idx);
-    if (entry != null) {
-      final verse = _verseAt(idx);
-      if (verse == null) return;
-      final selection = ReaderSelection(
-        entry: entry,
-        selectedText: entry.term,
-        verseContext: _verseContextAt(idx),
-        bookAbbr: verse.bookAbbr,
-        chapter: verse.chapter,
-        verse: verse.verse,
-        language: widget.language,
-        anchorPosition: d.globalPosition,
-      );
-      ProviderScope.containerOf(context, listen: false)
-          .read(definitionPanelControllerProvider.notifier)
-          .setSelection(selection);
+    final selectionContext = _buildSelectionContext(d.globalPosition);
+    if (selectionContext != null) {
+      _setSelectionContext(selectionContext);
       HapticFeedback.mediumImpact();
-      WordDefinitionOverlay.show(
-        context: context,
-        selection: selection,
-        colors: widget.colors,
-        fontFamily: widget.fontFamily,
-      );
+      _presentOverlay();
     }
   }
 
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails d) {
-    final (entry, idx) = _hitAtGlobal(d.globalPosition);
+    final (_, idx) = _hitAtGlobal(d.globalPosition);
     if (idx != _activeIdx) setState(() => _activeIdx = idx);
-    final verse = _verseAt(idx);
-    if (entry == null || verse == null) return;
-    final selection = ReaderSelection(
-      entry: entry,
-      selectedText: entry.term,
-      verseContext: _verseContextAt(idx),
-      bookAbbr: verse.bookAbbr,
-      chapter: verse.chapter,
-      verse: verse.verse,
-      language: widget.language,
-      anchorPosition: d.globalPosition,
-    );
-    ProviderScope.containerOf(context, listen: false)
-        .read(definitionPanelControllerProvider.notifier)
-        .setSelection(selection);
-    WordDefinitionOverlay.update(selection: selection);
+    final selectionContext = _buildSelectionContext(d.globalPosition);
+    if (selectionContext != null) {
+      _setSelectionContext(selectionContext);
+      _presentOverlay();
+    }
   }
 
   void _onLongPressEnd(LongPressEndDetails d) {
     setState(() => _activeIdx = null);
-    WordDefinitionOverlay.hide();
   }
 
   Future<void> _onTapUp(TapUpDetails details) async {
-    final (entry, idx) = _hitAtGlobal(details.globalPosition);
-    final verse = _verseAt(idx);
-    if (entry == null || verse == null) return;
-    final selection = ReaderSelection(
-      entry: entry,
-      selectedText: entry.term,
-      verseContext: _verseContextAt(idx),
-      bookAbbr: verse.bookAbbr,
-      chapter: verse.chapter,
-      verse: verse.verse,
-      language: widget.language,
-      anchorPosition: details.globalPosition,
-    );
+    final selectionContext = _buildSelectionContext(details.globalPosition);
+    if (selectionContext == null) return;
+    _setSelectionContext(selectionContext);
+    WordDefinitionOverlay.hide();
+    await showDefinitionPanel(context);
+  }
+
+  void _setSelectionContext(DefinitionSelectionContext selectionContext) {
     ProviderScope.containerOf(context, listen: false)
         .read(definitionPanelControllerProvider.notifier)
-        .setSelection(selection);
-    await showDefinitionPanel(context);
+        .setSelectionContext(selectionContext);
+  }
+
+  DefinitionSelectionContext? _buildSelectionContext(Offset globalPosition) {
+    final (entry, idx) = _hitAtGlobal(globalPosition);
+    final verse = _verseAt(idx);
+    if (entry == null || idx == null || verse == null) return null;
+
+    final selections = <ReaderSelection>[];
+    int? selectedIndex;
+    for (int i = 0; i < _charRanges.length; i++) {
+      final itemEntry = _charRanges[i].$3;
+      final itemVerse = _verseAt(i);
+      if (itemEntry == null || itemVerse == null) continue;
+      if (itemVerse.bookAbbr != verse.bookAbbr ||
+          itemVerse.chapter != verse.chapter ||
+          itemVerse.verse != verse.verse) {
+        continue;
+      }
+      if (i == idx) selectedIndex = selections.length;
+      selections.add(
+        ReaderSelection(
+          entry: itemEntry,
+          selectedText: itemEntry.term,
+          verseContext: _verseContextAt(i),
+          bookAbbr: itemVerse.bookAbbr,
+          chapter: itemVerse.chapter,
+          verse: itemVerse.verse,
+          language: widget.language,
+          anchorPosition: globalPosition,
+        ),
+      );
+    }
+
+    if (selectedIndex == null || selections.isEmpty) return null;
+    return DefinitionSelectionContext(
+      selections: selections,
+      selectedIndex: selectedIndex,
+    );
+  }
+
+  void _presentOverlay() {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final controller = container.read(
+      definitionPanelControllerProvider.notifier,
+    );
+    final state = container.read(definitionPanelControllerProvider);
+    final selection = state.selection;
+    if (selection == null) return;
+
+    WordDefinitionOverlay.show(
+      context: context,
+      selection: selection,
+      colors: widget.colors,
+      fontFamily: widget.fontFamily,
+      canMovePrevious: state.canSelectPrevious,
+      canMoveNext: state.canSelectNext,
+      onMovePrevious: state.canSelectPrevious
+          ? () {
+              controller.selectPrevious();
+              _presentOverlay();
+            }
+          : null,
+      onMoveNext: state.canSelectNext
+          ? () {
+              controller.selectNext();
+              _presentOverlay();
+            }
+          : null,
+      onExpand: () async {
+        WordDefinitionOverlay.hide();
+        await showDefinitionPanel(context);
+      },
+    );
   }
 
   @override
@@ -193,21 +231,22 @@ class _ParagraphViewState extends State<ParagraphView> {
       final item = merged[i];
       final text = item.$1;
       final segIdx = item.$3;
-      final isVerseNum = segIdx == -1 &&
-          RegExp(r'^\d+ $').hasMatch(text);
+      final isVerseNum = segIdx == -1 && RegExp(r'^\d+ $').hasMatch(text);
       final isActive = _activeIdx == i && !isVerseNum;
-      spans.add(TextSpan(
-        text: text,
-        style: isVerseNum
-            ? TextStyle(
-                fontSize: widget.fontSize * 0.55,
-                fontWeight: FontWeight.w600,
-                color: colors.verseNumber,
-              )
-            : isActive
-                ? TextStyle(backgroundColor: colors.highlight)
-                : null,
-      ));
+      spans.add(
+        TextSpan(
+          text: text,
+          style: isVerseNum
+              ? TextStyle(
+                  fontSize: widget.fontSize * 0.55,
+                  fontWeight: FontWeight.w600,
+                  color: colors.verseNumber,
+                )
+              : isActive
+              ? TextStyle(backgroundColor: colors.highlight)
+              : null,
+        ),
+      );
     }
 
     return GestureDetector(
@@ -234,7 +273,8 @@ class _ParagraphViewState extends State<ParagraphView> {
   }
 
   static List<(String, DictionaryEntry?, int)> _mergePunctuation(
-      List<Segment> segs) {
+    List<Segment> segs,
+  ) {
     final result = <(String, DictionaryEntry?, int)>[];
     for (int i = 0; i < segs.length; i++) {
       final seg = segs[i];

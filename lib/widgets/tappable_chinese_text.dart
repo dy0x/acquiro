@@ -80,7 +80,9 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     final para = ctx.findRenderObject();
     if (para is! RenderParagraph) return (null, null);
 
-    final charIdx = para.getPositionForOffset(para.globalToLocal(globalOffset)).offset;
+    final charIdx = para
+        .getPositionForOffset(para.globalToLocal(globalOffset))
+        .offset;
     for (int i = 0; i < _charRanges.length; i++) {
       final (start, end, entry) = _charRanges[i];
       if (charIdx >= start && charIdx < end) return (entry, i);
@@ -89,59 +91,106 @@ class _TappableChineseTextState extends State<TappableChineseText> {
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
-    final (entry, idx) = _hitAtGlobal(details.globalPosition);
+    final (_, idx) = _hitAtGlobal(details.globalPosition);
     setState(() => _activeIdx = idx);
-    if (entry != null) {
-      final selection = _buildSelection(entry, details.globalPosition);
-      ProviderScope.containerOf(context, listen: false)
-          .read(definitionPanelControllerProvider.notifier)
-          .setSelection(selection);
+    final selectionContext = _buildSelectionContext(details.globalPosition);
+    if (selectionContext != null) {
+      _setSelectionContext(selectionContext);
       HapticFeedback.mediumImpact();
-      WordDefinitionOverlay.show(
-        context: context,
-        selection: selection,
-        colors: widget.colors,
-        fontFamily: widget.fontFamily,
-      );
+      _presentOverlay();
     }
   }
 
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
-    final (entry, idx) = _hitAtGlobal(details.globalPosition);
+    final (_, idx) = _hitAtGlobal(details.globalPosition);
     if (idx != _activeIdx) setState(() => _activeIdx = idx);
-    if (entry != null) {
-      final selection = _buildSelection(entry, details.globalPosition);
-      ProviderScope.containerOf(context, listen: false)
-          .read(definitionPanelControllerProvider.notifier)
-          .setSelection(selection);
-      WordDefinitionOverlay.show(
-        context: context,
-        selection: selection,
-        colors: widget.colors,
-        fontFamily: widget.fontFamily,
-      );
+    final selectionContext = _buildSelectionContext(details.globalPosition);
+    if (selectionContext != null) {
+      _setSelectionContext(selectionContext);
+      _presentOverlay();
     }
   }
 
   void _onLongPressEnd(LongPressEndDetails details) {
     setState(() => _activeIdx = null);
-    WordDefinitionOverlay.hide();
   }
 
   Future<void> _onTapUp(TapUpDetails details) async {
-    final (entry, _) = _hitAtGlobal(details.globalPosition);
-    if (entry == null) {
+    final selectionContext = _buildSelectionContext(details.globalPosition);
+    if (selectionContext == null) {
       widget.onTap();
       return;
     }
-    final selection = _buildSelection(entry, details.globalPosition);
-    ProviderScope.containerOf(context, listen: false)
-        .read(definitionPanelControllerProvider.notifier)
-        .setSelection(selection);
+    _setSelectionContext(selectionContext);
+    WordDefinitionOverlay.hide();
     await showDefinitionPanel(context);
   }
 
-  ReaderSelection _buildSelection(DictionaryEntry entry, Offset globalPosition) {
+  void _setSelectionContext(DefinitionSelectionContext selectionContext) {
+    ProviderScope.containerOf(context, listen: false)
+        .read(definitionPanelControllerProvider.notifier)
+        .setSelectionContext(selectionContext);
+  }
+
+  DefinitionSelectionContext? _buildSelectionContext(Offset globalPosition) {
+    final (entry, idx) = _hitAtGlobal(globalPosition);
+    if (entry == null || idx == null) return null;
+
+    final selections = <ReaderSelection>[];
+    int? selectedIndex;
+    for (int i = 0; i < _merged.length; i++) {
+      final itemEntry = _merged[i].$2;
+      if (itemEntry == null) continue;
+      if (i == idx) selectedIndex = selections.length;
+      selections.add(_buildSelection(itemEntry, globalPosition));
+    }
+
+    if (selectedIndex == null || selections.isEmpty) return null;
+    return DefinitionSelectionContext(
+      selections: selections,
+      selectedIndex: selectedIndex,
+    );
+  }
+
+  void _presentOverlay() {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final controller = container.read(
+      definitionPanelControllerProvider.notifier,
+    );
+    final state = container.read(definitionPanelControllerProvider);
+    final selection = state.selection;
+    if (selection == null) return;
+
+    WordDefinitionOverlay.show(
+      context: context,
+      selection: selection,
+      colors: widget.colors,
+      fontFamily: widget.fontFamily,
+      canMovePrevious: state.canSelectPrevious,
+      canMoveNext: state.canSelectNext,
+      onMovePrevious: state.canSelectPrevious
+          ? () {
+              controller.selectPrevious();
+              _presentOverlay();
+            }
+          : null,
+      onMoveNext: state.canSelectNext
+          ? () {
+              controller.selectNext();
+              _presentOverlay();
+            }
+          : null,
+      onExpand: () async {
+        WordDefinitionOverlay.hide();
+        await showDefinitionPanel(context);
+      },
+    );
+  }
+
+  ReaderSelection _buildSelection(
+    DictionaryEntry entry,
+    Offset globalPosition,
+  ) {
     return ReaderSelection(
       entry: entry,
       selectedText: entry.term,
@@ -162,12 +211,12 @@ class _TappableChineseTextState extends State<TappableChineseText> {
     for (int i = 0; i < _merged.length; i++) {
       final (text, _, _) = _merged[i];
       final isActive = _activeIdx == i;
-      spans.add(TextSpan(
-        text: text,
-        style: isActive
-            ? TextStyle(backgroundColor: colors.highlight)
-            : null,
-      ));
+      spans.add(
+        TextSpan(
+          text: text,
+          style: isActive ? TextStyle(backgroundColor: colors.highlight) : null,
+        ),
+      );
     }
 
     return GestureDetector(
@@ -191,7 +240,8 @@ class _TappableChineseTextState extends State<TappableChineseText> {
   }
 
   static List<(String, DictionaryEntry?, int)> _mergePunctuation(
-      List<Segment> segs) {
+    List<Segment> segs,
+  ) {
     final result = <(String, DictionaryEntry?, int)>[];
     for (int i = 0; i < segs.length; i++) {
       final seg = segs[i];

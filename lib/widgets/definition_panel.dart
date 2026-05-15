@@ -48,7 +48,7 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     if (selection == null) return const SizedBox.shrink();
 
     return FractionallySizedBox(
-      heightFactor: 0.82,
+      heightFactor: 0.92,
       child: Container(
         decoration: BoxDecoration(
           color: colors.surface,
@@ -978,7 +978,7 @@ class _LinksContent extends StatelessWidget {
             style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            link.url,
+            link.subtitle ?? link.uri.toString(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: colors.muted),
@@ -988,15 +988,23 @@ class _LinksContent extends StatelessWidget {
             size: 18,
             color: colors.muted,
           ),
-          onTap: () => _launch(link.url),
+          onTap: () => _launch(link),
         );
       },
     );
   }
 
-  Future<void> _launch(String value) async {
-    final uri = Uri.parse(value);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _launch(ExternalDictionaryLink link) async {
+    if (await canLaunchUrl(link.uri)) {
+      final opened = await launchUrl(
+        link.uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    }
+    if (link.fallbackUri != null) {
+      await launchUrl(link.fallbackUri!, mode: LaunchMode.externalApplication);
+    }
   }
 }
 

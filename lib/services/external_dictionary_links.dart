@@ -3,9 +3,16 @@ import '../models/reader_selection.dart';
 
 class ExternalDictionaryLink {
   final String label;
-  final String url;
+  final Uri uri;
+  final Uri? fallbackUri;
+  final String? subtitle;
 
-  const ExternalDictionaryLink({required this.label, required this.url});
+  const ExternalDictionaryLink({
+    required this.label,
+    required this.uri,
+    this.fallbackUri,
+    this.subtitle,
+  });
 }
 
 List<ExternalDictionaryLink> buildExternalDictionaryLinks(
@@ -16,16 +23,21 @@ List<ExternalDictionaryLink> buildExternalDictionaryLinks(
     return [
       ExternalDictionaryLink(
         label: 'Wiktionary',
-        url: 'https://en.wiktionary.org/wiki/$query',
+        uri: Uri.parse('https://en.wiktionary.org/wiki/$query'),
       ),
       ExternalDictionaryLink(
         label: 'MDBG',
-        url:
-            'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
+        uri: Uri.parse(
+          'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
+        ),
       ),
       ExternalDictionaryLink(
-        label: 'Pleco Search',
-        url: 'https://www.pleco.com/manual/30200/screen_reader.html',
+        label: 'Pleco',
+        uri: Uri.parse('plecoapi://x-callback-url/s?q=$query'),
+        fallbackUri: Uri.parse(
+          'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
+        ),
+        subtitle: 'Open in Pleco',
       ),
     ];
   }
@@ -34,15 +46,17 @@ List<ExternalDictionaryLink> buildExternalDictionaryLinks(
     return [
       ExternalDictionaryLink(
         label: 'Wiktionary',
-        url: 'https://en.wiktionary.org/wiki/$query#Ancient_Greek',
+        uri: Uri.parse('https://en.wiktionary.org/wiki/$query#Ancient_Greek'),
       ),
       ExternalDictionaryLink(
         label: 'Logeion',
-        url: 'https://logeion.uchicago.edu/$query',
+        uri: Uri.parse('https://logeion.uchicago.edu/$query'),
       ),
       ExternalDictionaryLink(
         label: 'Perseus',
-        url: 'https://www.perseus.tufts.edu/hopper/morph?l=$query&la=greek',
+        uri: Uri.parse(
+          'https://www.perseus.tufts.edu/hopper/morph?l=$query&la=greek',
+        ),
       ),
     ];
   }
@@ -50,15 +64,17 @@ List<ExternalDictionaryLink> buildExternalDictionaryLinks(
   return [
     ExternalDictionaryLink(
       label: 'Wiktionary',
-      url: 'https://en.wiktionary.org/wiki/$query#Latin',
+      uri: Uri.parse('https://en.wiktionary.org/wiki/$query#Latin'),
     ),
     ExternalDictionaryLink(
       label: 'Lewis & Short',
-      url: 'https://www.perseus.tufts.edu/hopper/morph?l=$query&la=la',
+      uri: Uri.parse(
+        'https://www.perseus.tufts.edu/hopper/morph?l=$query&la=la',
+      ),
     ),
     ExternalDictionaryLink(
       label: 'Logeion',
-      url: 'https://logeion.uchicago.edu/$query',
+      uri: Uri.parse('https://logeion.uchicago.edu/$query'),
     ),
   ];
 }
