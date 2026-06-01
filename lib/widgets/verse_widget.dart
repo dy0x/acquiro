@@ -245,127 +245,154 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             ),
           );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onLongPress: _onVerseNumLongPress,
-                child: SizedBox(
-                  key: _verseNumKey,
-                  width: 42,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 4, right: 14),
-                    child: Text(
-                      '${verse.verse}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: colors.verseNumber,
-                        fontWeight: FontWeight.w500,
-                        height: 1.9,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onLongPress: _onVerseNumLongPress,
+                    child: SizedBox(
+                      key: _verseNumKey,
+                      width: 28,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${verse.verse}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: colors.verseNumber,
+                            fontWeight: FontWeight.w500,
+                            height: 1.9,
+                          ),
+                          textAlign: TextAlign.right,
+                        ),
                       ),
-                      textAlign: TextAlign.right,
                     ),
                   ),
-                ),
-              ),
-              Expanded(
-                child: isParallel && hasTranslation
-                    ? Stack(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 36),
-                            child: textContent,
-                          ),
-                          Positioned(
-                            top: 2,
-                            right: 0,
-                            child: Text(
-                              targetLang.shortName,
-                              style: TextStyle(
-                                fontSize: 9,
-                                letterSpacing: 0.4,
-                                color: colors.muted.withAlpha(90),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: isParallel && hasTranslation
+                        ? Stack(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 36),
+                                child: textContent,
                               ),
-                            ),
-                          ),
-                        ],
-                      )
-                    : textContent,
-              ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onLongPress: _onVerseNumLongPress,
-                child: const SizedBox(width: 24, height: 44),
-              ),
-            ],
-          ),
-          if (hasTranslation)
-            isParallel
-                ? Padding(
-                    padding: const EdgeInsets.only(left: 42, top: 2, bottom: 8),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: blurTranslation ? _toggleTranslationBlur : null,
-                      child: Stack(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 36),
-                            child: _ParallelTranslationText(
-                              text: native.text,
-                              fontSize: widget.fontSize,
-                              fontFamily: widget.fontFamily,
-                              colors: colors,
-                              blurred: blurTranslation && _translationBlurred,
-                            ),
-                          ),
-                          Positioned(
-                            top: 2,
-                            right: 0,
-                            child: Text(
-                              englishVersion.shortName,
-                              style: TextStyle(
-                                fontSize: 9,
-                                letterSpacing: 0.4,
-                                color: colors.muted.withAlpha(90),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeInOut,
-                    child: _showTranslation
-                        ? FadeTransition(
-                            opacity: _fade,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                left: 42,
+                              Positioned(
                                 top: 2,
-                                bottom: 8,
-                              ),
-                              child: Text(
-                                native.text,
-                                style: TextStyle(
-                                  fontSize: widget.fontSize * 0.76,
-                                  height: 1.6,
-                                  color: colors.muted,
+                                right: 0,
+                                child: Text(
+                                  targetLang.shortName,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    letterSpacing: 0.4,
+                                    color: colors.muted.withAlpha(90),
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           )
-                        : const SizedBox.shrink(),
+                        : textContent,
                   ),
-        ],
-      ),
+                ],
+              ),
+              if (hasTranslation)
+                isParallel
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          left: 42,
+                          top: 2,
+                          bottom: 8,
+                        ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: blurTranslation
+                              ? _toggleTranslationBlur
+                              : null,
+                          child: Stack(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 36),
+                                child: _ParallelTranslationText(
+                                  text: native.text,
+                                  fontSize: widget.fontSize,
+                                  fontFamily: widget.fontFamily,
+                                  colors: colors,
+                                  blurred:
+                                      blurTranslation && _translationBlurred,
+                                ),
+                              ),
+                              Positioned(
+                                top: 2,
+                                right: 0,
+                                child: Text(
+                                  englishVersion.shortName,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    letterSpacing: 0.4,
+                                    color: colors.muted.withAlpha(90),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : AnimatedSize(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeInOut,
+                        child: _showTranslation
+                            ? FadeTransition(
+                                opacity: _fade,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 42,
+                                    top: 2,
+                                    bottom: 8,
+                                  ),
+                                  child: Text(
+                                    native.text,
+                                    style: TextStyle(
+                                      fontSize: widget.fontSize * 0.76,
+                                      height: 1.6,
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 50,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: _onVerseNumLongPress,
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 20,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: _onVerseNumLongPress,
+          ),
+        ),
+      ],
     );
   }
 }
