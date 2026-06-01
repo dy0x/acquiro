@@ -20,54 +20,78 @@ final _router = GoRouter(
           AppShell(navigationShell: navigationShell),
       branches: [
         // ── Bible branch ──────────────────────────────────────────────────
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/bible',
-            builder: (c, s) => const BookListScreen(),
-            routes: [
-              GoRoute(
-                path: 'book/:abbr',
-                builder: (c, s) =>
-                    ChapterGridScreen(bookAbbr: s.pathParameters['abbr']!),
-                routes: [
-                  GoRoute(
-                    path: ':chapter',
-                    builder: (c, s) => VersePicker(
-                      bookAbbr: s.pathParameters['abbr']!,
-                      chapter: int.parse(s.pathParameters['chapter']!),
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: ':verse',
-                        builder: (c, s) => ReaderScreen(
-                          bookAbbr: s.pathParameters['abbr']!,
-                          chapter: int.parse(s.pathParameters['chapter']!),
-                          initialVerse: int.parse(s.pathParameters['verse']!),
-                        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/bible',
+              builder: (c, s) => const BookListScreen(),
+              routes: [
+                GoRoute(
+                  path: 'book/:abbr',
+                  builder: (c, s) =>
+                      ChapterGridScreen(bookAbbr: s.pathParameters['abbr']!),
+                  routes: [
+                    GoRoute(
+                      path: ':chapter',
+                      builder: (c, s) => VersePicker(
+                        bookAbbr: s.pathParameters['abbr']!,
+                        chapter: int.parse(s.pathParameters['chapter']!),
                       ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ]),
+                      routes: [
+                        GoRoute(
+                          path: ':verse',
+                          pageBuilder: (c, s) => CustomTransitionPage(
+                            key: s.pageKey,
+                            child: ReaderScreen(
+                              bookAbbr: s.pathParameters['abbr']!,
+                              chapter: int.parse(s.pathParameters['chapter']!),
+                              initialVerse: int.parse(
+                                s.pathParameters['verse']!,
+                              ),
+                            ),
+                            transitionsBuilder:
+                                (
+                                  context,
+                                  animation,
+                                  secondaryAnimation,
+                                  child,
+                                ) {
+                                  final offset =
+                                      Tween<Offset>(
+                                        begin: const Offset(1, 0),
+                                        end: Offset.zero,
+                                      ).chain(
+                                        CurveTween(curve: Curves.easeOutCubic),
+                                      );
+                                  return SlideTransition(
+                                    position: animation.drive(offset),
+                                    child: child,
+                                  );
+                                },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
 
         // ── Search branch ─────────────────────────────────────────────────
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/search',
-            builder: (c, s) => const SearchScreen(),
-          ),
-        ]),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/search', builder: (c, s) => const SearchScreen()),
+          ],
+        ),
 
         // ── More branch ───────────────────────────────────────────────────
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/more',
-            builder: (c, s) => const MoreScreen(),
-          ),
-        ]),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/more', builder: (c, s) => const MoreScreen()),
+          ],
+        ),
       ],
     ),
   ],
