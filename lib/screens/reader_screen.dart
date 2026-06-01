@@ -9,9 +9,12 @@ import '../data/greek_dictionary_repository.dart'
 import '../data/latin_dictionary_repository.dart'
     show latinSegmentationServiceProvider;
 import '../data/preferences.dart';
+import '../data/reader_bookmarks_provider.dart';
 import '../models/book.dart';
+import '../models/reader_bookmark.dart';
 import '../models/language.dart';
 import '../models/verse.dart';
+import '../services/esv_service.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/definition_overlay.dart';
@@ -115,6 +118,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final fontStyle = ref.watch(fontStyleProvider);
     final fontSize = ref.watch(fontSizeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
+    final readerBookmarks = ref.watch(readerBookmarksProvider);
+    final premiumEnglishAvailable = ref.watch(
+      englishVersionAvailableProvider(englishVersion),
+    );
     final activeSeg = switch (targetLang) {
       TargetLanguage.chineseCUV => ref.watch(segmentationServiceProvider),
       TargetLanguage.latin => ref.watch(latinSegmentationServiceProvider),
@@ -141,7 +148,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         );
         final nativeBook = bible.bookByAbbr(
           widget.bookAbbr,
-          nativeLang.bibleLanguageFor(englishVersion),
+          nativeLang.localBibleLanguageFor(englishVersion) ??
+              BibleLanguage.englishKjv,
         );
         if (targetBook == null) {
           return const Scaffold(body: Center(child: Text('Book not found')));
@@ -163,12 +171,39 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               const SizedBox(width: 4),
             ],
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(0.5),
-              child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
+              preferredSize: Size.fromHeight(
+                readerBookmarks.isEmpty ? 0.5 : 48.5,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (readerBookmarks.isNotEmpty)
+                    _BookmarkTabs(
+                      bookmarks: readerBookmarks,
+                      colors: colors,
+                      currentBookAbbr: widget.bookAbbr,
+                      currentChapter: safeChapter,
+                      onTap: (bookmark) => context.go(
+                        '/bible/book/${bookmark.bookAbbr}/${bookmark.chapter}/${bookmark.verse}',
+                      ),
+                      onRemove: (bookmark) => ref
+                          .read(readerBookmarksProvider.notifier)
+                          .remove(bookmark),
+                    ),
+                  Divider(height: 0.5, thickness: 0.5, color: colors.border),
+                ],
+              ),
             ),
           ),
           body: Column(
             children: [
+              if (englishVersion == EnglishBibleVersion.esv)
+                _EsvNotice(
+                  colors: colors,
+                  message: premiumEnglishAvailable
+                      ? 'ESV text is loaded live from the Crossway API and marked as premium in this app.'
+                      : 'Enable Premium Features and add your ESV API key in More to use the ESV.',
+                ),
               Expanded(
                 child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: (n) {
@@ -218,22 +253,34 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       }
                       final chapter = index - _pageOffset + 1;
                       final targetVerses = targetBook.chapter(chapter);
-                      final nativeVerses =
-                          (nativeBook != null &&
-                              chapter <= nativeBook.chapterCount)
-                          ? nativeBook.chapter(chapter)
-                          : const <Verse>[];
-                      final nativeMap = {
-                        for (final v in nativeVerses) v.verse: v,
-                      };
                       final scrollToVerse = chapter == widget.chapter
                           ? widget.initialVerse
                           : null;
 
                       if (readingMode == ReadingMode.verse) {
+                        if (englishVersion == EnglishBibleVersion.esv) {
+                          return _EsvVerseListPage(
+                            bookAbbr: widget.bookAbbr,
+                            chapter: chapter,
+                            targetVerses: targetVerses,
+                            hasDictionary: hasDictionary,
+                            colors: colors,
+                            fontSize: fontSize,
+                            fontFamily: fontFamily,
+                            getSegments: _getSegments,
+                            initialVerse: scrollToVerse,
+                            parallelMode: parallelMode,
+                            enabled: premiumEnglishAvailable,
+                          );
+                        }
+                        final nativeVerses =
+                            (nativeBook != null &&
+                                chapter <= nativeBook.chapterCount)
+                            ? nativeBook.chapter(chapter)
+                            : const <Verse>[];
                         return _VerseListPage(
                           targetVerses: targetVerses,
-                          nativeMap: nativeMap,
+                          nativeMap: {for (final v in nativeVerses) v.verse: v},
                           hasDictionary: hasDictionary,
                           colors: colors,
                           fontSize: fontSize,
@@ -288,6 +335,80 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
+class _BookmarkTabs extends ConsumerWidget {
+  final List<ReaderBookmark> bookmarks;
+  final AppColors colors;
+  final String currentBookAbbr;
+  final int currentChapter;
+  final ValueChanged<ReaderBookmark> onTap;
+  final ValueChanged<ReaderBookmark> onRemove;
+
+  const _BookmarkTabs({
+    required this.bookmarks,
+    required this.colors,
+    required this.currentBookAbbr,
+    required this.currentChapter,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final targetLang = ref.watch(targetLanguageProvider);
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+        scrollDirection: Axis.horizontal,
+        itemCount: bookmarks.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final bookmark = bookmarks[index];
+          final active =
+              bookmark.bookAbbr == currentBookAbbr &&
+              bookmark.chapter == currentChapter;
+          final meta = bookMetaForAbbr(bookmark.bookAbbr);
+          final label =
+              '${meta.titleFor(targetLang)} ${bookmark.chapter}:${bookmark.verse}';
+          return GestureDetector(
+            onTap: () => onTap(bookmark),
+            onLongPress: () => onRemove(bookmark),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: active ? colors.text : colors.surface,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: active ? colors.text : colors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.push_pin_rounded,
+                    size: 14,
+                    color: active ? colors.background : colors.muted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: active ? colors.background : colors.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 // ── Verse list page ──────────────────────────────────────────────────────────
 
 class _VerseListPage extends StatefulWidget {
@@ -315,6 +436,105 @@ class _VerseListPage extends StatefulWidget {
 
   @override
   State<_VerseListPage> createState() => _VerseListPageState();
+}
+
+class _EsvVerseListPage extends ConsumerWidget {
+  final String bookAbbr;
+  final int chapter;
+  final List<Verse> targetVerses;
+  final bool hasDictionary;
+  final AppColors colors;
+  final double fontSize;
+  final String fontFamily;
+  final List<Segment> Function(Verse) getSegments;
+  final int? initialVerse;
+  final bool parallelMode;
+  final bool enabled;
+
+  const _EsvVerseListPage({
+    required this.bookAbbr,
+    required this.chapter,
+    required this.targetVerses,
+    required this.hasDictionary,
+    required this.colors,
+    required this.fontSize,
+    required this.fontFamily,
+    required this.getSegments,
+    required this.initialVerse,
+    required this.parallelMode,
+    required this.enabled,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!enabled) {
+      return _VerseListPage(
+        targetVerses: targetVerses,
+        nativeMap: const {},
+        hasDictionary: hasDictionary,
+        colors: colors,
+        fontSize: fontSize,
+        fontFamily: fontFamily,
+        getSegments: getSegments,
+        initialVerse: initialVerse,
+        parallelMode: parallelMode,
+      );
+    }
+
+    final esvAsync = ref.watch(
+      esvChapterProvider(
+        EsvChapterRequest(bookAbbr: bookAbbr, chapter: chapter),
+      ),
+    );
+    return esvAsync.when(
+      data: (nativeVerses) => _VerseListPage(
+        targetVerses: targetVerses,
+        nativeMap: {for (final v in nativeVerses) v.verse: v},
+        hasDictionary: hasDictionary,
+        colors: colors,
+        fontSize: fontSize,
+        fontFamily: fontFamily,
+        getSegments: getSegments,
+        initialVerse: initialVerse,
+        parallelMode: parallelMode,
+      ),
+      loading: () => _VerseListPage(
+        targetVerses: targetVerses,
+        nativeMap: const {},
+        hasDictionary: hasDictionary,
+        colors: colors,
+        fontSize: fontSize,
+        fontFamily: fontFamily,
+        getSegments: getSegments,
+        initialVerse: initialVerse,
+        parallelMode: parallelMode,
+      ),
+      error: (error, _) => Stack(
+        children: [
+          _VerseListPage(
+            targetVerses: targetVerses,
+            nativeMap: const {},
+            hasDictionary: hasDictionary,
+            colors: colors,
+            fontSize: fontSize,
+            fontFamily: fontFamily,
+            getSegments: getSegments,
+            initialVerse: initialVerse,
+            parallelMode: parallelMode,
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            top: 8,
+            child: _EsvNotice(
+              colors: colors,
+              message: 'ESV failed to load for this chapter.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _VerseListPageState extends State<_VerseListPage> {
@@ -487,6 +707,29 @@ class _AdjacentBookPage extends ConsumerWidget {
             style: TextStyle(fontSize: 14, color: colors.muted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EsvNotice extends StatelessWidget {
+  final AppColors colors;
+  final String message;
+
+  const _EsvNotice({required this.colors, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(bottom: BorderSide(color: colors.border, width: 0.5)),
+      ),
+      child: Text(
+        message,
+        style: TextStyle(fontSize: 12, color: colors.muted, height: 1.4),
       ),
     );
   }

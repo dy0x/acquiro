@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart' show Share;
 
 import '../data/preferences.dart';
+import '../data/reader_bookmarks_provider.dart';
 import '../data/saved_verses_provider.dart';
 import '../models/book.dart';
+import '../models/reader_bookmark.dart';
 import '../models/saved_verse.dart';
 import '../models/verse.dart';
 import '../services/segmentation_service.dart';
@@ -123,6 +125,13 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
           child: _MenuItem(icon: Icons.share_outlined, label: 'Share'),
         ),
         PopupMenuItem(
+          value: 'bookmarkTab',
+          child: _MenuItem(
+            icon: Icons.push_pin_outlined,
+            label: 'Add bookmark tab',
+          ),
+        ),
+        PopupMenuItem(
           value: 'save',
           child: _MenuItem(
             icon: isSaved
@@ -158,6 +167,29 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
         final bookNameShare = metaShare.titleFor(targetLangShare);
         final shareRef = '$bookNameShare ${verse.chapter}:${verse.verse}';
         await Share.share('$shareRef\n${verse.text}');
+      case 'bookmarkTab':
+        final added = ref
+            .read(readerBookmarksProvider.notifier)
+            .add(
+              ReaderBookmark(
+                bookAbbr: verse.bookAbbr,
+                chapter: verse.chapter,
+                verse: verse.verse,
+              ),
+            );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                added
+                    ? 'Bookmark tab added'
+                    : 'Bookmark tabs full. Remove one to add another.',
+              ),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
       case 'save':
         ref.read(savedVersesProvider.notifier).toggle(savedVerse);
         if (mounted) {

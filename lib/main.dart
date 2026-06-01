@@ -1,10 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'data/preferences.dart';
+import 'data/reader_bookmarks_provider.dart';
 import 'models/language.dart';
+import 'models/reader_bookmark.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,14 +54,36 @@ void main() async {
         openAiApiKeyProvider.overrideWith(
           (ref) => prefs.getString('openAiApiKey') ?? '',
         ),
+        esvApiKeyProvider.overrideWith(
+          (ref) => prefs.getString('esvApiKey') ?? '',
+        ),
         premiumEnabledProvider.overrideWith(
           (ref) => prefs.getBool('premiumEnabled') ?? false,
+        ),
+        readerBookmarksProvider.overrideWith(
+          (ref) => ReaderBookmarksNotifier(_loadReaderBookmarks(prefs)),
         ),
       ],
       observers: [_PrefsObserver(prefs)],
       child: const AcquiroApp(),
     ),
   );
+}
+
+List<ReaderBookmark> _loadReaderBookmarks(SharedPreferences prefs) {
+  final raw = prefs.getString('readerBookmarks');
+  if (raw == null || raw.isEmpty) return const [];
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return decoded
+        .map(ReaderBookmark.fromJson)
+        .whereType<ReaderBookmark>()
+        .take(ReaderBookmarksNotifier.maxBookmarks)
+        .toList();
+  } catch (_) {
+    return const [];
+  }
 }
 
 class _PrefsObserver extends ProviderObserver {
@@ -93,8 +119,16 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setBool('blurTranslation', newValue as bool);
     } else if (provider == openAiApiKeyProvider) {
       _prefs.setString('openAiApiKey', newValue as String);
+    } else if (provider == esvApiKeyProvider) {
+      _prefs.setString('esvApiKey', newValue as String);
     } else if (provider == premiumEnabledProvider) {
       _prefs.setBool('premiumEnabled', newValue as bool);
+    } else if (provider == readerBookmarksProvider) {
+      final bookmarks = newValue as List<ReaderBookmark>;
+      _prefs.setString(
+        'readerBookmarks',
+        jsonEncode(bookmarks.map((bookmark) => bookmark.toJson()).toList()),
+      );
     }
   }
 }
