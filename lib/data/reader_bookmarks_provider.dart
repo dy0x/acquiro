@@ -20,6 +20,16 @@ class ReaderBookmarksNotifier extends StateNotifier<List<ReaderBookmark>> {
   void remove(ReaderBookmark bookmark) {
     state = state.where((item) => item != bookmark).toList();
   }
+
+  void reorder(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= state.length) return;
+    if (newIndex < 0 || newIndex > state.length) return;
+    final next = [...state];
+    final item = next.removeAt(oldIndex);
+    if (newIndex > oldIndex) newIndex -= 1;
+    next.insert(newIndex, item);
+    state = next;
+  }
 }
 
 final readerBookmarksProvider =

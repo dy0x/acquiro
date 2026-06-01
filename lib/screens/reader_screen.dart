@@ -186,9 +186,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onTap: (bookmark) => context.go(
                         '/bible/book/${bookmark.bookAbbr}/${bookmark.chapter}/${bookmark.verse}',
                       ),
-                      onRemove: (bookmark) => ref
+                      onReorder: (oldIndex, newIndex) => ref
                           .read(readerBookmarksProvider.notifier)
-                          .remove(bookmark),
+                          .reorder(oldIndex, newIndex),
                     ),
                   Divider(height: 0.5, thickness: 0.5, color: colors.border),
                 ],
@@ -341,7 +341,7 @@ class _BookmarkTabs extends ConsumerWidget {
   final String currentBookAbbr;
   final int currentChapter;
   final ValueChanged<ReaderBookmark> onTap;
-  final ValueChanged<ReaderBookmark> onRemove;
+  final ReorderCallback onReorder;
 
   const _BookmarkTabs({
     required this.bookmarks,
@@ -349,7 +349,7 @@ class _BookmarkTabs extends ConsumerWidget {
     required this.currentBookAbbr,
     required this.currentChapter,
     required this.onTap,
-    required this.onRemove,
+    required this.onReorder,
   });
 
   @override
@@ -357,11 +357,19 @@ class _BookmarkTabs extends ConsumerWidget {
     final targetLang = ref.watch(targetLanguageProvider);
     return SizedBox(
       height: 48,
-      child: ListView.separated(
+      child: ReorderableListView.builder(
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
         scrollDirection: Axis.horizontal,
+        buildDefaultDragHandles: false,
         itemCount: bookmarks.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        onReorderItem: onReorder,
+        proxyDecorator: (child, index, animation) => Material(
+          color: Colors.transparent,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 1, end: 1.04).animate(animation),
+            child: child,
+          ),
+        ),
         itemBuilder: (context, index) {
           final bookmark = bookmarks[index];
           final active =
@@ -370,36 +378,47 @@ class _BookmarkTabs extends ConsumerWidget {
           final meta = bookMetaForAbbr(bookmark.bookAbbr);
           final label =
               '${meta.titleFor(targetLang)} ${bookmark.chapter}:${bookmark.verse}';
-          return GestureDetector(
-            onTap: () => onTap(bookmark),
-            onLongPress: () => onRemove(bookmark),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: active ? colors.text : colors.surface,
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(color: active ? colors.text : colors.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.push_pin_rounded,
-                    size: 14,
-                    color: active ? colors.background : colors.muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: active ? colors.background : colors.text,
+          return Padding(
+            key: ValueKey(bookmark.key),
+            padding: EdgeInsets.only(
+              right: index == bookmarks.length - 1 ? 0 : 8,
+            ),
+            child: ReorderableDelayedDragStartListener(
+              index: index,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onTap(bookmark),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: active ? colors.text : colors.surface,
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(
+                      color: active ? colors.text : colors.border,
                     ),
                   ),
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.push_pin_rounded,
+                        size: 14,
+                        color: active ? colors.background : colors.muted,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: active ? colors.background : colors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           );
