@@ -35,7 +35,7 @@ class _CompactFrequencyPill extends StatelessWidget {
     final fill = Color.lerp(colors.surface, accent, 0.22) ?? colors.surface;
     final border = Color.lerp(colors.border, accent, 0.75) ?? colors.border;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(8),
@@ -66,7 +66,7 @@ class _ExpandedFrequencyCard extends StatelessWidget {
     final edge = Color.lerp(colors.border, accent, 0.65) ?? colors.border;
     final fill = Color.lerp(colors.surface, accent, 0.12) ?? colors.surface;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(8),
@@ -74,8 +74,6 @@ class _ExpandedFrequencyCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.query_stats_rounded, size: 18, color: accent),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
               _sourceLabel(frequency),
