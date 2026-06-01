@@ -34,20 +34,26 @@ class _CompactFrequencyPill extends StatelessWidget {
     final accent = _sourceColor(frequency, colors);
     final fill = Color.lerp(colors.surface, accent, 0.22) ?? colors.surface;
     final border = Color.lerp(colors.border, accent, 0.75) ?? colors.border;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: border),
-      ),
-      child: Text(
-        _rankLabel(frequency),
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: accent,
-          letterSpacing: 0.1,
+    return SizedBox(
+      height: 24,
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: border),
+        ),
+        child: Text(
+          _rankLabel(frequency),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: accent,
+            letterSpacing: 0.1,
+          ),
         ),
       ),
     );
@@ -65,36 +71,44 @@ class _ExpandedFrequencyCard extends StatelessWidget {
     final accent = _sourceColor(frequency, colors);
     final edge = Color.lerp(colors.border, accent, 0.65) ?? colors.border;
     final fill = Color.lerp(colors.surface, accent, 0.12) ?? colors.surface;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: edge),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _sourceLabel(frequency),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: colors.text,
+    return SizedBox(
+      height: 36,
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: edge),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                _sourceLabel(frequency),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            _rankLabel(frequency),
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: accent,
-              letterSpacing: 0.1,
+            const SizedBox(width: 10),
+            Text(
+              _rankLabel(frequency),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: accent,
+                letterSpacing: 0.1,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
