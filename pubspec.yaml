@@ -31,6 +31,8 @@ flutter:
     - assets/data/eng-asv_vpl.txt
     - assets/data/engDRA_vpl.txt
     - assets/data/cedict_yomitan/
+    - assets/data/chinese_cuv_frequency_yomitan/
+    - "[ZH Freq] BLCUmixed/"
     - assets/data/greek_nt_dictionary.json
     - assets/data/greek_ot_dictionary.json
     - assets/data/vulgate.txt

@@ -12,6 +12,7 @@ import '../services/ai_service.dart';
 import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
+import 'word_frequency_view.dart';
 
 Future<void> showDefinitionPanel(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
@@ -36,6 +37,7 @@ class _DefinitionPanelSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
     final state = ref.watch(definitionPanelControllerProvider);
+    final controller = ref.read(definitionPanelControllerProvider.notifier);
     final selection = state.selection;
     final savedVerses = ref.watch(savedVersesProvider);
     final savedVerse = SavedVerse(
@@ -47,108 +49,134 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     final isSaved = selection != null && savedVerses.contains(savedVerse);
     if (selection == null) return const SizedBox.shrink();
 
-    return FractionallySizedBox(
-      heightFactor: 0.92,
-      child: Container(
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.58,
+      minChildSize: 0.42,
+      maxChildSize: 0.92,
+      snap: true,
+      snapSizes: const [0.58, 0.92],
+      builder: (context, scrollController) => Container(
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
-              child: Column(
-                children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.border,
-                        borderRadius: BorderRadius.circular(2),
+        child: CustomScrollView(
+          controller: scrollController,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+                child: Column(
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              selection.selectedText,
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w600,
-                                color: colors.text,
-                              ),
-                            ),
-                            if (selection.reading.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  selection.reading,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: colors.muted,
-                                  ),
+                    const SizedBox(height: 16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                selection.selectedText,
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.text,
                                 ),
                               ),
-                            const SizedBox(height: 10),
-                            Text(
-                              selection.glosses.isEmpty
-                                  ? 'No dictionary gloss available'
-                                  : selection.glosses.first,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: colors.text,
-                                height: 1.4,
+                              if (selection.reading.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    selection.reading,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(height: 10),
+                              Text(
+                                selection.glosses.isEmpty
+                                    ? 'No dictionary gloss available'
+                                    : selection.glosses.first,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: colors.text,
+                                  height: 1.4,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          ref
-                              .read(savedVersesProvider.notifier)
-                              .toggle(savedVerse);
-                        },
-                        icon: Icon(
-                          isSaved
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_outline_rounded,
-                          color: isSaved ? colors.text : colors.muted,
+                        _PanelNavButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          enabled: state.canSelectPrevious,
+                          colors: colors,
+                          onTap: controller.selectPrevious,
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: Icon(Icons.close_rounded, color: colors.muted),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, color: colors.divider),
-            SizedBox(
-              height: 62,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                        _PanelNavButton(
+                          icon: Icons.arrow_forward_ios_rounded,
+                          enabled: state.canSelectNext,
+                          colors: colors,
+                          onTap: controller.selectNext,
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            ref
+                                .read(savedVersesProvider.notifier)
+                                .toggle(savedVerse);
+                          },
+                          icon: Icon(
+                            isSaved
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_outline_rounded,
+                            color: isSaved ? colors.text : colors.muted,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(Icons.close_rounded, color: colors.muted),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                scrollDirection: Axis.horizontal,
-                children: DefinitionPanelSection.values
-                    .map((section) => _ActionChip(section: section))
-                    .toList(),
               ),
             ),
-            Divider(height: 1, color: colors.divider),
-            Expanded(
+            SliverToBoxAdapter(
+              child: Divider(height: 1, color: colors.divider),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 62,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  scrollDirection: Axis.horizontal,
+                  children: DefinitionPanelSection.values
+                      .map((section) => _ActionChip(section: section))
+                      .toList(),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Divider(height: 1, color: colors.divider),
+            ),
+            SliverFillRemaining(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                 child: _PanelContent(selection: selection),
@@ -157,6 +185,33 @@ class _DefinitionPanelSheet extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PanelNavButton extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _PanelNavButton({
+    required this.icon,
+    required this.enabled,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: enabled ? onTap : null,
+      icon: Icon(
+        icon,
+        size: 16,
+        color: enabled ? colors.text : colors.verseNumber,
+      ),
+      splashRadius: 20,
     );
   }
 }
@@ -335,6 +390,60 @@ class _PanelContent extends ConsumerWidget {
   }
 }
 
+class _VerseContextText extends StatelessWidget {
+  final ReaderSelection selection;
+  final AppColors colors;
+
+  const _VerseContextText({required this.selection, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final contextText = selection.verseContext ?? '';
+    final baseStyle = TextStyle(fontSize: 16, height: 1.6, color: colors.text);
+    final selectedStyle = baseStyle.copyWith(
+      color: colors.background,
+      backgroundColor: colors.text,
+      fontWeight: FontWeight.w800,
+    );
+    var start = selection.verseContextSelectionStart;
+    var end = selection.verseContextSelectionEnd;
+
+    if (start == null ||
+        end == null ||
+        start < 0 ||
+        end > contextText.length ||
+        start >= end) {
+      final fallbackStart = contextText.indexOf(selection.selectedText);
+      if (fallbackStart >= 0) {
+        start = fallbackStart;
+        end = fallbackStart + selection.selectedText.length;
+      }
+    }
+
+    if (start == null ||
+        end == null ||
+        start < 0 ||
+        end > contextText.length ||
+        start >= end) {
+      return Text(contextText, style: baseStyle);
+    }
+
+    return Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          TextSpan(text: contextText.substring(0, start)),
+          TextSpan(
+            text: contextText.substring(start, end),
+            style: selectedStyle,
+          ),
+          TextSpan(text: contextText.substring(end)),
+        ],
+      ),
+    );
+  }
+}
+
 class _DictionaryContent extends StatelessWidget {
   final ReaderSelection selection;
 
@@ -343,8 +452,35 @@ class _DictionaryContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final frequencies = selection.frequencies;
     return ListView(
       children: [
+        if (frequencies.isNotEmpty) ...[
+          Text(
+            'Word Frequency',
+            style: TextStyle(
+              fontSize: 12,
+              letterSpacing: 0.3,
+              fontWeight: FontWeight.w700,
+              color: colors.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final frequency in frequencies) ...[
+                Expanded(
+                  child: WordFrequencyView(
+                    frequency: frequency,
+                    colors: colors,
+                  ),
+                ),
+                if (frequency != frequencies.last) const SizedBox(width: 8),
+              ],
+            ],
+          ),
+          const SizedBox(height: 20),
+        ],
         if (selection.verseContext != null &&
             selection.verseContext!.isNotEmpty) ...[
           Text(
@@ -357,10 +493,7 @@ class _DictionaryContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            selection.verseContext!,
-            style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
-          ),
+          _VerseContextText(selection: selection, colors: colors),
           const SizedBox(height: 20),
         ],
         Text(

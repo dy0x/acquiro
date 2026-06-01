@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/reader_selection.dart';
 import '../theme/app_theme.dart';
+import 'word_frequency_view.dart';
 
 class WordDefinitionOverlay {
   WordDefinitionOverlay._();
@@ -168,10 +169,6 @@ class _OverlayWidgetState extends State<_OverlayWidget>
                   selection: selection,
                   colors: colors,
                   fontFamily: data.fontFamily,
-                  canMovePrevious: data.canMovePrevious,
-                  canMoveNext: data.canMoveNext,
-                  onMovePrevious: data.onMovePrevious,
-                  onMoveNext: data.onMoveNext,
                   onExpand: data.onExpand,
                 ),
               ),
@@ -187,20 +184,12 @@ class _DefinitionCard extends StatelessWidget {
   final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
-  final bool canMovePrevious;
-  final bool canMoveNext;
-  final VoidCallback? onMovePrevious;
-  final VoidCallback? onMoveNext;
   final VoidCallback? onExpand;
 
   const _DefinitionCard({
     required this.selection,
     required this.colors,
     required this.fontFamily,
-    required this.canMovePrevious,
-    required this.canMoveNext,
-    this.onMovePrevious,
-    this.onMoveNext,
     this.onExpand,
   });
 
@@ -237,34 +226,50 @@ class _DefinitionCard extends StatelessWidget {
                 },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 34,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: colors.border,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selection.selectedText,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                color: colors.text,
+                                fontFamily: fontFamily,
+                              ),
+                            ),
+                            if (selection.reading.isNotEmpty)
+                              Text(
+                                selection.reading,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: colors.muted,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        selection.selectedText,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: colors.text,
-                          fontFamily: fontFamily,
+                      if (selection.frequencies.isNotEmpty) ...[
+                        const SizedBox(width: 12),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.end,
+                          children: selection.frequencies
+                              .map(
+                                (frequency) => WordFrequencyView(
+                                  frequency: frequency,
+                                  colors: colors,
+                                  compact: true,
+                                ),
+                              )
+                              .toList(),
                         ),
-                      ),
-                      if (selection.reading.isNotEmpty)
-                        Text(
-                          selection.reading,
-                          style: TextStyle(fontSize: 13, color: colors.muted),
-                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -311,57 +316,10 @@ class _DefinitionCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: Row(
-                  children: [
-                    _NavIconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      enabled: canMovePrevious,
-                      colors: colors,
-                      onTap: onMovePrevious,
-                    ),
-                    const Spacer(),
-                    _NavIconButton(
-                      icon: Icons.arrow_forward_ios_rounded,
-                      enabled: canMoveNext,
-                      colors: colors,
-                      onTap: onMoveNext,
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _NavIconButton extends StatelessWidget {
-  final IconData icon;
-  final bool enabled;
-  final AppColors colors;
-  final VoidCallback? onTap;
-
-  const _NavIconButton({
-    required this.icon,
-    required this.enabled,
-    required this.colors,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: enabled ? onTap : null,
-      icon: Icon(
-        icon,
-        size: 16,
-        color: enabled ? colors.text : colors.verseNumber,
-      ),
-      splashRadius: 20,
     );
   }
 }

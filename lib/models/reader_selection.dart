@@ -6,7 +6,10 @@ import 'language.dart';
 class ReaderSelection {
   final DictionaryEntry entry;
   final String selectedText;
+  final int tokenIndex;
   final String? verseContext;
+  final int? verseContextSelectionStart;
+  final int? verseContextSelectionEnd;
   final String bookAbbr;
   final int chapter;
   final int verse;
@@ -16,7 +19,10 @@ class ReaderSelection {
   const ReaderSelection({
     required this.entry,
     required this.selectedText,
+    this.tokenIndex = 0,
     required this.verseContext,
+    this.verseContextSelectionStart,
+    this.verseContextSelectionEnd,
     required this.bookAbbr,
     required this.chapter,
     required this.verse,
@@ -26,21 +32,27 @@ class ReaderSelection {
 
   String get reading => entry.reading;
   List<String> get glosses => entry.glosses;
+  List<DictionaryFrequency> get frequencies => entry.frequencies;
+  DictionaryFrequency? get frequency => entry.frequency;
 
   String get verseRef => '$bookAbbr.$chapter:$verse';
 
   String get cacheKey => [
-        language.name,
-        bookAbbr,
-        chapter,
-        verse,
-        selectedText,
-      ].join('|');
+    language.name,
+    bookAbbr,
+    chapter,
+    verse,
+    tokenIndex,
+    selectedText,
+  ].join('|');
 
   ReaderSelection copyWith({
     DictionaryEntry? entry,
     String? selectedText,
+    int? tokenIndex,
     String? verseContext,
+    int? verseContextSelectionStart,
+    int? verseContextSelectionEnd,
     String? bookAbbr,
     int? chapter,
     int? verse,
@@ -50,7 +62,12 @@ class ReaderSelection {
     return ReaderSelection(
       entry: entry ?? this.entry,
       selectedText: selectedText ?? this.selectedText,
+      tokenIndex: tokenIndex ?? this.tokenIndex,
       verseContext: verseContext ?? this.verseContext,
+      verseContextSelectionStart:
+          verseContextSelectionStart ?? this.verseContextSelectionStart,
+      verseContextSelectionEnd:
+          verseContextSelectionEnd ?? this.verseContextSelectionEnd,
       bookAbbr: bookAbbr ?? this.bookAbbr,
       chapter: chapter ?? this.chapter,
       verse: verse ?? this.verse,
