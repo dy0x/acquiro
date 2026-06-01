@@ -123,8 +123,8 @@ String _rankLabel(DictionaryFrequency frequency) {
 String _sourceLabel(DictionaryFrequency frequency) {
   final source = frequency.source.trim();
   final lower = source.toLowerCase();
-  if (lower.contains('blcu')) return 'In daily life:';
-  if (lower.contains('cuv')) return 'In the Bible:';
+  if (lower.contains('blcu')) return 'Daily Life';
+  if (lower.contains('cuv')) return 'Bible';
   return source.isEmpty ? 'Frequency:' : source;
 }
 
