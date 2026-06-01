@@ -254,12 +254,13 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onLongPress: _onVerseNumLongPress,
                 child: SizedBox(
                   key: _verseNumKey,
-                  width: 28,
+                  width: 42,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.only(top: 4, right: 14),
                     child: Text(
                       '${verse.verse}',
                       style: TextStyle(
@@ -273,7 +274,6 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
               Expanded(
                 child: isParallel && hasTranslation
                     ? Stack(
@@ -297,6 +297,11 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                         ],
                       )
                     : textContent,
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onLongPress: _onVerseNumLongPress,
+                child: const SizedBox(width: 24, height: 44),
               ),
             ],
           ),
