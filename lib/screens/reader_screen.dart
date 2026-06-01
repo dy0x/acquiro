@@ -41,6 +41,8 @@ class ReaderScreen extends ConsumerStatefulWidget {
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late final PageController _pageController;
   late int _currentChapter;
+  late int _scrollTargetChapter;
+  late int _scrollTargetVerse;
   bool _showNav = true;
 
   final Map<String, List<Segment>> _segmentCache = {};
@@ -54,6 +56,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void initState() {
     super.initState();
     _currentChapter = widget.chapter;
+    _scrollTargetChapter = widget.chapter;
+    _scrollTargetVerse = widget.initialVerse;
 
     final idx = kBookMetadata.indexWhere((m) => m.abbr == widget.bookAbbr);
     _prevBookAbbr = idx > 0 ? kBookMetadata[idx - 1].abbr : null;
@@ -65,6 +69,49 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _pageController = PageController(
       initialPage: widget.chapter - 1 + _pageOffset,
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant ReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.bookAbbr != widget.bookAbbr ||
+        oldWidget.chapter != widget.chapter ||
+        oldWidget.initialVerse != widget.initialVerse) {
+      _currentChapter = widget.chapter;
+      _scrollTargetChapter = widget.chapter;
+      _scrollTargetVerse = widget.initialVerse;
+      final targetPage = widget.chapter - 1 + _pageOffset;
+      if (_pageController.hasClients &&
+          _pageController.page?.round() != targetPage) {
+        _pageController.jumpToPage(targetPage);
+      }
+    }
+  }
+
+  Future<void> _goToBookmark(ReaderBookmark bookmark) async {
+    if (bookmark.bookAbbr != widget.bookAbbr) {
+      context.go(
+        '/bible/book/${bookmark.bookAbbr}/${bookmark.chapter}/${bookmark.verse}',
+      );
+      return;
+    }
+
+    setState(() {
+      _scrollTargetChapter = bookmark.chapter;
+      _scrollTargetVerse = bookmark.verse;
+    });
+
+    final targetPage = bookmark.chapter - 1 + _pageOffset;
+    if (_pageController.hasClients) {
+      await _pageController.animateToPage(
+        targetPage,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (mounted) {
+      setState(() => _currentChapter = bookmark.chapter);
+    }
   }
 
   @override
@@ -183,9 +230,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       colors: colors,
                       currentBookAbbr: widget.bookAbbr,
                       currentChapter: safeChapter,
-                      onTap: (bookmark) => context.go(
-                        '/bible/book/${bookmark.bookAbbr}/${bookmark.chapter}/${bookmark.verse}',
-                      ),
+                      onTap: _goToBookmark,
                       onReorder: (oldIndex, newIndex) => ref
                           .read(readerBookmarksProvider.notifier)
                           .reorder(oldIndex, newIndex),
@@ -253,8 +298,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       }
                       final chapter = index - _pageOffset + 1;
                       final targetVerses = targetBook.chapter(chapter);
-                      final scrollToVerse = chapter == widget.chapter
-                          ? widget.initialVerse
+                      final scrollToVerse = chapter == _scrollTargetChapter
+                          ? _scrollTargetVerse
                           : null;
 
                       if (readingMode == ReadingMode.verse) {
@@ -576,14 +621,25 @@ class _VerseListPageState extends State<_VerseListPage> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant _VerseListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final target = widget.initialVerse;
+    if (target != null && target != oldWidget.initialVerse) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToVerse(target),
+      );
+    }
+  }
+
   void _scrollToVerse(int verse) {
     if (!_scrollController.hasClients) return;
     final estimatedRowH = widget.fontSize * 1.9 * 2.2 + 10;
     final offset = (verse - 1) * estimatedRowH;
     _scrollController.animateTo(
       offset.clamp(0.0, _scrollController.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
     );
   }
 

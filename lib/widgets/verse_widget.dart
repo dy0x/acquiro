@@ -128,7 +128,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
           value: 'bookmarkTab',
           child: _MenuItem(
             icon: Icons.push_pin_outlined,
-            label: 'Add bookmark tab',
+            label: 'Add bookmark',
           ),
         ),
         PopupMenuItem(
@@ -182,8 +182,8 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             SnackBar(
               content: Text(
                 added
-                    ? 'Bookmark tab added'
-                    : 'Bookmark tabs full. Remove one to add another.',
+                    ? 'Bookmark added'
+                    : 'Bookmarks full. Remove one to add another.',
               ),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 2),
