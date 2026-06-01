@@ -43,6 +43,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late int _currentChapter;
   late int _scrollTargetChapter;
   late int _scrollTargetVerse;
+  ReaderBookmark? _pendingBookmarkRoute;
   bool _showNav = true;
 
   final Map<String, List<Segment>> _segmentCache = {};
@@ -90,6 +91,27 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   Future<void> _goToBookmark(ReaderBookmark bookmark) async {
     if (bookmark.bookAbbr != widget.bookAbbr) {
+      _pendingBookmarkRoute = bookmark;
+      final currentBookIndex = kBookMetadata.indexWhere(
+        (meta) => meta.abbr == widget.bookAbbr,
+      );
+      final targetBookIndex = kBookMetadata.indexWhere(
+        (meta) => meta.abbr == bookmark.bookAbbr,
+      );
+      final targetPage = targetBookIndex > currentBookIndex
+          ? (_pageController.positions.isEmpty
+                ? null
+                : _pageController.position.maxScrollExtent)
+          : 0.0;
+      if (_pageController.hasClients && targetPage != null) {
+        await _pageController.animateTo(
+          targetPage,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      if (!mounted) return;
+      _pendingBookmarkRoute = null;
       context.go(
         '/bible/book/${bookmark.bookAbbr}/${bookmark.chapter}/${bookmark.verse}',
       );
@@ -234,6 +256,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onReorder: (oldIndex, newIndex) => ref
                           .read(readerBookmarksProvider.notifier)
                           .reorder(oldIndex, newIndex),
+                      onRemove: (bookmark) => ref
+                          .read(readerBookmarksProvider.notifier)
+                          .remove(bookmark),
                     ),
                   Divider(height: 0.5, thickness: 0.5, color: colors.border),
                 ],
@@ -263,6 +288,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         (_nextBookAbbr != null ? 1 : 0),
                     onPageChanged: (page) {
                       if (_prevBookAbbr != null && page == 0) {
+                        if (_pendingBookmarkRoute != null) return;
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (mounted) {
                             context.go('/bible/book/$_prevBookAbbr/1/1');
@@ -272,6 +298,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       }
                       final lastPage = targetBook.chapterCount + _pageOffset;
                       if (_nextBookAbbr != null && page == lastPage) {
+                        if (_pendingBookmarkRoute != null) return;
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (mounted) {
                             context.go('/bible/book/$_nextBookAbbr/1/1');
@@ -387,6 +414,7 @@ class _BookmarkTabs extends ConsumerWidget {
   final int currentChapter;
   final ValueChanged<ReaderBookmark> onTap;
   final ReorderCallback onReorder;
+  final ValueChanged<ReaderBookmark> onRemove;
 
   const _BookmarkTabs({
     required this.bookmarks,
@@ -395,6 +423,7 @@ class _BookmarkTabs extends ConsumerWidget {
     required this.currentChapter,
     required this.onTap,
     required this.onReorder,
+    required this.onRemove,
   });
 
   @override
@@ -459,6 +488,19 @@ class _BookmarkTabs extends ConsumerWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: active ? colors.background : colors.text,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onRemove(bookmark),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 13,
+                            color: active ? colors.background : colors.muted,
+                          ),
                         ),
                       ),
                     ],
