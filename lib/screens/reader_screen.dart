@@ -81,7 +81,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _currentChapter = widget.chapter;
       _scrollTargetChapter = widget.chapter;
       _scrollTargetVerse = widget.initialVerse;
-      _showNav = true;
       final targetPage = widget.chapter - 1 + _pageOffset;
       if (_pageController.hasClients &&
           _pageController.page?.round() != targetPage) {
@@ -242,15 +241,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         bookmarks: readerBookmarks,
                         currentBookAbbr: widget.bookAbbr,
                         currentChapter: safeChapter,
-                        onBack: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go(
-                              '/bible/book/${widget.bookAbbr}/$safeChapter',
-                            );
-                          }
-                        },
                         onSettings: () => showSettingsSheet(context),
                         onBookmarkTap: _goToBookmark,
                         onBookmarkReorder: (oldIndex, newIndex) => ref
@@ -408,7 +398,6 @@ class _ReaderTopBar extends StatelessWidget {
   final List<ReaderBookmark> bookmarks;
   final String currentBookAbbr;
   final int currentChapter;
-  final VoidCallback onBack;
   final VoidCallback onSettings;
   final ValueChanged<ReaderBookmark> onBookmarkTap;
   final ReorderCallback onBookmarkReorder;
@@ -420,7 +409,6 @@ class _ReaderTopBar extends StatelessWidget {
     required this.bookmarks,
     required this.currentBookAbbr,
     required this.currentChapter,
-    required this.onBack,
     required this.onSettings,
     required this.onBookmarkTap,
     required this.onBookmarkReorder,
@@ -440,15 +428,7 @@ class _ReaderTopBar extends StatelessWidget {
               height: kToolbarHeight,
               child: Row(
                 children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                      color: colors.text,
-                    ),
-                    onPressed: onBack,
-                  ),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Text(
                       title,
