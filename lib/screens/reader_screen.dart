@@ -229,29 +229,44 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
         return Scaffold(
+          appBar: AppBar(
+            title: Text('$primaryName $_currentChapter'),
+            actions: [
+              IconButton(
+                tooltip: 'Settings',
+                icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+                onPressed: () => showSettingsSheet(context),
+              ),
+              const SizedBox(width: 4),
+            ],
+            bottom: PreferredSize(
+              preferredSize: Size.fromHeight(
+                readerBookmarks.isEmpty ? 0.5 : 48.5,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (readerBookmarks.isNotEmpty)
+                    _BookmarkTabs(
+                      bookmarks: readerBookmarks,
+                      colors: colors,
+                      currentBookAbbr: widget.bookAbbr,
+                      currentChapter: safeChapter,
+                      onTap: _goToBookmark,
+                      onReorder: (oldIndex, newIndex) => ref
+                          .read(readerBookmarksProvider.notifier)
+                          .reorder(oldIndex, newIndex),
+                      onRemove: (bookmark) => ref
+                          .read(readerBookmarksProvider.notifier)
+                          .remove(bookmark),
+                    ),
+                  Divider(height: 0.5, thickness: 0.5, color: colors.border),
+                ],
+              ),
+            ),
+          ),
           body: Column(
             children: [
-              AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
-                child: _showNav
-                    ? _ReaderTopBar(
-                        title: '$primaryName $_currentChapter',
-                        colors: colors,
-                        bookmarks: readerBookmarks,
-                        currentBookAbbr: widget.bookAbbr,
-                        currentChapter: safeChapter,
-                        onSettings: () => showSettingsSheet(context),
-                        onBookmarkTap: _goToBookmark,
-                        onBookmarkReorder: (oldIndex, newIndex) => ref
-                            .read(readerBookmarksProvider.notifier)
-                            .reorder(oldIndex, newIndex),
-                        onBookmarkRemove: (bookmark) => ref
-                            .read(readerBookmarksProvider.notifier)
-                            .remove(bookmark),
-                      )
-                    : const SizedBox.shrink(),
-              ),
               if (englishVersion == EnglishBibleVersion.esv)
                 _EsvNotice(
                   colors: colors,
@@ -388,86 +403,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _ReaderTopBar extends StatelessWidget {
-  final String title;
-  final AppColors colors;
-  final List<ReaderBookmark> bookmarks;
-  final String currentBookAbbr;
-  final int currentChapter;
-  final VoidCallback onSettings;
-  final ValueChanged<ReaderBookmark> onBookmarkTap;
-  final ReorderCallback onBookmarkReorder;
-  final ValueChanged<ReaderBookmark> onBookmarkRemove;
-
-  const _ReaderTopBar({
-    required this.title,
-    required this.colors,
-    required this.bookmarks,
-    required this.currentBookAbbr,
-    required this.currentChapter,
-    required this.onSettings,
-    required this.onBookmarkTap,
-    required this.onBookmarkReorder,
-    required this.onBookmarkRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Container(
-        color: colors.background,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: kToolbarHeight,
-              child: Row(
-                children: [
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: colors.text,
-                        letterSpacing: -0.3,
-                        fontFamily: 'NotoSansSC',
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Settings',
-                    icon: Icon(
-                      Icons.tune_rounded,
-                      size: 20,
-                      color: colors.muted,
-                    ),
-                    onPressed: onSettings,
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
-            ),
-            if (bookmarks.isNotEmpty)
-              _BookmarkTabs(
-                bookmarks: bookmarks,
-                colors: colors,
-                currentBookAbbr: currentBookAbbr,
-                currentChapter: currentChapter,
-                onTap: onBookmarkTap,
-                onReorder: onBookmarkReorder,
-                onRemove: onBookmarkRemove,
-              ),
-            Divider(height: 0.5, thickness: 0.5, color: colors.border),
-          ],
-        ),
-      ),
     );
   }
 }
