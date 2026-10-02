@@ -1,6 +1,6 @@
 class ChineseTones {
   static final _syllable = RegExp(
-    r'^(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcswy])?(?:iang|iong|uang|ueng|ang|eng|ing|ong|iao|uai|ian|uan|van|ai|ei|ao|ou|an|en|in|un|vn|ia|ie|ua|uo|ve|iu|ui|a|o|e|i|u|v|er|m|n|ng)[0-5]?$',
+    r'^(?:(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcswy])?(?:iang|iong|uang|ueng|ang|eng|ing|ong|iao|uai|ian|uan|ai|ei|ao|ou|an|en|in|un|ia|ie|ua|uo|iu|ui|a|o|e|i|u|er|m|n|ng)|[nl](?:van|vn|ve|v))[0-5]?$',
   );
   static const _marked = ['āēīōūǖ', 'áéíóúǘ', 'ǎěǐǒǔǚ', 'àèìòùǜ'];
   static const _plain = 'aeiouv';
@@ -22,7 +22,18 @@ class ChineseTones {
   }
 
   static List<String>? syllablesForReading(String reading, int characterCount) {
-    final input = reading.toLowerCase().replaceAll(RegExp(r"[\s'’·-]"), '');
+    final chunks = reading
+        .toLowerCase()
+        .split(RegExp(r"[\s'’·-]+"))
+        .where((chunk) => chunk.isNotEmpty)
+        .toList();
+    final input = chunks.join();
+    final boundaries = <int>[];
+    var cursor = 0;
+    for (final chunk in chunks) {
+      cursor += chunk.length;
+      boundaries.add(cursor);
+    }
     if (input.isEmpty || characterCount == 0 || input.length > 100) return null;
     final memo = <(int, int), List<String>?>{};
     List<String>? parse(int start, int remaining) {
@@ -30,7 +41,8 @@ class ChineseTones {
       if (start == input.length) return null;
       final key = (start, remaining);
       if (memo.containsKey(key)) return memo[key];
-      for (var end = (start + 7).clamp(0, input.length); end > start; end--) {
+      final boundary = boundaries.firstWhere((offset) => offset > start);
+      for (var end = (start + 7).clamp(0, boundary); end > start; end--) {
         final part = input.substring(start, end);
         var normalized = '';
         var marks = 0;

@@ -55,6 +55,29 @@ void main() {
     expect(ChineseTones.forReading('de0', 1), [5]);
   });
 
+  test(
+    'keeps the initial n with nü rather than producing a bare ü syllable',
+    () {
+      expect(ChineseTones.syllablesForReading('bìnǚ', 2), ['bì', 'nǚ']);
+      expect(ChineseTones.syllablesForReading('bì nǚ', 2), ['bì', 'nǚ']);
+      expect(ChineseTones.syllablesForReading('érnǚ', 2), ['ér', 'nǚ']);
+      expect(ChineseTones.syllablesForReading('lǚè', 2), ['lǚ', 'è']);
+      expect(ChineseTones.syllablesForReading('fāng’àn', 2), ['fāng', 'àn']);
+      final annotations = pinyinAnnotations(
+        text: '婢女',
+        offset: 0,
+        colors: AppColors.light,
+        toneColoring: true,
+        entry: const DictionaryEntry(term: '婢女', reading: 'bìnǚ', glosses: []),
+      );
+      expect(annotations.map((item) => item.reading), ['bì', 'nǚ']);
+      expect(annotations.map((item) => item.color), [
+        AppColors.light.toneColor(4),
+        AppColors.light.toneColor(3),
+      ]);
+    },
+  );
+
   test('leaves unalignable readings uncoloured', () {
     expect(ChineseTones.forReading('', 2), isNull);
     expect(ChineseTones.forReading('hello', 2), isNull);
