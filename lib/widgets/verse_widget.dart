@@ -214,6 +214,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final targetLang = ref.watch(targetLanguageProvider);
     final englishVersion = ref.watch(englishBibleVersionProvider);
     final blurTranslation = ref.watch(blurTranslationProvider);
+    final englishFontSize = ref.watch(englishFontSizeProvider);
 
     final scaledFontSize = widget.fontSize * targetLang.fontSizeScale;
 
@@ -322,7 +323,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                 padding: const EdgeInsets.only(right: 36),
                                 child: _ParallelTranslationText(
                                   text: native.text,
-                                  fontSize: widget.fontSize,
+                                  fontSize: englishFontSize,
                                   fontFamily: widget.fontFamily,
                                   colors: colors,
                                   blurred:
@@ -360,7 +361,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                   child: Text(
                                     native.text,
                                     style: TextStyle(
-                                      fontSize: widget.fontSize * 0.76,
+                                      fontSize: englishFontSize,
                                       height: 1.6,
                                       color: colors.muted,
                                     ),

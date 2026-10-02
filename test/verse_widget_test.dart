@@ -9,7 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Widget buildTestApp({required bool blurTranslation}) {
+  Widget buildTestApp({
+    required bool blurTranslation,
+    bool parallelMode = true,
+  }) {
     return ProviderScope(
       overrides: [
         targetLanguageProvider.overrideWith((ref) => TargetLanguage.chineseCUV),
@@ -41,7 +44,7 @@ void main() {
             colors: AppColors.light,
             fontSize: 20,
             fontFamily: 'NotoSansSC',
-            parallelMode: true,
+            parallelMode: parallelMode,
           ),
         ),
       ),
@@ -70,4 +73,28 @@ void main() {
 
     expect(find.byType(ImageFiltered), findsNothing);
   });
+  for (final parallel in [false, true]) {
+    testWidgets(
+      'English size changes independently in ${parallel ? 'parallel' : 'revealed'} translation',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(blurTranslation: false, parallelMode: parallel),
+        );
+        final chinese = find.text('起初神创造天地');
+        if (!parallel) {
+          await tester.tap(chinese);
+          await tester.pumpAndSettle();
+        }
+        final english = find.text(
+          'In the beginning God created the heaven and the earth.',
+        );
+        final chineseSize = tester.widget<Text>(chinese).style!.fontSize;
+        final container = ProviderScope.containerOf(tester.element(chinese));
+        container.read(englishFontSizeProvider.notifier).state = 28;
+        await tester.pumpAndSettle();
+        expect(tester.widget<Text>(english).style!.fontSize, 28);
+        expect(tester.widget<Text>(chinese).style!.fontSize, chineseSize);
+      },
+    );
+  }
 }

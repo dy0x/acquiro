@@ -36,6 +36,7 @@ class _SettingsSheet extends ConsumerWidget {
     final englishVersion = ref.watch(englishBibleVersionProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     final fontSize = ref.watch(fontSizeProvider);
+    final englishFontSize = ref.watch(englishFontSizeProvider);
     final fontStyle = ref.watch(fontStyleProvider);
     final readingMode = ref.watch(readingModeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
@@ -75,7 +76,16 @@ class _SettingsSheet extends ConsumerWidget {
           _ThemePicker(current: themeMode, colors: colors, ref: ref),
 
           _SectionLabel(label: 'READER', colors: colors),
-          _FontSizeRow(fontSize: fontSize, colors: colors, ref: ref),
+          _FontSizeRow(
+            label: '${target.displayName} font size',
+            fontSize: fontSize, colors: colors,
+            onChanged: (value) => ref.read(fontSizeProvider.notifier).state = value,
+          ),
+          _FontSizeRow(
+            label: 'English font size',
+            fontSize: englishFontSize, colors: colors,
+            onChanged: (value) => ref.read(englishFontSizeProvider.notifier).state = value,
+          ),
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
           if (target == TargetLanguage.chineseCUV)
@@ -335,12 +345,14 @@ class _ThemeCircleContent extends StatelessWidget {
 class _FontSizeRow extends StatelessWidget {
   final double fontSize;
   final AppColors colors;
-  final WidgetRef ref;
+  final String label;
+  final ValueChanged<double> onChanged;
 
   const _FontSizeRow({
     required this.fontSize,
     required this.colors,
-    required this.ref,
+    required this.label,
+    required this.onChanged,
   });
 
   @override
@@ -349,14 +361,13 @@ class _FontSizeRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          Text('Font size', style: TextStyle(fontSize: 16, color: colors.text)),
+          Text(label, style: TextStyle(fontSize: 16, color: colors.text)),
           const Spacer(),
           _StepBtn(
             icon: Icons.remove,
             enabled: fontSize > 14,
             colors: colors,
-            onTap: () =>
-                ref.read(fontSizeProvider.notifier).state = fontSize - 2,
+            onTap: () => onChanged(fontSize - 2),
           ),
           const SizedBox(width: 12),
           SizedBox(
@@ -376,8 +387,7 @@ class _FontSizeRow extends StatelessWidget {
             icon: Icons.add,
             enabled: fontSize < 32,
             colors: colors,
-            onTap: () =>
-                ref.read(fontSizeProvider.notifier).state = fontSize + 2,
+            onTap: () => onChanged(fontSize + 2),
           ),
         ],
       ),

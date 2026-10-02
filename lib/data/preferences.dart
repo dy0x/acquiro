@@ -26,6 +26,7 @@ final fontStyleProvider = StateProvider<ReaderFontStyle>(
 );
 
 final fontSizeProvider = StateProvider<double>((ref) => 20.0);
+final englishFontSizeProvider = StateProvider<double>((ref) => 20.0);
 
 enum AppThemeMode { system, light, sepia, dark, amoled }
 

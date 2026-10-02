@@ -42,6 +42,12 @@ void main() async {
               ReaderFontStyle.values[prefs.getInt('fontStyle') ??
                   ReaderFontStyle.sans.index],
         ),
+        englishFontSizeProvider.overrideWith(
+          (ref) =>
+              prefs.getDouble('englishFontSize') ??
+              prefs.getDouble('fontSize') ??
+              20.0,
+        ),
         fontSizeProvider.overrideWith(
           (ref) => prefs.getDouble('fontSize') ?? 20.0,
         ),
@@ -117,6 +123,8 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setInt('readingMode', (newValue as ReadingMode).index);
     } else if (provider == fontStyleProvider) {
       _prefs.setInt('fontStyle', (newValue as ReaderFontStyle).index);
+    } else if (provider == englishFontSizeProvider) {
+      _prefs.setDouble('englishFontSize', newValue as double);
     } else if (provider == fontSizeProvider) {
       _prefs.setDouble('fontSize', newValue as double);
     } else if (provider == parallelModeProvider) {
