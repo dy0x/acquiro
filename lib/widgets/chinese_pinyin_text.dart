@@ -108,6 +108,21 @@ class _PinyinPainter extends CustomPainter {
       textScaler: textScaler,
     )..layout(maxWidth: size.width);
     final lines = paragraph.computeLineMetrics();
+    final naturalMetrics = TextPainter(
+      text: TextSpan(
+        text: '国',
+        style: TextStyle(
+          fontFamily: style.fontFamily,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          fontStyle: style.fontStyle,
+        ),
+      ),
+      textDirection: textDirection,
+      textScaler: textScaler,
+    )..layout();
+    final glyphAscent = naturalMetrics.computeLineMetrics().first.ascent;
+    naturalMetrics.dispose();
     for (final annotation in annotations) {
       final boxes = paragraph.getBoxesForSelection(
         TextSelection(
@@ -139,7 +154,7 @@ class _PinyinPainter extends CustomPainter {
       final scale = math.min(1.0, (box.right - box.left) / label.width);
       final top = math.max(
         textScaler.scale((style.fontSize ?? 20) * 0.15),
-        line.baseline - line.unscaledAscent - label.height - 2,
+        line.baseline - glyphAscent - label.height - 2,
       );
       canvas.save();
       canvas.translate((box.left + box.right - label.width * scale) / 2, top);
