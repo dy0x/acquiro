@@ -21,6 +21,7 @@ import '../widgets/definition_overlay.dart';
 import '../widgets/paragraph_view.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/verse_widget.dart';
+import '../widgets/verse_scroll_view.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
@@ -370,6 +371,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           fontSize: fontSize,
                           fontFamily: fontFamily,
                           language: targetLang,
+                          initialVerse: scrollToVerse,
                         );
                       }
                     },
@@ -644,52 +646,13 @@ class _EsvVerseListPage extends ConsumerWidget {
 }
 
 class _VerseListPageState extends State<_VerseListPage> {
-  final _scrollController = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    final target = widget.initialVerse;
-    if (target != null && target > 1) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _scrollToVerse(target),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(covariant _VerseListPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final target = widget.initialVerse;
-    if (target != null && target != oldWidget.initialVerse) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _scrollToVerse(target),
-      );
-    }
-  }
-
-  void _scrollToVerse(int verse) {
-    if (!_scrollController.hasClients) return;
-    final estimatedRowH = widget.fontSize * 1.9 * 2.2 + 10;
-    final offset = (verse - 1) * estimatedRowH;
-    _scrollController.animateTo(
-      offset.clamp(0.0, _scrollController.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(0, 20, 0, 20),
+    final requestedIndex = widget.targetVerses.indexWhere(
+      (verse) => verse.verse == (widget.initialVerse ?? 1),
+    );
+    return VerseScrollView(
+      initialIndex: requestedIndex < 0 ? 0 : requestedIndex,
       itemCount: widget.targetVerses.length,
       itemBuilder: (context, i) {
         final verse = widget.targetVerses[i];

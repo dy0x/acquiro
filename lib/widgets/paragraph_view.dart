@@ -24,6 +24,7 @@ class ParagraphView extends ConsumerStatefulWidget {
   final double fontSize;
   final String fontFamily;
   final TargetLanguage language;
+  final int? initialVerse;
 
   const ParagraphView({
     super.key,
@@ -34,6 +35,7 @@ class ParagraphView extends ConsumerStatefulWidget {
     required this.fontSize,
     required this.fontFamily,
     required this.language,
+    this.initialVerse,
   });
 
   @override
@@ -42,6 +44,44 @@ class ParagraphView extends ConsumerStatefulWidget {
 
 class _ParagraphViewState extends ConsumerState<ParagraphView> {
   final _textKey = GlobalKey();
+  final _scrollController = ScrollController();
+  bool _positionPending = true;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _positionSelectedVerse() {
+    final verse = widget.initialVerse;
+    if (!mounted || verse == null || !_scrollController.hasClients) return;
+    final paragraph = _textKey.currentContext?.findRenderObject();
+    if (paragraph is! RenderParagraph) return;
+    final text = paragraph.text.toPlainText();
+    var offset = 0;
+    for (final item in widget.targetVerses) {
+      if (item.verse == verse) {
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(
+            baseOffset: offset,
+            extentOffset: offset + '${item.verse} '.length,
+          ),
+        );
+        if (boxes.isNotEmpty) {
+          _scrollController.jumpTo(
+            (boxes.first.top + 24).clamp(
+              0.0,
+              _scrollController.position.maxScrollExtent,
+            ),
+          );
+        }
+        return;
+      }
+      offset += '${item.verse} '.length + item.text.length + 1;
+      if (offset >= text.length) return;
+    }
+  }
 
   List<(int, int, DictionaryEntry?)> _charRanges = [];
   List<String?> _charVerseTexts = [];
@@ -51,6 +91,10 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
   @override
   void didUpdateWidget(ParagraphView old) {
     super.didUpdateWidget(old);
+    if (old.initialVerse != widget.initialVerse ||
+        old.targetVerses != widget.targetVerses) {
+      _positionPending = true;
+    }
     // Ranges are rebuilt in build(); no separate state needed
   }
 
@@ -214,6 +258,12 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
 
   @override
   Widget build(BuildContext context) {
+    if (_positionPending) {
+      _positionPending = false;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _positionSelectedVerse(),
+      );
+    }
     final colors = widget.colors;
     final merged = _buildMergedSpans();
 
@@ -288,6 +338,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       onLongPressEnd: _onLongPressEnd,
       behavior: HitTestBehavior.opaque,
       child: SingleChildScrollView(
+        controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
         child: ChinesePinyinText(
           text: TextSpan(children: spans),
