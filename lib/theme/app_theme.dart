@@ -131,6 +131,18 @@ class AppColors extends ThemeExtension<AppColors> {
     frequencyCorpus: _aFreqCorpus,
   );
 
+  Color toneColor(int tone) {
+    final isDark = background.computeLuminance() < 0.1;
+    return switch (tone) {
+      1 => isDark ? const Color(0xFFFF7878) : const Color(0xFFBD3038),
+      2 => isDark ? const Color(0xFFFFD65A) : const Color(0xFF8A6A00),
+      3 => isDark ? const Color(0xFF74D68A) : const Color(0xFF287C3E),
+      4 => isDark ? const Color(0xFF7DB5FF) : const Color(0xFF2864BC),
+      5 => isDark ? const Color(0xFFAAAAAE) : const Color(0xFF68686C),
+      _ => text,
+    };
+  }
+
   static AppColors forMode(AppThemeMode mode) => switch (mode) {
     AppThemeMode.light => light,
     AppThemeMode.sepia => sepia,

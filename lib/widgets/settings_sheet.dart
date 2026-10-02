@@ -48,7 +48,7 @@ class _SettingsSheet extends ConsumerWidget {
       ...TargetLanguage.values.where((lang) => !lang.available),
     ]..sort((a, b) => a.displayName.compareTo(b.displayName));
 
-    return Container(
+    return Material(
       color: colors.surface,
       child: ListView(
         controller: scrollController,
@@ -78,6 +78,35 @@ class _SettingsSheet extends ConsumerWidget {
           _FontSizeRow(fontSize: fontSize, colors: colors, ref: ref),
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
+          if (target == TargetLanguage.chineseCUV)
+            SwitchListTile(
+              title: Text('Pinyin', style: TextStyle(color: colors.text)),
+              subtitle: Text(
+                'Show pronunciation above Chinese characters',
+                style: TextStyle(color: colors.muted, fontSize: 12),
+              ),
+              activeTrackColor: colors.text,
+              inactiveThumbColor: colors.muted,
+              value: ref.watch(showPinyinProvider),
+              onChanged: (value) =>
+                  ref.read(showPinyinProvider.notifier).state = value,
+            ),
+          if (target == TargetLanguage.chineseCUV)
+            SwitchListTile(
+              title: Text(
+                'Tone colouring',
+                style: TextStyle(color: colors.text),
+              ),
+              subtitle: Text(
+                'Migaku: 1 red · 2 yellow · 3 green · 4 blue · 5 grey',
+                style: TextStyle(color: colors.muted, fontSize: 12),
+              ),
+              activeTrackColor: colors.text,
+              inactiveThumbColor: colors.muted,
+              value: ref.watch(toneColoringProvider),
+              onChanged: (value) =>
+                  ref.read(toneColoringProvider.notifier).state = value,
+            ),
           if (readingMode == ReadingMode.verse)
             _ParallelModeRow(
               parallelMode: parallelMode,

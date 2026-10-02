@@ -9,7 +9,6 @@
 - [ ] #7 Fix AI explanations
 - [ ] #9 Add Anki export
 - [ ] #10 Search both languages
-- [ ] #11 Add pinyin toggle
 - [ ] #12 Add Pleco integration
 - [ ] #13 Resize popup
 - [ ] #17 Add radicals tap-menu button
@@ -17,6 +16,10 @@
 - [ ] #26 Improve Chinese word segmentation with biblical overrides and KJV comparison
 
 ## Completed
+
+- [x] #11 Add pinyin toggle
+
+- [x] Add optional Migaku-style Chinese tone colouring in verse and paragraph readers
 
 - [x] #1 Add bookmark tabs
 - [x] #4 Hide top bar on scroll

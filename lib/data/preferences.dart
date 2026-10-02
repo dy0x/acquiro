@@ -34,6 +34,9 @@ final appThemeModeProvider = StateProvider<AppThemeMode>(
 );
 
 final parallelModeProvider = StateProvider<bool>((ref) => false);
+final showPinyinProvider = StateProvider<bool>((ref) => false);
+final toneColoringProvider = StateProvider<bool>((ref) => false);
+
 final blurTranslationProvider = StateProvider<bool>((ref) => false);
 
 final openAiApiKeyProvider = StateProvider<String>((ref) => '');

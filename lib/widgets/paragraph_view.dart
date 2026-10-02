@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/definition_panel_controller.dart';
 import '../models/dictionary_entry.dart';
+import '../data/preferences.dart';
+import 'chinese_tone_spans.dart';
+import 'chinese_pinyin_text.dart';
 import '../models/language.dart';
 import '../models/reader_selection.dart';
 import '../models/verse.dart';
@@ -13,7 +16,7 @@ import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
 import 'definition_panel.dart';
 
-class ParagraphView extends StatefulWidget {
+class ParagraphView extends ConsumerStatefulWidget {
   final List<Verse> targetVerses;
   final List<Segment> Function(Verse) getSegments;
   final bool hasDictionary;
@@ -34,10 +37,10 @@ class ParagraphView extends StatefulWidget {
   });
 
   @override
-  State<ParagraphView> createState() => _ParagraphViewState();
+  ConsumerState<ParagraphView> createState() => _ParagraphViewState();
 }
 
-class _ParagraphViewState extends State<ParagraphView> {
+class _ParagraphViewState extends ConsumerState<ParagraphView> {
   final _textKey = GlobalKey();
 
   List<(int, int, DictionaryEntry?)> _charRanges = [];
@@ -226,6 +229,20 @@ class _ParagraphViewState extends State<ParagraphView> {
       cursor += text.length;
     }
 
+    final toneColoring =
+        ref.watch(toneColoringProvider) &&
+        widget.language == TargetLanguage.chineseCUV;
+    final showPinyin =
+        ref.watch(showPinyinProvider) &&
+        widget.language == TargetLanguage.chineseCUV;
+    final annotations = <PinyinAnnotation>[];
+    final textStyle = TextStyle(
+      fontSize: widget.fontSize,
+      height: showPinyin ? 2.8 : 1.9,
+      color: colors.text,
+      letterSpacing: 0.2,
+      fontFamily: widget.fontFamily,
+    );
     final spans = <InlineSpan>[];
     for (int i = 0; i < merged.length; i++) {
       final item = merged[i];
@@ -233,9 +250,24 @@ class _ParagraphViewState extends State<ParagraphView> {
       final segIdx = item.$3;
       final isVerseNum = segIdx == -1 && RegExp(r'^\d+ $').hasMatch(text);
       final isActive = _activeIdx == i && !isVerseNum;
+      if (showPinyin && !isVerseNum) {
+        annotations.addAll(
+          pinyinAnnotations(
+            text: text,
+            entry: item.$2,
+            offset: _charRanges[i].$1,
+            colors: colors,
+            toneColoring: toneColoring,
+          ),
+        );
+      }
       spans.add(
         TextSpan(
-          text: text,
+          children: [
+            !isVerseNum && toneColoring
+                ? chineseToneSpan(text: text, entry: item.$2, colors: colors)
+                : TextSpan(text: text),
+          ],
           style: isVerseNum
               ? TextStyle(
                   fontSize: widget.fontSize * 0.55,
@@ -257,15 +289,14 @@ class _ParagraphViewState extends State<ParagraphView> {
       behavior: HitTestBehavior.opaque,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
-        child: Text.rich(
-          TextSpan(children: spans),
-          key: _textKey,
-          style: TextStyle(
-            fontSize: widget.fontSize,
-            height: 1.9,
-            color: colors.text,
-            letterSpacing: 0.2,
-            fontFamily: widget.fontFamily,
+        child: ChinesePinyinText(
+          text: TextSpan(children: spans),
+          style: textStyle,
+          annotations: annotations,
+          child: Text.rich(
+            TextSpan(children: spans),
+            key: _textKey,
+            style: textStyle,
           ),
         ),
       ),

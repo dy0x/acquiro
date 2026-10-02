@@ -48,6 +48,12 @@ void main() async {
         parallelModeProvider.overrideWith(
           (ref) => prefs.getBool('parallelMode') ?? false,
         ),
+        showPinyinProvider.overrideWith(
+          (ref) => prefs.getBool('showPinyin') ?? false,
+        ),
+        toneColoringProvider.overrideWith(
+          (ref) => prefs.getBool('toneColoring') ?? false,
+        ),
         blurTranslationProvider.overrideWith(
           (ref) => prefs.getBool('blurTranslation') ?? false,
         ),
@@ -115,6 +121,10 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setDouble('fontSize', newValue as double);
     } else if (provider == parallelModeProvider) {
       _prefs.setBool('parallelMode', newValue as bool);
+    } else if (provider == showPinyinProvider) {
+      _prefs.setBool('showPinyin', newValue as bool);
+    } else if (provider == toneColoringProvider) {
+      _prefs.setBool('toneColoring', newValue as bool);
     } else if (provider == blurTranslationProvider) {
       _prefs.setBool('blurTranslation', newValue as bool);
     } else if (provider == openAiApiKeyProvider) {
