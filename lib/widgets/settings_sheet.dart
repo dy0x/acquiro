@@ -34,6 +34,10 @@ class _SettingsSheet extends ConsumerWidget {
     final target = ref.watch(targetLanguageProvider);
     final native = ref.watch(nativeLanguageProvider);
     final englishVersion = ref.watch(englishBibleVersionProvider);
+    final premiumEnabled = ref.watch(premiumEnabledProvider);
+    final esvConfigured = ref.watch(
+      englishVersionConfiguredProvider(EnglishBibleVersion.esv),
+    );
     final themeMode = ref.watch(appThemeModeProvider);
     final fontSize = ref.watch(fontSizeProvider);
     final englishFontSize = ref.watch(englishFontSizeProvider);
@@ -78,13 +82,17 @@ class _SettingsSheet extends ConsumerWidget {
           _SectionLabel(label: 'READER', colors: colors),
           _FontSizeRow(
             label: '${target.displayName} font size',
-            fontSize: fontSize, colors: colors,
-            onChanged: (value) => ref.read(fontSizeProvider.notifier).state = value,
+            fontSize: fontSize,
+            colors: colors,
+            onChanged: (value) =>
+                ref.read(fontSizeProvider.notifier).state = value,
           ),
           _FontSizeRow(
             label: 'English font size',
-            fontSize: englishFontSize, colors: colors,
-            onChanged: (value) => ref.read(englishFontSizeProvider.notifier).state = value,
+            fontSize: englishFontSize,
+            colors: colors,
+            onChanged: (value) =>
+                ref.read(englishFontSizeProvider.notifier).state = value,
           ),
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
@@ -180,20 +188,51 @@ class _SettingsSheet extends ConsumerWidget {
 
           const SizedBox(height: 8),
           _SectionLabel(label: 'ENGLISH VERSION', colors: colors),
-          ...EnglishBibleVersion.values.map(
-            (version) => _LanguageOption(
+          ...EnglishBibleVersion.values.map((version) {
+            final needsPremium = version.isPremium && !premiumEnabled;
+            final needsKey = version.isRemote && !esvConfigured;
+            final available = !needsPremium && !needsKey;
+            final subtitle = switch ((needsPremium, needsKey)) {
+              (true, _) => '${version.subtitle} · Premium',
+              (false, true) => '${version.subtitle} · Add API key in More',
+              _ => version.subtitle,
+            };
+
+            return _LanguageOption(
               title: version.displayName,
-              subtitle: version.subtitle,
-              trailing: version.shortName,
+              subtitle: subtitle,
+              trailing: needsPremium
+                  ? 'PRO'
+                  : needsKey
+                  ? 'KEY'
+                  : version.shortName,
               beta: false,
               selected: version == englishVersion,
-              available: true,
+              available: available,
               colors: colors,
-              onTap: () =>
-                  ref.read(englishBibleVersionProvider.notifier).state =
-                      version,
-            ),
-          ),
+              onTap: () {
+                if (needsPremium) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Enable Premium Features in More first.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+                if (needsKey) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Add your ESV API key in More first.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+                ref.read(englishBibleVersionProvider.notifier).state = version;
+              },
+            );
+          }),
         ],
       ),
     );
@@ -729,6 +768,7 @@ class _LanguageOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textColor = available ? colors.text : colors.muted;
+    final subtitleColor = available ? colors.muted : colors.verseNumber;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -791,7 +831,7 @@ class _LanguageOption extends StatelessWidget {
                   ),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: colors.muted),
+                    style: TextStyle(fontSize: 12, color: subtitleColor),
                   ),
                 ],
               ),

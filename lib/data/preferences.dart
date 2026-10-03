@@ -41,7 +41,26 @@ final toneColoringProvider = StateProvider<bool>((ref) => false);
 final blurTranslationProvider = StateProvider<bool>((ref) => false);
 
 final openAiApiKeyProvider = StateProvider<String>((ref) => '');
+final esvApiKeyProvider = StateProvider<String>((ref) => '');
 final premiumEnabledProvider = StateProvider<bool>((ref) => false);
+
+final premiumEnabledForEnglishVersionProvider =
+    Provider.family<bool, EnglishBibleVersion>((ref, version) {
+      if (!version.isPremium) return true;
+      return ref.watch(premiumEnabledProvider);
+    });
+
+final englishVersionConfiguredProvider =
+    Provider.family<bool, EnglishBibleVersion>((ref, version) {
+      if (!version.isRemote) return true;
+      return ref.watch(esvApiKeyProvider).trim().isNotEmpty;
+    });
+
+final englishVersionAvailableProvider =
+    Provider.family<bool, EnglishBibleVersion>((ref, version) {
+      return ref.watch(premiumEnabledForEnglishVersionProvider(version)) &&
+          ref.watch(englishVersionConfiguredProvider(version));
+    });
 
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
@@ -60,10 +79,11 @@ extension TargetLanguageBible on TargetLanguage {
 }
 
 extension NativeLanguageBible on NativeLanguage {
-  BibleLanguage bibleLanguageFor(EnglishBibleVersion version) =>
+  BibleLanguage? localBibleLanguageFor(EnglishBibleVersion version) =>
       switch (version) {
         EnglishBibleVersion.kjv => BibleLanguage.englishKjv,
         EnglishBibleVersion.asv => BibleLanguage.englishAsv,
         EnglishBibleVersion.douayRheims => BibleLanguage.englishDouayRheims,
+        EnglishBibleVersion.esv => null,
       };
 }

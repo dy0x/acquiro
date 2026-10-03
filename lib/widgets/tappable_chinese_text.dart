@@ -14,6 +14,8 @@ import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
 import 'definition_panel.dart';
+import 'rich_highlight_text.dart';
+import 'text_hit_test.dart';
 
 class TappableChineseText extends ConsumerStatefulWidget {
   final List<Segment> segments;
@@ -50,6 +52,7 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
   final _textKey = GlobalKey();
 
   List<(int, int, DictionaryEntry?)> _charRanges = [];
+  List<TextTokenRange> _hitRanges = [];
   List<(String, DictionaryEntry?, int)> _merged = [];
 
   // Index into _merged for the currently long-pressed segment
@@ -70,9 +73,11 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
   void _rebuild() {
     _merged = _mergePunctuation(widget.segments);
     _charRanges = [];
+    _hitRanges = [];
     int cursor = 0;
     for (final (text, entry, _) in _merged) {
       _charRanges.add((cursor, cursor + text.length, entry));
+      _hitRanges.add(_wordRangeFor(text, cursor));
       cursor += text.length;
     }
   }
@@ -84,14 +89,14 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     final para = ctx.findRenderObject();
     if (para is! RenderParagraph) return (null, null);
 
-    final charIdx = para
-        .getPositionForOffset(para.globalToLocal(globalOffset))
-        .offset;
-    for (int i = 0; i < _charRanges.length; i++) {
-      final (start, end, entry) = _charRanges[i];
-      if (charIdx >= start && charIdx < end) return (entry, i);
-    }
-    return (null, null);
+    final idx = hitTestTextToken(
+      paragraph: para,
+      globalOffset: globalOffset,
+      ranges: _hitRanges,
+    );
+    if (idx == null) return (null, null);
+
+    return (_charRanges[idx].$3, idx);
   }
 
   void _onLongPressStart(LongPressStartDetails details) {
@@ -116,6 +121,12 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
   }
 
   void _onLongPressEnd(LongPressEndDetails details) {
+    WordDefinitionOverlay.hide();
+    setState(() => _activeIdx = null);
+  }
+
+  void _onLongPressCancel() {
+    WordDefinitionOverlay.hide();
     setState(() => _activeIdx = null);
   }
 
@@ -146,7 +157,7 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
       final itemEntry = _merged[i].$2;
       if (itemEntry == null) continue;
       if (i == idx) selectedIndex = selections.length;
-      selections.add(_buildSelection(itemEntry, globalPosition));
+      selections.add(_buildSelection(itemEntry, globalPosition, i));
     }
 
     if (selectedIndex == null || selections.isEmpty) return null;
@@ -194,11 +205,17 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
   ReaderSelection _buildSelection(
     DictionaryEntry entry,
     Offset globalPosition,
+    int tokenIndex,
   ) {
+    final selectedText = _displayTextForToken(_merged[tokenIndex].$1, entry);
+    final selectionRange = _hitRanges[tokenIndex];
     return ReaderSelection(
       entry: entry,
-      selectedText: entry.term,
+      selectedText: selectedText,
+      tokenIndex: tokenIndex,
       verseContext: widget.verseContext,
+      verseContextSelectionStart: selectionRange.start,
+      verseContextSelectionEnd: selectionRange.end,
       bookAbbr: widget.bookAbbr,
       chapter: widget.chapter,
       verse: widget.verse,
@@ -207,9 +224,42 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     );
   }
 
+  String _displayTextForToken(String tokenText, DictionaryEntry entry) {
+    final trimmed = tokenText.trim().replaceAll(
+      RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true),
+      '',
+    );
+    return trimmed.isNotEmpty ? trimmed : entry.term;
+  }
+
+  TextTokenRange _wordRangeFor(String text, int baseOffset) {
+    final match = RegExp(
+      r'[\p{L}\p{N}].*[\p{L}\p{N}]|[\p{L}\p{N}]',
+      unicode: true,
+    ).firstMatch(text);
+    if (match == null) return (start: baseOffset, end: baseOffset);
+    return (start: baseOffset + match.start, end: baseOffset + match.end);
+  }
+
+  int? _panelActiveIdx() {
+    final state = ref.watch(definitionPanelControllerProvider);
+    if (!state.isPanelOpen) return null;
+    final selection = state.selection;
+    if (selection == null ||
+        selection.bookAbbr != widget.bookAbbr ||
+        selection.chapter != widget.chapter ||
+        selection.verse != widget.verse) {
+      return null;
+    }
+    return selection.tokenIndex >= 0 && selection.tokenIndex < _merged.length
+        ? selection.tokenIndex
+        : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
+    final panelActiveIdx = _panelActiveIdx();
     final toneColoring =
         ref.watch(toneColoringProvider) &&
         widget.language == TargetLanguage.chineseCUV;
@@ -228,7 +278,6 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
 
     for (int i = 0; i < _merged.length; i++) {
       final (text, entry, _) = _merged[i];
-      final isActive = _activeIdx == i;
       if (showPinyin) {
         annotations.addAll(
           pinyinAnnotations(
@@ -241,15 +290,17 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
         );
       }
       spans.add(
-        TextSpan(
-          children: [
-            toneColoring
-                ? chineseToneSpan(text: text, entry: entry, colors: colors)
-                : TextSpan(text: text),
-          ],
-          style: isActive ? TextStyle(backgroundColor: colors.highlight) : null,
-        ),
+        toneColoring
+            ? chineseToneSpan(text: text, entry: entry, colors: colors)
+            : TextSpan(text: text),
       );
+    }
+
+    final activeIdx = _activeIdx ?? panelActiveIdx;
+    final highlightRanges = <TextRange>[];
+    if (activeIdx != null && activeIdx >= 0 && activeIdx < _charRanges.length) {
+      final (start, end, _) = _charRanges[activeIdx];
+      highlightRanges.add(TextRange(start: start, end: end));
     }
 
     return GestureDetector(
@@ -257,14 +308,19 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
       onLongPressStart: _onLongPressStart,
       onLongPressMoveUpdate: _onLongPressMoveUpdate,
       onLongPressEnd: _onLongPressEnd,
+      onLongPressCancel: _onLongPressCancel,
       behavior: HitTestBehavior.opaque,
       child: ChinesePinyinText(
         text: TextSpan(children: spans),
         style: textStyle,
         annotations: annotations,
-        child: Text.rich(
-          TextSpan(children: spans),
-          key: _textKey,
+        child: RichHighlightText(
+          text: TextSpan(children: spans),
+          textKey: _textKey,
+          textAlign: TextAlign.start,
+          textScaler: MediaQuery.textScalerOf(context),
+          highlightColor: colors.highlight,
+          highlightRanges: highlightRanges,
           style: textStyle,
         ),
       ),

@@ -18,6 +18,7 @@ import '../services/esv_service.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/definition_overlay.dart';
+import '../widgets/chapter_swipe.dart';
 import '../widgets/paragraph_view.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/verse_widget.dart';
@@ -281,61 +282,86 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     _onScrollNotification(n);
                     return false;
                   },
-                  child: PageView.builder(
+                  child: ChapterSwipe(
                     controller: _pageController,
-                    itemCount:
-                        targetBook.chapterCount +
-                        _pageOffset +
-                        (_nextBookAbbr != null ? 1 : 0),
-                    onPageChanged: (page) {
-                      if (_prevBookAbbr != null && page == 0) {
-                        if (_pendingBookmarkRoute != null) return;
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) {
-                            context.go('/bible/book/$_prevBookAbbr/1/1');
-                          }
-                        });
-                        return;
-                      }
-                      final lastPage = targetBook.chapterCount + _pageOffset;
-                      if (_nextBookAbbr != null && page == lastPage) {
-                        if (_pendingBookmarkRoute != null) return;
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) {
-                            context.go('/bible/book/$_nextBookAbbr/1/1');
-                          }
-                        });
-                        return;
-                      }
-                      setState(() => _currentChapter = page - _pageOffset + 1);
-                    },
-                    itemBuilder: (context, index) {
-                      // Boundary pages — show adjacent book name while navigating
-                      if (_prevBookAbbr != null && index == 0) {
-                        return _AdjacentBookPage(
-                          abbr: _prevBookAbbr,
-                          colors: colors,
+                    child: PageView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      controller: _pageController,
+                      itemCount:
+                          targetBook.chapterCount +
+                          _pageOffset +
+                          (_nextBookAbbr != null ? 1 : 0),
+                      onPageChanged: (page) {
+                        if (_prevBookAbbr != null && page == 0) {
+                          if (_pendingBookmarkRoute != null) return;
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              context.go('/bible/book/$_prevBookAbbr/1/1');
+                            }
+                          });
+                          return;
+                        }
+                        final lastPage = targetBook.chapterCount + _pageOffset;
+                        if (_nextBookAbbr != null && page == lastPage) {
+                          if (_pendingBookmarkRoute != null) return;
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              context.go('/bible/book/$_nextBookAbbr/1/1');
+                            }
+                          });
+                          return;
+                        }
+                        setState(
+                          () => _currentChapter = page - _pageOffset + 1,
                         );
-                      }
-                      if (_nextBookAbbr != null &&
-                          index == targetBook.chapterCount + _pageOffset) {
-                        return _AdjacentBookPage(
-                          abbr: _nextBookAbbr,
-                          colors: colors,
-                        );
-                      }
-                      final chapter = index - _pageOffset + 1;
-                      final targetVerses = targetBook.chapter(chapter);
-                      final scrollToVerse = chapter == _scrollTargetChapter
-                          ? _scrollTargetVerse
-                          : null;
+                      },
+                      itemBuilder: (context, index) {
+                        // Boundary pages — show adjacent book name while navigating
+                        if (_prevBookAbbr != null && index == 0) {
+                          return _AdjacentBookPage(
+                            abbr: _prevBookAbbr,
+                            colors: colors,
+                          );
+                        }
+                        if (_nextBookAbbr != null &&
+                            index == targetBook.chapterCount + _pageOffset) {
+                          return _AdjacentBookPage(
+                            abbr: _nextBookAbbr,
+                            colors: colors,
+                          );
+                        }
+                        final chapter = index - _pageOffset + 1;
+                        final targetVerses = targetBook.chapter(chapter);
+                        final scrollToVerse = chapter == _scrollTargetChapter
+                            ? _scrollTargetVerse
+                            : null;
 
-                      if (readingMode == ReadingMode.verse) {
-                        if (englishVersion == EnglishBibleVersion.esv) {
-                          return _EsvVerseListPage(
-                            bookAbbr: widget.bookAbbr,
-                            chapter: chapter,
+                        if (readingMode == ReadingMode.verse) {
+                          if (englishVersion == EnglishBibleVersion.esv) {
+                            return _EsvVerseListPage(
+                              bookAbbr: widget.bookAbbr,
+                              chapter: chapter,
+                              targetVerses: targetVerses,
+                              hasDictionary: hasDictionary,
+                              colors: colors,
+                              fontSize: fontSize,
+                              fontFamily: fontFamily,
+                              getSegments: _getSegments,
+                              initialVerse: scrollToVerse,
+                              parallelMode: parallelMode,
+                              enabled: premiumEnglishAvailable,
+                            );
+                          }
+                          final nativeVerses =
+                              (nativeBook != null &&
+                                  chapter <= nativeBook.chapterCount)
+                              ? nativeBook.chapter(chapter)
+                              : const <Verse>[];
+                          return _VerseListPage(
                             targetVerses: targetVerses,
+                            nativeMap: {
+                              for (final v in nativeVerses) v.verse: v,
+                            },
                             hasDictionary: hasDictionary,
                             colors: colors,
                             fontSize: fontSize,
@@ -343,38 +369,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             getSegments: _getSegments,
                             initialVerse: scrollToVerse,
                             parallelMode: parallelMode,
-                            enabled: premiumEnglishAvailable,
+                          );
+                        } else {
+                          return ParagraphView(
+                            targetVerses: targetVerses,
+                            getSegments: _getSegments,
+                            hasDictionary: hasDictionary,
+                            colors: colors,
+                            fontSize: fontSize,
+                            fontFamily: fontFamily,
+                            language: targetLang,
+                            initialVerse: scrollToVerse,
                           );
                         }
-                        final nativeVerses =
-                            (nativeBook != null &&
-                                chapter <= nativeBook.chapterCount)
-                            ? nativeBook.chapter(chapter)
-                            : const <Verse>[];
-                        return _VerseListPage(
-                          targetVerses: targetVerses,
-                          nativeMap: {for (final v in nativeVerses) v.verse: v},
-                          hasDictionary: hasDictionary,
-                          colors: colors,
-                          fontSize: fontSize,
-                          fontFamily: fontFamily,
-                          getSegments: _getSegments,
-                          initialVerse: scrollToVerse,
-                          parallelMode: parallelMode,
-                        );
-                      } else {
-                        return ParagraphView(
-                          targetVerses: targetVerses,
-                          getSegments: _getSegments,
-                          hasDictionary: hasDictionary,
-                          colors: colors,
-                          fontSize: fontSize,
-                          fontFamily: fontFamily,
-                          language: targetLang,
-                          initialVerse: scrollToVerse,
-                        );
-                      }
-                    },
+                      },
+                    ),
                   ),
                 ),
               ),

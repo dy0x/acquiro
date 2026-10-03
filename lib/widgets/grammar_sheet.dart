@@ -17,6 +17,7 @@ Future<void> showGrammarSheet({
   final container = ProviderScope.containerOf(context);
   final apiKey = container.read(openAiApiKeyProvider);
   final language = container.read(targetLanguageProvider);
+  final nativeLanguage = container.read(nativeLanguageProvider);
 
   return showModalBottomSheet(
     context: context,
@@ -29,6 +30,7 @@ Future<void> showGrammarSheet({
       entry: entry,
       colors: colors,
       language: language,
+      nativeLanguage: nativeLanguage,
       verseContext: verseContext,
       apiKey: apiKey,
     ),
@@ -39,6 +41,7 @@ class _GrammarSheet extends StatefulWidget {
   final DictionaryEntry entry;
   final AppColors colors;
   final TargetLanguage language;
+  final NativeLanguage nativeLanguage;
   final String? verseContext;
   final String apiKey;
 
@@ -46,6 +49,7 @@ class _GrammarSheet extends StatefulWidget {
     required this.entry,
     required this.colors,
     required this.language,
+    required this.nativeLanguage,
     required this.verseContext,
     required this.apiKey,
   });
@@ -79,6 +83,7 @@ class _GrammarSheetState extends State<_GrammarSheet> {
         selection: ReaderSelection(
           entry: widget.entry,
           selectedText: widget.entry.term,
+          tokenIndex: 0,
           verseContext: widget.verseContext,
           bookAbbr: '',
           chapter: 0,
@@ -86,8 +91,14 @@ class _GrammarSheetState extends State<_GrammarSheet> {
           language: widget.language,
           anchorPosition: Offset.zero,
         ),
+        nativeLanguage: widget.nativeLanguage,
       );
-      if (mounted) setState(() { _result = text; _loading = false; });
+      if (mounted) {
+        setState(() {
+          _result = text;
+          _loading = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -104,7 +115,11 @@ class _GrammarSheetState extends State<_GrammarSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-            24, 12, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+          24,
+          12,
+          24,
+          MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,21 +135,34 @@ class _GrammarSheetState extends State<_GrammarSheet> {
               ),
             ),
             const SizedBox(height: 20),
-            Text(widget.entry.term,
-                style: TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.w600, color: colors.text)),
+            Text(
+              widget.entry.term,
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
             if (widget.entry.reading.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(widget.entry.reading,
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontStyle: FontStyle.italic,
-                      color: colors.muted)),
+              Text(
+                widget.entry.reading,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontStyle: FontStyle.italic,
+                  color: colors.muted,
+                ),
+              ),
             ],
             const SizedBox(height: 6),
-            Text('Grammar explanation',
-                style:
-                    TextStyle(fontSize: 13, color: colors.muted, letterSpacing: 0.3)),
+            Text(
+              'Grammar explanation',
+              style: TextStyle(
+                fontSize: 13,
+                color: colors.muted,
+                letterSpacing: 0.3,
+              ),
+            ),
             const SizedBox(height: 16),
             Divider(height: 1, color: colors.divider),
             const SizedBox(height: 16),
@@ -142,19 +170,31 @@ class _GrammarSheetState extends State<_GrammarSheet> {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: CircularProgressIndicator(strokeWidth: 2, color: colors.muted),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.muted,
+                  ),
                 ),
               )
             else if (_error != null)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_error!,
-                      style: TextStyle(fontSize: 15, color: colors.text, height: 1.5)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: colors.text,
+                      height: 1.5,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   TextButton(
                     onPressed: () {
-                      setState(() { _error = null; _loading = true; });
+                      setState(() {
+                        _error = null;
+                        _loading = true;
+                      });
                       _fetch();
                     },
                     child: Text('Retry', style: TextStyle(color: colors.muted)),
@@ -162,9 +202,10 @@ class _GrammarSheetState extends State<_GrammarSheet> {
                 ],
               )
             else
-              Text(_result!,
-                  style:
-                      TextStyle(fontSize: 16, color: colors.text, height: 1.6)),
+              Text(
+                _result!,
+                style: TextStyle(fontSize: 16, color: colors.text, height: 1.6),
+              ),
             const SizedBox(height: 8),
           ],
         ),

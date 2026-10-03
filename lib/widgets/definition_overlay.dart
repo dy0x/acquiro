@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/preferences.dart';
+import '../models/language.dart';
+import 'chinese_tone_spans.dart';
 
 import '../models/reader_selection.dart';
 import '../theme/app_theme.dart';
@@ -180,7 +185,7 @@ class _OverlayWidgetState extends State<_OverlayWidget>
   }
 }
 
-class _DefinitionCard extends StatelessWidget {
+class _DefinitionCard extends ConsumerWidget {
   final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
@@ -194,7 +199,7 @@ class _DefinitionCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -233,8 +238,16 @@ class _DefinitionCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              selection.selectedText,
+                            Text.rich(
+                              ref.watch(toneColoringProvider) &&
+                                      selection.language ==
+                                          TargetLanguage.chineseCUV
+                                  ? chineseToneSpan(
+                                      text: selection.selectedText,
+                                      entry: selection.entry,
+                                      colors: colors,
+                                    )
+                                  : TextSpan(text: selection.selectedText),
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w600,

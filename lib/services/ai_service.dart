@@ -16,10 +16,12 @@ class AiService {
   static Future<String> explainWordInContext({
     required String apiKey,
     required ReaderSelection selection,
+    required NativeLanguage nativeLanguage,
   }) {
     return _runTask(
       apiKey: apiKey,
       selection: selection,
+      nativeLanguage: nativeLanguage,
       task: AiTask.explain,
     );
   }
@@ -27,10 +29,12 @@ class AiService {
   static Future<String> breakDownSentence({
     required String apiKey,
     required ReaderSelection selection,
+    required NativeLanguage nativeLanguage,
   }) {
     return _runTask(
       apiKey: apiKey,
       selection: selection,
+      nativeLanguage: nativeLanguage,
       task: AiTask.breakdown,
     );
   }
@@ -38,10 +42,12 @@ class AiService {
   static Future<String> translateSelection({
     required String apiKey,
     required ReaderSelection selection,
+    required NativeLanguage nativeLanguage,
   }) {
     return _runTask(
       apiKey: apiKey,
       selection: selection,
+      nativeLanguage: nativeLanguage,
       task: AiTask.translate,
     );
   }
@@ -49,6 +55,7 @@ class AiService {
   static Future<String> _runTask({
     required String apiKey,
     required ReaderSelection selection,
+    required NativeLanguage nativeLanguage,
     required AiTask task,
   }) async {
     if (apiKey.isEmpty) {
@@ -63,7 +70,7 @@ class AiService {
       },
       body: jsonEncode({
         'model': _model,
-        'input': _buildPrompt(selection, task),
+        'input': _buildPrompt(selection, nativeLanguage, task),
         'max_output_tokens': 500,
       }),
     );
@@ -72,7 +79,8 @@ class AiService {
     if (response.statusCode != 200) {
       final error = body['error'];
       final message = error is Map<String, dynamic>
-          ? error['message'] as String? ?? 'Request failed (${response.statusCode})'
+          ? error['message'] as String? ??
+                'Request failed (${response.statusCode})'
           : 'Request failed (${response.statusCode})';
       throw Exception(message);
     }
@@ -104,10 +112,15 @@ class AiService {
     throw Exception('OpenAI returned an empty response.');
   }
 
-  static String _buildPrompt(ReaderSelection selection, AiTask task) {
+  static String _buildPrompt(
+    ReaderSelection selection,
+    NativeLanguage nativeLanguage,
+    AiTask task,
+  ) {
     final language = selection.language == TargetLanguage.chineseCUV
         ? 'Chinese (Biblical/Classical register)'
         : 'Latin (Vulgate)';
+    final responseLanguage = nativeLanguage.displayName;
     final glossLine = selection.glosses.take(3).join('; ');
     final verseContext = selection.verseContext?.trim();
     final contextLine = verseContext == null || verseContext.isEmpty
@@ -115,8 +128,11 @@ class AiService {
         : '\nVerse context: "$verseContext"';
 
     return switch (task) {
-      AiTask.explain => '''
+      AiTask.explain =>
+        '''
 You are a careful language tutor for $language.
+
+Respond in $responseLanguage only. Do not explain in the source language unless quoting the selected word.
 
 Explain what the word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} means in this verse context. Dictionary glosses: $glossLine.$contextLine
 
@@ -125,43 +141,57 @@ Be concise and practical. Cover:
 - grammar or morphology
 - why that sense fits this verse
 
-Return 3 short paragraphs with labels:
+Return 3 short paragraphs with these exact labels, but write the content in $responseLanguage:
 Meaning:
 Grammar:
 Context:
 ''',
-      AiTask.breakdown => '''
+      AiTask.breakdown =>
+        '''
 You are a careful language tutor for $language.
 
-Break down this sentence for a learner, focusing especially on the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''}.
+Respond in $responseLanguage only, except for source-language segment headings copied from the verse.
+
+Break down the verse context into meaningful phrases for a learner. Focus especially on the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''}.
 $contextLine
 
-If the verse context is missing, use the selected word and glosses: $glossLine.
+Dictionary glosses for the selected word: $glossLine.
 
-Return compact learner-friendly output in this exact structure:
+Rules:
+- Use the actual verse context if present; do not invent a different sentence.
+- Split into 2-6 short source-language segments in verse order.
+- For each segment, give a natural meaning in $responseLanguage.
+- Explain grammar only when useful, especially for the selected word.
+- Keep it compact and learner-friendly.
+
+Return this exact structure:
 Sentence breakdown:
 
-[segment]
-
+[source-language segment]
 Meaning:
-[plain English]
+[meaning in $responseLanguage]
 Explanation:
-[short explanation]
+[short explanation in $responseLanguage]
 
-Use 2-6 segments depending on the sentence length.
+[source-language segment]
+Meaning:
+[meaning in $responseLanguage]
+Explanation:
+[short explanation in $responseLanguage]
 ''',
-      AiTask.translate => '''
+      AiTask.translate =>
+        '''
 You are a careful translator for $language.
 
-Translate the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} and its verse context into natural English.
+Respond in $responseLanguage only. Translate the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} and its verse context into natural $responseLanguage.
 Dictionary glosses: $glossLine.$contextLine
 
-Return:
+Return these exact labels, but write the content in $responseLanguage:
 Word:
 [short word translation]
 
 Verse:
-[natural English translation of the relevant sentence or verse]
+[natural translation of the relevant sentence or verse]
 
 Note:
 [one short note about nuance or ambiguity]

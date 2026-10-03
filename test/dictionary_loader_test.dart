@@ -93,4 +93,13 @@ void main() {
     expect(index['亚伯兰']?.reading, 'yàbólán');
     expect(index['亚伯兰']?.glosses, contains('Abram'));
   });
+
+  test('manual overrides add biblical material terms', () {
+    final index = DictionaryLoader.buildIndex(const <String>[]);
+
+    expect(index['柏木']?.glosses, contains('cedar wood'));
+    expect(index['香柏木']?.glosses, contains('cedar wood'));
+    expect(index['牛膝草']?.glosses, contains('hyssop'));
+    expect(index['朱红色线']?.glosses, contains('scarlet thread'));
+  });
 }

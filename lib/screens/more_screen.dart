@@ -24,6 +24,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final colors = AppColors.of(context);
     final savedVerses = ref.watch(savedVersesProvider);
     final apiKey = ref.watch(openAiApiKeyProvider);
+    final esvApiKey = ref.watch(esvApiKeyProvider);
     final premiumEnabled = ref.watch(premiumEnabledProvider);
 
     return Scaffold(
@@ -112,6 +113,15 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             colors: colors,
             onTap: () => _showApiKeyDialog(context, ref, colors, apiKey),
           ),
+          _ActionTile(
+            icon: Icons.menu_book_outlined,
+            label: 'ESV API Key',
+            subtitle: esvApiKey.isEmpty
+                ? 'Not set — tap to add'
+                : 'Set (tap to change)',
+            colors: colors,
+            onTap: () => _showEsvApiKeyDialog(context, ref, colors, esvApiKey),
+          ),
           SwitchListTile.adaptive(
             value: premiumEnabled,
             onChanged: (value) {
@@ -128,7 +138,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ),
             subtitle: Text(
-              'Temporary toggle for locked definition-panel actions',
+              'Temporary toggle for locked premium features, including ESV access',
               style: TextStyle(fontSize: 13, color: colors.muted),
             ),
           ),
@@ -308,6 +318,86 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           },
           onRemove: (v) => ref.read(savedVersesProvider.notifier).toggle(v),
         ),
+      ),
+    );
+  }
+
+  void _showEsvApiKeyDialog(
+    BuildContext context,
+    WidgetRef ref,
+    AppColors colors,
+    String current,
+  ) {
+    final ctrl = TextEditingController(text: current);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: colors.surface,
+        title: Text(
+          'ESV API Key',
+          style: TextStyle(
+            color: colors.text,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Used for live ESV passage and search requests against api.esv.org. Keep premium enabled if you want ESV available in the reader.',
+              style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              obscureText: true,
+              style: TextStyle(fontSize: 14, color: colors.text),
+              decoration: InputDecoration(
+                hintText: 'ESV API key',
+                hintStyle: TextStyle(color: colors.muted),
+                enabledBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: colors.border),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: colors.muted),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: TextStyle(color: colors.muted)),
+          ),
+          if (current.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                ref.read(esvApiKeyProvider.notifier).state = '';
+                Navigator.of(ctx).pop();
+              },
+              child: Text('Remove', style: TextStyle(color: colors.muted)),
+            ),
+          TextButton(
+            onPressed: () {
+              final key = ctrl.text.trim();
+              if (key.isNotEmpty) {
+                ref.read(esvApiKeyProvider.notifier).state = key;
+              }
+              Navigator.of(ctx).pop();
+            },
+            child: Text('Save', style: TextStyle(color: colors.text)),
+          ),
+        ],
       ),
     );
   }
@@ -528,6 +618,11 @@ class _AcknowledgementsSheet extends StatelessWidget {
         'Douay-Rheims (DRA)',
         'Public domain Challoner 1899 edition from eBible.org verse-per-line distribution.',
         Icons.menu_book_outlined,
+      ),
+      (
+        'English Standard Version (ESV)',
+        'Delivered live from the official Crossway ESV API for non-commercial use. Copyright notice and attribution required. ESV Text Edition: 2025.',
+        Icons.workspace_premium_outlined,
       ),
       (
         'Ancient Greek Bible Texts',

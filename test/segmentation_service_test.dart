@@ -1,3 +1,4 @@
+import 'package:acquiro/data/dictionary_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acquiro/models/dictionary_entry.dart';
 import 'package:acquiro/services/segmentation_service.dart';
@@ -7,10 +8,26 @@ void main() {
 
   setUp(() {
     final dict = <String, DictionaryEntry>{
-      '创造': const DictionaryEntry(term: '创造', reading: 'chuàng zào', glosses: ['to create']),
-      '天地': const DictionaryEntry(term: '天地', reading: 'tiān dì', glosses: ['heaven and earth']),
-      '神': const DictionaryEntry(term: '神', reading: 'shén', glosses: ['God', 'spirit']),
-      '起初': const DictionaryEntry(term: '起初', reading: 'qǐ chū', glosses: ['in the beginning']),
+      '创造': const DictionaryEntry(
+        term: '创造',
+        reading: 'chuàng zào',
+        glosses: ['to create'],
+      ),
+      '天地': const DictionaryEntry(
+        term: '天地',
+        reading: 'tiān dì',
+        glosses: ['heaven and earth'],
+      ),
+      '神': const DictionaryEntry(
+        term: '神',
+        reading: 'shén',
+        glosses: ['God', 'spirit'],
+      ),
+      '起初': const DictionaryEntry(
+        term: '起初',
+        reading: 'qǐ chū',
+        glosses: ['in the beginning'],
+      ),
     };
     seg = SegmentationService(dict);
   });
@@ -43,5 +60,23 @@ void main() {
 
   test('empty string returns empty list', () {
     expect(seg.segment(''), isEmpty);
+  });
+
+  test('biblical overrides keep cedar wood as one token', () {
+    final index = DictionaryLoader.buildIndex(const <String>[]);
+    final result = SegmentationService(index).segment('香柏木');
+
+    expect(result, hasLength(1));
+    expect(result.single.text, '香柏木');
+    expect(result.single.entry?.glosses, contains('cedar wood'));
+  });
+
+  test('biblical overrides prevent cedar wood splitting into surnames', () {
+    final index = DictionaryLoader.buildIndex(const <String>[]);
+    final result = SegmentationService(index).segment('柏木');
+
+    expect(result, hasLength(1));
+    expect(result.single.text, '柏木');
+    expect(result.single.entry?.glosses, contains('cedar wood'));
   });
 }

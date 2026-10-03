@@ -1,6 +1,6 @@
 class ChineseTones {
   static final _syllable = RegExp(
-    r'^(?:(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcswy])?(?:iang|iong|uang|ueng|ang|eng|ing|ong|iao|uai|ian|uan|ai|ei|ao|ou|an|en|in|un|ia|ie|ua|uo|iu|ui|a|o|e|i|u|er|m|n|ng)|[nl](?:van|vn|ve|v))[0-5]?$',
+    r'^(?:(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcswy])?(?:iang|iong|uang|ueng|ang|eng|ing|ong|iao|uai|ian|uan|ai|ei|ao|ou|an|en|in|un|ia|ie|ua|uo|ue|iu|ui|a|o|e|i|u|er|m|n|ng)|[nl](?:van|vn|ve|v))[0-5]?$',
   );
   static const _marked = ['āēīōūǖ', 'áéíóúǘ', 'ǎěǐǒǔǚ', 'àèìòùǜ'];
   static const _plain = 'aeiouv';

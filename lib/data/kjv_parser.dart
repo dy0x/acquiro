@@ -88,13 +88,17 @@ class KjvParser {
       if (abbr == null || ch == null || vNum == null) return;
       final text = buffer.toString().trim();
       if (text.isEmpty) return;
-      result.putIfAbsent(abbr, () => []).add(Verse(
-        bookAbbr: abbr,
-        chapter: ch,
-        verse: vNum,
-        rawText: text,
-        text: text,
-      ));
+      result
+          .putIfAbsent(abbr, () => [])
+          .add(
+            Verse(
+              bookAbbr: abbr,
+              chapter: ch,
+              verse: vNum,
+              rawText: text,
+              text: text,
+            ),
+          );
       buffer.clear();
     }
 
@@ -129,14 +133,23 @@ class KjvParser {
     var text = rawText;
     if (text.startsWith('﻿')) text = text.substring(1);
 
+    var skipAlternateTitle = false;
     for (final raw in text.split('\n')) {
       final trimmed = raw.trim();
       if (trimmed.isEmpty) continue;
+      if (skipAlternateTitle) {
+        skipAlternateTitle = false;
+        continue;
+      }
+      if (trimmed == 'Otherwise Called:' || trimmed == 'Commonly Called:') {
+        skipAlternateTitle = true;
+        continue;
+      }
 
       // Check for book title
       String? matchedAbbr;
       for (final entry in _titleToAbbr.entries) {
-        if (trimmed.startsWith(entry.key)) {
+        if ((trimmed == entry.key || trimmed.startsWith('${entry.key}:'))) {
           matchedAbbr = entry.value;
           break;
         }

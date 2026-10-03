@@ -1,3 +1,5 @@
+import 'package:acquiro/widgets/definition_overlay.dart';
+import 'package:acquiro/models/reader_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:acquiro/data/preferences.dart';
@@ -77,6 +79,71 @@ void main() {
       ]);
     },
   );
+
+  testWidgets('dictionary popup follows the shared tone toggle', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    addTearDown(WordDefinitionOverlay.hide);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildTheme(AppThemeMode.light),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () {
+                  WordDefinitionOverlay.show(
+                    context: context,
+                    selection: const ReaderSelection(
+                      entry: DictionaryEntry(
+                        term: '约定',
+                        reading: 'yuēdìng',
+                        glosses: ['appoint'],
+                      ),
+                      selectedText: '约定',
+                      verseContext: null,
+                      bookAbbr: 'Matt',
+                      chapter: 28,
+                      verse: 16,
+                      language: TargetLanguage.chineseCUV,
+                      anchorPosition: Offset(200, 200),
+                    ),
+                    colors: AppColors.light,
+                    fontFamily: 'NotoSansSC',
+                    canMovePrevious: false,
+                    canMoveNext: false,
+                  );
+                },
+                child: const Text('Lookup'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Lookup'));
+    await tester.pumpAndSettle();
+    TextSpan headword() =>
+        tester.widget<Text>(find.text('约定')).textSpan! as TextSpan;
+    expect(headword().children, isNull);
+    container.read(toneColoringProvider.notifier).state = true;
+    await tester.pump();
+    expect(headword().children!.cast<TextSpan>().map((s) => s.style!.color), [
+      AppColors.light.toneColor(1),
+      AppColors.light.toneColor(4),
+    ]);
+  });
+
+  test('accepts ue endings including yue and jue', () {
+    expect(ChineseTones.forReading('yuēdìng', 2), [1, 4]);
+    expect(ChineseTones.forReading('jué', 1), [2]);
+    expect(ChineseTones.forReading('xué', 1), [2]);
+    expect(ChineseTones.forReading('zhòng', 1), [4]);
+    expect(ChineseTones.forReading('chóng', 1), [2]);
+  });
 
   test('leaves unalignable readings uncoloured', () {
     expect(ChineseTones.forReading('', 2), isNull);

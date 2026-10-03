@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/definition_panel_controller.dart';
-import '../models/dictionary_entry.dart';
 import '../data/preferences.dart';
 import 'chinese_tone_spans.dart';
 import 'chinese_pinyin_text.dart';
+import '../models/dictionary_entry.dart';
 import '../models/language.dart';
 import '../models/reader_selection.dart';
 import '../models/verse.dart';
@@ -15,6 +15,8 @@ import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
 import 'definition_panel.dart';
+import 'rich_highlight_text.dart';
+import 'text_hit_test.dart';
 
 class ParagraphView extends ConsumerStatefulWidget {
   final List<Verse> targetVerses;
@@ -84,7 +86,10 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
   }
 
   List<(int, int, DictionaryEntry?)> _charRanges = [];
+  List<TextTokenRange> _hitRanges = [];
+  List<String> _charTexts = [];
   List<String?> _charVerseTexts = [];
+  List<TextRange?> _charVerseRanges = [];
   List<Verse?> _charVerses = [];
   int? _activeIdx;
 
@@ -124,14 +129,14 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
     final para = ctx.findRenderObject();
     if (para is! RenderParagraph) return (null, null);
 
-    final charIdx = para
-        .getPositionForOffset(para.globalToLocal(globalOffset))
-        .offset;
-    for (int i = 0; i < _charRanges.length; i++) {
-      final (start, end, entry) = _charRanges[i];
-      if (charIdx >= start && charIdx < end) return (entry, i);
-    }
-    return (null, null);
+    final idx = hitTestTextToken(
+      paragraph: para,
+      globalOffset: globalOffset,
+      ranges: _hitRanges,
+    );
+    if (idx == null) return (null, null);
+
+    return (_charRanges[idx].$3, idx);
   }
 
   String? _verseContextAt(int? idx) {
@@ -139,9 +144,19 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
     return _charVerseTexts[idx];
   }
 
+  String? _tokenTextAt(int? idx) {
+    if (idx == null || idx < 0 || idx >= _charTexts.length) return null;
+    return _charTexts[idx];
+  }
+
   Verse? _verseAt(int? idx) {
     if (idx == null || idx < 0 || idx >= _charVerses.length) return null;
     return _charVerses[idx];
+  }
+
+  TextRange? _verseRangeAt(int? idx) {
+    if (idx == null || idx < 0 || idx >= _charVerseRanges.length) return null;
+    return _charVerseRanges[idx];
   }
 
   void _onLongPressStart(LongPressStartDetails d) {
@@ -166,6 +181,12 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
   }
 
   void _onLongPressEnd(LongPressEndDetails d) {
+    WordDefinitionOverlay.hide();
+    setState(() => _activeIdx = null);
+  }
+
+  void _onLongPressCancel() {
+    WordDefinitionOverlay.hide();
     setState(() => _activeIdx = null);
   }
 
@@ -200,11 +221,19 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
         continue;
       }
       if (i == idx) selectedIndex = selections.length;
+      final selectedText = _displayTextForToken(
+        _tokenTextAt(i) ?? '',
+        itemEntry,
+      );
+      final selectionRange = _verseRangeAt(i);
       selections.add(
         ReaderSelection(
           entry: itemEntry,
-          selectedText: itemEntry.term,
+          selectedText: selectedText,
+          tokenIndex: i,
           verseContext: _verseContextAt(i),
+          verseContextSelectionStart: selectionRange?.start,
+          verseContextSelectionEnd: selectionRange?.end,
           bookAbbr: itemVerse.bookAbbr,
           chapter: itemVerse.chapter,
           verse: itemVerse.verse,
@@ -219,6 +248,23 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       selections: selections,
       selectedIndex: selectedIndex,
     );
+  }
+
+  String _displayTextForToken(String tokenText, DictionaryEntry entry) {
+    final trimmed = tokenText.trim().replaceAll(
+      RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true),
+      '',
+    );
+    return trimmed.isNotEmpty ? trimmed : entry.term;
+  }
+
+  TextTokenRange _wordRangeFor(String text, int baseOffset) {
+    final match = RegExp(
+      r'[\p{L}\p{N}].*[\p{L}\p{N}]|[\p{L}\p{N}]',
+      unicode: true,
+    ).firstMatch(text);
+    if (match == null) return (start: baseOffset, end: baseOffset);
+    return (start: baseOffset + match.start, end: baseOffset + match.end);
   }
 
   void _presentOverlay() {
@@ -256,6 +302,24 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
     );
   }
 
+  int? _panelActiveIdx() {
+    final state = ref.watch(definitionPanelControllerProvider);
+    if (!state.isPanelOpen) return null;
+    final selection = state.selection;
+    if (selection == null) return null;
+
+    final index = selection.tokenIndex;
+    if (index < 0 || index >= _charRanges.length) return null;
+    final verse = _verseAt(index);
+    if (verse == null ||
+        verse.bookAbbr != selection.bookAbbr ||
+        verse.chapter != selection.chapter ||
+        verse.verse != selection.verse) {
+      return null;
+    }
+    return index;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_positionPending) {
@@ -269,16 +333,34 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
 
     // Rebuild char ranges
     _charRanges = [];
+    _hitRanges = [];
+    _charTexts = [];
     _charVerseTexts = [];
+    _charVerseRanges = [];
     _charVerses = [];
     int cursor = 0;
+    final verseOffsets = <String, int>{};
     for (final (text, entry, _, verseText, verse) in merged) {
       _charRanges.add((cursor, cursor + text.length, entry));
+      _hitRanges.add(_wordRangeFor(text, cursor));
+      _charTexts.add(text);
       _charVerseTexts.add(verseText);
+      if (verse == null) {
+        _charVerseRanges.add(null);
+      } else {
+        final key = '${verse.bookAbbr}.${verse.chapter}.${verse.verse}';
+        final verseOffset = verseOffsets[key] ?? 0;
+        final wordRange = _wordRangeFor(text, verseOffset);
+        _charVerseRanges.add(
+          TextRange(start: wordRange.start, end: wordRange.end),
+        );
+        verseOffsets[key] = verseOffset + text.length;
+      }
       _charVerses.add(verse);
       cursor += text.length;
     }
 
+    final panelActiveIdx = _panelActiveIdx();
     final toneColoring =
         ref.watch(toneColoringProvider) &&
         widget.language == TargetLanguage.chineseCUV;
@@ -299,7 +381,6 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       final text = item.$1;
       final segIdx = item.$3;
       final isVerseNum = segIdx == -1 && RegExp(r'^\d+ $').hasMatch(text);
-      final isActive = _activeIdx == i && !isVerseNum;
       if (showPinyin && !isVerseNum) {
         annotations.addAll(
           pinyinAnnotations(
@@ -311,24 +392,31 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
           ),
         );
       }
+      if (!isVerseNum && toneColoring) {
+        spans.add(chineseToneSpan(text: text, entry: item.$2, colors: colors));
+        continue;
+      }
       spans.add(
         TextSpan(
-          children: [
-            !isVerseNum && toneColoring
-                ? chineseToneSpan(text: text, entry: item.$2, colors: colors)
-                : TextSpan(text: text),
-          ],
+          text: text,
           style: isVerseNum
               ? TextStyle(
                   fontSize: widget.fontSize * 0.55,
                   fontWeight: FontWeight.w600,
                   color: colors.verseNumber,
                 )
-              : isActive
-              ? TextStyle(backgroundColor: colors.highlight)
               : null,
         ),
       );
+    }
+
+    final activeIdx = _activeIdx ?? panelActiveIdx;
+    final highlightRanges = <TextRange>[];
+    if (activeIdx != null && activeIdx >= 0 && activeIdx < _charRanges.length) {
+      final (start, end, entry) = _charRanges[activeIdx];
+      if (entry != null) {
+        highlightRanges.add(TextRange(start: start, end: end));
+      }
     }
 
     return GestureDetector(
@@ -336,6 +424,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       onLongPressStart: _onLongPressStart,
       onLongPressMoveUpdate: _onLongPressMoveUpdate,
       onLongPressEnd: _onLongPressEnd,
+      onLongPressCancel: _onLongPressCancel,
       behavior: HitTestBehavior.opaque,
       child: SingleChildScrollView(
         controller: _scrollController,
@@ -344,9 +433,13 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
           text: TextSpan(children: spans),
           style: textStyle,
           annotations: annotations,
-          child: Text.rich(
-            TextSpan(children: spans),
-            key: _textKey,
+          child: RichHighlightText(
+            text: TextSpan(children: spans),
+            textKey: _textKey,
+            textAlign: TextAlign.start,
+            textScaler: MediaQuery.textScalerOf(context),
+            highlightColor: colors.highlight,
+            highlightRanges: highlightRanges,
             style: textStyle,
           ),
         ),

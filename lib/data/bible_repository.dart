@@ -185,11 +185,11 @@ class _BibleNotifier extends AsyncNotifier<BibleRepository> {
     final targetLang = ref.watch(targetLanguageProvider);
     final nativeLang = ref.watch(nativeLanguageProvider);
     final englishVersion = ref.watch(englishBibleVersionProvider);
+    final nativeBibleLanguage = nativeLang.localBibleLanguageFor(
+      englishVersion,
+    );
     return BibleRepository.load(
-      languages: {
-        targetLang.bibleLanguage,
-        nativeLang.bibleLanguageFor(englishVersion),
-      },
+      languages: {targetLang.bibleLanguage, ?nativeBibleLanguage},
     );
   }
 }

@@ -9,6 +9,8 @@ import '../data/preferences.dart';
 import '../data/search_results.dart';
 import '../models/book.dart';
 import '../models/language.dart';
+import '../models/verse.dart';
+import '../services/esv_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
 
@@ -26,6 +28,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   List<SearchResultGroup> _results = [];
   String _query = '';
   SearchScope _scope = SearchScope.both;
+  bool _loading = false;
+  String? _notice;
+  int _searchToken = 0;
 
   @override
   void dispose() {
@@ -35,26 +40,74 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  void _runSearch(String query) {
+  Future<void> _runSearch(String query) async {
     final bible = ref.read(bibleRepositoryProvider).valueOrNull;
     if (bible == null) return;
 
     final targetLanguage = ref.read(targetLanguageProvider).bibleLanguage;
+    final englishVersion = ref.read(englishBibleVersionProvider);
     final nativeLanguage = ref
         .read(nativeLanguageProvider)
-        .bibleLanguageFor(ref.read(englishBibleVersionProvider));
+        .localBibleLanguageFor(englishVersion);
+    final searchToken = ++_searchToken;
+
+    if (query.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _query = '';
+        _results = [];
+        _loading = false;
+        _notice = null;
+      });
+      return;
+    }
 
     setState(() {
       _query = query;
-      _results = query.isEmpty
-          ? []
-          : buildSearchResultGroups(
-              bible: bible,
-              query: query,
-              targetLanguage: targetLanguage,
-              englishLanguage: nativeLanguage,
-              scope: _scope,
-            );
+      _loading = true;
+      _notice = null;
+    });
+
+    final includeTarget =
+        _scope == SearchScope.target || _scope == SearchScope.both;
+    final includeEnglish =
+        _scope == SearchScope.english || _scope == SearchScope.both;
+
+    final List<Verse> targetResults = includeTarget
+        ? bible.search(query, targetLanguage)
+        : const <Verse>[];
+    List<Verse> englishResults = const <Verse>[];
+    String? notice;
+
+    if (includeEnglish) {
+      if (englishVersion == EnglishBibleVersion.esv) {
+        final available = ref.read(
+          englishVersionAvailableProvider(EnglishBibleVersion.esv),
+        );
+        if (!available) {
+          notice =
+              'Enable Premium Features and add your ESV API key in More to search the ESV.';
+        } else {
+          try {
+            englishResults = await ref.read(esvServiceProvider).search(query);
+          } catch (_) {
+            notice =
+                'ESV search failed. Check your API key and network access.';
+          }
+        }
+      } else if (nativeLanguage != null) {
+        englishResults = bible.search(query, nativeLanguage);
+      }
+    }
+
+    if (!mounted || searchToken != _searchToken) return;
+    setState(() {
+      _results = groupSearchResults(
+        targetResults: targetResults,
+        englishResults: englishResults,
+      );
+      _loading = false;
+      _notice = notice;
     });
   }
 
@@ -70,6 +123,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() {
       _query = '';
       _results = [];
+      _loading = false;
+      _notice = null;
     });
   }
 
@@ -148,12 +203,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
           Divider(height: 0.5, thickness: 0.5, color: colors.border),
+          if (_notice != null) _SearchNotice(message: _notice!, colors: colors),
           Expanded(
             child: _query.isEmpty
                 ? _EmptyState(
                     colors: colors,
                     targetLang: targetLang,
                     scope: _scope,
+                  )
+                : _loading
+                ? Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.5,
+                      color: colors.text,
+                    ),
                   )
                 : _results.isEmpty
                 ? _NoResults(query: _query, colors: colors)
@@ -166,6 +229,29 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SearchNotice extends StatelessWidget {
+  final String message;
+  final AppColors colors;
+
+  const _SearchNotice({required this.message, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(bottom: BorderSide(color: colors.border, width: 0.5)),
+      ),
+      child: Text(
+        message,
+        style: TextStyle(fontSize: 12, color: colors.muted, height: 1.4),
       ),
     );
   }

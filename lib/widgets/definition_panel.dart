@@ -349,6 +349,7 @@ class _PanelContent extends ConsumerWidget {
         future: AiService.explainWordInContext(
           apiKey: ref.watch(openAiApiKeyProvider),
           selection: selection,
+          nativeLanguage: ref.watch(nativeLanguageProvider),
         ),
       ),
       DefinitionPanelSection.breakdown => _AiContent(
@@ -357,6 +358,7 @@ class _PanelContent extends ConsumerWidget {
         future: AiService.breakDownSentence(
           apiKey: ref.watch(openAiApiKeyProvider),
           selection: selection,
+          nativeLanguage: ref.watch(nativeLanguageProvider),
         ),
       ),
       DefinitionPanelSection.translate => _AiContent(
@@ -365,6 +367,7 @@ class _PanelContent extends ConsumerWidget {
         future: AiService.translateSelection(
           apiKey: ref.watch(openAiApiKeyProvider),
           selection: selection,
+          nativeLanguage: ref.watch(nativeLanguageProvider),
         ),
       ),
       DefinitionPanelSection.links => _LinksContent(selection: selection),

@@ -82,30 +82,48 @@ enum EnglishBibleVersion {
     subtitle: 'KJV 1611',
     shortName: 'KJV',
     assetName: 'kjv.txt',
+    isPremium: false,
+    isRemote: false,
   ),
   asv(
     displayName: 'American Standard Version',
     subtitle: 'ASV 1901',
     shortName: 'ASV',
     assetName: 'eng-asv_vpl.txt',
+    isPremium: false,
+    isRemote: false,
   ),
   douayRheims(
     displayName: 'Douay-Rheims',
     subtitle: 'Challoner 1899',
     shortName: 'DRA',
     assetName: 'engDRA_vpl.txt',
+    isPremium: false,
+    isRemote: false,
+  ),
+  esv(
+    displayName: 'English Standard Version',
+    subtitle: 'ESV via API',
+    shortName: 'ESV',
+    assetName: null,
+    isPremium: true,
+    isRemote: true,
   );
 
   final String displayName;
   final String subtitle;
   final String shortName;
-  final String assetName;
+  final String? assetName;
+  final bool isPremium;
+  final bool isRemote;
 
   const EnglishBibleVersion({
     required this.displayName,
     required this.subtitle,
     required this.shortName,
     required this.assetName,
+    required this.isPremium,
+    required this.isRemote,
   });
 }
 
