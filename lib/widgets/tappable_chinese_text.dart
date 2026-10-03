@@ -24,6 +24,8 @@ class TappableChineseText extends ConsumerStatefulWidget {
   final String fontFamily;
   final VoidCallback onTap;
   final String? verseContext;
+  final String? sourceId;
+  final String? sourceLabel;
   final String bookAbbr;
   final int chapter;
   final int verse;
@@ -37,9 +39,11 @@ class TappableChineseText extends ConsumerStatefulWidget {
     required this.fontFamily,
     required this.onTap,
     this.verseContext,
-    required this.bookAbbr,
-    required this.chapter,
-    required this.verse,
+    this.sourceId,
+    this.sourceLabel,
+    this.bookAbbr = '',
+    this.chapter = 0,
+    this.verse = 0,
     required this.language,
   });
 
@@ -216,6 +220,8 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
       verseContext: widget.verseContext,
       verseContextSelectionStart: selectionRange.start,
       verseContextSelectionEnd: selectionRange.end,
+      sourceId: widget.sourceId,
+      sourceLabel: widget.sourceLabel,
       bookAbbr: widget.bookAbbr,
       chapter: widget.chapter,
       verse: widget.verse,
@@ -246,6 +252,9 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     if (!state.isPanelOpen) return null;
     final selection = state.selection;
     if (selection == null ||
+        selection.sourceId != widget.sourceId ||
+        (selection.isTranscript &&
+            selection.verseContext != widget.verseContext) ||
         selection.bookAbbr != widget.bookAbbr ||
         selection.chapter != widget.chapter ||
         selection.verse != widget.verse) {

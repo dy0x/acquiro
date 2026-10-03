@@ -40,13 +40,15 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     final controller = ref.read(definitionPanelControllerProvider.notifier);
     final selection = state.selection;
     final savedVerses = ref.watch(savedVersesProvider);
-    final savedVerse = SavedVerse(
-      bookAbbr: selection?.bookAbbr ?? '',
-      chapter: selection?.chapter ?? 0,
-      verse: selection?.verse ?? 0,
-      text: selection?.verseContext ?? '',
-    );
-    final isSaved = selection != null && savedVerses.contains(savedVerse);
+    final savedVerse = selection != null && selection.hasBibleReference
+        ? SavedVerse(
+            bookAbbr: selection.bookAbbr,
+            chapter: selection.chapter,
+            verse: selection.verse,
+            text: selection.verseContext ?? '',
+          )
+        : null;
+    final isSaved = savedVerse != null && savedVerses.contains(savedVerse);
     if (selection == null) return const SizedBox.shrink();
 
     return DraggableScrollableSheet(
@@ -132,19 +134,20 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                           colors: colors,
                           onTap: controller.selectNext,
                         ),
-                        IconButton(
-                          onPressed: () {
-                            ref
-                                .read(savedVersesProvider.notifier)
-                                .toggle(savedVerse);
-                          },
-                          icon: Icon(
-                            isSaved
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_outline_rounded,
-                            color: isSaved ? colors.text : colors.muted,
+                        if (savedVerse != null)
+                          IconButton(
+                            onPressed: () {
+                              ref
+                                  .read(savedVersesProvider.notifier)
+                                  .toggle(savedVerse);
+                            },
+                            icon: Icon(
+                              isSaved
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_outline_rounded,
+                              color: isSaved ? colors.text : colors.muted,
+                            ),
                           ),
-                        ),
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),
                           icon: Icon(Icons.close_rounded, color: colors.muted),
@@ -487,7 +490,7 @@ class _DictionaryContent extends StatelessWidget {
         if (selection.verseContext != null &&
             selection.verseContext!.isNotEmpty) ...[
           Text(
-            'Verse context',
+            selection.isTranscript ? 'Transcript context' : 'Verse context',
             style: TextStyle(
               fontSize: 12,
               letterSpacing: 0.3,

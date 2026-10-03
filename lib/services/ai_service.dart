@@ -118,14 +118,18 @@ class AiService {
     AiTask task,
   ) {
     final language = selection.language == TargetLanguage.chineseCUV
-        ? 'Chinese (Biblical/Classical register)'
+        ? (selection.isTranscript
+              ? 'Modern spoken Mandarin Chinese (lecture or conversation transcript)'
+              : 'Chinese (Biblical/Classical register)')
         : 'Latin (Vulgate)';
+    final passage = selection.isTranscript ? 'transcript passage' : 'verse';
+    final passageLabel = selection.isTranscript ? 'Passage' : 'Verse';
     final responseLanguage = nativeLanguage.displayName;
     final glossLine = selection.glosses.take(3).join('; ');
     final verseContext = selection.verseContext?.trim();
     final contextLine = verseContext == null || verseContext.isEmpty
         ? ''
-        : '\nVerse context: "$verseContext"';
+        : '\n$passageLabel context: "$verseContext"';
 
     return switch (task) {
       AiTask.explain =>
@@ -134,12 +138,12 @@ You are a careful language tutor for $language.
 
 Respond in $responseLanguage only. Do not explain in the source language unless quoting the selected word.
 
-Explain what the word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} means in this verse context. Dictionary glosses: $glossLine.$contextLine
+Explain what the word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} means in this $passage context. Dictionary glosses: $glossLine.$contextLine
 
 Be concise and practical. Cover:
 - likely meaning in context
 - grammar or morphology
-- why that sense fits this verse
+- why that sense fits this $passage
 
 Return 3 short paragraphs with these exact labels, but write the content in $responseLanguage:
 Meaning:
@@ -150,16 +154,16 @@ Context:
         '''
 You are a careful language tutor for $language.
 
-Respond in $responseLanguage only, except for source-language segment headings copied from the verse.
+Respond in $responseLanguage only, except for source-language segment headings copied from the $passage.
 
-Break down the verse context into meaningful phrases for a learner. Focus especially on the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''}.
+Break down the $passage context into meaningful phrases for a learner. Focus especially on the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''}.
 $contextLine
 
 Dictionary glosses for the selected word: $glossLine.
 
 Rules:
-- Use the actual verse context if present; do not invent a different sentence.
-- Split into 2-6 short source-language segments in verse order.
+- Use the actual $passage context if present; do not invent a different sentence.
+- Split into 2-6 short source-language segments in passage order.
 - For each segment, give a natural meaning in $responseLanguage.
 - Explain grammar only when useful, especially for the selected word.
 - Keep it compact and learner-friendly.
@@ -183,15 +187,15 @@ Explanation:
         '''
 You are a careful translator for $language.
 
-Respond in $responseLanguage only. Translate the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} and its verse context into natural $responseLanguage.
+Respond in $responseLanguage only. Translate the selected word "${selection.selectedText}"${selection.reading.isNotEmpty ? ' (${selection.reading})' : ''} and its $passage context into natural $responseLanguage.
 Dictionary glosses: $glossLine.$contextLine
 
 Return these exact labels, but write the content in $responseLanguage:
 Word:
 [short word translation]
 
-Verse:
-[natural translation of the relevant sentence or verse]
+$passageLabel:
+[natural translation of the relevant sentence or $passage]
 
 Note:
 [one short note about nuance or ambiguity]
