@@ -122,6 +122,30 @@ flutter run
 flutter test
 ```
 
+### Pull and test on iPhone
+
+Keep a clone on your Mac for iOS builds. After pushing changes to GitHub from
+your server, connect and unlock your iPhone, then run:
+
+```bash
+./tool/run_iphone.sh
+```
+
+The script pulls the current branch from `origin` with a fast-forward merge,
+installs Flutter dependencies, and runs a release build on
+`00008150-000C09C92693401C`. It stops if there are local changes or the branches
+have diverged. Use `git switch master` first to test changes on master.
+
+To target another phone, find its ID with `flutter devices`, then run:
+
+```bash
+./tool/run_iphone.sh YOUR_DEVICE_ID
+```
+
+You can also set `IPHONE_DEVICE_ID` in your shell. The Mac needs Flutter, Xcode,
+and signing configured for the app; the server only needs to push the source
+changes to GitHub.
+
 ---
 
 ## How word lookup works
