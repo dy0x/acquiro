@@ -17,6 +17,21 @@ void main() async {
   runApp(
     ProviderScope(
       overrides: [
+        transcriptFontSizeProvider.overrideWith(
+          (ref) => prefs.getDouble('transcriptFontSize') ?? 20.0,
+        ),
+        transcriptEnglishFontSizeProvider.overrideWith(
+          (ref) => prefs.getDouble('transcriptEnglishFontSize') ?? 16.0,
+        ),
+        transcriptShowPinyinProvider.overrideWith(
+          (ref) => prefs.getBool('transcriptShowPinyin') ?? false,
+        ),
+        transcriptToneColoringProvider.overrideWith(
+          (ref) => prefs.getBool('transcriptToneColoring') ?? false,
+        ),
+        transcriptShowTranslationProvider.overrideWith(
+          (ref) => prefs.getBool('transcriptShowTranslation') ?? false,
+        ),
         appThemeModeProvider.overrideWith(
           (ref) =>
               AppThemeMode.values[prefs.getInt('themeMode') ??
@@ -43,10 +58,7 @@ void main() async {
                   ReaderFontStyle.sans.index],
         ),
         englishFontSizeProvider.overrideWith(
-          (ref) =>
-              prefs.getDouble('englishFontSize') ??
-              prefs.getDouble('fontSize') ??
-              20.0,
+          (ref) => prefs.getDouble('englishFontSize') ?? 16.0,
         ),
         fontSizeProvider.overrideWith(
           (ref) => prefs.getDouble('fontSize') ?? 20.0,
@@ -110,6 +122,26 @@ class _PrefsObserver extends ProviderObserver {
     Object? newValue,
     ProviderContainer container,
   ) {
+    if (provider == transcriptFontSizeProvider) {
+      _prefs.setDouble('transcriptFontSize', newValue as double);
+      return;
+    }
+    if (provider == transcriptEnglishFontSizeProvider) {
+      _prefs.setDouble('transcriptEnglishFontSize', newValue as double);
+      return;
+    }
+    if (provider == transcriptShowPinyinProvider) {
+      _prefs.setBool('transcriptShowPinyin', newValue as bool);
+      return;
+    }
+    if (provider == transcriptToneColoringProvider) {
+      _prefs.setBool('transcriptToneColoring', newValue as bool);
+      return;
+    }
+    if (provider == transcriptShowTranslationProvider) {
+      _prefs.setBool('transcriptShowTranslation', newValue as bool);
+      return;
+    }
     if (provider == appThemeModeProvider) {
       _prefs.setInt('themeMode', (newValue as AppThemeMode).index);
     } else if (provider == targetLanguageProvider) {

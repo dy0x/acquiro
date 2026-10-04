@@ -143,42 +143,51 @@ void main() {
     expect(service.starts, 0);
   });
 
-  testWidgets(
-    'only final text has lookup; following can pause while recording continues',
-    (tester) async {
-      final service = _Speech();
-      addTearDown(service.bus.close);
-      await mount(tester, service);
-      await tester.tap(find.text('Start listening'));
-      await tester.pumpAndSettle();
-      expect(service.starts, 1);
-      expect(find.text('Stop and save'), findsOneWidget);
-      service.speech('one', '神', finalText: false);
-      await tester.pumpAndSettle();
-      expect(find.byType(TappableChineseText), findsNothing);
-      await tester.tap(find.text('神'));
-      await tester.pumpAndSettle();
-      expect(find.text('Return to live'), findsOneWidget);
-      service.speech('one', '神', finalText: true);
-      await tester.pumpAndSettle();
-      final passage = tester.widget<TappableChineseText>(
-        find.byType(TappableChineseText),
-      );
-      expect(passage.sourceId, 'session/one');
-      expect(passage.verseContext, '神');
-      expect(passage.bookAbbr, isEmpty);
-      expect(find.text('Return to live · 1 new'), findsOneWidget);
-      expect(service.stops, 0);
-      await tester.tap(find.text('Return to live · 1 new'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Return to live'), findsNothing);
-      await tester.tap(find.text('Stop and save'));
-      await tester.pumpAndSettle();
-      expect(service.stops, 1);
-      expect(find.text('New session'), findsOneWidget);
-      expect(find.byType(TappableChineseText), findsOneWidget);
-    },
-  );
+  testWidgets('partial text has lookup and updates while recording continues', (
+    tester,
+  ) async {
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    await mount(tester, service);
+    await tester.tap(find.text('Start listening'));
+    await tester.pumpAndSettle();
+    expect(service.starts, 1);
+    expect(find.text('Stop and save'), findsOneWidget);
+    service.speech('one', '神', finalText: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(TappableChineseText), findsOneWidget);
+    await tester.tap(find.text('神'));
+    await tester.pumpAndSettle();
+    expect(find.text('Return to live'), findsOneWidget);
+    service.speech('one', '神爱', finalText: false);
+    await tester.pumpAndSettle();
+    final partial = tester.widget<TappableChineseText>(
+      find.byType(TappableChineseText),
+    );
+    expect(partial.verseContext, '神爱');
+    expect(partial.segments.map((word) => word.text).join(), '神爱');
+    expect(service.stops, 0);
+    service.speech('one', '神', finalText: true);
+    await tester.pumpAndSettle();
+    final passage = tester.widget<TappableChineseText>(
+      find.byType(TappableChineseText),
+    );
+    expect(passage.sourceId, 'session/one');
+    expect(passage.verseContext, '神');
+    expect(passage.bookAbbr, isEmpty);
+    expect(find.text('Return to live · 1 new'), findsOneWidget);
+    expect(service.stops, 0);
+    await tester.tap(find.byIcon(Icons.close_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Return to live · 1 new'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Return to live'), findsNothing);
+    await tester.tap(find.text('Stop and save'));
+    await tester.pumpAndSettle();
+    expect(service.stops, 1);
+    expect(find.text('New session'), findsOneWidget);
+    expect(find.byType(TappableChineseText), findsOneWidget);
+  });
 
   testWidgets('saved transcript history retains stopped sessions', (
     tester,
@@ -191,5 +200,59 @@ void main() {
     await mount(tester, service, child: const TranscriptHistoryScreen());
     expect(find.text('Sermon'), findsOneWidget);
     expect(find.textContaining('1 passages'), findsOneWidget);
+  });
+  testWidgets('transcript controls are independent and show smaller English', (
+    tester,
+  ) async {
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    const channel = MethodChannel('acquiro/translation');
+    final requests = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'translate') {
+        requests.add((call.arguments as Map)['text'] as String);
+        return 'God';
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await mount(tester, service);
+    await tester.tap(find.text('Start listening'));
+    await tester.pumpAndSettle();
+    service.speech('one', '神', finalText: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Transcript settings'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ListenScreen)),
+    );
+    await tester.tap(find.text('Pinyin'));
+    await tester.tap(find.text('Tone colouring'));
+    await tester.tap(find.byTooltip('Increase Chinese font size'));
+    await tester.tap(find.text('English translation'));
+    await tester.pumpAndSettle();
+    expect(container.read(showPinyinProvider), false);
+    expect(container.read(toneColoringProvider), false);
+    expect(container.read(fontSizeProvider), 20);
+    expect(container.read(transcriptFontSizeProvider), 22);
+    expect(container.read(transcriptEnglishFontSizeProvider), 16);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    final chinese = tester.widget<TappableChineseText>(
+      find.byType(TappableChineseText),
+    );
+    expect(chinese.showPinyin, true);
+    expect(chinese.toneColoring, true);
+    expect(chinese.fontSize, 22);
+    expect(tester.widget<Text>(find.text('God')).style!.fontSize, 16);
+    expect(requests, ['神']);
+    expect(service.stops, 0);
   });
 }

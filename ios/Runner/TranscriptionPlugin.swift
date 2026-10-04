@@ -3,6 +3,8 @@ import CoreMedia
 import Flutter
 import Speech
 import UIKit
+import SwiftUI
+import Translation
 
 struct TranscriptSegment: Codable, Equatable {
   let id: String
@@ -99,6 +101,16 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let instance = TranscriptionPlugin()
+    let translation = FlutterMethodChannel(name: "acquiro/translation", binaryMessenger: registrar.messenger())
+    translation.setMethodCallHandler { call, result in
+      Task { @MainActor in
+        guard #available(iOS 26.0, *) else {
+          result(FlutterError(code: "unavailable", message: "On-device translation requires iOS 26 or later.", details: nil))
+          return
+        }
+        await TranscriptTranslation.handle(call, result: result, presenter: registrar.viewController)
+      }
+    }
     let methods = FlutterMethodChannel(name: "acquiro/transcription", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(instance, channel: methods)
     FlutterEventChannel(name: "acquiro/transcription/events", binaryMessenger: registrar.messenger())
@@ -245,7 +257,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
     try await AssetInventory.reserve(locale: locale)
     let module = SpeechTranscriber(locale: locale, transcriptionOptions: [],
-      reportingOptions: [.volatileResults], attributeOptions: [.audioTimeRange])
+      reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
     if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
       emit(["type": "progress", "progress": 0.0])
       try await request.downloadAndInstall()
@@ -299,9 +311,9 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       }
       let analyzer = SpeechAnalyzer(modules: [module])
       self.analyzer = analyzer
-      let (inputs, inputContinuation) = AsyncStream<AnalyzerInput>.makeStream(bufferingPolicy: .bufferingOldest(32))
+      let (inputs, inputContinuation) = AsyncStream<AnalyzerInput>.makeStream(bufferingPolicy: .bufferingOldest(128))
       self.input = inputContinuation
-      let (buffers, audioContinuation) = AsyncStream<AVAudioPCMBuffer>.makeStream(bufferingPolicy: .bufferingOldest(32))
+      let (buffers, audioContinuation) = AsyncStream<AVAudioPCMBuffer>.makeStream(bufferingPolicy: .bufferingOldest(128))
       self.audio = audioContinuation
       let now = Date()
       session = TranscriptSession(id: UUID().uuidString, title: "Listening · \(DateFormatter.localizedString(from: now, dateStyle: .medium, timeStyle: .short))",
@@ -351,7 +363,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           await self?.fail(error)
         }
       }
-      engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: sourceFormat) { [weak self] buffer, _ in
+      engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: sourceFormat) { [weak self] buffer, _ in
         guard let copy = AVAudioPCMBuffer(pcmFormat: buffer.format, frameCapacity: buffer.frameLength) else {
           Task { @MainActor in await self?.fail(TranscriptionFailure("Unable to retain microphone audio. Recording stopped; this session contains a gap.")) }
           return
@@ -504,5 +516,77 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     error = "Audio was interrupted. Start a new session to resume listening."
     publish()
     do { try await stop() } catch { }
+  }
+}
+
+@available(iOS 26.0, *)
+@MainActor
+private enum TranscriptTranslation {
+  static func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult, presenter: UIViewController?) async {
+    let arguments = call.arguments as? [String: Any] ?? [:]
+    let locale = (arguments["locale"] as? String ?? "zh-CN").uppercased()
+    let source = Locale.Language(identifier: locale.contains("TW") || locale.contains("HANT") ? "zh-Hant" : "zh-Hans")
+    let target = Locale.Language(identifier: "en")
+    if call.method == "prepare" {
+      guard var presenter else {
+        result(FlutterError(code: "unavailable", message: "Unable to open translation setup.", details: nil))
+        return
+      }
+      while let presented = presenter.presentedViewController { presenter = presented }
+      var completed = false
+      var host: UIViewController?
+      let finish: (FlutterError?) -> Void = { error in
+        guard !completed else { return }
+        completed = true
+        host?.dismiss(animated: true) { result(error) }
+        host = nil
+      }
+      host = UIHostingController(rootView: TranscriptTranslationSetup(source: source, target: target, finish: finish))
+      host?.isModalInPresentation = true
+      if let host { presenter.present(host, animated: true) }
+    } else if call.method == "translate", let text = arguments["text"] as? String {
+      let availability = await LanguageAvailability().status(from: source, to: target)
+      guard availability == .installed else {
+        result(FlutterError(code: "download_required", message: "Download Chinese–English in Transcript settings to enable offline translation.", details: nil))
+        return
+      }
+      do {
+        let session = TranslationSession(installedSource: source, target: target)
+        let response = try await session.translate(text)
+        result(response.targetText)
+      } catch {
+        result(FlutterError(code: "translation_failed", message: error.localizedDescription, details: nil))
+      }
+    } else {
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+@available(iOS 26.0, *)
+private struct TranscriptTranslationSetup: View {
+  let source: Locale.Language
+  let target: Locale.Language
+  let finish: (FlutterError?) -> Void
+
+  var body: some View {
+    VStack(spacing: 20) {
+      Text("Chinese–English translation").font(.title2)
+      Text("Download the languages once to translate transcripts on your iPhone.")
+        .multilineTextAlignment(.center)
+      ProgressView()
+      Button("Cancel") {
+        finish(FlutterError(code: "cancelled", message: "Translation setup was cancelled.", details: nil))
+      }
+    }
+    .padding(32)
+    .translationTask(source: source, target: target) { session in
+      do {
+        try await session.prepareTranslation()
+        finish(nil)
+      } catch {
+        finish(FlutterError(code: "translation_failed", message: error.localizedDescription, details: nil))
+      }
+    }
   }
 }

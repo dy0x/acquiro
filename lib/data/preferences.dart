@@ -26,7 +26,7 @@ final fontStyleProvider = StateProvider<ReaderFontStyle>(
 );
 
 final fontSizeProvider = StateProvider<double>((ref) => 20.0);
-final englishFontSizeProvider = StateProvider<double>((ref) => 20.0);
+final englishFontSizeProvider = StateProvider<double>((ref) => 16.0);
 
 enum AppThemeMode { system, light, sepia, dark, amoled }
 
@@ -87,3 +87,9 @@ extension NativeLanguageBible on NativeLanguage {
         EnglishBibleVersion.esv => null,
       };
 }
+
+final transcriptFontSizeProvider = StateProvider<double>((ref) => 20.0);
+final transcriptEnglishFontSizeProvider = StateProvider<double>((ref) => 16.0);
+final transcriptShowPinyinProvider = StateProvider<bool>((ref) => false);
+final transcriptToneColoringProvider = StateProvider<bool>((ref) => false);
+final transcriptShowTranslationProvider = StateProvider<bool>((ref) => false);

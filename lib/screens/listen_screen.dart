@@ -7,11 +7,13 @@ import '../data/definition_panel_controller.dart';
 import '../data/dictionary_repository.dart';
 import '../data/preferences.dart';
 import '../data/transcription_provider.dart';
+import '../data/transcript_translation_provider.dart';
 import '../models/language.dart';
 import '../models/transcript.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tappable_chinese_text.dart';
+import '../widgets/transcript_settings_sheet.dart';
 
 class ListenScreen extends ConsumerStatefulWidget {
   const ListenScreen({super.key});
@@ -48,6 +50,14 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
       appBar: AppBar(
         title: const Text('Listen'),
         actions: [
+          IconButton(
+            tooltip: 'Transcript settings',
+            onPressed: () => showTranscriptSettingsSheet(
+              context,
+              locale: session?.locale ?? selectedLocale ?? 'zh-CN',
+            ),
+            icon: const Icon(Icons.tune_rounded),
+          ),
           IconButton(
             tooltip: 'Saved transcripts',
             onPressed: () => context.push('/listen/sessions'),
@@ -196,7 +206,7 @@ class _ListenWelcome extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               reason ??
-                  'Listen to a lecture or sermon, then tap or hold a word to look it up. '
+                  'Listen to a lecture or sermon, tap or hold a word to look it up as you listen. '
                       'You can switch to Bible while listening continues.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, height: 1.6, color: colors.muted),
@@ -279,7 +289,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
     final colors = AppColors.of(context);
     final service = ref.watch(segmentationServiceProvider);
     final dictionary = ref.watch(dictionaryRepositoryProvider);
-    final fontSize = ref.watch(fontSizeProvider);
+    final fontSize = ref.watch(transcriptFontSizeProvider);
     final fontFamily = ref.watch(fontStyleProvider) == ReaderFontStyle.serif
         ? 'NotoSerifSC'
         : 'NotoSansSC';
@@ -332,9 +342,15 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            if (segment.isFinal && service != null)
+                            if (service != null)
                               TappableChineseText(
                                 segments: _words(segment, service),
+                                showPinyin: ref.watch(
+                                  transcriptShowPinyinProvider,
+                                ),
+                                toneColoring: ref.watch(
+                                  transcriptToneColoringProvider,
+                                ),
                                 colors: colors,
                                 fontSize: fontSize,
                                 fontFamily: fontFamily,
@@ -356,6 +372,11 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                                   fontSize: fontSize,
                                   height: 1.9,
                                 ),
+                              ),
+                            if (ref.watch(transcriptShowTranslationProvider))
+                              _TranscriptEnglish(
+                                segment: segment,
+                                locale: widget.session.locale,
                               ),
                           ],
                         ),
@@ -508,6 +529,14 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
               ? null
               : [
                   IconButton(
+                    tooltip: 'Transcript settings',
+                    onPressed: () => showTranscriptSettingsSheet(
+                      context,
+                      locale: session.locale,
+                    ),
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                  IconButton(
                     tooltip: 'Copy transcript',
                     onPressed: () async {
                       await Clipboard.setData(
@@ -585,4 +614,47 @@ String _sessionDate(DateTime time) {
   return '${local.day}/${local.month}/${local.year} '
       '${local.hour.toString().padLeft(2, '0')}:'
       '${local.minute.toString().padLeft(2, '0')}';
+}
+
+class _TranscriptEnglish extends ConsumerWidget {
+  final TranscriptSegment segment;
+  final String locale;
+  const _TranscriptEnglish({required this.segment, required this.locale});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    final translation = ref.watch(
+      transcriptTranslationProvider((
+        text: segment.text,
+        locale: locale,
+        isFinal: segment.isFinal,
+        revision: ref.watch(transcriptTranslationRevisionProvider),
+      )),
+    );
+    final fontSize = ref.watch(transcriptEnglishFontSizeProvider);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: translation.when(
+        data: (text) => Text(
+          text,
+          style: TextStyle(
+            color: colors.muted,
+            fontSize: fontSize,
+            height: 1.5,
+          ),
+        ),
+        loading: () => Text(
+          'Translating…',
+          style: TextStyle(color: colors.muted, fontSize: 12),
+        ),
+        error: (error, _) => Text(
+          error is PlatformException
+              ? error.message ?? 'Translation unavailable.'
+              : 'Translation unavailable on this device.',
+          style: TextStyle(color: colors.muted, fontSize: 12),
+        ),
+      ),
+    );
+  }
 }

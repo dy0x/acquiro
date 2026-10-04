@@ -18,6 +18,8 @@ import 'rich_highlight_text.dart';
 import 'text_hit_test.dart';
 
 class TappableChineseText extends ConsumerStatefulWidget {
+  final bool? showPinyin;
+  final bool? toneColoring;
   final List<Segment> segments;
   final AppColors colors;
   final double fontSize;
@@ -34,6 +36,8 @@ class TappableChineseText extends ConsumerStatefulWidget {
   const TappableChineseText({
     super.key,
     required this.segments,
+    this.showPinyin,
+    this.toneColoring,
     required this.colors,
     required this.fontSize,
     required this.fontFamily,
@@ -270,10 +274,10 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     final colors = widget.colors;
     final panelActiveIdx = _panelActiveIdx();
     final toneColoring =
-        ref.watch(toneColoringProvider) &&
+        (widget.toneColoring ?? ref.watch(toneColoringProvider)) &&
         widget.language == TargetLanguage.chineseCUV;
     final showPinyin =
-        ref.watch(showPinyinProvider) &&
+        (widget.showPinyin ?? ref.watch(showPinyinProvider)) &&
         widget.language == TargetLanguage.chineseCUV;
     final annotations = <PinyinAnnotation>[];
     final textStyle = TextStyle(
