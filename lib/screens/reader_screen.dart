@@ -16,6 +16,7 @@ import '../models/language.dart';
 import '../models/verse.dart';
 import '../services/esv_service.dart';
 import '../services/segmentation_service.dart';
+import '../services/reader_selection_context.dart';
 import '../theme/app_theme.dart';
 import '../widgets/definition_overlay.dart';
 import '../widgets/chapter_swipe.dart';
@@ -675,6 +676,11 @@ class _VerseListPageState extends State<_VerseListPage> {
         final verse = widget.targetVerses[i];
         return VerseWidget(
           targetVerse: verse,
+          selectionContextBuilder: (selected) => buildChapterSelectionContext(
+            verses: widget.targetVerses,
+            getSegments: widget.getSegments,
+            selected: selected,
+          ),
           nativeVerse: widget.nativeMap[verse.verse],
           segments: widget.hasDictionary
               ? widget.getSegments(verse)

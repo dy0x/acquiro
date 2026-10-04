@@ -11,6 +11,7 @@ import '../models/language.dart';
 import '../models/reader_selection.dart';
 import '../data/definition_panel_controller.dart';
 import '../services/segmentation_service.dart';
+import '../services/reader_selection_context.dart';
 import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
 import 'definition_panel.dart';
@@ -21,6 +22,8 @@ class TappableChineseText extends ConsumerStatefulWidget {
   final bool? showPinyin;
   final bool? toneColoring;
   final List<Segment> segments;
+  final DefinitionSelectionContext Function(ReaderSelection)?
+  selectionContextBuilder;
   final AppColors colors;
   final double fontSize;
   final String fontFamily;
@@ -36,6 +39,7 @@ class TappableChineseText extends ConsumerStatefulWidget {
   const TappableChineseText({
     super.key,
     required this.segments,
+    this.selectionContextBuilder,
     this.showPinyin,
     this.toneColoring,
     required this.colors,
@@ -79,7 +83,7 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
   }
 
   void _rebuild() {
-    _merged = _mergePunctuation(widget.segments);
+    _merged = mergeLookupSegments(widget.segments);
     _charRanges = [];
     _hitRanges = [];
     int cursor = 0;
@@ -169,6 +173,9 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     }
 
     if (selectedIndex == null || selections.isEmpty) return null;
+    if (widget.selectionContextBuilder != null) {
+      return widget.selectionContextBuilder!(selections[selectedIndex]);
+    }
     return DefinitionSelectionContext(
       selections: selections,
       selectedIndex: selectedIndex,
@@ -338,21 +345,5 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
         ),
       ),
     );
-  }
-
-  static List<(String, DictionaryEntry?, int)> _mergePunctuation(
-    List<Segment> segs,
-  ) {
-    final result = <(String, DictionaryEntry?, int)>[];
-    for (int i = 0; i < segs.length; i++) {
-      final seg = segs[i];
-      if (seg.isPunctuation && result.isNotEmpty) {
-        final (prevText, prevEntry, prevIdx) = result.removeLast();
-        result.add((prevText + seg.text, prevEntry, prevIdx));
-      } else {
-        result.add((seg.text, seg.entry, i));
-      }
-    }
-    return result;
   }
 }

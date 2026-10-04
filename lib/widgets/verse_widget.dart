@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart' show Share;
 
 import '../data/preferences.dart';
+import '../data/definition_panel_controller.dart';
+import '../models/reader_selection.dart';
 import '../data/reader_bookmarks_provider.dart';
 import '../data/saved_verses_provider.dart';
 import '../models/book.dart';
@@ -20,6 +22,8 @@ class VerseWidget extends ConsumerStatefulWidget {
   final Verse targetVerse;
   final Verse? nativeVerse;
   final List<Segment> segments;
+  final DefinitionSelectionContext Function(ReaderSelection)?
+  selectionContextBuilder;
   final bool tappable;
   final AppColors colors;
   final double fontSize;
@@ -31,6 +35,7 @@ class VerseWidget extends ConsumerStatefulWidget {
     required this.targetVerse,
     this.nativeVerse,
     required this.segments,
+    this.selectionContextBuilder,
     required this.tappable,
     required this.colors,
     required this.fontSize,
@@ -221,6 +226,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     Widget textContent = widget.tappable
         ? TappableChineseText(
             segments: widget.segments,
+            selectionContextBuilder: widget.selectionContextBuilder,
             colors: colors,
             fontSize: scaledFontSize,
             fontFamily: widget.fontFamily,
