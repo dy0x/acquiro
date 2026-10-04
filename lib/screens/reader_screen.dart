@@ -226,6 +226,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           return const Scaffold(body: Center(child: Text('Book not found')));
         }
 
+        void settleChapter() {
+          if (!mounted || !_pageController.hasClients) return;
+          final position = _pageController.page!;
+          if ((position - position.round()).abs() > 0.001) return;
+          final page = position.round();
+          if (_pendingBookmarkRoute != null) return;
+          if (_prevBookAbbr != null && page == 0) {
+            final previousBook = bible.bookByAbbr(
+              _prevBookAbbr,
+              targetLang.bibleLanguage,
+            );
+            if (previousBook == null || previousBook.chapterCount == 0) return;
+            context.go(
+              '/bible/book/$_prevBookAbbr/${previousBook.chapterCount}/1',
+            );
+            return;
+          }
+          final lastPage = targetBook.chapterCount + _pageOffset;
+          if (_nextBookAbbr != null && page == lastPage) {
+            context.go('/bible/book/$_nextBookAbbr/1/1');
+            return;
+          }
+          setState(() => _currentChapter = page - _pageOffset + 1);
+        }
+
         final safeChapter = _currentChapter.clamp(1, targetBook.chapterCount);
         final primaryName = targetBook.primaryNameFor(targetLang);
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
@@ -284,6 +309,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   },
                   child: ChapterSwipe(
                     controller: _pageController,
+                    onSettled: settleChapter,
                     child: PageView.builder(
                       physics: const NeverScrollableScrollPhysics(),
                       controller: _pageController,
@@ -291,30 +317,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           targetBook.chapterCount +
                           _pageOffset +
                           (_nextBookAbbr != null ? 1 : 0),
-                      onPageChanged: (page) {
-                        if (_prevBookAbbr != null && page == 0) {
-                          if (_pendingBookmarkRoute != null) return;
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) {
-                              context.go('/bible/book/$_prevBookAbbr/1/1');
-                            }
-                          });
-                          return;
-                        }
-                        final lastPage = targetBook.chapterCount + _pageOffset;
-                        if (_nextBookAbbr != null && page == lastPage) {
-                          if (_pendingBookmarkRoute != null) return;
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) {
-                              context.go('/bible/book/$_nextBookAbbr/1/1');
-                            }
-                          });
-                          return;
-                        }
-                        setState(
-                          () => _currentChapter = page - _pageOffset + 1,
-                        );
-                      },
                       itemBuilder: (context, index) {
                         // Boundary pages — show adjacent book name while navigating
                         if (_prevBookAbbr != null && index == 0) {
@@ -396,16 +398,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         total: targetBook.chapterCount,
                         colors: colors,
                         onPrev: safeChapter > 1
-                            ? () => _pageController.previousPage(
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut,
-                              )
+                            ? () async {
+                                await _pageController.previousPage(
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
+                                );
+                                settleChapter();
+                              }
                             : null,
                         onNext: safeChapter < targetBook.chapterCount
-                            ? () => _pageController.nextPage(
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut,
-                              )
+                            ? () async {
+                                await _pageController.nextPage(
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
+                                );
+                                settleChapter();
+                              }
                             : null,
                       )
                     : const SizedBox.shrink(),

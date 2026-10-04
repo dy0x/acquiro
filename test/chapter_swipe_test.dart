@@ -7,6 +7,7 @@ void main() {
     'vertical and diagonal scrolling stay in chapter; horizontal swipes turn pages',
     (tester) async {
       final pages = PageController();
+      var settledCount = 0;
       final scroll = ScrollController();
       addTearDown(pages.dispose);
       addTearDown(scroll.dispose);
@@ -15,6 +16,7 @@ void main() {
           home: Scaffold(
             body: ChapterSwipe(
               controller: pages,
+              onSettled: () => settledCount++,
               child: PageView(
                 controller: pages,
                 physics: const NeverScrollableScrollPhysics(),
@@ -44,9 +46,14 @@ void main() {
         await gesture.moveBy(const Offset(-50, 0));
         await tester.pump(const Duration(milliseconds: 16));
       }
+      expect(pages.page, greaterThan(0.5));
+      expect(settledCount, 0);
       await gesture.up();
+      await tester.pump();
+      expect(settledCount, 0);
       await tester.pumpAndSettle();
       expect(pages.page, 1);
+      expect(settledCount, 1);
       expect(tester.takeException(), isNull);
     },
   );
