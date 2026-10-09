@@ -610,6 +610,11 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.menu_book_outlined,
       ),
       (
+        'Berean Standard Bible (BSB)',
+        'Public domain. Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.',
+        Icons.menu_book_outlined,
+      ),
+      (
         'American Standard Version (ASV)',
         'Public domain 1901 text from eBible.org verse-per-line distribution.',
         Icons.menu_book_outlined,

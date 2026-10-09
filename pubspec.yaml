@@ -27,6 +27,7 @@ flutter:
 
   assets:
     - assets/data/CUVS.txt
+    - assets/data/bsb.txt
     - assets/data/kjv.txt
     - assets/data/eng-asv_vpl.txt
     - assets/data/engDRA_vpl.txt

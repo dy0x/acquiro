@@ -108,6 +108,14 @@ enum EnglishBibleVersion {
     assetName: null,
     isPremium: true,
     isRemote: true,
+  ),
+  bsb(
+    displayName: 'Berean Standard Bible',
+    subtitle: 'BSB · Public domain',
+    shortName: 'BSB',
+    assetName: 'bsb.txt',
+    isPremium: false,
+    isRemote: false,
   );
 
   final String displayName;

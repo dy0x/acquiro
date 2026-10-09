@@ -2,6 +2,8 @@
 
 ## Pending
 
+- [ ] Consider World English Bible (WEB) as an additional English translation — optional possibility, not committed scope.
+
 - [ ] #3 Fix Israeli lookup
 - [ ] #5 Explore glass bottom nav
 - [ ] #6 Fix audio and images

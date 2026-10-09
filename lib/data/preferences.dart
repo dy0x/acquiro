@@ -82,6 +82,7 @@ extension NativeLanguageBible on NativeLanguage {
   BibleLanguage? localBibleLanguageFor(EnglishBibleVersion version) =>
       switch (version) {
         EnglishBibleVersion.kjv => BibleLanguage.englishKjv,
+        EnglishBibleVersion.bsb => BibleLanguage.englishBsb,
         EnglishBibleVersion.asv => BibleLanguage.englishAsv,
         EnglishBibleVersion.douayRheims => BibleLanguage.englishDouayRheims,
         EnglishBibleVersion.esv => null,
