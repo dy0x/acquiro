@@ -4,7 +4,7 @@ import '../models/dictionary_entry.dart';
 
 typedef LatinIndex = ({
   Map<String, DictionaryEntry> lemmas,
-  Map<String, String> redirects,
+  Map<String, List<String>> redirects,
 });
 
 class LatinDictionaryLoader {
@@ -12,7 +12,7 @@ class LatinDictionaryLoader {
   /// Safe to run in a compute() isolate.
   static LatinIndex buildIndex(List<String> jsonStrings) {
     final lemmas = <String, DictionaryEntry>{};
-    final redirects = <String, String>{};
+    final redirects = <String, List<String>>{};
 
     for (final jsonStr in jsonStrings) {
       final rows = jsonDecode(jsonStr) as List<dynamic>;
@@ -23,7 +23,8 @@ class LatinDictionaryLoader {
         if (tags.contains('non-lemma')) {
           final lemmaName = row[5];
           if (lemmaName is String && lemmaName.isNotEmpty) {
-            redirects[term.toLowerCase()] = lemmaName;
+            final targets = redirects.putIfAbsent(term.toLowerCase(), () => []);
+            if (!targets.contains(lemmaName)) targets.add(lemmaName);
           }
         } else {
           if (lemmas.containsKey(term)) continue;
@@ -33,7 +34,11 @@ class LatinDictionaryLoader {
               ? defs.whereType<String>().where((s) => s.isNotEmpty).toList()
               : <String>[];
           if (glosses.isEmpty) continue;
-          final entry = DictionaryEntry(term: term, reading: reading, glosses: glosses);
+          final entry = DictionaryEntry(
+            term: term,
+            reading: reading,
+            glosses: glosses,
+          );
           lemmas[term] = entry;
           final norm = _stripMacrons(term);
           if (norm != term) lemmas.putIfAbsent(norm, () => entry);
@@ -51,8 +56,14 @@ class LatinDictionaryLoader {
   }
 
   static String _stripMacrons(String s) => s
-      .replaceAll('ā', 'a').replaceAll('ē', 'e')
-      .replaceAll('ī', 'i').replaceAll('ō', 'o').replaceAll('ū', 'u')
-      .replaceAll('Ā', 'A').replaceAll('Ē', 'E')
-      .replaceAll('Ī', 'I').replaceAll('Ō', 'O').replaceAll('Ū', 'U');
+      .replaceAll('ā', 'a')
+      .replaceAll('ē', 'e')
+      .replaceAll('ī', 'i')
+      .replaceAll('ō', 'o')
+      .replaceAll('ū', 'u')
+      .replaceAll('Ā', 'A')
+      .replaceAll('Ē', 'E')
+      .replaceAll('Ī', 'I')
+      .replaceAll('Ō', 'O')
+      .replaceAll('Ū', 'U');
 }
