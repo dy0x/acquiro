@@ -33,7 +33,7 @@ class _SettingsSheet extends ConsumerWidget {
     final colors = AppColors.of(context);
     final target = ref.watch(targetLanguageProvider);
     final native = ref.watch(nativeLanguageProvider);
-    final englishVersion = ref.watch(englishBibleVersionProvider);
+    final englishVersions = ref.watch(englishBibleVersionsProvider);
     final premiumEnabled = ref.watch(premiumEnabledProvider);
     final esvConfigured = ref.watch(
       englishVersionConfiguredProvider(EnglishBibleVersion.esv),
@@ -187,7 +187,56 @@ class _SettingsSheet extends ConsumerWidget {
           ),
 
           const SizedBox(height: 8),
-          _SectionLabel(label: 'ENGLISH VERSION', colors: colors),
+          _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              'Select translations, then use the arrows to set their reading order.',
+              style: TextStyle(color: colors.muted, fontSize: 12),
+            ),
+          ),
+          for (var i = 0; i < englishVersions.length; i++)
+            ListTile(
+              title: Text(
+                '${i + 1}. ${englishVersions[i].shortName}',
+                style: TextStyle(color: colors.text),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Move up',
+                    icon: Icon(Icons.arrow_upward, color: colors.muted),
+                    onPressed: i == 0
+                        ? null
+                        : () {
+                            final updated = [...englishVersions];
+                            final version = updated.removeAt(i);
+                            updated.insert(i - 1, version);
+                            ref
+                                    .read(englishBibleVersionsProvider.notifier)
+                                    .state =
+                                updated;
+                          },
+                  ),
+                  IconButton(
+                    tooltip: 'Move down',
+                    icon: Icon(Icons.arrow_downward, color: colors.muted),
+                    onPressed: i == englishVersions.length - 1
+                        ? null
+                        : () {
+                            final updated = [...englishVersions];
+                            final version = updated.removeAt(i);
+                            updated.insert(i + 1, version);
+                            ref
+                                    .read(englishBibleVersionsProvider.notifier)
+                                    .state =
+                                updated;
+                          },
+                  ),
+                ],
+              ),
+            ),
           ...EnglishBibleVersion.values.map((version) {
             final needsPremium = version.isPremium && !premiumEnabled;
             final needsKey = version.isRemote && !esvConfigured;
@@ -207,7 +256,7 @@ class _SettingsSheet extends ConsumerWidget {
                   ? 'KEY'
                   : version.shortName,
               beta: false,
-              selected: version == englishVersion,
+              selected: englishVersions.contains(version),
               available: available,
               colors: colors,
               onTap: () {
@@ -229,7 +278,14 @@ class _SettingsSheet extends ConsumerWidget {
                   );
                   return;
                 }
-                ref.read(englishBibleVersionProvider.notifier).state = version;
+                final updated = [...englishVersions];
+                if (updated.contains(version)) {
+                  if (updated.length == 1) return;
+                  updated.remove(version);
+                } else {
+                  updated.add(version);
+                }
+                ref.read(englishBibleVersionsProvider.notifier).state = updated;
               },
             );
           }),

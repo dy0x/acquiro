@@ -42,10 +42,8 @@ void main() async {
               TargetLanguage.values[prefs.getInt('targetLang') ??
                   TargetLanguage.chineseCUV.index],
         ),
-        englishBibleVersionProvider.overrideWith(
-          (ref) =>
-              EnglishBibleVersion.values[prefs.getInt('englishBibleVersion') ??
-                  EnglishBibleVersion.kjv.index],
+        englishBibleVersionsProvider.overrideWith(
+          (ref) => loadEnglishBibleVersions(prefs),
         ),
         readingModeProvider.overrideWith(
           (ref) =>
@@ -92,6 +90,27 @@ void main() async {
       child: const AcquiroApp(),
     ),
   );
+}
+
+List<EnglishBibleVersion> loadEnglishBibleVersions(SharedPreferences prefs) {
+  final names = prefs.getStringList('englishBibleVersions');
+  if (names != null) {
+    final versions = <EnglishBibleVersion>[];
+    for (final name in names) {
+      for (final version in EnglishBibleVersion.values) {
+        if (version.name == name && !versions.contains(version)) {
+          versions.add(version);
+        }
+      }
+    }
+    if (versions.isNotEmpty) return versions;
+  }
+  final index = prefs.getInt('englishBibleVersion') ?? 0;
+  return [
+    index >= 0 && index < EnglishBibleVersion.values.length
+        ? EnglishBibleVersion.values[index]
+        : EnglishBibleVersion.kjv,
+  ];
 }
 
 List<ReaderBookmark> _loadReaderBookmarks(SharedPreferences prefs) {
@@ -146,6 +165,13 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setInt('themeMode', (newValue as AppThemeMode).index);
     } else if (provider == targetLanguageProvider) {
       _prefs.setInt('targetLang', (newValue as TargetLanguage).index);
+    } else if (provider == englishBibleVersionsProvider) {
+      _prefs.setStringList(
+        'englishBibleVersions',
+        (newValue as List<EnglishBibleVersion>)
+            .map((version) => version.name)
+            .toList(),
+      );
     } else if (provider == englishBibleVersionProvider) {
       _prefs.setInt(
         'englishBibleVersion',

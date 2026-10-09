@@ -14,6 +14,7 @@ import '../models/book.dart';
 import '../models/reader_bookmark.dart';
 import '../models/saved_verse.dart';
 import '../models/verse.dart';
+import '../models/language.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'tappable_chinese_text.dart';
@@ -21,6 +22,7 @@ import 'tappable_chinese_text.dart';
 class VerseWidget extends ConsumerStatefulWidget {
   final Verse targetVerse;
   final Verse? nativeVerse;
+  final Map<EnglishBibleVersion, Verse?>? nativeTranslations;
   final List<Segment> segments;
   final DefinitionSelectionContext Function(ReaderSelection)?
   selectionContextBuilder;
@@ -34,6 +36,7 @@ class VerseWidget extends ConsumerStatefulWidget {
     super.key,
     required this.targetVerse,
     this.nativeVerse,
+    this.nativeTranslations,
     required this.segments,
     this.selectionContextBuilder,
     required this.tappable,
@@ -213,11 +216,13 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final verse = widget.targetVerse;
-    final native = widget.nativeVerse;
-    final hasTranslation = native != null;
+    final englishVersion = ref.watch(englishBibleVersionProvider);
+    final translations =
+        widget.nativeTranslations ??
+        {if (widget.nativeVerse != null) englishVersion: widget.nativeVerse};
+    final hasTranslation = translations.isNotEmpty;
     final isParallel = widget.parallelMode;
     final targetLang = ref.watch(targetLanguageProvider);
-    final englishVersion = ref.watch(englishBibleVersionProvider);
     final blurTranslation = ref.watch(blurTranslationProvider);
     final englishFontSize = ref.watch(englishFontSizeProvider);
 
@@ -310,7 +315,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                   ),
                 ],
               ),
-              if (hasTranslation)
+              for (final translation in translations.entries)
                 isParallel
                     ? Padding(
                         padding: const EdgeInsets.only(
@@ -328,7 +333,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                               Padding(
                                 padding: const EdgeInsets.only(right: 36),
                                 child: _ParallelTranslationText(
-                                  text: native.text,
+                                  text:
+                                      translation.value?.text ??
+                                      '${translation.key.shortName} verse unavailable.',
                                   fontSize: englishFontSize,
                                   fontFamily: widget.fontFamily,
                                   colors: colors,
@@ -340,7 +347,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                 top: 2,
                                 right: 0,
                                 child: Text(
-                                  englishVersion.shortName,
+                                  translation.key.shortName,
                                   style: TextStyle(
                                     fontSize: 9,
                                     letterSpacing: 0.4,
@@ -365,7 +372,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                     bottom: 8,
                                   ),
                                   child: Text(
-                                    native.text,
+                                    '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
                                     style: TextStyle(
                                       fontSize: englishFontSize,
                                       height: 1.6,

@@ -184,15 +184,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Widget build(BuildContext context) {
     final bibleAsync = ref.watch(bibleRepositoryProvider);
     final targetLang = ref.watch(targetLanguageProvider);
-    final nativeLang = ref.watch(nativeLanguageProvider);
-    final englishVersion = ref.watch(englishBibleVersionProvider);
+    final englishVersions = ref.watch(englishBibleVersionsProvider);
     final readingMode = ref.watch(readingModeProvider);
     final fontStyle = ref.watch(fontStyleProvider);
     final fontSize = ref.watch(fontSizeProvider);
     final parallelMode = ref.watch(parallelModeProvider);
     final readerBookmarks = ref.watch(readerBookmarksProvider);
     final premiumEnglishAvailable = ref.watch(
-      englishVersionAvailableProvider(englishVersion),
+      englishVersionAvailableProvider(EnglishBibleVersion.esv),
     );
     final activeSeg = switch (targetLang) {
       TargetLanguage.chineseCUV => ref.watch(segmentationServiceProvider),
@@ -217,11 +216,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         final targetBook = bible.bookByAbbr(
           widget.bookAbbr,
           targetLang.bibleLanguage,
-        );
-        final nativeBook = bible.bookByAbbr(
-          widget.bookAbbr,
-          nativeLang.localBibleLanguageFor(englishVersion) ??
-              BibleLanguage.englishKjv,
         );
         if (targetBook == null) {
           return const Scaffold(body: Center(child: Text('Book not found')));
@@ -295,7 +289,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
           body: Column(
             children: [
-              if (englishVersion == EnglishBibleVersion.esv)
+              if (englishVersions.contains(EnglishBibleVersion.esv))
                 _EsvNotice(
                   colors: colors,
                   message: premiumEnglishAvailable
@@ -340,31 +334,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             : null;
 
                         if (readingMode == ReadingMode.verse) {
-                          if (englishVersion == EnglishBibleVersion.esv) {
-                            return _EsvVerseListPage(
-                              bookAbbr: widget.bookAbbr,
-                              chapter: chapter,
-                              targetVerses: targetVerses,
-                              hasDictionary: hasDictionary,
-                              colors: colors,
-                              fontSize: fontSize,
-                              fontFamily: fontFamily,
-                              getSegments: _getSegments,
-                              initialVerse: scrollToVerse,
-                              parallelMode: parallelMode,
-                              enabled: premiumEnglishAvailable,
-                            );
-                          }
-                          final nativeVerses =
-                              (nativeBook != null &&
-                                  chapter <= nativeBook.chapterCount)
-                              ? nativeBook.chapter(chapter)
-                              : const <Verse>[];
-                          return _VerseListPage(
+                          return _TranslatedVerseListPage(
+                            bookAbbr: widget.bookAbbr,
+                            chapter: chapter,
+                            bible: bible,
                             targetVerses: targetVerses,
-                            nativeMap: {
-                              for (final v in nativeVerses) v.verse: v,
-                            },
                             hasDictionary: hasDictionary,
                             colors: colors,
                             fontSize: fontSize,
@@ -372,6 +346,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             getSegments: _getSegments,
                             initialVerse: scrollToVerse,
                             parallelMode: parallelMode,
+                            enabled: premiumEnglishAvailable,
                           );
                         } else {
                           return ParagraphView(
@@ -539,7 +514,7 @@ class _BookmarkTabs extends ConsumerWidget {
 
 class _VerseListPage extends StatefulWidget {
   final List<Verse> targetVerses;
-  final Map<int, Verse> nativeMap;
+  final Map<EnglishBibleVersion, Map<int, Verse>> translations;
   final bool hasDictionary;
   final AppColors colors;
   final double fontSize;
@@ -550,7 +525,7 @@ class _VerseListPage extends StatefulWidget {
 
   const _VerseListPage({
     required this.targetVerses,
-    required this.nativeMap,
+    required this.translations,
     required this.hasDictionary,
     required this.colors,
     required this.fontSize,
@@ -564,7 +539,8 @@ class _VerseListPage extends StatefulWidget {
   State<_VerseListPage> createState() => _VerseListPageState();
 }
 
-class _EsvVerseListPage extends ConsumerWidget {
+class _TranslatedVerseListPage extends ConsumerWidget {
+  final BibleRepository bible;
   final String bookAbbr;
   final int chapter;
   final List<Verse> targetVerses;
@@ -577,7 +553,8 @@ class _EsvVerseListPage extends ConsumerWidget {
   final bool parallelMode;
   final bool enabled;
 
-  const _EsvVerseListPage({
+  const _TranslatedVerseListPage({
+    required this.bible,
     required this.bookAbbr,
     required this.chapter,
     required this.targetVerses,
@@ -593,61 +570,47 @@ class _EsvVerseListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!enabled) {
-      return _VerseListPage(
-        targetVerses: targetVerses,
-        nativeMap: const {},
-        hasDictionary: hasDictionary,
-        colors: colors,
-        fontSize: fontSize,
-        fontFamily: fontFamily,
-        getSegments: getSegments,
-        initialVerse: initialVerse,
-        parallelMode: parallelMode,
-      );
+    final versions = ref.watch(englishBibleVersionsProvider);
+    final translations = <EnglishBibleVersion, Map<int, Verse>>{};
+    AsyncValue<List<Verse>>? esv;
+    for (final version in versions) {
+      final language = NativeLanguage.english.localBibleLanguageFor(version);
+      if (language != null) {
+        final book = bible.bookByAbbr(bookAbbr, language);
+        final verses = book != null && chapter <= book.chapterCount
+            ? book.chapter(chapter)
+            : const <Verse>[];
+        translations[version] = {
+          for (final verse in verses) verse.verse: verse,
+        };
+      } else {
+        if (enabled) {
+          esv = ref.watch(
+            esvChapterProvider(
+              EsvChapterRequest(bookAbbr: bookAbbr, chapter: chapter),
+            ),
+          );
+        }
+        translations[version] = {
+          for (final verse in esv?.valueOrNull ?? const <Verse>[])
+            verse.verse: verse,
+        };
+      }
     }
-
-    final esvAsync = ref.watch(
-      esvChapterProvider(
-        EsvChapterRequest(bookAbbr: bookAbbr, chapter: chapter),
-      ),
-    );
-    return esvAsync.when(
-      data: (nativeVerses) => _VerseListPage(
-        targetVerses: targetVerses,
-        nativeMap: {for (final v in nativeVerses) v.verse: v},
-        hasDictionary: hasDictionary,
-        colors: colors,
-        fontSize: fontSize,
-        fontFamily: fontFamily,
-        getSegments: getSegments,
-        initialVerse: initialVerse,
-        parallelMode: parallelMode,
-      ),
-      loading: () => _VerseListPage(
-        targetVerses: targetVerses,
-        nativeMap: const {},
-        hasDictionary: hasDictionary,
-        colors: colors,
-        fontSize: fontSize,
-        fontFamily: fontFamily,
-        getSegments: getSegments,
-        initialVerse: initialVerse,
-        parallelMode: parallelMode,
-      ),
-      error: (error, _) => Stack(
-        children: [
-          _VerseListPage(
-            targetVerses: targetVerses,
-            nativeMap: const {},
-            hasDictionary: hasDictionary,
-            colors: colors,
-            fontSize: fontSize,
-            fontFamily: fontFamily,
-            getSegments: getSegments,
-            initialVerse: initialVerse,
-            parallelMode: parallelMode,
-          ),
+    return Stack(
+      children: [
+        _VerseListPage(
+          targetVerses: targetVerses,
+          translations: translations,
+          hasDictionary: hasDictionary,
+          colors: colors,
+          fontSize: fontSize,
+          fontFamily: fontFamily,
+          getSegments: getSegments,
+          initialVerse: initialVerse,
+          parallelMode: parallelMode,
+        ),
+        if (esv?.hasError ?? false)
           Positioned(
             left: 16,
             right: 16,
@@ -657,8 +620,7 @@ class _EsvVerseListPage extends ConsumerWidget {
               message: 'ESV failed to load for this chapter.',
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -681,7 +643,10 @@ class _VerseListPageState extends State<_VerseListPage> {
             getSegments: widget.getSegments,
             selected: selected,
           ),
-          nativeVerse: widget.nativeMap[verse.verse],
+          nativeTranslations: {
+            for (final entry in widget.translations.entries)
+              entry.key: entry.value[verse.verse],
+          },
           segments: widget.hasDictionary
               ? widget.getSegments(verse)
               : _plain(verse),

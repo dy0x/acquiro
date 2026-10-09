@@ -11,8 +11,12 @@ final nativeLanguageProvider = StateProvider<NativeLanguage>(
   (ref) => NativeLanguage.english,
 );
 
+final englishBibleVersionsProvider = StateProvider<List<EnglishBibleVersion>>(
+  (ref) => const [EnglishBibleVersion.kjv],
+);
+
 final englishBibleVersionProvider = StateProvider<EnglishBibleVersion>(
-  (ref) => EnglishBibleVersion.kjv,
+  (ref) => ref.watch(englishBibleVersionsProvider).first,
 );
 
 final readingModeProvider = StateProvider<ReadingMode>(

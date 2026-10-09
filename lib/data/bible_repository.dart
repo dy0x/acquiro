@@ -190,12 +190,13 @@ class _BibleNotifier extends AsyncNotifier<BibleRepository> {
   Future<BibleRepository> build() {
     final targetLang = ref.watch(targetLanguageProvider);
     final nativeLang = ref.watch(nativeLanguageProvider);
-    final englishVersion = ref.watch(englishBibleVersionProvider);
-    final nativeBibleLanguage = nativeLang.localBibleLanguageFor(
-      englishVersion,
-    );
+    final versions = ref.watch(englishBibleVersionsProvider);
     return BibleRepository.load(
-      languages: {targetLang.bibleLanguage, ?nativeBibleLanguage},
+      languages: {
+        targetLang.bibleLanguage,
+        for (final version in versions)
+          ?nativeLang.localBibleLanguageFor(version),
+      },
     );
   }
 }
