@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/bible_repository.dart' show BibleLanguage;
 import '../models/language.dart';
+import '../models/ai_configuration.dart';
 
 final targetLanguageProvider = StateProvider<TargetLanguage>(
   (ref) => TargetLanguage.chineseCUV,
@@ -43,6 +44,11 @@ final showPinyinProvider = StateProvider<bool>((ref) => false);
 final toneColoringProvider = StateProvider<bool>((ref) => false);
 
 final blurTranslationProvider = StateProvider<bool>((ref) => false);
+
+final aiProviderProvider = StateProvider<AiProvider>((ref) => AiProvider.apple);
+final deepSeekApiKeyProvider = StateProvider<String>((ref) => '');
+final openAiModelProvider = StateProvider<String>((ref) => 'gpt-5.4-mini');
+final deepSeekModelProvider = StateProvider<String>((ref) => 'deepseek-flash');
 
 final openAiApiKeyProvider = StateProvider<String>((ref) => '');
 final esvApiKeyProvider = StateProvider<String>((ref) => '');

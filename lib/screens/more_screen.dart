@@ -23,7 +23,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final savedVerses = ref.watch(savedVersesProvider);
-    final apiKey = ref.watch(openAiApiKeyProvider);
+    final aiProvider = ref.watch(aiProviderProvider);
     final esvApiKey = ref.watch(esvApiKeyProvider);
     final premiumEnabled = ref.watch(premiumEnabledProvider);
 
@@ -106,12 +106,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           _SectionLabel(label: 'AI FEATURES', colors: colors),
           _ActionTile(
             icon: Icons.auto_awesome_outlined,
-            label: 'OpenAI API Key',
-            subtitle: apiKey.isEmpty
-                ? 'Not set — tap to add'
-                : 'Set (tap to change)',
+            label: 'AI API',
+            subtitle: aiProvider.label,
             colors: colors,
-            onTap: () => _showApiKeyDialog(context, ref, colors, apiKey),
+            onTap: () => context.push('/more/ai-api'),
           ),
           _ActionTile(
             icon: Icons.menu_book_outlined,
@@ -193,89 +191,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
           const SizedBox(height: 32),
-        ],
-      ),
-    );
-  }
-
-  void _showApiKeyDialog(
-    BuildContext context,
-    WidgetRef ref,
-    AppColors colors,
-    String current,
-  ) {
-    final ctrl = TextEditingController(text: current);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: colors.surface,
-        title: Text(
-          'OpenAI API Key',
-          style: TextStyle(
-            color: colors.text,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Used for AI explanations, sentence breakdowns, and translations. Never sent anywhere except api.openai.com.',
-              style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              obscureText: true,
-              style: TextStyle(fontSize: 14, color: colors.text),
-              decoration: InputDecoration(
-                hintText: 'sk-ant-...',
-                hintStyle: TextStyle(color: colors.muted),
-                enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors.border),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors.muted),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: colors.muted)),
-          ),
-          if (current.isNotEmpty)
-            TextButton(
-              onPressed: () {
-                ref.read(openAiApiKeyProvider.notifier).state = '';
-                Navigator.of(ctx).pop();
-              },
-              child: Text('Remove', style: TextStyle(color: colors.muted)),
-            ),
-          TextButton(
-            onPressed: () {
-              final key = ctrl.text.trim();
-              if (key.isNotEmpty) {
-                ref.read(openAiApiKeyProvider.notifier).state = key;
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: Text(
-              'Save',
-              style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-            ),
-          ),
         ],
       ),
     );

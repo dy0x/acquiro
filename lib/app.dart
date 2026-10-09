@@ -7,6 +7,7 @@ import 'data/transcription_provider.dart';
 import 'screens/book_list_screen.dart';
 import 'screens/chapter_grid_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/ai_api_screen.dart';
 import 'screens/listen_screen.dart';
 import 'screens/reader_screen.dart';
 import 'screens/search_screen.dart';
@@ -111,7 +112,13 @@ final _router = GoRouter(
         // ── More branch ───────────────────────────────────────────────────
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/more', builder: (c, s) => const MoreScreen()),
+            GoRoute(
+              path: '/more',
+              builder: (c, s) => const MoreScreen(),
+              routes: [
+                GoRoute(path: 'ai-api', builder: (c, s) => const AiApiScreen()),
+              ],
+            ),
           ],
         ),
       ],

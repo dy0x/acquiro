@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/preferences.dart';
 import '../models/dictionary_entry.dart';
 import '../models/language.dart';
+import '../models/ai_configuration.dart';
 import '../models/reader_selection.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
@@ -15,7 +16,8 @@ Future<void> showGrammarSheet({
   String? verseContext,
 }) {
   final container = ProviderScope.containerOf(context);
-  final apiKey = container.read(openAiApiKeyProvider);
+  final configuration = container.read(aiConfigurationProvider);
+  final service = container.read(aiServiceProvider);
   final language = container.read(targetLanguageProvider);
   final nativeLanguage = container.read(nativeLanguageProvider);
 
@@ -32,7 +34,8 @@ Future<void> showGrammarSheet({
       language: language,
       nativeLanguage: nativeLanguage,
       verseContext: verseContext,
-      apiKey: apiKey,
+      configuration: configuration,
+      service: service,
     ),
   );
 }
@@ -43,7 +46,8 @@ class _GrammarSheet extends StatefulWidget {
   final TargetLanguage language;
   final NativeLanguage nativeLanguage;
   final String? verseContext;
-  final String apiKey;
+  final AiConfiguration configuration;
+  final AiService service;
 
   const _GrammarSheet({
     required this.entry,
@@ -51,7 +55,8 @@ class _GrammarSheet extends StatefulWidget {
     required this.language,
     required this.nativeLanguage,
     required this.verseContext,
-    required this.apiKey,
+    required this.configuration,
+    required this.service,
   });
 
   @override
@@ -70,16 +75,10 @@ class _GrammarSheetState extends State<_GrammarSheet> {
   }
 
   Future<void> _fetch() async {
-    if (widget.apiKey.isEmpty) {
-      setState(() {
-        _error = 'No OpenAI API key set. Add it in More → Settings.';
-        _loading = false;
-      });
-      return;
-    }
     try {
-      final text = await AiService.explainWordInContext(
-        apiKey: widget.apiKey,
+      final text = await widget.service.run(
+        task: AiTask.explain,
+        configuration: widget.configuration,
         selection: ReaderSelection(
           entry: widget.entry,
           selectedText: widget.entry.term,

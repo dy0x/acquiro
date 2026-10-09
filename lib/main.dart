@@ -8,6 +8,7 @@ import 'app.dart';
 import 'data/preferences.dart';
 import 'data/reader_bookmarks_provider.dart';
 import 'models/language.dart';
+import 'models/ai_configuration.dart';
 import 'models/reader_bookmark.dart';
 
 void main() async {
@@ -73,6 +74,16 @@ void main() async {
         blurTranslationProvider.overrideWith(
           (ref) => prefs.getBool('blurTranslation') ?? false,
         ),
+        aiProviderProvider.overrideWith((ref) => loadAiProvider(prefs)),
+        deepSeekApiKeyProvider.overrideWith(
+          (ref) => prefs.getString('deepSeekApiKey') ?? '',
+        ),
+        openAiModelProvider.overrideWith(
+          (ref) => prefs.getString('openAiModel') ?? 'gpt-5.4-mini',
+        ),
+        deepSeekModelProvider.overrideWith(
+          (ref) => prefs.getString('deepSeekModel') ?? 'deepseek-flash',
+        ),
         openAiApiKeyProvider.overrideWith(
           (ref) => prefs.getString('openAiApiKey') ?? '',
         ),
@@ -90,6 +101,16 @@ void main() async {
       child: const AcquiroApp(),
     ),
   );
+}
+
+AiProvider loadAiProvider(SharedPreferences prefs) {
+  final saved = prefs.getString('aiProvider');
+  for (final provider in AiProvider.values) {
+    if (provider.name == saved) return provider;
+  }
+  return (prefs.getString('openAiApiKey') ?? '').trim().isNotEmpty
+      ? AiProvider.openAi
+      : AiProvider.apple;
 }
 
 List<EnglishBibleVersion> loadEnglishBibleVersions(SharedPreferences prefs) {
@@ -141,6 +162,22 @@ class _PrefsObserver extends ProviderObserver {
     Object? newValue,
     ProviderContainer container,
   ) {
+    if (provider == aiProviderProvider) {
+      _prefs.setString('aiProvider', (newValue as AiProvider).name);
+      return;
+    }
+    if (provider == deepSeekApiKeyProvider) {
+      _prefs.setString('deepSeekApiKey', newValue as String);
+      return;
+    }
+    if (provider == openAiModelProvider) {
+      _prefs.setString('openAiModel', newValue as String);
+      return;
+    }
+    if (provider == deepSeekModelProvider) {
+      _prefs.setString('deepSeekModel', newValue as String);
+      return;
+    }
     if (provider == transcriptFontSizeProvider) {
       _prefs.setDouble('transcriptFontSize', newValue as double);
       return;

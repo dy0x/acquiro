@@ -349,29 +349,38 @@ class _PanelContent extends ConsumerWidget {
       DefinitionPanelSection.explain => _AiContent(
         title: 'Explain in context',
         task: AiTask.explain,
-        future: AiService.explainWordInContext(
-          apiKey: ref.watch(openAiApiKeyProvider),
-          selection: selection,
-          nativeLanguage: ref.watch(nativeLanguageProvider),
-        ),
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.explain,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.breakdown => _AiContent(
         title: 'Sentence breakdown',
         task: AiTask.breakdown,
-        future: AiService.breakDownSentence(
-          apiKey: ref.watch(openAiApiKeyProvider),
-          selection: selection,
-          nativeLanguage: ref.watch(nativeLanguageProvider),
-        ),
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.breakdown,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.translate => _AiContent(
         title: 'Translate',
         task: AiTask.translate,
-        future: AiService.translateSelection(
-          apiKey: ref.watch(openAiApiKeyProvider),
-          selection: selection,
-          nativeLanguage: ref.watch(nativeLanguageProvider),
-        ),
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.translate,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.links => _LinksContent(selection: selection),
     };
