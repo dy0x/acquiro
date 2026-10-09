@@ -237,7 +237,7 @@ class AiService {
       AiTask.explain =>
         'Explain the selected word in context in at most 65 words. Use separate lines:\nMeaning:\n[meaning]\nGrammar:\n[grammar]\nContext:\n[why it fits]',
       AiTask.breakdown =>
-        'Break the supplied passage into 2–4 phrases, at most 100 words total. Focus on the selection. Format:\nSentence breakdown:\n\n[source phrase]\nMeaning:\n[meaning]\nExplanation:\n[brief grammar]\n\nRepeat for each phrase.',
+        'Break the supplied passage into 2–4 short, consecutive phrases in source order, at most 100 words total. Copy each phrase exactly from the passage. Give each phrase its own accurate meaning and one simple grammar note in everyday language. Do not repeat the whole passage or treat a pronunciation as a source phrase. Use these three labels for each phrase: Phrase:, Meaning:, Grammar:. Put the actual content after each colon on the same line, with a blank line between phrases. Do not print placeholders, square brackets, quotation marks around fields, or an introductory heading.',
       AiTask.translate =>
         'Translate the selection and supplied passage in at most 70 words. Format:\nWord:\n[translation]\nVerse:\n[passage translation]\nNote:\n[brief ambiguity, if any]',
     };

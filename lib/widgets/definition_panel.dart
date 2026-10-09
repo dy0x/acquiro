@@ -9,6 +9,7 @@ import '../models/image_search_result.dart';
 import '../models/reader_selection.dart';
 import '../models/saved_verse.dart';
 import '../services/ai_service.dart';
+import '../services/sentence_breakdown.dart';
 import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
@@ -840,7 +841,7 @@ class _StructuredAiView extends StatelessWidget {
   }
 
   List<Widget> _buildBreakdown(BuildContext context, String text) {
-    final items = _parseBreakdownItems(text);
+    final items = parseSentenceBreakdown(text);
     if (items.isEmpty) return [_PlainAiText(text: text)];
     return items
         .map(
@@ -886,41 +887,6 @@ class _StructuredAiView extends StatelessWidget {
     }
     flush();
     return result;
-  }
-
-  List<_BreakdownItem> _parseBreakdownItems(String text) {
-    final cleaned = text.replaceFirst(
-      RegExp(r'^Sentence breakdown:\s*', caseSensitive: false),
-      '',
-    );
-    final chunks = cleaned
-        .split(RegExp(r'\n\s*\n'))
-        .map((chunk) => chunk.trim())
-        .where((chunk) => chunk.isNotEmpty)
-        .toList();
-
-    final items = <_BreakdownItem>[];
-    for (int i = 0; i < chunks.length; i++) {
-      final chunk = chunks[i];
-      if (chunk.startsWith('Meaning:') || chunk.startsWith('Explanation:')) {
-        continue;
-      }
-      final remainder = chunks.skip(i + 1).join('\n\n');
-      final sections = _parseLabeledSections('$chunk\n\n$remainder', const [
-        'Meaning',
-        'Explanation',
-      ]);
-      if (sections.isEmpty) continue;
-      items.add(
-        _BreakdownItem(
-          segment: chunk.split('\n').first.trim(),
-          meaning: sections['Meaning'] ?? '',
-          explanation: sections['Explanation'] ?? '',
-        ),
-      );
-      if (items.length >= 6) break;
-    }
-    return items;
   }
 }
 
@@ -998,34 +964,14 @@ class _BreakdownCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            'Meaning',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              color: colors.muted,
-            ),
-          ),
-          const SizedBox(height: 6),
           _InlineMarkdownText(
             meaning,
             style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Explanation',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              color: colors.muted,
-            ),
-          ),
           const SizedBox(height: 6),
           _InlineMarkdownText(
             explanation,
-            style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
+            style: TextStyle(fontSize: 14, height: 1.5, color: colors.muted),
           ),
         ],
       ),
@@ -1090,18 +1036,6 @@ class _InlineMarkdownText extends StatelessWidget {
 
     return spans;
   }
-}
-
-class _BreakdownItem {
-  final String segment;
-  final String meaning;
-  final String explanation;
-
-  const _BreakdownItem({
-    required this.segment,
-    required this.meaning,
-    required this.explanation,
-  });
 }
 
 class _LinksContent extends StatelessWidget {

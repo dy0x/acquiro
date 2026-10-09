@@ -108,9 +108,7 @@ AiProvider loadAiProvider(SharedPreferences prefs) {
   for (final provider in AiProvider.values) {
     if (provider.name == saved) return provider;
   }
-  return (prefs.getString('openAiApiKey') ?? '').trim().isNotEmpty
-      ? AiProvider.openAi
-      : AiProvider.apple;
+  return AiProvider.apple;
 }
 
 List<EnglishBibleVersion> loadEnglishBibleVersions(SharedPreferences prefs) {

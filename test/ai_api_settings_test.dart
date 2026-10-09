@@ -10,29 +10,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test(
-    'fresh settings default to Apple; existing OpenAI users retain provider',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      expect(
-        loadAiProvider(await SharedPreferences.getInstance()),
-        AiProvider.apple,
-      );
-      SharedPreferences.setMockInitialValues({'openAiApiKey': 'test'});
-      expect(
-        loadAiProvider(await SharedPreferences.getInstance()),
-        AiProvider.openAi,
-      );
-      SharedPreferences.setMockInitialValues({
-        'openAiApiKey': 'test',
-        'aiProvider': 'deepSeek',
-      });
-      expect(
-        loadAiProvider(await SharedPreferences.getInstance()),
-        AiProvider.deepSeek,
-      );
-    },
-  );
+  test('Apple is the default unless a provider was explicitly saved', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(
+      loadAiProvider(await SharedPreferences.getInstance()),
+      AiProvider.apple,
+    );
+    SharedPreferences.setMockInitialValues({'openAiApiKey': 'test'});
+    expect(
+      loadAiProvider(await SharedPreferences.getInstance()),
+      AiProvider.apple,
+    );
+    SharedPreferences.setMockInitialValues({
+      'openAiApiKey': 'test',
+      'aiProvider': 'deepSeek',
+    });
+    expect(
+      loadAiProvider(await SharedPreferences.getInstance()),
+      AiProvider.deepSeek,
+    );
+  });
 
   testWidgets('provider selection, separate keys and model choice work', (
     tester,
