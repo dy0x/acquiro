@@ -4,7 +4,7 @@ Effective date: 12 October 2026
 
 About this policy
 
-Acquiro is developed by Dylan Oxenbridge. This policy explains how the Acquiro app handles information when you read the Bible, use language tools, or use optional online services.
+This policy explains how Acquiro handles information when you read the Bible, use language tools, or use optional online services.
 
 The essentials
 
@@ -54,4 +54,4 @@ Changes and contact
 
 If Acquiro's information handling changes, this policy will be updated with a new effective date. The current policy is available offline in More → Privacy Policy.
 
-For privacy questions or requests, contact the developer using the support contact on Acquiro's App Store listing or the project support page at https://github.com/dy0x/Acquiro/issues. GitHub issues are public: use them only for general questions and to request a private contact method, never to post sensitive information.
+For privacy questions or requests, email contact@dyox.dev.
