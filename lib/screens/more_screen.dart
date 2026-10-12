@@ -25,7 +25,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final savedVerses = ref.watch(savedVersesProvider);
     final aiProvider = ref.watch(aiProviderProvider);
     final esvApiKey = ref.watch(esvApiKeyProvider);
-    final premiumEnabled = ref.watch(premiumEnabledProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -49,23 +48,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
             child: Row(
               children: [
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: colors.text,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'A',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: colors.background,
-                        fontFamily: 'NotoSerifSC',
-                      ),
-                    ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/images/app_icon.png',
+                    width: 60,
+                    height: 60,
+                    semanticLabel: 'Acquiro app icon',
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -120,35 +109,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             colors: colors,
             onTap: () => _showEsvApiKeyDialog(context, ref, colors, esvApiKey),
           ),
-          SwitchListTile.adaptive(
-            value: premiumEnabled,
-            onChanged: (value) {
-              ref.read(premiumEnabledProvider.notifier).state = value;
-            },
-            activeThumbColor: colors.text,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            title: Text(
-              'Premium Features',
-              style: TextStyle(
-                fontSize: 15,
-                color: colors.text,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            subtitle: Text(
-              'Temporary toggle for locked premium features, including ESV access',
-              style: TextStyle(fontSize: 13, color: colors.muted),
-            ),
-          ),
-
           _SectionLabel(label: 'SUPPORT', colors: colors),
-          _ActionTile(
-            icon: Icons.favorite_outline_rounded,
-            label: 'Donate',
-            subtitle: 'Support the project',
-            colors: colors,
-            onTap: () => _stub(context, 'Donate'),
-          ),
           _ActionTile(
             icon: Icons.share_outlined,
             label: 'Share App',
@@ -180,7 +141,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             icon: Icons.privacy_tip_outlined,
             label: 'Privacy Policy',
             colors: colors,
-            onTap: () => _stub(context, 'Privacy Policy'),
+            onTap: () => context.push('/more/privacy'),
           ),
 
           const SizedBox(height: 48),
@@ -261,7 +222,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Used for live ESV passage and search requests against api.esv.org. Keep premium enabled if you want ESV available in the reader.',
+              'Used for live ESV passage and search requests against api.esv.org. ESV access is currently limited to enabled premium features.',
               style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
             ),
             const SizedBox(height: 16),

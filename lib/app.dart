@@ -7,6 +7,7 @@ import 'data/transcription_provider.dart';
 import 'screens/book_list_screen.dart';
 import 'screens/chapter_grid_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/privacy_policy_screen.dart';
 import 'screens/ai_api_screen.dart';
 import 'screens/listen_screen.dart';
 import 'screens/reader_screen.dart';
@@ -117,6 +118,10 @@ final _router = GoRouter(
               builder: (c, s) => const MoreScreen(),
               routes: [
                 GoRoute(path: 'ai-api', builder: (c, s) => const AiApiScreen()),
+                GoRoute(
+                  path: 'privacy',
+                  builder: (c, s) => const PrivacyPolicyScreen(),
+                ),
               ],
             ),
           ],
