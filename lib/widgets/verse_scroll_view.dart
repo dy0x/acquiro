@@ -56,6 +56,9 @@ class _VerseScrollViewState extends State<VerseScrollView> {
             itemCount: widget.itemCount - index,
             itemBuilder: (context, i) => widget.itemBuilder(context, index + i),
           ),
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 76),
+          ),
         ],
       ),
     );

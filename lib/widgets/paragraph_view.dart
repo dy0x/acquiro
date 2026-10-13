@@ -423,7 +423,12 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       behavior: HitTestBehavior.opaque,
       child: SingleChildScrollView(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          24,
+          20,
+          MediaQuery.paddingOf(context).bottom + 96,
+        ),
         child: ChinesePinyinText(
           text: TextSpan(children: spans),
           style: textStyle,

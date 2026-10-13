@@ -8,16 +8,22 @@ import 'package:go_router/go_router.dart';
 import '../data/transcription_provider.dart';
 import '../theme/app_theme.dart';
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   const AppShell({super.key, required this.navigationShell});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  bool _readerBarVisible = true;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final path = GoRouterState.of(context).uri.path;
-    // Hide nav bar when inside reader (/bible/book/abbr/chapter/verse = 5 segments)
     final segments = path.split('/').where((s) => s.isNotEmpty).toList();
     final inReader = segments.length >= 5 && segments.first == 'bible';
     final (status, busy) = ref.watch(
@@ -25,55 +31,98 @@ class AppShell extends ConsumerWidget {
     );
     final showRecording = status.isActive && !path.startsWith('/listen');
 
+    final native = defaultTargetPlatform == TargetPlatform.iOS;
+    final showTabs = native || !inReader;
+    final hideTabs = inReader && !_readerBarVisible && !showRecording;
+
     return Scaffold(
-      extendBody: defaultTargetPlatform == TargetPlatform.iOS && !showRecording,
-      body: navigationShell,
-      bottomNavigationBar: inReader && !showRecording
+      extendBody: native && inReader && !showRecording,
+      body: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (notification) {
+          if (!inReader ||
+              notification.metrics.axis != Axis.vertical ||
+              notification.dragDetails == null) {
+            return false;
+          }
+          final delta = notification.scrollDelta ?? 0;
+          final visible =
+              notification.metrics.pixels <=
+                      notification.metrics.minScrollExtent ||
+                  delta < -4
+              ? true
+              : delta > 4
+              ? false
+              : _readerBarVisible;
+          if (visible != _readerBarVisible) {
+            setState(() => _readerBarVisible = visible);
+          }
+          return false;
+        },
+        child: widget.navigationShell,
+      ),
+      bottomNavigationBar: !showTabs && !showRecording
           ? null
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (showRecording)
-                  SafeArea(
-                    bottom: inReader,
-                    top: false,
-                    child: Material(
-                      color: colors.highlight,
-                      shape: Border(top: BorderSide(color: colors.border)),
-                      child: ListTile(
-                        dense: true,
-                        leading: Icon(Icons.mic_rounded, color: colors.text),
-                        title: Text(
-                          status.label,
-                          style: TextStyle(color: colors.text),
-                        ),
-                        subtitle: Text(
-                          'Return to transcript',
-                          style: TextStyle(color: colors.muted),
-                        ),
-                        onTap: () => context.go('/listen'),
-                        trailing: IconButton(
-                          tooltip: 'Stop and save transcript',
-                          onPressed: busy
-                              ? null
-                              : ref.read(transcriptionProvider.notifier).stop,
-                          icon: const Icon(Icons.stop_rounded),
+          : AnimatedSlide(
+              offset: hideTabs ? const Offset(0, 1.2) : Offset.zero,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: IgnorePointer(
+                ignoring: hideTabs,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showRecording)
+                      SafeArea(
+                        bottom: inReader,
+                        top: false,
+                        child: Material(
+                          color: colors.highlight,
+                          shape: Border(top: BorderSide(color: colors.border)),
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(
+                              Icons.mic_rounded,
+                              color: colors.text,
+                            ),
+                            title: Text(
+                              status.label,
+                              style: TextStyle(color: colors.text),
+                            ),
+                            subtitle: Text(
+                              'Return to transcript',
+                              style: TextStyle(color: colors.muted),
+                            ),
+                            onTap: () => context.go('/listen'),
+                            trailing: IconButton(
+                              tooltip: 'Stop and save transcript',
+                              onPressed: busy
+                                  ? null
+                                  : ref
+                                        .read(transcriptionProvider.notifier)
+                                        .stop,
+                              icon: const Icon(Icons.stop_rounded),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                if (!inReader)
-                  (defaultTargetPlatform == TargetPlatform.iOS
-                      ? NativeTabBar.new
-                      : _MinimalNavBar.new)(
-                    currentIndex: navigationShell.currentIndex,
-                    colors: colors,
-                    onTap: (i) => navigationShell.goBranch(
-                      i,
-                      initialLocation: i == navigationShell.currentIndex,
-                    ),
-                  ),
-              ],
+                    if (showTabs)
+                      (defaultTargetPlatform == TargetPlatform.iOS
+                          ? NativeTabBar.new
+                          : _MinimalNavBar.new)(
+                        currentIndex: widget.navigationShell.currentIndex,
+                        colors: colors,
+                        onTap: (i) {
+                          setState(() => _readerBarVisible = true);
+                          widget.navigationShell.goBranch(
+                            i,
+                            initialLocation:
+                                i == widget.navigationShell.currentIndex,
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
             ),
     );
   }

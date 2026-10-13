@@ -3,6 +3,8 @@ import 'package:acquiro/data/transcription_provider.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/app_shell.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:acquiro/widgets/native_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -96,6 +98,74 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'iOS reserves Listen space and slides reader tabs on vertical drag',
+    (tester) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final channels = <MethodChannel>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+        call,
+      ) async {
+        if (call.method == 'create') {
+          final id = (call.arguments as Map)['id'];
+          final channel = MethodChannel('acquiro/native-tab-bar/$id');
+          channels.add(channel);
+          messenger.setMockMethodCallHandler(channel, (_) async => null);
+        }
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+        for (final channel in channels) {
+          messenger.setMockMethodCallHandler(channel, null);
+        }
+      });
+      final service = _RecordingService()..snapshot = {'state': 'idle'};
+      final navigation = router('/listen');
+      addTearDown(service.stream.close);
+      addTearDown(navigation.dispose);
+      await mount(tester, navigation, service);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).extendBody,
+        isFalse,
+      );
+      navigation.go('/bible/book/John/3/16');
+      await tester.pumpAndSettle();
+      expect(find.byType(NativeTabBar), findsOneWidget);
+      final context = tester.element(find.text('Bible reader'));
+      void scroll(double delta) {
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 1000,
+            pixels: 100,
+            viewportDimension: 500,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1,
+          ),
+          context: context,
+          scrollDelta: delta,
+          dragDetails: DragUpdateDetails(globalPosition: Offset.zero),
+        ).dispatch(context);
+      }
+
+      scroll(20);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AnimatedSlide>(find.byType(AnimatedSlide)).offset.dy,
+        greaterThan(1),
+      );
+      scroll(-20);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AnimatedSlide>(find.byType(AnimatedSlide)).offset,
+        Offset.zero,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets('changing tabs preserves recording without calling stop', (
     tester,
