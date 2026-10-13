@@ -2,9 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:acquiro/data/dictionary_loader.dart';
+import 'package:acquiro/data/dictionary_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'bundled Chinese dictionary retains BLCU ranks after asset relocation',
+    () async {
+      final repository = await DictionaryRepository.load();
+      final frequency = repository
+          .lookup('神')!
+          .frequencies
+          .singleWhere((frequency) => frequency.source == 'BLCUmixed');
+      expect(frequency.rank, 1896);
+    },
+  );
+
   test('buildIndex parses term banks into a non-empty map', () {
     final dir = Directory('assets/data/cedict_yomitan');
     final banks = dir
