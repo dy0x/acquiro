@@ -23,6 +23,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  default-flavor: dev
   uses-material-design: true
 
   assets:
@@ -36,6 +37,7 @@ flutter:
     - assets/data/cedict_yomitan/
     - assets/data/chinese_cuv_frequency_yomitan/
     - "[ZH Freq] BLCUmixed/"
+    - assets/data/greek_step_dictionary.json
     - assets/data/greek_nt_dictionary.json
     - assets/data/greek_ot_dictionary.json
     - assets/data/vulgate.txt

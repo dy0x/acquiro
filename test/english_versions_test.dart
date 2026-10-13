@@ -33,35 +33,40 @@ void main() {
     );
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Berean Standard Bible'), 300);
+    for (var i = 0; i < 8; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -250));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Berean Standard Bible'));
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [
       EnglishBibleVersion.kjv,
       EnglishBibleVersion.bsb,
     ]);
-    await tester.scrollUntilVisible(find.text('2. BSB'), -200);
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('2. BSB'),
-          matching: find.byType(ListTile),
-        ),
-        matching: find.byTooltip('Move up'),
-      ),
+    final list = tester.widget<ReorderableListView>(
+      find.byType(ReorderableListView),
     );
+    list.onReorderItem!(4, 0);
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [
       EnglishBibleVersion.bsb,
       EnglishBibleVersion.kjv,
     ]);
-    await tester.scrollUntilVisible(find.text('King James Version'), 200);
+    await tester.scrollUntilVisible(
+      find.text('King James Version'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('King James Version'));
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [
       EnglishBibleVersion.bsb,
     ]);
-    await tester.scrollUntilVisible(find.text('Berean Standard Bible'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Berean Standard Bible'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Berean Standard Bible'));
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [

@@ -511,8 +511,13 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.menu_book_outlined,
       ),
       (
+        'STEP Bible Greek Dictionary',
+        'Primary Greek definitions: STEP Bible TBESG, based on work at Tyndale House, Cambridge. CC BY 4.0. www.stepbible.org. Converted to plain text and indexed by unambiguous headwords; Kaikki word forms connect inflections to headwords.',
+        Icons.translate_outlined,
+      ),
+      (
         'Kaikki Ancient Greek Dictionary',
-        'Ancient Greek lexicon export from Kaikki/Wiktionary, compacted into offline OT and NT lookup indices for this app.',
+        'Fallback definitions and word forms from Kaikki/Wiktionary. CC BY-SA 4.0. Compacted into offline OT and NT indices. Sources: kaikki.org and en.wiktionary.org. Adapted dictionary data retains CC BY-SA 4.0 licensing.',
         Icons.translate_outlined,
       ),
       (

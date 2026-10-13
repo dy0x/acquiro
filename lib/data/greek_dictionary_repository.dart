@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/dictionary_entry.dart';
 import '../services/segmentation_service.dart';
 import 'greek_dictionary_loader.dart';
+import 'greek_normalization.dart';
 
 class GreekDictionaryRepository {
   GreekDictionaryRepository._();
 
+  late final Map<String, DictionaryEntry> _stepIndex;
   late final Map<String, DictionaryEntry> _oldTestamentIndex;
   late final Map<String, DictionaryEntry> _newTestamentIndex;
 
@@ -19,29 +21,35 @@ class GreekDictionaryRepository {
   }
 
   Future<void> _initialize() async {
-    try {
-      final ntJsonString = await rootBundle.loadString(
-        'assets/data/greek_nt_dictionary.json',
-      );
-      final otJsonString = await rootBundle.loadString(
-        'assets/data/greek_ot_dictionary.json',
-      );
-      final results = await Future.wait([
-        compute(GreekDictionaryLoader.buildIndex, otJsonString),
-        compute(GreekDictionaryLoader.buildIndex, ntJsonString),
-      ]);
-      _oldTestamentIndex = results[0];
-      _newTestamentIndex = results[1];
-    } catch (_) {
-      _oldTestamentIndex = {};
-      _newTestamentIndex = {};
-    }
+    final stepJsonString = await rootBundle.loadString(
+      'assets/data/greek_step_dictionary.json',
+    );
+    _stepIndex = await compute(
+      GreekDictionaryLoader.buildIndex,
+      stepJsonString,
+    );
+    final ntJsonString = await rootBundle.loadString(
+      'assets/data/greek_nt_dictionary.json',
+    );
+    final otJsonString = await rootBundle.loadString(
+      'assets/data/greek_ot_dictionary.json',
+    );
+    final results = await Future.wait([
+      compute(GreekDictionaryLoader.buildIndex, otJsonString),
+      compute(GreekDictionaryLoader.buildIndex, ntJsonString),
+    ]);
+    _oldTestamentIndex = results[0];
+    _newTestamentIndex = results[1];
   }
 
   DictionaryEntry? lookup(String word, {required bool isOldTestament}) {
     if (word.isEmpty) return null;
     final index = isOldTestament ? _oldTestamentIndex : _newTestamentIndex;
-    return index[_normalize(word)] ?? index[word];
+    final normalized = _normalize(word);
+    final fallback = index[normalized];
+    return _stepIndex[normalized] ??
+        (fallback == null ? null : _stepIndex[_normalize(fallback.term)]) ??
+        fallback;
   }
 
   GreekSegmentationService get segmentationService =>
@@ -49,8 +57,7 @@ class GreekDictionaryRepository {
 
   static String normalizeStatic(String input) => _normalize(input);
 
-  static String _normalize(String input) =>
-      input.trim().toLowerCase().replaceAll('ς', 'σ');
+  static String _normalize(String input) => normalizeGreek(input);
 }
 
 class GreekSegmentationService {

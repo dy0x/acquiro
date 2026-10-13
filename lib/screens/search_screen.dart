@@ -27,7 +27,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Timer? _debounce;
   List<SearchResultGroup> _results = [];
   String _query = '';
-  SearchScope _scope = SearchScope.both;
   bool _loading = false;
   String? _notice;
   int _searchToken = 0;
@@ -68,36 +67,26 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _notice = null;
     });
 
-    final includeTarget =
-        _scope == SearchScope.target || _scope == SearchScope.both;
-    final includeEnglish =
-        _scope == SearchScope.english || _scope == SearchScope.both;
-
-    final List<Verse> targetResults = includeTarget
-        ? bible.search(query, targetLanguage)
-        : const <Verse>[];
+    final targetResults = bible.search(query, targetLanguage);
     List<Verse> englishResults = const <Verse>[];
     String? notice;
 
-    if (includeEnglish) {
-      if (englishVersion == EnglishBibleVersion.esv) {
-        final available = ref.read(
-          englishVersionAvailableProvider(EnglishBibleVersion.esv),
-        );
-        if (!available) {
-          notice =
-              'Enable Premium Features and add your ESV API key in More to search the ESV.';
-        } else {
-          try {
-            englishResults = await ref.read(esvServiceProvider).search(query);
-          } catch (_) {
-            notice =
-                'ESV search failed. Check your API key and network access.';
-          }
+    if (englishVersion == EnglishBibleVersion.esv) {
+      final available = ref.read(
+        englishVersionAvailableProvider(EnglishBibleVersion.esv),
+      );
+      if (!available) {
+        notice =
+            'Enable Premium Features and add your ESV API key in More to search the ESV.';
+      } else {
+        try {
+          englishResults = await ref.read(esvServiceProvider).search(query);
+        } catch (_) {
+          notice = 'ESV search failed. Check your API key and network access.';
         }
-      } else if (nativeLanguage != null) {
-        englishResults = bible.search(query, nativeLanguage);
       }
+    } else if (nativeLanguage != null) {
+      englishResults = bible.search(query, nativeLanguage);
     }
 
     if (!mounted || searchToken != _searchToken) return;
@@ -126,12 +115,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _loading = false;
       _notice = null;
     });
-  }
-
-  void _setScope(SearchScope scope) {
-    if (_scope == scope) return;
-    setState(() => _scope = scope);
-    _runSearch(_controller.text);
   }
 
   @override
@@ -194,23 +177,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: _SearchScopePicker(
-              colors: colors,
-              scope: _scope,
-              onChanged: _setScope,
-            ),
-          ),
           Divider(height: 0.5, thickness: 0.5, color: colors.border),
           if (_notice != null) _SearchNotice(message: _notice!, colors: colors),
           Expanded(
             child: _query.isEmpty
-                ? _EmptyState(
-                    colors: colors,
-                    targetLang: targetLang,
-                    scope: _scope,
-                  )
+                ? _EmptyState(colors: colors, targetLang: targetLang)
                 : _loading
                 ? Center(
                     child: CircularProgressIndicator(
@@ -252,91 +223,6 @@ class _SearchNotice extends StatelessWidget {
       child: Text(
         message,
         style: TextStyle(fontSize: 12, color: colors.muted, height: 1.4),
-      ),
-    );
-  }
-}
-
-class _SearchScopePicker extends StatelessWidget {
-  final AppColors colors;
-  final SearchScope scope;
-  final ValueChanged<SearchScope> onChanged;
-
-  const _SearchScopePicker({
-    required this.colors,
-    required this.scope,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colors.border, width: 0.5),
-      ),
-      child: Row(
-        children: [
-          _ScopeSegment(
-            label: 'Target',
-            selected: scope == SearchScope.target,
-            colors: colors,
-            onTap: () => onChanged(SearchScope.target),
-          ),
-          _ScopeSegment(
-            label: 'English',
-            selected: scope == SearchScope.english,
-            colors: colors,
-            onTap: () => onChanged(SearchScope.english),
-          ),
-          _ScopeSegment(
-            label: 'Both',
-            selected: scope == SearchScope.both,
-            colors: colors,
-            onTap: () => onChanged(SearchScope.both),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScopeSegment extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final AppColors colors;
-  final VoidCallback onTap;
-
-  const _ScopeSegment({
-    required this.label,
-    required this.selected,
-    required this.colors,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? colors.text : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: selected ? colors.background : colors.muted,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -531,27 +417,14 @@ class _HighlightedText extends StatelessWidget {
 class _EmptyState extends StatelessWidget {
   final AppColors colors;
   final TargetLanguage targetLang;
-  final SearchScope scope;
 
-  const _EmptyState({
-    required this.colors,
-    required this.targetLang,
-    required this.scope,
-  });
+  const _EmptyState({required this.colors, required this.targetLang});
 
   @override
   Widget build(BuildContext context) {
-    final message = switch (scope) {
-      SearchScope.target =>
-        targetLang == TargetLanguage.chineseCUV
-            ? '搜索当前语言经文'
-            : 'Search target scripture',
-      SearchScope.english => 'Search English scripture',
-      SearchScope.both =>
-        targetLang == TargetLanguage.chineseCUV
-            ? '搜索当前语言或英文经文'
-            : 'Search target or English scripture',
-    };
+    final message = targetLang == TargetLanguage.chineseCUV
+        ? '搜索当前语言或英文经文'
+        : 'Search target or English scripture';
 
     return Center(
       child: Column(
