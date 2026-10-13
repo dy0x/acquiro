@@ -9,7 +9,7 @@ import '../models/language.dart';
 import '../models/reader_selection.dart';
 import 'apple_ai_service.dart';
 
-enum AiTask { explain, breakdown, translate }
+enum AiTask { explain, breakdown, translate, examples }
 
 final aiConfigurationProvider = Provider<AiConfiguration>((ref) {
   final provider = ref.watch(aiProviderProvider);
@@ -97,6 +97,7 @@ class AiService {
     AiTask.explain => 220,
     AiTask.breakdown => 360,
     AiTask.translate => 240,
+    AiTask.examples => 300,
   };
 
   Future<String> _generate(
@@ -234,6 +235,8 @@ class AiService {
       TargetLanguage.hebrew => 'Biblical Hebrew',
     };
     final format = switch (task) {
+      AiTask.examples =>
+        'Write exactly 3 short, natural example sentences using the selected word with the meaning it has in the supplied passage. Use the selected source language (simplified Mandarin Chinese for Chinese selections). Each sentence should be beginner-friendly and preferably under 15 words or 20 Chinese characters. Give an accurate English translation immediately below each sentence. Return only these repeated labels, content on the same line: Source: [sentence] then English: [translation]. Separate pairs with a blank line. No introduction, numbering, pinyin, commentary, or Bible references. These are newly written examples, not quotations.',
       AiTask.explain =>
         'Explain the selected word in context in at most 65 words. Use separate lines:\nMeaning:\n[meaning]\nGrammar:\n[grammar]\nContext:\n[why it fits]',
       AiTask.breakdown =>

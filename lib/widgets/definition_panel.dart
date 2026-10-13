@@ -11,6 +11,7 @@ import '../models/language.dart';
 import '../models/saved_verse.dart';
 import '../services/ai_service.dart';
 import '../services/sentence_breakdown.dart';
+import '../services/example_sentences.dart';
 import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
@@ -345,9 +346,17 @@ class _PanelContent extends ConsumerWidget {
         supported: selection.language == TargetLanguage.chineseCUV,
       ),
       DefinitionPanelSection.images => _ImagesContent(selection: selection),
-      DefinitionPanelSection.examples => const _ComingSoonView(
-        title: 'Example sentences',
-        message: 'Example sentence sourcing is not wired yet in this build.',
+      DefinitionPanelSection.examples => _AiContent(
+        title: 'Example sentences · AI',
+        task: AiTask.examples,
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.examples,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.explain => _AiContent(
         title: 'Explain in context',
@@ -783,7 +792,7 @@ class _AiContent extends StatelessWidget {
   }
 }
 
-class _StructuredAiView extends StatelessWidget {
+class _StructuredAiView extends ConsumerWidget {
   final String title;
   final AiTask task;
   final String text;
@@ -795,7 +804,7 @@ class _StructuredAiView extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
     return ListView(
       children: [
@@ -810,12 +819,65 @@ class _StructuredAiView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         ...switch (task) {
+          AiTask.examples => _buildExamples(
+            context,
+            text,
+            ref.watch(fontStyleProvider),
+          ),
           AiTask.explain => _buildExplain(context, text),
           AiTask.breakdown => _buildBreakdown(context, text),
           AiTask.translate => _buildTranslate(context, text),
         },
       ],
     );
+  }
+
+  List<Widget> _buildExamples(
+    BuildContext context,
+    String text,
+    ReaderFontStyle fontStyle,
+  ) {
+    final colors = AppColors.of(context);
+    final examples = parseExampleSentences(text);
+    if (examples.isEmpty) {
+      return [
+        Text(
+          'Could not read the generated examples. Try again with another word.',
+          style: TextStyle(color: colors.muted),
+        ),
+      ];
+    }
+    return [
+      for (final example in examples)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                example.source,
+                style: TextStyle(
+                  color: colors.text,
+                  fontFamily: fontStyle == ReaderFontStyle.serif
+                      ? 'NotoSerifSC'
+                      : 'NotoSansSC',
+                  fontSize: 18,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                example.english,
+                style: TextStyle(
+                  color: colors.muted,
+                  fontSize: 15,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
   }
 
   List<Widget> _buildExplain(BuildContext context, String text) {
