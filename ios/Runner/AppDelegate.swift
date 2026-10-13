@@ -16,6 +16,9 @@ import UIKit
       registrar.register(NativeTabBarFactory(messenger: registrar.messenger()),
                          withId: "acquiro/native-tab-bar")
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AcquiroWordAudio") {
+      WordAudioPlugin.register(with: registrar)
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AcquiroAppleAI") {
       AppleAiPlugin.register(with: registrar)
     }

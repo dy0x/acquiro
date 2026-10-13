@@ -7,6 +7,7 @@ import '../data/preferences.dart';
 import '../data/saved_verses_provider.dart';
 import '../models/image_search_result.dart';
 import '../models/reader_selection.dart';
+import '../models/language.dart';
 import '../models/saved_verse.dart';
 import '../services/ai_service.dart';
 import '../services/sentence_breakdown.dart';
@@ -14,6 +15,7 @@ import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
 import 'word_frequency_view.dart';
+import 'word_audio_view.dart';
 
 Future<void> showDefinitionPanel(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
@@ -338,9 +340,9 @@ class _PanelContent extends ConsumerWidget {
       DefinitionPanelSection.dictionary => _DictionaryContent(
         selection: selection,
       ),
-      DefinitionPanelSection.audio => const _ComingSoonView(
-        title: 'Word audio',
-        message: 'Audio sourcing is not wired yet in this build.',
+      DefinitionPanelSection.audio => WordAudioView(
+        word: selection.selectedText,
+        supported: selection.language == TargetLanguage.chineseCUV,
       ),
       DefinitionPanelSection.images => _ImagesContent(selection: selection),
       DefinitionPanelSection.examples => const _ComingSoonView(

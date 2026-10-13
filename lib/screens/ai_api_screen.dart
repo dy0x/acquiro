@@ -5,6 +5,7 @@ import '../data/preferences.dart';
 import '../models/ai_configuration.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/word_audio_view.dart';
 
 class AiApiScreen extends ConsumerWidget {
   const AiApiScreen({super.key});
@@ -156,6 +157,8 @@ class AiApiScreen extends ConsumerWidget {
                 style: TextStyle(color: colors.muted, height: 1.5),
               ),
           ],
+          const SizedBox(height: 24),
+          const WordAudioView(),
           const SizedBox(height: 24),
           Text(
             'Token saving',
