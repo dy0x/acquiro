@@ -49,21 +49,19 @@ void main() {
         .setMockMethodCallHandler(WordAudioService.channel, null);
   });
 
-  Future<void> showAudio(WidgetTester tester) async {
+  Future<void> showAudio(WidgetTester tester, {bool settings = false}) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(AppThemeMode.light),
-        home: const Scaffold(body: WordAudioView(word: '你好')),
+        home: Scaffold(body: WordAudioView(word: settings ? null : '你好')),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('plays selected word and slow audio through Apple channel', (
-    tester,
-  ) async {
+  testWidgets('plays selected word with minimal controls', (tester) async {
     await showAudio(tester);
-    await tester.tap(find.text('Play word'));
+    await tester.tap(find.byTooltip('Play word'));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'speak');
     expect(calls.last.arguments, {
@@ -71,13 +69,8 @@ void main() {
       'slow': false,
       'voiceId': 'female',
     });
-    await tester.tap(find.text('Play slowly'));
-    await tester.pumpAndSettle();
-    expect(calls.last.arguments, {
-      'text': '你好',
-      'slow': true,
-      'voiceId': 'female',
-    });
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.text('Word audio'), findsNothing);
   });
 
   testWidgets(
@@ -86,10 +79,10 @@ void main() {
       voice = null;
       await showAudio(tester);
       expect(
-        find.text('No Mandarin voice installed.'),
+        find.text('Set up a Mandarin voice in AI settings.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Play word'));
+      await tester.tap(find.byTooltip('Play word'));
       expect(calls.where((call) => call.method == 'speak'), isEmpty);
       expect(find.text('Open Settings'), findsNothing);
       expect(find.text('Check again'), findsNothing);
@@ -98,7 +91,7 @@ void main() {
   testWidgets('selects installed voice, saves it and previews a sentence', (
     tester,
   ) async {
-    await showAudio(tester);
+    await showAudio(tester, settings: true);
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Male voice · zh-TW · Male').last);
@@ -111,7 +104,8 @@ void main() {
       'slow': false,
       'voiceId': 'male',
     });
-    await tester.tap(find.text('Play word'));
+    await showAudio(tester);
+    await tester.tap(find.byTooltip('Play word'));
     await tester.pumpAndSettle();
     expect(calls.last.arguments['voiceId'], 'male');
   });

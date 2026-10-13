@@ -135,6 +135,33 @@ class _WordAudioViewState extends State<WordAudioView>
         style: TextStyle(color: colors.muted),
       );
     }
+    if (widget.word != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton.filledTonal(
+            tooltip: _playing ? 'Stop audio' : 'Play word',
+            onPressed: _voice == null
+                ? null
+                : _playing
+                ? _stop
+                : () => _play(false),
+            icon: Icon(
+              _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            ),
+          ),
+          if (_checking)
+            Text('Loading audio…', style: TextStyle(color: colors.muted)),
+          if (!_checking && _voice == null && _error == null)
+            Text(
+              'Set up a Mandarin voice in AI settings.',
+              style: TextStyle(color: colors.muted),
+            ),
+          if (_error != null)
+            Text(_error!, style: TextStyle(color: colors.muted)),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -202,26 +229,6 @@ class _WordAudioViewState extends State<WordAudioView>
         Text(
           'To download a Mandarin voice: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin. You do not need to turn on Speak Screen or VoiceOver.',
           style: TextStyle(color: colors.muted, height: 1.5),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            if (widget.word != null)
-              TextButton.icon(
-                onPressed: _voice == null || _playing
-                    ? null
-                    : () => _play(false),
-                icon: const Icon(Icons.volume_up_rounded),
-                label: const Text('Play word'),
-              ),
-            if (widget.word != null)
-              TextButton(
-                onPressed: _voice == null || _playing
-                    ? null
-                    : () => _play(true),
-                child: const Text('Play slowly'),
-              ),
-          ],
         ),
         if (_error != null)
           Text(_error!, style: TextStyle(color: colors.muted)),
