@@ -208,6 +208,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         : 'NotoSansSC';
 
     return bibleAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
       ),

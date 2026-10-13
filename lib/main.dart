@@ -46,6 +46,22 @@ void main() async {
         englishBibleVersionsProvider.overrideWith(
           (ref) => loadEnglishBibleVersions(prefs),
         ),
+        englishBibleVersionOrderProvider.overrideWith((ref) {
+          final names = prefs.getStringList('englishBibleVersionOrder');
+          return [
+            if (names != null)
+              ...names
+                  .expand(
+                    (name) => EnglishBibleVersion.values.where(
+                      (version) => version.name == name,
+                    ),
+                  )
+                  .toSet(),
+            ...EnglishBibleVersion.values.where(
+              (version) => !(names?.contains(version.name) ?? false),
+            ),
+          ];
+        }),
         readingModeProvider.overrideWith(
           (ref) =>
               ReadingMode.values[prefs.getInt('readingMode') ??
@@ -203,6 +219,13 @@ class _PrefsObserver extends ProviderObserver {
     } else if (provider == englishBibleVersionsProvider) {
       _prefs.setStringList(
         'englishBibleVersions',
+        (newValue as List<EnglishBibleVersion>)
+            .map((version) => version.name)
+            .toList(),
+      );
+    } else if (provider == englishBibleVersionOrderProvider) {
+      _prefs.setStringList(
+        'englishBibleVersionOrder',
         (newValue as List<EnglishBibleVersion>)
             .map((version) => version.name)
             .toList(),

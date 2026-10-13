@@ -16,6 +16,11 @@ final englishBibleVersionsProvider = StateProvider<List<EnglishBibleVersion>>(
   (ref) => const [EnglishBibleVersion.kjv],
 );
 
+final englishBibleVersionOrderProvider =
+    StateProvider<List<EnglishBibleVersion>>(
+      (ref) => List.of(EnglishBibleVersion.values),
+    );
+
 final englishBibleVersionProvider = StateProvider<EnglishBibleVersion>(
   (ref) => ref.watch(englishBibleVersionsProvider).first,
 );
