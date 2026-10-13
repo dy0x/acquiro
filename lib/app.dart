@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'data/preferences.dart';
+import 'data/transcription_provider.dart';
 import 'screens/book_list_screen.dart';
 import 'screens/chapter_grid_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/privacy_policy_screen.dart';
+import 'screens/ai_api_screen.dart';
+import 'screens/listen_screen.dart';
 import 'screens/reader_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/verse_picker_screen.dart';
@@ -86,10 +90,40 @@ final _router = GoRouter(
           ],
         ),
 
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/listen',
+              builder: (c, s) => const ListenScreen(),
+              routes: [
+                GoRoute(
+                  path: 'sessions',
+                  builder: (c, s) => const TranscriptHistoryScreen(),
+                ),
+                GoRoute(
+                  path: 'session/:id',
+                  builder: (c, s) =>
+                      SavedTranscriptScreen(sessionId: s.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ],
+        ),
+
         // ── More branch ───────────────────────────────────────────────────
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/more', builder: (c, s) => const MoreScreen()),
+            GoRoute(
+              path: '/more',
+              builder: (c, s) => const MoreScreen(),
+              routes: [
+                GoRoute(path: 'ai-api', builder: (c, s) => const AiApiScreen()),
+                GoRoute(
+                  path: 'privacy',
+                  builder: (c, s) => const PrivacyPolicyScreen(),
+                ),
+              ],
+            ),
           ],
         ),
       ],
@@ -97,11 +131,36 @@ final _router = GoRouter(
   ],
 );
 
-class AcquiroApp extends ConsumerWidget {
+class AcquiroApp extends ConsumerStatefulWidget {
   const AcquiroApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AcquiroApp> createState() => _AcquiroAppState();
+}
+
+class _AcquiroAppState extends ConsumerState<AcquiroApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(transcriptionProvider.notifier).refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final mode = ref.watch(appThemeModeProvider);
     final isSystem = mode == AppThemeMode.system;
     return MaterialApp.router(

@@ -11,6 +11,7 @@ import '../models/language.dart';
 import '../models/reader_selection.dart';
 import '../data/definition_panel_controller.dart';
 import '../services/segmentation_service.dart';
+import '../services/reader_selection_context.dart';
 import '../theme/app_theme.dart';
 import 'definition_overlay.dart';
 import 'definition_panel.dart';
@@ -18,12 +19,18 @@ import 'rich_highlight_text.dart';
 import 'text_hit_test.dart';
 
 class TappableChineseText extends ConsumerStatefulWidget {
+  final bool? showPinyin;
+  final bool? toneColoring;
   final List<Segment> segments;
+  final DefinitionSelectionContext Function(ReaderSelection)?
+  selectionContextBuilder;
   final AppColors colors;
   final double fontSize;
   final String fontFamily;
   final VoidCallback onTap;
   final String? verseContext;
+  final String? sourceId;
+  final String? sourceLabel;
   final String bookAbbr;
   final int chapter;
   final int verse;
@@ -32,14 +39,19 @@ class TappableChineseText extends ConsumerStatefulWidget {
   const TappableChineseText({
     super.key,
     required this.segments,
+    this.selectionContextBuilder,
+    this.showPinyin,
+    this.toneColoring,
     required this.colors,
     required this.fontSize,
     required this.fontFamily,
     required this.onTap,
     this.verseContext,
-    required this.bookAbbr,
-    required this.chapter,
-    required this.verse,
+    this.sourceId,
+    this.sourceLabel,
+    this.bookAbbr = '',
+    this.chapter = 0,
+    this.verse = 0,
     required this.language,
   });
 
@@ -71,7 +83,7 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
   }
 
   void _rebuild() {
-    _merged = _mergePunctuation(widget.segments);
+    _merged = mergeLookupSegments(widget.segments);
     _charRanges = [];
     _hitRanges = [];
     int cursor = 0;
@@ -161,6 +173,9 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     }
 
     if (selectedIndex == null || selections.isEmpty) return null;
+    if (widget.selectionContextBuilder != null) {
+      return widget.selectionContextBuilder!(selections[selectedIndex]);
+    }
     return DefinitionSelectionContext(
       selections: selections,
       selectedIndex: selectedIndex,
@@ -216,6 +231,8 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
       verseContext: widget.verseContext,
       verseContextSelectionStart: selectionRange.start,
       verseContextSelectionEnd: selectionRange.end,
+      sourceId: widget.sourceId,
+      sourceLabel: widget.sourceLabel,
       bookAbbr: widget.bookAbbr,
       chapter: widget.chapter,
       verse: widget.verse,
@@ -246,6 +263,9 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     if (!state.isPanelOpen) return null;
     final selection = state.selection;
     if (selection == null ||
+        selection.sourceId != widget.sourceId ||
+        (selection.isTranscript &&
+            selection.verseContext != widget.verseContext) ||
         selection.bookAbbr != widget.bookAbbr ||
         selection.chapter != widget.chapter ||
         selection.verse != widget.verse) {
@@ -261,10 +281,10 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     final colors = widget.colors;
     final panelActiveIdx = _panelActiveIdx();
     final toneColoring =
-        ref.watch(toneColoringProvider) &&
+        (widget.toneColoring ?? ref.watch(toneColoringProvider)) &&
         widget.language == TargetLanguage.chineseCUV;
     final showPinyin =
-        ref.watch(showPinyinProvider) &&
+        (widget.showPinyin ?? ref.watch(showPinyinProvider)) &&
         widget.language == TargetLanguage.chineseCUV;
     final annotations = <PinyinAnnotation>[];
     final textStyle = TextStyle(
@@ -325,21 +345,5 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
         ),
       ),
     );
-  }
-
-  static List<(String, DictionaryEntry?, int)> _mergePunctuation(
-    List<Segment> segs,
-  ) {
-    final result = <(String, DictionaryEntry?, int)>[];
-    for (int i = 0; i < segs.length; i++) {
-      final seg = segs[i];
-      if (seg.isPunctuation && result.isNotEmpty) {
-        final (prevText, prevEntry, prevIdx) = result.removeLast();
-        result.add((prevText + seg.text, prevEntry, prevIdx));
-      } else {
-        result.add((seg.text, seg.entry, i));
-      }
-    }
-    return result;
   }
 }

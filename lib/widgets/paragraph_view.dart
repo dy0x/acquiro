@@ -215,11 +215,6 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       final itemEntry = _charRanges[i].$3;
       final itemVerse = _verseAt(i);
       if (itemEntry == null || itemVerse == null) continue;
-      if (itemVerse.bookAbbr != verse.bookAbbr ||
-          itemVerse.chapter != verse.chapter ||
-          itemVerse.verse != verse.verse) {
-        continue;
-      }
       if (i == idx) selectedIndex = selections.length;
       final selectedText = _displayTextForToken(
         _tokenTextAt(i) ?? '',

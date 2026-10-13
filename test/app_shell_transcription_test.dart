@@ -1,0 +1,159 @@
+import 'package:acquiro/data/preferences.dart';
+import 'package:acquiro/data/transcription_provider.dart';
+import 'package:acquiro/theme/app_theme.dart';
+import 'package:acquiro/widgets/app_shell.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'transcription_provider_test.dart'
+    show FakeTranscriptionService, sessionMap;
+
+class _RecordingService extends FakeTranscriptionService {
+  int stopCalls = 0;
+  _RecordingService() {
+    snapshot = {'state': 'recording', 'session': sessionMap()};
+  }
+  @override
+  Future<Map<dynamic, dynamic>> stopSession() {
+    stopCalls++;
+    return super.stopSession();
+  }
+}
+
+void main() {
+  GoRouter router(String initialLocation) => GoRouter(
+    initialLocation: initialLocation,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/bible',
+                builder: (_, _) => const Center(child: Text('Bible home')),
+                routes: [
+                  GoRoute(
+                    path: 'book/:book/:chapter/:verse',
+                    builder: (_, _) =>
+                        const Center(child: Text('Bible reader')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/search',
+                builder: (_, _) => const Center(child: Text('Search home')),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/listen',
+                builder: (_, _) => const Center(child: Text('Live transcript')),
+                routes: [
+                  GoRoute(
+                    path: 'sessions',
+                    builder: (_, _) =>
+                        const Center(child: Text('Transcript history')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/more',
+                builder: (_, _) => const Center(child: Text('More home')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Future<void> mount(
+    WidgetTester tester,
+    GoRouter navigation,
+    _RecordingService service,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [transcriptionServiceProvider.overrideWithValue(service)],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: navigation,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('changing tabs preserves recording without calling stop', (
+    tester,
+  ) async {
+    final service = _RecordingService();
+    final navigation = router('/bible');
+    addTearDown(service.stream.close);
+    addTearDown(navigation.dispose);
+    await mount(tester, navigation, service);
+    expect(find.text('Return to transcript'), findsOneWidget);
+    await tester.tap(find.text('Listen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Live transcript'), findsOneWidget);
+    expect(find.text('Return to transcript'), findsNothing);
+    await tester.tap(find.text('Bible'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bible home'), findsOneWidget);
+    expect(find.text('Listening'), findsOneWidget);
+    expect(service.stopCalls, 0);
+  });
+
+  testWidgets(
+    'reader keeps recording banner while nav hides and returns to live root',
+    (tester) async {
+      final service = _RecordingService();
+      final navigation = router('/listen/sessions');
+      addTearDown(service.stream.close);
+      addTearDown(navigation.dispose);
+      await mount(tester, navigation, service);
+      expect(find.text('Transcript history'), findsOneWidget);
+      navigation.go('/bible/book/John/3/16');
+      await tester.pumpAndSettle();
+      expect(find.text('Bible reader'), findsOneWidget);
+      expect(find.text('Bible'), findsNothing);
+      expect(find.text('Listen'), findsNothing);
+      expect(find.text('Return to transcript'), findsOneWidget);
+      await tester.tap(find.text('Return to transcript'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live transcript'), findsOneWidget);
+      expect(find.text('Transcript history'), findsNothing);
+      expect(navigation.routeInformationProvider.value.uri.path, '/listen');
+      expect(service.stopCalls, 0);
+    },
+  );
+
+  testWidgets('banner stop saves session and hides the recording indicator', (
+    tester,
+  ) async {
+    final service = _RecordingService();
+    final navigation = router('/bible/book/John/3/16');
+    addTearDown(service.stream.close);
+    addTearDown(navigation.dispose);
+    await mount(tester, navigation, service);
+    await tester.tap(find.byTooltip('Stop and save transcript'));
+    await tester.pumpAndSettle();
+    expect(service.stopCalls, 1);
+    expect(service.saved.single.id, 'session-one');
+    expect(find.text('Return to transcript'), findsNothing);
+    expect(find.text('Bible reader'), findsOneWidget);
+  });
+}

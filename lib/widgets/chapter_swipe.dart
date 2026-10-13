@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 class ChapterSwipe extends StatelessWidget {
   final PageController controller;
   final Widget child;
+  final VoidCallback? onSettled;
 
   const ChapterSwipe({
     super.key,
     required this.controller,
     required this.child,
+    this.onSettled,
   });
 
   @override
@@ -18,7 +20,11 @@ class ChapterSwipe extends StatelessWidget {
         _ChapterDrag: GestureRecognizerFactoryWithHandlers<_ChapterDrag>(
           _ChapterDrag.new,
           (recognizer) {
+            var dragging = false;
             recognizer
+              ..onStart = (_) {
+                dragging = true;
+              }
               ..onUpdate = (details) {
                 final position = controller.position;
                 controller.jumpTo(
@@ -28,14 +34,25 @@ class ChapterSwipe extends StatelessWidget {
                   ),
                 );
               }
-              ..onEnd = (details) {
+              ..onCancel = () async {
+                if (!dragging) return;
+                dragging = false;
+                await controller.animateToPage(
+                  controller.page!.round(),
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                );
+                onSettled?.call();
+              }
+              ..onEnd = (details) async {
+                dragging = false;
                 final page = controller.page!;
                 final velocity = details.primaryVelocity ?? 0;
                 final target = velocity.abs() > 500
                     ? (velocity < 0 ? page.floor() + 1 : page.ceil() - 1)
                     : page.round();
                 final position = controller.position;
-                controller.animateTo(
+                await controller.animateTo(
                   (target * position.viewportDimension).clamp(
                     position.minScrollExtent,
                     position.maxScrollExtent,
@@ -43,6 +60,7 @@ class ChapterSwipe extends StatelessWidget {
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                 );
+                onSettled?.call();
               };
           },
         ),

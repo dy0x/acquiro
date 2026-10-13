@@ -23,16 +23,21 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  default-flavor: dev
   uses-material-design: true
 
   assets:
+    - assets/images/app_icon.png
+    - assets/legal/privacy_policy.txt
     - assets/data/CUVS.txt
+    - assets/data/bsb.txt
     - assets/data/kjv.txt
     - assets/data/eng-asv_vpl.txt
     - assets/data/engDRA_vpl.txt
     - assets/data/cedict_yomitan/
     - assets/data/chinese_cuv_frequency_yomitan/
     - "[ZH Freq] BLCUmixed/"
+    - assets/data/greek_step_dictionary.json
     - assets/data/greek_nt_dictionary.json
     - assets/data/greek_ot_dictionary.json
     - assets/data/vulgate.txt

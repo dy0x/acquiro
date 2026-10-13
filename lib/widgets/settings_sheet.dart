@@ -33,11 +33,6 @@ class _SettingsSheet extends ConsumerWidget {
     final colors = AppColors.of(context);
     final target = ref.watch(targetLanguageProvider);
     final native = ref.watch(nativeLanguageProvider);
-    final englishVersion = ref.watch(englishBibleVersionProvider);
-    final premiumEnabled = ref.watch(premiumEnabledProvider);
-    final esvConfigured = ref.watch(
-      englishVersionConfiguredProvider(EnglishBibleVersion.esv),
-    );
     final themeMode = ref.watch(appThemeModeProvider);
     final fontSize = ref.watch(fontSizeProvider);
     final englishFontSize = ref.watch(englishFontSizeProvider);
@@ -46,9 +41,14 @@ class _SettingsSheet extends ConsumerWidget {
     final parallelMode = ref.watch(parallelModeProvider);
     final blurTranslation = ref.watch(blurTranslationProvider);
 
-    final availableTargetLanguages = [
-      ...TargetLanguage.values.where((lang) => lang.available),
-    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
+    final availableTargetLanguages =
+        [...TargetLanguage.values.where((lang) => lang.available)]
+          ..sort((a, b) {
+            final aExperimental = a.stage != LanguageStage.stable;
+            final bExperimental = b.stage != LanguageStage.stable;
+            if (aExperimental != bExperimental) return aExperimental ? 1 : -1;
+            return a.displayName.compareTo(b.displayName);
+          });
     final comingSoonTargetLanguages = [
       ...TargetLanguage.values.where((lang) => !lang.available),
     ]..sort((a, b) => a.displayName.compareTo(b.displayName));
@@ -145,7 +145,7 @@ class _SettingsSheet extends ConsumerWidget {
               title: lang.displayName,
               subtitle: lang.subtitle,
               trailing: lang.nativeName,
-              beta: lang.isBeta,
+              stage: lang.stage,
               selected: lang == target,
               available: lang.available,
               colors: colors,
@@ -159,7 +159,7 @@ class _SettingsSheet extends ConsumerWidget {
               title: lang.displayName,
               subtitle: lang.subtitle,
               trailing: lang.nativeName,
-              beta: lang.isBeta,
+              stage: lang.stage,
               selected: lang == target,
               available: lang.available,
               colors: colors,
@@ -176,7 +176,7 @@ class _SettingsSheet extends ConsumerWidget {
               title: lang.displayName,
               subtitle: lang.subtitle,
               trailing: '',
-              beta: false,
+              stage: LanguageStage.stable,
               selected: lang == native,
               available: lang.available,
               colors: colors,
@@ -187,54 +187,123 @@ class _SettingsSheet extends ConsumerWidget {
           ),
 
           const SizedBox(height: 8),
-          _SectionLabel(label: 'ENGLISH VERSION', colors: colors),
-          ...EnglishBibleVersion.values.map((version) {
-            final needsPremium = version.isPremium && !premiumEnabled;
-            final needsKey = version.isRemote && !esvConfigured;
-            final available = !needsPremium && !needsKey;
-            final subtitle = switch ((needsPremium, needsKey)) {
-              (true, _) => '${version.subtitle} · Premium',
-              (false, true) => '${version.subtitle} · Add API key in More',
-              _ => version.subtitle,
-            };
-
-            return _LanguageOption(
-              title: version.displayName,
-              subtitle: subtitle,
-              trailing: needsPremium
-                  ? 'PRO'
-                  : needsKey
-                  ? 'KEY'
-                  : version.shortName,
-              beta: false,
-              selected: version == englishVersion,
-              available: available,
-              colors: colors,
-              onTap: () {
-                if (needsPremium) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Enable Premium Features in More first.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                  return;
-                }
-                if (needsKey) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Add your ESV API key in More first.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                  return;
-                }
-                ref.read(englishBibleVersionProvider.notifier).state = version;
-              },
-            );
-          }),
+          _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
+          const _EnglishVersionPicker(),
         ],
       ),
+    );
+  }
+}
+
+class _EnglishVersionPicker extends ConsumerStatefulWidget {
+  const _EnglishVersionPicker();
+
+  @override
+  ConsumerState<_EnglishVersionPicker> createState() =>
+      _EnglishVersionPickerState();
+}
+
+class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
+  late final List<EnglishBibleVersion> _versions;
+
+  @override
+  void initState() {
+    super.initState();
+    _versions = [...ref.read(englishBibleVersionOrderProvider)];
+  }
+
+  void _saveSelection(Set<EnglishBibleVersion> selected) {
+    ref.read(englishBibleVersionsProvider.notifier).state = _versions
+        .where(selected.contains)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final selected = ref.watch(englishBibleVersionsProvider);
+    return ReorderableListView.builder(
+      shrinkWrap: true,
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      itemCount: _versions.length,
+      onReorderItem: (oldIndex, newIndex) {
+        setState(() {
+          final version = _versions.removeAt(oldIndex);
+          _versions.insert(newIndex, version);
+        });
+        ref.read(englishBibleVersionOrderProvider.notifier).state = [
+          ..._versions,
+        ];
+        _saveSelection(selected.toSet());
+      },
+      itemBuilder: (context, index) {
+        final version = _versions[index];
+        final checked = selected.contains(version);
+        final needsPremium = !ref.watch(
+          premiumEnabledForEnglishVersionProvider(version),
+        );
+        final needsKey = !ref.watch(englishVersionConfiguredProvider(version));
+        final available = !needsPremium && !needsKey;
+
+        void toggle() {
+          if (!available) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  needsPremium
+                      ? 'Enable Premium Features in More first.'
+                      : 'Add your ESV API key in More first.',
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            return;
+          }
+          if (checked && selected.length == 1) return;
+          final updated = selected.toSet();
+          checked ? updated.remove(version) : updated.add(version);
+          _saveSelection(updated);
+        }
+
+        return ListTile(
+          key: ValueKey(version),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          onTap: toggle,
+          leading: Checkbox(
+            value: checked,
+            onChanged: (_) => toggle(),
+            activeColor: colors.text,
+            checkColor: colors.background,
+            side: BorderSide(color: colors.border),
+          ),
+          title: Text(
+            version.displayName,
+            style: TextStyle(color: available ? colors.text : colors.muted),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!available)
+                Text(
+                  needsPremium ? 'PRO' : 'KEY',
+                  style: TextStyle(color: colors.muted, fontSize: 11),
+                ),
+              ReorderableDragStartListener(
+                index: index,
+                child: Semantics(
+                  label: 'Reorder ${version.displayName}',
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Icon(Icons.drag_handle, color: colors.muted),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -748,7 +817,7 @@ class _LanguageOption extends StatelessWidget {
   final String title;
   final String subtitle;
   final String trailing;
-  final bool beta;
+  final LanguageStage stage;
   final bool selected;
   final bool available;
   final AppColors colors;
@@ -758,7 +827,7 @@ class _LanguageOption extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.trailing,
-    required this.beta,
+    required this.stage,
     required this.selected,
     required this.available,
     required this.colors,
@@ -801,7 +870,7 @@ class _LanguageOption extends StatelessWidget {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      if (beta) ...[
+                      if (stage != LanguageStage.stable) ...[
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -817,7 +886,7 @@ class _LanguageOption extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            'beta',
+                            stage.name,
                             style: TextStyle(
                               fontSize: 10,
                               color: colors.muted,

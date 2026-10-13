@@ -9,6 +9,7 @@ import '../models/image_search_result.dart';
 import '../models/reader_selection.dart';
 import '../models/saved_verse.dart';
 import '../services/ai_service.dart';
+import '../services/sentence_breakdown.dart';
 import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
@@ -40,13 +41,15 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     final controller = ref.read(definitionPanelControllerProvider.notifier);
     final selection = state.selection;
     final savedVerses = ref.watch(savedVersesProvider);
-    final savedVerse = SavedVerse(
-      bookAbbr: selection?.bookAbbr ?? '',
-      chapter: selection?.chapter ?? 0,
-      verse: selection?.verse ?? 0,
-      text: selection?.verseContext ?? '',
-    );
-    final isSaved = selection != null && savedVerses.contains(savedVerse);
+    final savedVerse = selection != null && selection.hasBibleReference
+        ? SavedVerse(
+            bookAbbr: selection.bookAbbr,
+            chapter: selection.chapter,
+            verse: selection.verse,
+            text: selection.verseContext ?? '',
+          )
+        : null;
+    final isSaved = savedVerse != null && savedVerses.contains(savedVerse);
     if (selection == null) return const SizedBox.shrink();
 
     return DraggableScrollableSheet(
@@ -132,19 +135,20 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                           colors: colors,
                           onTap: controller.selectNext,
                         ),
-                        IconButton(
-                          onPressed: () {
-                            ref
-                                .read(savedVersesProvider.notifier)
-                                .toggle(savedVerse);
-                          },
-                          icon: Icon(
-                            isSaved
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_outline_rounded,
-                            color: isSaved ? colors.text : colors.muted,
+                        if (savedVerse != null)
+                          IconButton(
+                            onPressed: () {
+                              ref
+                                  .read(savedVersesProvider.notifier)
+                                  .toggle(savedVerse);
+                            },
+                            icon: Icon(
+                              isSaved
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_outline_rounded,
+                              color: isSaved ? colors.text : colors.muted,
+                            ),
                           ),
-                        ),
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),
                           icon: Icon(Icons.close_rounded, color: colors.muted),
@@ -346,29 +350,38 @@ class _PanelContent extends ConsumerWidget {
       DefinitionPanelSection.explain => _AiContent(
         title: 'Explain in context',
         task: AiTask.explain,
-        future: AiService.explainWordInContext(
-          apiKey: ref.watch(openAiApiKeyProvider),
-          selection: selection,
-          nativeLanguage: ref.watch(nativeLanguageProvider),
-        ),
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.explain,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.breakdown => _AiContent(
         title: 'Sentence breakdown',
         task: AiTask.breakdown,
-        future: AiService.breakDownSentence(
-          apiKey: ref.watch(openAiApiKeyProvider),
-          selection: selection,
-          nativeLanguage: ref.watch(nativeLanguageProvider),
-        ),
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.breakdown,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.translate => _AiContent(
         title: 'Translate',
         task: AiTask.translate,
-        future: AiService.translateSelection(
-          apiKey: ref.watch(openAiApiKeyProvider),
-          selection: selection,
-          nativeLanguage: ref.watch(nativeLanguageProvider),
-        ),
+        future: ref
+            .watch(aiServiceProvider)
+            .run(
+              task: AiTask.translate,
+              configuration: ref.watch(aiConfigurationProvider),
+              selection: selection,
+              nativeLanguage: ref.watch(nativeLanguageProvider),
+            ),
       ),
       DefinitionPanelSection.links => _LinksContent(selection: selection),
     };
@@ -487,7 +500,7 @@ class _DictionaryContent extends StatelessWidget {
         if (selection.verseContext != null &&
             selection.verseContext!.isNotEmpty) ...[
           Text(
-            'Verse context',
+            selection.isTranscript ? 'Transcript context' : 'Verse context',
             style: TextStyle(
               fontSize: 12,
               letterSpacing: 0.3,
@@ -828,7 +841,7 @@ class _StructuredAiView extends StatelessWidget {
   }
 
   List<Widget> _buildBreakdown(BuildContext context, String text) {
-    final items = _parseBreakdownItems(text);
+    final items = parseSentenceBreakdown(text);
     if (items.isEmpty) return [_PlainAiText(text: text)];
     return items
         .map(
@@ -874,41 +887,6 @@ class _StructuredAiView extends StatelessWidget {
     }
     flush();
     return result;
-  }
-
-  List<_BreakdownItem> _parseBreakdownItems(String text) {
-    final cleaned = text.replaceFirst(
-      RegExp(r'^Sentence breakdown:\s*', caseSensitive: false),
-      '',
-    );
-    final chunks = cleaned
-        .split(RegExp(r'\n\s*\n'))
-        .map((chunk) => chunk.trim())
-        .where((chunk) => chunk.isNotEmpty)
-        .toList();
-
-    final items = <_BreakdownItem>[];
-    for (int i = 0; i < chunks.length; i++) {
-      final chunk = chunks[i];
-      if (chunk.startsWith('Meaning:') || chunk.startsWith('Explanation:')) {
-        continue;
-      }
-      final remainder = chunks.skip(i + 1).join('\n\n');
-      final sections = _parseLabeledSections('$chunk\n\n$remainder', const [
-        'Meaning',
-        'Explanation',
-      ]);
-      if (sections.isEmpty) continue;
-      items.add(
-        _BreakdownItem(
-          segment: chunk.split('\n').first.trim(),
-          meaning: sections['Meaning'] ?? '',
-          explanation: sections['Explanation'] ?? '',
-        ),
-      );
-      if (items.length >= 6) break;
-    }
-    return items;
   }
 }
 
@@ -986,34 +964,14 @@ class _BreakdownCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            'Meaning',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              color: colors.muted,
-            ),
-          ),
-          const SizedBox(height: 6),
           _InlineMarkdownText(
             meaning,
             style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Explanation',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              color: colors.muted,
-            ),
-          ),
           const SizedBox(height: 6),
           _InlineMarkdownText(
             explanation,
-            style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
+            style: TextStyle(fontSize: 14, height: 1.5, color: colors.muted),
           ),
         ],
       ),
@@ -1078,18 +1036,6 @@ class _InlineMarkdownText extends StatelessWidget {
 
     return spans;
   }
-}
-
-class _BreakdownItem {
-  final String segment;
-  final String meaning;
-  final String explanation;
-
-  const _BreakdownItem({
-    required this.segment,
-    required this.meaning,
-    required this.explanation,
-  });
 }
 
 class _LinksContent extends StatelessWidget {

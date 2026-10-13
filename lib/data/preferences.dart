@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/bible_repository.dart' show BibleLanguage;
 import '../models/language.dart';
+import '../models/ai_configuration.dart';
 
 final targetLanguageProvider = StateProvider<TargetLanguage>(
   (ref) => TargetLanguage.chineseCUV,
@@ -11,8 +12,17 @@ final nativeLanguageProvider = StateProvider<NativeLanguage>(
   (ref) => NativeLanguage.english,
 );
 
+final englishBibleVersionsProvider = StateProvider<List<EnglishBibleVersion>>(
+  (ref) => const [EnglishBibleVersion.kjv],
+);
+
+final englishBibleVersionOrderProvider =
+    StateProvider<List<EnglishBibleVersion>>(
+      (ref) => List.of(EnglishBibleVersion.values),
+    );
+
 final englishBibleVersionProvider = StateProvider<EnglishBibleVersion>(
-  (ref) => EnglishBibleVersion.kjv,
+  (ref) => ref.watch(englishBibleVersionsProvider).first,
 );
 
 final readingModeProvider = StateProvider<ReadingMode>(
@@ -26,7 +36,7 @@ final fontStyleProvider = StateProvider<ReaderFontStyle>(
 );
 
 final fontSizeProvider = StateProvider<double>((ref) => 20.0);
-final englishFontSizeProvider = StateProvider<double>((ref) => 20.0);
+final englishFontSizeProvider = StateProvider<double>((ref) => 16.0);
 
 enum AppThemeMode { system, light, sepia, dark, amoled }
 
@@ -39,6 +49,11 @@ final showPinyinProvider = StateProvider<bool>((ref) => false);
 final toneColoringProvider = StateProvider<bool>((ref) => false);
 
 final blurTranslationProvider = StateProvider<bool>((ref) => false);
+
+final aiProviderProvider = StateProvider<AiProvider>((ref) => AiProvider.apple);
+final deepSeekApiKeyProvider = StateProvider<String>((ref) => '');
+final openAiModelProvider = StateProvider<String>((ref) => 'gpt-5.4-mini');
+final deepSeekModelProvider = StateProvider<String>((ref) => 'deepseek-flash');
 
 final openAiApiKeyProvider = StateProvider<String>((ref) => '');
 final esvApiKeyProvider = StateProvider<String>((ref) => '');
@@ -82,8 +97,15 @@ extension NativeLanguageBible on NativeLanguage {
   BibleLanguage? localBibleLanguageFor(EnglishBibleVersion version) =>
       switch (version) {
         EnglishBibleVersion.kjv => BibleLanguage.englishKjv,
+        EnglishBibleVersion.bsb => BibleLanguage.englishBsb,
         EnglishBibleVersion.asv => BibleLanguage.englishAsv,
         EnglishBibleVersion.douayRheims => BibleLanguage.englishDouayRheims,
         EnglishBibleVersion.esv => null,
       };
 }
+
+final transcriptFontSizeProvider = StateProvider<double>((ref) => 20.0);
+final transcriptEnglishFontSizeProvider = StateProvider<double>((ref) => 16.0);
+final transcriptShowPinyinProvider = StateProvider<bool>((ref) => false);
+final transcriptToneColoringProvider = StateProvider<bool>((ref) => false);
+final transcriptShowTranslationProvider = StateProvider<bool>((ref) => false);

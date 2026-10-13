@@ -1,0 +1,57 @@
+Acquiro Privacy Policy
+
+Effective date: 12 October 2026
+
+About this policy
+
+This policy explains how Acquiro handles information when you read the Bible, use language tools, or use optional online services.
+
+The essentials
+
+You do not need an Acquiro account. Bundled Bible reading, local search, and bundled dictionaries work offline. Acquiro does not include advertising, analytics, or third-party tracking SDKs, and the developer does not sell your personal information or operate a server that collects your reading activity.
+
+Information on your device
+
+Acquiro stores preferences, reading bookmarks, and saved transcript text and related session details on your device to provide its features. Some features, such as saved verses, may keep information only for the current app session. API keys you enter are stored in local app preferences; they are not stored in a dedicated secure credential vault. Acquiro does not send your keys to the developer. A key is sent to its corresponding service to authenticate requests you make.
+
+Your device or operating system backup service may include app data in backups, depending on your settings. Acquiro does not provide its own cloud account or sync service.
+
+Microphone, transcription, and translation
+
+The Listen feature requests microphone access and processes speech using Apple's on-device speech transcription. Acquiro saves transcript text and session details locally, not audio recordings. Listening can continue while you use another screen or while the app is in the background until you stop it or the system interrupts it. Use Stop to end the session, and manage microphone permission in your device settings.
+
+Live transcript translation uses Apple's Translation framework. Apple may need an internet connection to download language resources. Choosing a cloud AI provider does not change how live transcription or live translation works.
+
+Optional AI features
+
+Apple on-device AI is the default for text explanations and sentence breakdowns on supported devices. Acquiro does not send these requests to a cloud AI provider when Apple is selected and does not silently switch to a cloud provider if Apple AI is unavailable.
+
+If you choose OpenAI or DeepSeek and supply an API key, text you ask the AI to process, relevant surrounding text, language instructions, and your chosen model are sent directly to that provider. This can include transcript text if you request an AI action on it. Your API key authenticates the request. The provider also receives network information such as your IP address. OpenAI requests disable response storage through the API's store setting; this does not override any provider security logs or retention rules.
+
+Cloud providers apply their own privacy policies, retention periods, and processing locations. Data may be processed outside your country. Avoid sending private or sensitive information, including information about other people, unless you are comfortable with the selected provider's handling of it. You can choose Apple AI or avoid AI actions entirely.
+
+Other online features
+
+When available and configured, ESV passage and search requests send the requested Bible reference or search terms and your ESV API key directly to Crossway's ESV API.
+
+Image search sends search terms derived from the selected word or passage to Wikimedia Commons. Loading image previews or full images also contacts the image host. Opening an external dictionary sends the selected word in a web address to the chosen dictionary website. These services receive ordinary connection information, including your IP address, and apply their own privacy policies. Bundled dictionary lookup does not require these external sites.
+
+Sharing and support
+
+If you export, copy, or share text, the information you select is provided to the destination you choose. That destination's privacy practices apply. If you contact the developer, the information you voluntarily provide is used to answer your request and resolve the issue. Do not include API keys or private transcript text in public support requests.
+
+Your choices and deletion
+
+You can remove saved transcripts and reading bookmarks using the app's controls, clear API keys in More, and change permissions in your device settings. Locally saved information is retained until you remove it or delete the app's data. Deleting the app (rather than offloading it on iOS) removes its local app data; copies in device backups, exports, and third-party services may remain under their separate settings and retention rules. The developer cannot access or delete information held only on your device. Requests concerning data sent to an external service should also be directed to that provider.
+
+Security and children
+
+Acquiro uses HTTPS for its online service requests and relies on the operating system to protect local app data. No storage or transmission method can be guaranteed completely secure. Keep your device protected and treat API keys as passwords.
+
+Acquiro does not ask for a child's name, age, or contact details or knowingly collect children's personal information on a developer-operated server. Parents and guardians should supervise microphone use, sharing, and optional online features, which are subject to the external providers' terms.
+
+Changes and contact
+
+If Acquiro's information handling changes, this policy will be updated with a new effective date. The current policy is available offline in More → Privacy Policy.
+
+For privacy questions or requests, email contact@dyox.dev.

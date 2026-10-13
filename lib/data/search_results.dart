@@ -1,8 +1,6 @@
 import '../models/verse.dart';
 import 'bible_repository.dart';
 
-enum SearchScope { target, english, both }
-
 class SearchResultGroup {
   final String bookAbbr;
   final int chapter;
@@ -36,16 +34,10 @@ List<SearchResultGroup> buildSearchResultGroups({
   required String query,
   required BibleLanguage targetLanguage,
   required BibleLanguage englishLanguage,
-  required SearchScope scope,
 }) {
   if (query.isEmpty) return const [];
-  final targetResults = scope == SearchScope.target || scope == SearchScope.both
-      ? bible.search(query, targetLanguage)
-      : const <Verse>[];
-  final englishResults =
-      scope == SearchScope.english || scope == SearchScope.both
-      ? bible.search(query, englishLanguage)
-      : const <Verse>[];
+  final targetResults = bible.search(query, targetLanguage);
+  final englishResults = bible.search(query, englishLanguage);
   return groupSearchResults(
     targetResults: targetResults,
     englishResults: englishResults,

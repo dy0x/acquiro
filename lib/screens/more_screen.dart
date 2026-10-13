@@ -23,9 +23,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final savedVerses = ref.watch(savedVersesProvider);
-    final apiKey = ref.watch(openAiApiKeyProvider);
+    final aiProvider = ref.watch(aiProviderProvider);
     final esvApiKey = ref.watch(esvApiKeyProvider);
-    final premiumEnabled = ref.watch(premiumEnabledProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -49,23 +48,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
             child: Row(
               children: [
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: colors.text,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'A',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: colors.background,
-                        fontFamily: 'NotoSerifSC',
-                      ),
-                    ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/images/app_icon.png',
+                    width: 60,
+                    height: 60,
+                    semanticLabel: 'Acquiro app icon',
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -106,12 +95,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           _SectionLabel(label: 'AI FEATURES', colors: colors),
           _ActionTile(
             icon: Icons.auto_awesome_outlined,
-            label: 'OpenAI API Key',
-            subtitle: apiKey.isEmpty
-                ? 'Not set — tap to add'
-                : 'Set (tap to change)',
+            label: 'AI API',
+            subtitle: aiProvider.label,
             colors: colors,
-            onTap: () => _showApiKeyDialog(context, ref, colors, apiKey),
+            onTap: () => context.push('/more/ai-api'),
           ),
           _ActionTile(
             icon: Icons.menu_book_outlined,
@@ -122,35 +109,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             colors: colors,
             onTap: () => _showEsvApiKeyDialog(context, ref, colors, esvApiKey),
           ),
-          SwitchListTile.adaptive(
-            value: premiumEnabled,
-            onChanged: (value) {
-              ref.read(premiumEnabledProvider.notifier).state = value;
-            },
-            activeThumbColor: colors.text,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            title: Text(
-              'Premium Features',
-              style: TextStyle(
-                fontSize: 15,
-                color: colors.text,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            subtitle: Text(
-              'Temporary toggle for locked premium features, including ESV access',
-              style: TextStyle(fontSize: 13, color: colors.muted),
-            ),
-          ),
-
           _SectionLabel(label: 'SUPPORT', colors: colors),
-          _ActionTile(
-            icon: Icons.favorite_outline_rounded,
-            label: 'Donate',
-            subtitle: 'Support the project',
-            colors: colors,
-            onTap: () => _stub(context, 'Donate'),
-          ),
           _ActionTile(
             icon: Icons.share_outlined,
             label: 'Share App',
@@ -182,7 +141,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             icon: Icons.privacy_tip_outlined,
             label: 'Privacy Policy',
             colors: colors,
-            onTap: () => _stub(context, 'Privacy Policy'),
+            onTap: () => context.push('/more/privacy'),
           ),
 
           const SizedBox(height: 48),
@@ -193,89 +152,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
           const SizedBox(height: 32),
-        ],
-      ),
-    );
-  }
-
-  void _showApiKeyDialog(
-    BuildContext context,
-    WidgetRef ref,
-    AppColors colors,
-    String current,
-  ) {
-    final ctrl = TextEditingController(text: current);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: colors.surface,
-        title: Text(
-          'OpenAI API Key',
-          style: TextStyle(
-            color: colors.text,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Used for AI explanations, sentence breakdowns, and translations. Never sent anywhere except api.openai.com.',
-              style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              obscureText: true,
-              style: TextStyle(fontSize: 14, color: colors.text),
-              decoration: InputDecoration(
-                hintText: 'sk-ant-...',
-                hintStyle: TextStyle(color: colors.muted),
-                enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors.border),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors.muted),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: colors.muted)),
-          ),
-          if (current.isNotEmpty)
-            TextButton(
-              onPressed: () {
-                ref.read(openAiApiKeyProvider.notifier).state = '';
-                Navigator.of(ctx).pop();
-              },
-              child: Text('Remove', style: TextStyle(color: colors.muted)),
-            ),
-          TextButton(
-            onPressed: () {
-              final key = ctrl.text.trim();
-              if (key.isNotEmpty) {
-                ref.read(openAiApiKeyProvider.notifier).state = key;
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: Text(
-              'Save',
-              style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-            ),
-          ),
         ],
       ),
     );
@@ -346,7 +222,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Used for live ESV passage and search requests against api.esv.org. Keep premium enabled if you want ESV available in the reader.',
+              'Used for live ESV passage and search requests against api.esv.org. ESV access is currently limited to enabled premium features.',
               style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -610,6 +486,11 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.menu_book_outlined,
       ),
       (
+        'Berean Standard Bible (BSB)',
+        'Public domain. Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.',
+        Icons.menu_book_outlined,
+      ),
+      (
         'American Standard Version (ASV)',
         'Public domain 1901 text from eBible.org verse-per-line distribution.',
         Icons.menu_book_outlined,
@@ -630,8 +511,13 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.menu_book_outlined,
       ),
       (
+        'STEP Bible Greek Dictionary',
+        'Primary Greek definitions: STEP Bible TBESG, based on work at Tyndale House, Cambridge. CC BY 4.0. www.stepbible.org. Converted to plain text and indexed by unambiguous headwords; Kaikki word forms connect inflections to headwords.',
+        Icons.translate_outlined,
+      ),
+      (
         'Kaikki Ancient Greek Dictionary',
-        'Ancient Greek lexicon export from Kaikki/Wiktionary, compacted into offline OT and NT lookup indices for this app.',
+        'Fallback definitions and word forms from Kaikki/Wiktionary. CC BY-SA 4.0. Compacted into offline OT and NT indices. Sources: kaikki.org and en.wiktionary.org. Adapted dictionary data retains CC BY-SA 4.0 licensing.',
         Icons.translate_outlined,
       ),
       (

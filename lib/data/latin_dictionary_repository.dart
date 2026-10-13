@@ -10,7 +10,7 @@ class LatinDictionaryRepository {
   LatinDictionaryRepository._();
 
   late final Map<String, DictionaryEntry> _lemmas;
-  late final Map<String, String> _redirects;
+  late final Map<String, List<String>> _redirects;
 
   static Future<LatinDictionaryRepository> load() async {
     final repo = LatinDictionaryRepository._();
@@ -31,34 +31,61 @@ class LatinDictionaryRepository {
       return;
     }
 
-    final jsonStrings = await Future.wait(paths.map((p) => rootBundle.loadString(p)));
+    final jsonStrings = await Future.wait(
+      paths.map((p) => rootBundle.loadString(p)),
+    );
     final index = await compute(LatinDictionaryLoader.buildIndex, jsonStrings);
     _lemmas = index.lemmas;
     _redirects = index.redirects;
   }
 
+  LatinDictionaryRepository.fromIndex(LatinIndex index)
+    : _lemmas = index.lemmas,
+      _redirects = index.redirects;
+
   DictionaryEntry? lookup(String word) {
-    if (word.isEmpty) return null;
-    final lower = word.toLowerCase();
-    // 1. Direct lemma lookup (exact, lowercase, and de-macronized variants are all indexed)
-    final direct = _lemmas[lower] ?? _lemmas[word];
-    if (direct != null) return direct;
-    // 2. Redirect via inflected form lookup
-    final lemmaName = _redirects[lower];
-    if (lemmaName == null) return null;
-    return _lemmas[lemmaName] ??
-        _lemmas[lemmaName.toLowerCase()] ??
-        _lemmas[_stripMacrons(lemmaName)] ??
-        _lemmas[_stripMacrons(lemmaName.toLowerCase())];
+    final entries = lookupAll(word);
+    return entries.isEmpty ? null : entries.first;
   }
 
-  LatinSegmentationService get segmentationService => LatinSegmentationService(this);
+  List<DictionaryEntry> lookupAll(String word) {
+    if (word.isEmpty) return const [];
+    final entries = <DictionaryEntry>[];
+    final seenTerms = <String>{};
+    final visited = <String>{};
+    final pending = <String>[word];
+    for (var i = 0; i < pending.length; i++) {
+      final current = pending[i];
+      if (!visited.add(current)) continue;
+      final keys = <String>{
+        current,
+        current.toLowerCase(),
+        _stripMacrons(current),
+        _stripMacrons(current.toLowerCase()),
+      };
+      for (final key in keys) {
+        final entry = _lemmas[key];
+        if (entry != null && seenTerms.add(entry.term)) entries.add(entry);
+        pending.addAll(_redirects[key] ?? const []);
+      }
+    }
+    return entries;
+  }
+
+  LatinSegmentationService get segmentationService =>
+      LatinSegmentationService(this);
 
   static String _stripMacrons(String s) => s
-      .replaceAll('ā', 'a').replaceAll('ē', 'e')
-      .replaceAll('ī', 'i').replaceAll('ō', 'o').replaceAll('ū', 'u')
-      .replaceAll('Ā', 'A').replaceAll('Ē', 'E')
-      .replaceAll('Ī', 'I').replaceAll('Ō', 'O').replaceAll('Ū', 'U');
+      .replaceAll('ā', 'a')
+      .replaceAll('ē', 'e')
+      .replaceAll('ī', 'i')
+      .replaceAll('ō', 'o')
+      .replaceAll('ū', 'u')
+      .replaceAll('Ā', 'A')
+      .replaceAll('Ē', 'E')
+      .replaceAll('Ī', 'I')
+      .replaceAll('Ō', 'O')
+      .replaceAll('Ū', 'U');
 }
 
 // ── Latin word segmenter ─────────────────────────────────────────────────────
@@ -76,7 +103,9 @@ class LatinSegmentationService {
 
     for (final m in RegExp(r'\S+').allMatches(text)) {
       if (m.start > pos) {
-        segments.add(Segment(text: text.substring(pos, m.start), isPunctuation: true));
+        segments.add(
+          Segment(text: text.substring(pos, m.start), isPunctuation: true),
+        );
       }
       final word = m[0]!;
       final cleaned = word.replaceAll(_trim, '');
@@ -113,15 +142,18 @@ class LatinSegmentationService {
 
 final latinDictionaryRepositoryProvider =
     AsyncNotifierProvider<_LatinDictionaryNotifier, LatinDictionaryRepository>(
-  _LatinDictionaryNotifier.new,
-);
+      _LatinDictionaryNotifier.new,
+    );
 
-class _LatinDictionaryNotifier extends AsyncNotifier<LatinDictionaryRepository> {
+class _LatinDictionaryNotifier
+    extends AsyncNotifier<LatinDictionaryRepository> {
   @override
   Future<LatinDictionaryRepository> build() => LatinDictionaryRepository.load();
 }
 
-final latinSegmentationServiceProvider = Provider<LatinSegmentationService?>((ref) {
+final latinSegmentationServiceProvider = Provider<LatinSegmentationService?>((
+  ref,
+) {
   final dictAsync = ref.watch(latinDictionaryRepositoryProvider);
   return dictAsync.valueOrNull?.segmentationService;
 });

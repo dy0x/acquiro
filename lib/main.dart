@@ -8,6 +8,7 @@ import 'app.dart';
 import 'data/preferences.dart';
 import 'data/reader_bookmarks_provider.dart';
 import 'models/language.dart';
+import 'models/ai_configuration.dart';
 import 'models/reader_bookmark.dart';
 
 void main() async {
@@ -17,6 +18,21 @@ void main() async {
   runApp(
     ProviderScope(
       overrides: [
+        transcriptFontSizeProvider.overrideWith(
+          (ref) => prefs.getDouble('transcriptFontSize') ?? 20.0,
+        ),
+        transcriptEnglishFontSizeProvider.overrideWith(
+          (ref) => prefs.getDouble('transcriptEnglishFontSize') ?? 16.0,
+        ),
+        transcriptShowPinyinProvider.overrideWith(
+          (ref) => prefs.getBool('transcriptShowPinyin') ?? false,
+        ),
+        transcriptToneColoringProvider.overrideWith(
+          (ref) => prefs.getBool('transcriptToneColoring') ?? false,
+        ),
+        transcriptShowTranslationProvider.overrideWith(
+          (ref) => prefs.getBool('transcriptShowTranslation') ?? false,
+        ),
         appThemeModeProvider.overrideWith(
           (ref) =>
               AppThemeMode.values[prefs.getInt('themeMode') ??
@@ -27,11 +43,25 @@ void main() async {
               TargetLanguage.values[prefs.getInt('targetLang') ??
                   TargetLanguage.chineseCUV.index],
         ),
-        englishBibleVersionProvider.overrideWith(
-          (ref) =>
-              EnglishBibleVersion.values[prefs.getInt('englishBibleVersion') ??
-                  EnglishBibleVersion.kjv.index],
+        englishBibleVersionsProvider.overrideWith(
+          (ref) => loadEnglishBibleVersions(prefs),
         ),
+        englishBibleVersionOrderProvider.overrideWith((ref) {
+          final names = prefs.getStringList('englishBibleVersionOrder');
+          return [
+            if (names != null)
+              ...names
+                  .expand(
+                    (name) => EnglishBibleVersion.values.where(
+                      (version) => version.name == name,
+                    ),
+                  )
+                  .toSet(),
+            ...EnglishBibleVersion.values.where(
+              (version) => !(names?.contains(version.name) ?? false),
+            ),
+          ];
+        }),
         readingModeProvider.overrideWith(
           (ref) =>
               ReadingMode.values[prefs.getInt('readingMode') ??
@@ -43,10 +73,7 @@ void main() async {
                   ReaderFontStyle.sans.index],
         ),
         englishFontSizeProvider.overrideWith(
-          (ref) =>
-              prefs.getDouble('englishFontSize') ??
-              prefs.getDouble('fontSize') ??
-              20.0,
+          (ref) => prefs.getDouble('englishFontSize') ?? 16.0,
         ),
         fontSizeProvider.overrideWith(
           (ref) => prefs.getDouble('fontSize') ?? 20.0,
@@ -62,6 +89,16 @@ void main() async {
         ),
         blurTranslationProvider.overrideWith(
           (ref) => prefs.getBool('blurTranslation') ?? false,
+        ),
+        aiProviderProvider.overrideWith((ref) => loadAiProvider(prefs)),
+        deepSeekApiKeyProvider.overrideWith(
+          (ref) => prefs.getString('deepSeekApiKey') ?? '',
+        ),
+        openAiModelProvider.overrideWith(
+          (ref) => prefs.getString('openAiModel') ?? 'gpt-5.4-mini',
+        ),
+        deepSeekModelProvider.overrideWith(
+          (ref) => prefs.getString('deepSeekModel') ?? 'deepseek-flash',
         ),
         openAiApiKeyProvider.overrideWith(
           (ref) => prefs.getString('openAiApiKey') ?? '',
@@ -80,6 +117,35 @@ void main() async {
       child: const AcquiroApp(),
     ),
   );
+}
+
+AiProvider loadAiProvider(SharedPreferences prefs) {
+  final saved = prefs.getString('aiProvider');
+  for (final provider in AiProvider.values) {
+    if (provider.name == saved) return provider;
+  }
+  return AiProvider.apple;
+}
+
+List<EnglishBibleVersion> loadEnglishBibleVersions(SharedPreferences prefs) {
+  final names = prefs.getStringList('englishBibleVersions');
+  if (names != null) {
+    final versions = <EnglishBibleVersion>[];
+    for (final name in names) {
+      for (final version in EnglishBibleVersion.values) {
+        if (version.name == name && !versions.contains(version)) {
+          versions.add(version);
+        }
+      }
+    }
+    if (versions.isNotEmpty) return versions;
+  }
+  final index = prefs.getInt('englishBibleVersion') ?? 0;
+  return [
+    index >= 0 && index < EnglishBibleVersion.values.length
+        ? EnglishBibleVersion.values[index]
+        : EnglishBibleVersion.kjv,
+  ];
 }
 
 List<ReaderBookmark> _loadReaderBookmarks(SharedPreferences prefs) {
@@ -110,10 +176,60 @@ class _PrefsObserver extends ProviderObserver {
     Object? newValue,
     ProviderContainer container,
   ) {
+    if (provider == aiProviderProvider) {
+      _prefs.setString('aiProvider', (newValue as AiProvider).name);
+      return;
+    }
+    if (provider == deepSeekApiKeyProvider) {
+      _prefs.setString('deepSeekApiKey', newValue as String);
+      return;
+    }
+    if (provider == openAiModelProvider) {
+      _prefs.setString('openAiModel', newValue as String);
+      return;
+    }
+    if (provider == deepSeekModelProvider) {
+      _prefs.setString('deepSeekModel', newValue as String);
+      return;
+    }
+    if (provider == transcriptFontSizeProvider) {
+      _prefs.setDouble('transcriptFontSize', newValue as double);
+      return;
+    }
+    if (provider == transcriptEnglishFontSizeProvider) {
+      _prefs.setDouble('transcriptEnglishFontSize', newValue as double);
+      return;
+    }
+    if (provider == transcriptShowPinyinProvider) {
+      _prefs.setBool('transcriptShowPinyin', newValue as bool);
+      return;
+    }
+    if (provider == transcriptToneColoringProvider) {
+      _prefs.setBool('transcriptToneColoring', newValue as bool);
+      return;
+    }
+    if (provider == transcriptShowTranslationProvider) {
+      _prefs.setBool('transcriptShowTranslation', newValue as bool);
+      return;
+    }
     if (provider == appThemeModeProvider) {
       _prefs.setInt('themeMode', (newValue as AppThemeMode).index);
     } else if (provider == targetLanguageProvider) {
       _prefs.setInt('targetLang', (newValue as TargetLanguage).index);
+    } else if (provider == englishBibleVersionsProvider) {
+      _prefs.setStringList(
+        'englishBibleVersions',
+        (newValue as List<EnglishBibleVersion>)
+            .map((version) => version.name)
+            .toList(),
+      );
+    } else if (provider == englishBibleVersionOrderProvider) {
+      _prefs.setStringList(
+        'englishBibleVersionOrder',
+        (newValue as List<EnglishBibleVersion>)
+            .map((version) => version.name)
+            .toList(),
+      );
     } else if (provider == englishBibleVersionProvider) {
       _prefs.setInt(
         'englishBibleVersion',

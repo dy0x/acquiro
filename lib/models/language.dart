@@ -1,3 +1,5 @@
+enum LanguageStage { stable, alpha, beta }
+
 enum TargetLanguage {
   chineseCUV(
     displayName: 'Chinese',
@@ -6,7 +8,7 @@ enum TargetLanguage {
     shortName: '和合本',
     fontSizeScale: 1.1,
     available: true,
-    isBeta: false,
+    stage: LanguageStage.stable,
   ),
   ancientGreek(
     displayName: 'Ancient Greek',
@@ -15,7 +17,7 @@ enum TargetLanguage {
     shortName: 'GRK',
     fontSizeScale: 1.0,
     available: true,
-    isBeta: true,
+    stage: LanguageStage.alpha,
   ),
   hebrew(
     displayName: 'Hebrew',
@@ -24,7 +26,7 @@ enum TargetLanguage {
     shortName: 'HEB',
     fontSizeScale: 1.0,
     available: false,
-    isBeta: false,
+    stage: LanguageStage.stable,
   ),
   latin(
     displayName: 'Latin',
@@ -33,7 +35,7 @@ enum TargetLanguage {
     shortName: 'VUL',
     fontSizeScale: 1.0,
     available: true,
-    isBeta: true,
+    stage: LanguageStage.alpha,
   );
 
   final String displayName;
@@ -42,7 +44,7 @@ enum TargetLanguage {
   final String shortName;
   final double fontSizeScale;
   final bool available;
-  final bool isBeta;
+  final LanguageStage stage;
 
   const TargetLanguage({
     required this.displayName,
@@ -51,7 +53,7 @@ enum TargetLanguage {
     required this.shortName,
     required this.fontSizeScale,
     required this.available,
-    required this.isBeta,
+    required this.stage,
   });
 }
 
@@ -108,6 +110,14 @@ enum EnglishBibleVersion {
     assetName: null,
     isPremium: true,
     isRemote: true,
+  ),
+  bsb(
+    displayName: 'Berean Standard Bible',
+    subtitle: 'BSB · Public domain',
+    shortName: 'BSB',
+    assetName: 'bsb.txt',
+    isPremium: false,
+    isRemote: false,
   );
 
   final String displayName;

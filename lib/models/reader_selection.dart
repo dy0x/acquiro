@@ -10,6 +10,8 @@ class ReaderSelection {
   final String? verseContext;
   final int? verseContextSelectionStart;
   final int? verseContextSelectionEnd;
+  final String? sourceId;
+  final String? sourceLabel;
   final String bookAbbr;
   final int chapter;
   final int verse;
@@ -23,9 +25,11 @@ class ReaderSelection {
     required this.verseContext,
     this.verseContextSelectionStart,
     this.verseContextSelectionEnd,
-    required this.bookAbbr,
-    required this.chapter,
-    required this.verse,
+    this.sourceId,
+    this.sourceLabel,
+    this.bookAbbr = '',
+    this.chapter = 0,
+    this.verse = 0,
     required this.language,
     required this.anchorPosition,
   });
@@ -35,13 +39,21 @@ class ReaderSelection {
   List<DictionaryFrequency> get frequencies => entry.frequencies;
   DictionaryFrequency? get frequency => entry.frequency;
 
-  String get verseRef => '$bookAbbr.$chapter:$verse';
+  bool get isTranscript => sourceId != null;
+
+  bool get hasBibleReference =>
+      !isTranscript && bookAbbr.isNotEmpty && chapter > 0 && verse > 0;
+
+  String get verseRef =>
+      isTranscript ? sourceLabel ?? 'Transcript' : '$bookAbbr.$chapter:$verse';
 
   String get cacheKey => [
     language.name,
-    bookAbbr,
-    chapter,
-    verse,
+    isTranscript ? 'transcript' : 'bible',
+    sourceId ?? bookAbbr,
+    if (!isTranscript) chapter,
+    if (!isTranscript) verse,
+    if (isTranscript) verseContext,
     tokenIndex,
     selectedText,
   ].join('|');
@@ -53,6 +65,8 @@ class ReaderSelection {
     String? verseContext,
     int? verseContextSelectionStart,
     int? verseContextSelectionEnd,
+    String? sourceId,
+    String? sourceLabel,
     String? bookAbbr,
     int? chapter,
     int? verse,
@@ -68,6 +82,8 @@ class ReaderSelection {
           verseContextSelectionStart ?? this.verseContextSelectionStart,
       verseContextSelectionEnd:
           verseContextSelectionEnd ?? this.verseContextSelectionEnd,
+      sourceId: sourceId ?? this.sourceId,
+      sourceLabel: sourceLabel ?? this.sourceLabel,
       bookAbbr: bookAbbr ?? this.bookAbbr,
       chapter: chapter ?? this.chapter,
       verse: verse ?? this.verse,

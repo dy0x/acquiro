@@ -9,10 +9,12 @@ import 'preferences.dart';
 import 'kjv_parser.dart';
 import 'vulgate_parser.dart';
 import 'vpl_parser.dart';
+import 'bsb_parser.dart';
 
 enum BibleLanguage {
   chinese,
   englishKjv,
+  englishBsb,
   englishAsv,
   englishDouayRheims,
   latin,
@@ -48,6 +50,10 @@ class BibleRepository {
       case BibleLanguage.englishKjv:
         final raw = await rootBundle.loadString('assets/data/kjv.txt');
         final verseMap = await compute(KjvParser.parse, raw);
+        _storeLanguage(lang, _assembleBooks(verseMap));
+      case BibleLanguage.englishBsb:
+        final raw = await rootBundle.loadString('assets/data/bsb.txt');
+        final verseMap = await compute(BsbParser.parse, raw);
         _storeLanguage(lang, _assembleBooks(verseMap));
       case BibleLanguage.englishAsv:
         final raw = await rootBundle.loadString('assets/data/eng-asv_vpl.txt');
@@ -184,12 +190,13 @@ class _BibleNotifier extends AsyncNotifier<BibleRepository> {
   Future<BibleRepository> build() {
     final targetLang = ref.watch(targetLanguageProvider);
     final nativeLang = ref.watch(nativeLanguageProvider);
-    final englishVersion = ref.watch(englishBibleVersionProvider);
-    final nativeBibleLanguage = nativeLang.localBibleLanguageFor(
-      englishVersion,
-    );
+    final versions = ref.watch(englishBibleVersionsProvider);
     return BibleRepository.load(
-      languages: {targetLang.bibleLanguage, ?nativeBibleLanguage},
+      languages: {
+        targetLang.bibleLanguage,
+        for (final version in versions)
+          ?nativeLang.localBibleLanguageFor(version),
+      },
     );
   }
 }
