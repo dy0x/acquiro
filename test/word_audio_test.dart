@@ -86,7 +86,7 @@ void main() {
       voice = null;
       await showAudio(tester);
       expect(
-        find.text('No Enhanced or Premium Mandarin voice installed.'),
+        find.text('No Mandarin voice installed.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Play word'));
