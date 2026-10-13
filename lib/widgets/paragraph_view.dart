@@ -72,7 +72,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
         );
         if (boxes.isNotEmpty) {
           _scrollController.jumpTo(
-            (boxes.first.top + 24).clamp(
+            boxes.first.top.clamp(
               0.0,
               _scrollController.position.maxScrollExtent,
             ),
@@ -425,7 +425,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(
           20,
-          24,
+          0,
           20,
           MediaQuery.paddingOf(context).bottom + 96,
         ),
