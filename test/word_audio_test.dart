@@ -85,7 +85,10 @@ void main() {
   ) async {
     voice = null;
     await showAudio(tester);
-    expect(find.text('No Mandarin voice available.'), findsOneWidget);
+    expect(
+      find.text('No Enhanced or Premium Mandarin voice installed.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Play word'));
     expect(calls.where((call) => call.method == 'speak'), isEmpty);
     await tester.tap(find.text('Open Settings'));

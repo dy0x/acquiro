@@ -155,7 +155,7 @@ class _WordAudioViewState extends State<WordAudioView>
         ),
         const SizedBox(height: 8),
         Text(
-          'Uses Apple speech offline. A Mandarin voice must be installed on your iPhone. Apple Intelligence is not required.',
+          'Uses Apple speech offline. An Enhanced or Premium Mandarin voice must be installed on your iPhone. Apple Intelligence is not required.',
           style: TextStyle(color: colors.muted, height: 1.5),
         ),
         const SizedBox(height: 8),
@@ -163,7 +163,7 @@ class _WordAudioViewState extends State<WordAudioView>
           _checking
               ? 'Checking Mandarin voices…'
               : _voice == null
-              ? 'No Mandarin voice available.'
+              ? 'No Enhanced or Premium Mandarin voice installed.'
               : 'Mandarin voice ready.',
           style: TextStyle(color: colors.text),
         ),
@@ -208,7 +208,7 @@ class _WordAudioViewState extends State<WordAudioView>
         ],
         const SizedBox(height: 8),
         Text(
-          'To download a voice: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin. You do not need to turn on Speak Screen or VoiceOver.\n\nOpen Settings opens Acquiro’s settings; navigate to Accessibility from there.',
+          'Only Enhanced and Premium voices are shown. To download one: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin → choose an Enhanced or Premium voice. You do not need to turn on Speak Screen or VoiceOver.\n\nOpen Settings opens Acquiro’s settings; navigate to Accessibility from there.',
           style: TextStyle(color: colors.muted, height: 1.5),
         ),
         Wrap(

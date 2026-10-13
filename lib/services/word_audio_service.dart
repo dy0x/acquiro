@@ -6,15 +6,21 @@ class MandarinVoice {
   final String name;
   final String language;
   final String gender;
+  final String quality;
 
   MandarinVoice(Map<dynamic, dynamic> values)
     : id = values['id'] as String,
       name = values['name'] as String,
       language = values['language'] as String,
-      gender = values['gender'] as String? ?? '';
+      gender = values['gender'] as String? ?? '',
+      quality = values['quality'] as String? ?? '';
 
-  String get label =>
-      [name, language, if (gender.isNotEmpty) gender].join(' · ');
+  String get label => [
+    name,
+    language,
+    if (gender.isNotEmpty) gender,
+    if (quality.isNotEmpty) quality,
+  ].join(' · ');
 }
 
 class WordAudioService {

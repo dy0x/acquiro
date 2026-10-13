@@ -16,6 +16,7 @@ final class WordAudioPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegat
   private var mandarinVoices: [AVSpeechSynthesisVoice] {
     AVSpeechSynthesisVoice.speechVoices().filter {
       ["zh-CN", "zh-TW", "zh-SG", "cmn-CN", "cmn-TW"].contains($0.language)
+        && ($0.quality.rawValue >= AVSpeechSynthesisVoiceQuality.enhanced.rawValue)
     }.sorted {
       if $0.quality.rawValue != $1.quality.rawValue {
         return $0.quality.rawValue > $1.quality.rawValue
@@ -29,6 +30,7 @@ final class WordAudioPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegat
     case "voices":
       result(mandarinVoices.map { voice in
         ["id": voice.identifier, "name": voice.name, "language": voice.language,
+         "quality": voice.quality.rawValue > AVSpeechSynthesisVoiceQuality.enhanced.rawValue ? "Premium" : "Enhanced",
          "gender": voice.gender == .male ? "Male" : voice.gender == .female ? "Female" : ""]
       })
     case "availability":
@@ -52,7 +54,7 @@ final class WordAudioPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegat
       let voiceId = args["voiceId"] as? String
       let selectedVoice = voiceId == nil ? mandarinVoices.first : mandarinVoices.first { $0.identifier == voiceId }
       guard let voice = selectedVoice else {
-        result(FlutterError(code: "missing_voice", message: "Download a Mandarin voice in Settings → Accessibility → Read & Speak → Voices.", details: nil))
+        result(FlutterError(code: "missing_voice", message: "Download an Enhanced or Premium Mandarin voice in Settings → Accessibility → Read & Speak → Voices.", details: nil))
         return
       }
       guard completion == nil else {
