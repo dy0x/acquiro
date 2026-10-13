@@ -26,6 +26,11 @@ final class WordAudioPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegat
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "voices":
+      result(mandarinVoices.map { voice in
+        ["id": voice.identifier, "name": voice.name, "language": voice.language,
+         "gender": voice.gender == .male ? "Male" : voice.gender == .female ? "Female" : ""]
+      })
     case "availability":
       result(mandarinVoices.first?.name)
     case "openSettings":
@@ -44,7 +49,9 @@ final class WordAudioPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegat
         result(FlutterError(code: "invalid_text", message: "Select a word to hear its pronunciation.", details: nil))
         return
       }
-      guard let voice = mandarinVoices.first else {
+      let voiceId = args["voiceId"] as? String
+      let selectedVoice = voiceId == nil ? mandarinVoices.first : mandarinVoices.first { $0.identifier == voiceId }
+      guard let voice = selectedVoice else {
         result(FlutterError(code: "missing_voice", message: "Download a Mandarin voice in Settings → Accessibility → Read & Speak → Voices.", details: nil))
         return
       }

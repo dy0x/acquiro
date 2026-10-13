@@ -5,6 +5,7 @@ import 'package:acquiro/widgets/word_audio_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,6 +13,7 @@ void main() {
   String? voice;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     calls.clear();
     voice = 'Mandarin test voice';
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -19,6 +21,23 @@ void main() {
           calls.add(call);
           return switch (call.method) {
             'availability' => voice,
+            'voices' =>
+              voice == null
+                  ? []
+                  : [
+                      {
+                        'id': 'female',
+                        'name': voice,
+                        'language': 'zh-CN',
+                        'gender': 'Female',
+                      },
+                      {
+                        'id': 'male',
+                        'name': 'Male voice',
+                        'language': 'zh-TW',
+                        'gender': 'Male',
+                      },
+                    ],
             'openSettings' => true,
             _ => null,
           };
@@ -47,10 +66,18 @@ void main() {
     await tester.tap(find.text('Play word'));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'speak');
-    expect(calls.last.arguments, {'text': '你好', 'slow': false});
+    expect(calls.last.arguments, {
+      'text': '你好',
+      'slow': false,
+      'voiceId': 'female',
+    });
     await tester.tap(find.text('Play slowly'));
     await tester.pumpAndSettle();
-    expect(calls.last.arguments, {'text': '你好', 'slow': true});
+    expect(calls.last.arguments, {
+      'text': '你好',
+      'slow': true,
+      'voiceId': 'female',
+    });
   });
 
   testWidgets('missing voice disables playback and provides Settings', (
@@ -64,5 +91,25 @@ void main() {
     await tester.tap(find.text('Open Settings'));
     await tester.pumpAndSettle();
     expect(calls.last.method, 'openSettings');
+  });
+  testWidgets('selects installed voice, saves it and previews a sentence', (
+    tester,
+  ) async {
+    await showAudio(tester);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Male voice · zh-TW · Male').last);
+    await tester.pumpAndSettle();
+    expect(await WordAudioService().selectedVoiceId(), 'male');
+    await tester.tap(find.byTooltip('Preview voice'));
+    await tester.pumpAndSettle();
+    expect(calls.last.arguments, {
+      'text': '你好，很高兴认识你。',
+      'slow': false,
+      'voiceId': 'male',
+    });
+    await tester.tap(find.text('Play word'));
+    await tester.pumpAndSettle();
+    expect(calls.last.arguments['voiceId'], 'male');
   });
 }
