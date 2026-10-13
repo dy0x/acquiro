@@ -65,12 +65,13 @@ class _BookList extends StatelessWidget {
     final nt = bible.newTestament(targetLang.bibleLanguage);
 
     return ListView(
+      padding: EdgeInsets.zero,
       children: [
         _SectionHeader(label: 'OLD TESTAMENT', colors: colors),
         ..._tiles(context, ot),
         _SectionHeader(label: 'NEW TESTAMENT', colors: colors),
         ..._tiles(context, nt),
-        const SizedBox(height: 48),
+        SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
       ],
     );
   }

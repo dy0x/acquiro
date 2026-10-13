@@ -9,6 +9,7 @@ import '../data/greek_dictionary_repository.dart'
 import '../data/latin_dictionary_repository.dart'
     show latinSegmentationServiceProvider;
 import '../data/preferences.dart';
+import '../data/transcription_provider.dart';
 import '../data/reader_bookmarks_provider.dart';
 import '../models/book.dart';
 import '../models/reader_bookmark.dart';
@@ -24,6 +25,7 @@ import '../widgets/paragraph_view.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
+import '../widgets/reader_chrome_slide.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
@@ -47,7 +49,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late int _scrollTargetChapter;
   late int _scrollTargetVerse;
   ReaderBookmark? _pendingBookmarkRoute;
-  bool _showNav = true;
 
   final Map<String, List<Segment>> _segmentCache = {};
 
@@ -173,18 +174,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       .map((r) => Segment(text: String.fromCharCode(r)))
       .toList();
 
-  void _onScrollNotification(ScrollUpdateNotification n) {
-    if (n.metrics.axis != Axis.vertical || n.dragDetails == null) return;
-    final delta = n.scrollDelta ?? 0;
-    if (delta > 4 && _showNav) setState(() => _showNav = false);
-    if ((delta < -4 || n.metrics.pixels <= n.metrics.minScrollExtent) &&
-        !_showNav) {
-      setState(() => _showNav = true);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final showNav =
+        ref.watch(readerChromeVisibleProvider) ||
+        ref.watch(
+          transcriptionProvider.select((state) => state.status.isActive),
+        );
     final bibleAsync = ref.watch(bibleRepositoryProvider);
     final targetLang = ref.watch(targetLanguageProvider);
     final englishVersions = ref.watch(englishBibleVersionsProvider);
@@ -303,73 +299,65 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           : 'Enable Premium Features and add your ESV API key in More to use the ESV.',
                     ),
                   Expanded(
-                    child: NotificationListener<ScrollUpdateNotification>(
-                      onNotification: (n) {
-                        _onScrollNotification(n);
-                        return false;
-                      },
-                      child: ChapterSwipe(
+                    child: ChapterSwipe(
+                      controller: _pageController,
+                      onSettled: settleChapter,
+                      child: PageView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
                         controller: _pageController,
-                        onSettled: settleChapter,
-                        child: PageView.builder(
-                          physics: const NeverScrollableScrollPhysics(),
-                          controller: _pageController,
-                          itemCount:
-                              targetBook.chapterCount +
-                              _pageOffset +
-                              (_nextBookAbbr != null ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            // Boundary pages — show adjacent book name while navigating
-                            if (_prevBookAbbr != null && index == 0) {
-                              return _AdjacentBookPage(
-                                abbr: _prevBookAbbr,
-                                colors: colors,
-                              );
-                            }
-                            if (_nextBookAbbr != null &&
-                                index ==
-                                    targetBook.chapterCount + _pageOffset) {
-                              return _AdjacentBookPage(
-                                abbr: _nextBookAbbr,
-                                colors: colors,
-                              );
-                            }
-                            final chapter = index - _pageOffset + 1;
-                            final targetVerses = targetBook.chapter(chapter);
-                            final scrollToVerse =
-                                chapter == _scrollTargetChapter
-                                ? _scrollTargetVerse
-                                : null;
+                        itemCount:
+                            targetBook.chapterCount +
+                            _pageOffset +
+                            (_nextBookAbbr != null ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          // Boundary pages — show adjacent book name while navigating
+                          if (_prevBookAbbr != null && index == 0) {
+                            return _AdjacentBookPage(
+                              abbr: _prevBookAbbr,
+                              colors: colors,
+                            );
+                          }
+                          if (_nextBookAbbr != null &&
+                              index == targetBook.chapterCount + _pageOffset) {
+                            return _AdjacentBookPage(
+                              abbr: _nextBookAbbr,
+                              colors: colors,
+                            );
+                          }
+                          final chapter = index - _pageOffset + 1;
+                          final targetVerses = targetBook.chapter(chapter);
+                          final scrollToVerse = chapter == _scrollTargetChapter
+                              ? _scrollTargetVerse
+                              : null;
 
-                            if (readingMode == ReadingMode.verse) {
-                              return _TranslatedVerseListPage(
-                                bookAbbr: widget.bookAbbr,
-                                chapter: chapter,
-                                bible: bible,
-                                targetVerses: targetVerses,
-                                hasDictionary: hasDictionary,
-                                colors: colors,
-                                fontSize: fontSize,
-                                fontFamily: fontFamily,
-                                getSegments: _getSegments,
-                                initialVerse: scrollToVerse,
-                                parallelMode: parallelMode,
-                                enabled: premiumEnglishAvailable,
-                              );
-                            } else {
-                              return ParagraphView(
-                                targetVerses: targetVerses,
-                                getSegments: _getSegments,
-                                hasDictionary: hasDictionary,
-                                colors: colors,
-                                fontSize: fontSize,
-                                fontFamily: fontFamily,
-                                language: targetLang,
-                                initialVerse: scrollToVerse,
-                              );
-                            }
-                          },
-                        ),
+                          if (readingMode == ReadingMode.verse) {
+                            return _TranslatedVerseListPage(
+                              bookAbbr: widget.bookAbbr,
+                              chapter: chapter,
+                              bible: bible,
+                              targetVerses: targetVerses,
+                              hasDictionary: hasDictionary,
+                              colors: colors,
+                              fontSize: fontSize,
+                              fontFamily: fontFamily,
+                              getSegments: _getSegments,
+                              initialVerse: scrollToVerse,
+                              parallelMode: parallelMode,
+                              enabled: premiumEnglishAvailable,
+                            );
+                          } else {
+                            return ParagraphView(
+                              targetVerses: targetVerses,
+                              getSegments: _getSegments,
+                              hasDictionary: hasDictionary,
+                              colors: colors,
+                              fontSize: fontSize,
+                              fontFamily: fontFamily,
+                              language: targetLang,
+                              initialVerse: scrollToVerse,
+                            );
+                          }
+                        },
                       ),
                     ),
                   ),
@@ -379,36 +367,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 left: 24,
                 right: 24,
                 bottom: MediaQuery.paddingOf(context).bottom + 12,
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  child: _showNav
-                      ? _ChapterNav(
-                          chapter: safeChapter,
-                          total: targetBook.chapterCount,
-                          colors: colors,
-                          onPrev: safeChapter > 1 || _prevBookAbbr != null
-                              ? () async {
-                                  await _pageController.previousPage(
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeInOut,
-                                  );
-                                  settleChapter();
-                                }
-                              : null,
-                          onNext:
-                              safeChapter < targetBook.chapterCount ||
-                                  _nextBookAbbr != null
-                              ? () async {
-                                  await _pageController.nextPage(
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeInOut,
-                                  );
-                                  settleChapter();
-                                }
-                              : null,
-                        )
-                      : const SizedBox.shrink(),
+                child: ReaderChromeSlide(
+                  hidden: !showNav,
+                  child: _ChapterNav(
+                    chapter: safeChapter,
+                    total: targetBook.chapterCount,
+                    colors: colors,
+                    onPrev: safeChapter > 1 || _prevBookAbbr != null
+                        ? () async {
+                            await _pageController.previousPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                            settleChapter();
+                          }
+                        : null,
+                    onNext:
+                        safeChapter < targetBook.chapterCount ||
+                            _nextBookAbbr != null
+                        ? () async {
+                            await _pageController.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                            settleChapter();
+                          }
+                        : null,
+                  ),
                 ),
               ),
             ],

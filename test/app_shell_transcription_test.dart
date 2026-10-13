@@ -5,6 +5,7 @@ import 'package:acquiro/widgets/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:acquiro/widgets/native_tab_bar.dart';
+import 'package:acquiro/widgets/reader_chrome_slide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -131,6 +132,9 @@ void main() {
         tester.widget<Scaffold>(find.byType(Scaffold)).extendBody,
         isFalse,
       );
+      navigation.go('/bible');
+      await tester.pumpAndSettle();
+      expect(tester.widget<Scaffold>(find.byType(Scaffold)).extendBody, isTrue);
       navigation.go('/bible/book/John/3/16');
       await tester.pumpAndSettle();
       expect(find.byType(NativeTabBar), findsOneWidget);
@@ -154,14 +158,14 @@ void main() {
       scroll(20);
       await tester.pumpAndSettle();
       expect(
-        tester.widget<AnimatedSlide>(find.byType(AnimatedSlide)).offset.dy,
-        greaterThan(1),
+        tester.widget<ReaderChromeSlide>(find.byType(ReaderChromeSlide)).hidden,
+        isTrue,
       );
       scroll(-20);
       await tester.pumpAndSettle();
       expect(
-        tester.widget<AnimatedSlide>(find.byType(AnimatedSlide)).offset,
-        Offset.zero,
+        tester.widget<ReaderChromeSlide>(find.byType(ReaderChromeSlide)).hidden,
+        isFalse,
       );
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
