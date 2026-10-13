@@ -188,9 +188,12 @@ class _WordAudioViewState extends State<WordAudioView>
                 ),
               ),
               IconButton(
-                tooltip: 'Preview voice',
-                onPressed: _playing ? null : _preview,
-                icon: Icon(Icons.play_arrow_rounded, color: colors.text),
+                tooltip: _playing ? 'Stop audio' : 'Preview voice',
+                onPressed: _playing ? _stop : _preview,
+                icon: Icon(
+                  _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                  color: colors.text,
+                ),
               ),
             ],
           ),
@@ -218,8 +221,6 @@ class _WordAudioViewState extends State<WordAudioView>
                     : () => _play(true),
                 child: const Text('Play slowly'),
               ),
-            if (_playing)
-              TextButton(onPressed: _stop, child: const Text('Stop')),
           ],
         ),
         if (_error != null)
