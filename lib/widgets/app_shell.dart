@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+
+import 'native_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,6 +26,7 @@ class AppShell extends ConsumerWidget {
     final showRecording = status.isActive && !path.startsWith('/listen');
 
     return Scaffold(
+      extendBody: defaultTargetPlatform == TargetPlatform.iOS && !showRecording,
       body: navigationShell,
       bottomNavigationBar: inReader && !showRecording
           ? null
@@ -59,7 +63,9 @@ class AppShell extends ConsumerWidget {
                     ),
                   ),
                 if (!inReader)
-                  _MinimalNavBar(
+                  (defaultTargetPlatform == TargetPlatform.iOS
+                      ? NativeTabBar.new
+                      : _MinimalNavBar.new)(
                     currentIndex: navigationShell.currentIndex,
                     colors: colors,
                     onTap: (i) => navigationShell.goBranch(
