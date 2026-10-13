@@ -80,21 +80,21 @@ void main() {
     });
   });
 
-  testWidgets('missing voice disables playback and provides Settings', (
-    tester,
-  ) async {
-    voice = null;
-    await showAudio(tester);
-    expect(
-      find.text('No Enhanced or Premium Mandarin voice installed.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Play word'));
-    expect(calls.where((call) => call.method == 'speak'), isEmpty);
-    await tester.tap(find.text('Open Settings'));
-    await tester.pumpAndSettle();
-    expect(calls.last.method, 'openSettings');
-  });
+  testWidgets(
+    'missing voice disables playback and provides download guidance',
+    (tester) async {
+      voice = null;
+      await showAudio(tester);
+      expect(
+        find.text('No Enhanced or Premium Mandarin voice installed.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Play word'));
+      expect(calls.where((call) => call.method == 'speak'), isEmpty);
+      expect(find.text('Open Settings'), findsNothing);
+      expect(find.text('Check again'), findsNothing);
+    },
+  );
   testWidgets('selects installed voice, saves it and previews a sentence', (
     tester,
   ) async {

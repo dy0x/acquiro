@@ -119,17 +119,6 @@ class _WordAudioViewState extends State<WordAudioView>
     } catch (_) {}
   }
 
-  Future<void> _openSettings() async {
-    try {
-      if (await _service.openSettings()) return;
-    } catch (_) {}
-    if (mounted) {
-      setState(
-        () => _error = 'Open the Settings app and follow the path above.',
-      );
-    }
-  }
-
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -208,19 +197,20 @@ class _WordAudioViewState extends State<WordAudioView>
         ],
         const SizedBox(height: 8),
         Text(
-          'Only Enhanced and Premium voices are shown. To download one: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin → choose an Enhanced or Premium voice. You do not need to turn on Speak Screen or VoiceOver.\n\nOpen Settings opens Acquiro’s settings; navigate to Accessibility from there.',
+          'Only Enhanced and Premium voices are shown. To download one: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin → choose an Enhanced or Premium voice. You do not need to turn on Speak Screen or VoiceOver.',
           style: TextStyle(color: colors.muted, height: 1.5),
         ),
         Wrap(
           spacing: 8,
           children: [
-            TextButton.icon(
-              onPressed: _voice == null || _playing ? null : () => _play(false),
-              icon: const Icon(Icons.volume_up_rounded),
-              label: Text(
-                widget.word == null ? 'Test Mandarin voice' : 'Play word',
+            if (widget.word != null)
+              TextButton.icon(
+                onPressed: _voice == null || _playing
+                    ? null
+                    : () => _play(false),
+                icon: const Icon(Icons.volume_up_rounded),
+                label: const Text('Play word'),
               ),
-            ),
             if (widget.word != null)
               TextButton(
                 onPressed: _voice == null || _playing
@@ -230,14 +220,6 @@ class _WordAudioViewState extends State<WordAudioView>
               ),
             if (_playing)
               TextButton(onPressed: _stop, child: const Text('Stop')),
-            TextButton(
-              onPressed: _openSettings,
-              child: const Text('Open Settings'),
-            ),
-            TextButton(
-              onPressed: _checkVoice,
-              child: const Text('Check again'),
-            ),
           ],
         ),
         if (_error != null)
