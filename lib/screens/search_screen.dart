@@ -152,7 +152,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,
-                autofocus: true,
                 onChanged: _onChanged,
                 style: TextStyle(fontSize: 16, color: colors.text),
                 decoration: InputDecoration(
