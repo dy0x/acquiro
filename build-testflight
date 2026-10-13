@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BUILD_NUMBER=2
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+printf 'Building TestFlight IPA with build number %s\n' "$BUILD_NUMBER"
+exec flutter build ipa --flavor production --build-number "$BUILD_NUMBER" "$@"
