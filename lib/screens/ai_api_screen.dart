@@ -159,16 +159,6 @@ class AiApiScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 24),
           const WordAudioView(),
-          const SizedBox(height: 24),
-          Text(
-            'Token saving',
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Short answers, limited passage context, and reuse of recent results during this app session. Each tool runs only when opened. Apple AI never switches to a paid API automatically.',
-            style: TextStyle(color: colors.muted, height: 1.5),
-          ),
         ],
       ),
     );
