@@ -35,7 +35,21 @@ class ReaderSelection {
   });
 
   String get reading => entry.reading;
-  List<String> get glosses => entry.glosses;
+  List<String> get glosses {
+    if (language != TargetLanguage.chineseCUV ||
+        !hasBibleReference ||
+        selectedText != entry.term ||
+        (entry.term != '圣经' && entry.term != '聖經')) {
+      return entry.glosses;
+    }
+    const scriptureSense = '(Christianity, Judaism) the holy scriptures';
+    if (!entry.glosses.contains(scriptureSense)) return entry.glosses;
+    return [
+      scriptureSense,
+      ...entry.glosses.where((gloss) => gloss != scriptureSense),
+    ];
+  }
+
   List<DictionaryFrequency> get frequencies => entry.frequencies;
   DictionaryFrequency? get frequency => entry.frequency;
 
