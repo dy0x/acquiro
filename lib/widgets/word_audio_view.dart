@@ -154,52 +154,44 @@ class _WordAudioViewState extends State<WordAudioView>
         style: TextStyle(color: colors.muted),
       );
     }
-    if (widget.word != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IconButton.filledTonal(
-            tooltip: _playing ? 'Stop audio' : 'Play word',
-            onPressed: _voice == null
-                ? null
-                : _playing
-                ? _stop
-                : () => _play(false),
-            icon: Icon(
-              _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-            ),
-          ),
-          if (_checking)
-            Text('Loading audio…', style: TextStyle(color: colors.muted)),
-          if (!_checking && _voice == null && _error == null)
-            Text(
-              'Set up a Mandarin voice in AI settings.',
-              style: TextStyle(color: colors.muted),
-            ),
-          if (_error != null)
-            Text(_error!, style: TextStyle(color: colors.muted)),
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Word audio',
-          style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-        ),
+        if (widget.word != null) ...[
+          Tooltip(
+            message: _playing ? 'Stop audio' : 'Play word',
+            child: FilledButton.icon(
+              onPressed: _playing
+                  ? _stop
+                  : _checking || _voice == null
+                  ? null
+                  : () => _play(false),
+              icon: Icon(
+                _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              ),
+              label: Text(_playing ? 'Stop audio' : 'Play word'),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.word == null)
+          Text(
+            'Word audio',
+            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
+          ),
         const SizedBox(height: 8),
-        Text(
-          'Uses Apple speech offline. A Mandarin voice must be installed on your iPhone. Apple Intelligence is not required.',
-          style: TextStyle(color: colors.muted, height: 1.5),
-        ),
+        if (widget.word == null)
+          Text(
+            'Uses Apple speech offline. A Mandarin voice must be installed on your iPhone. Apple Intelligence is not required.',
+            style: TextStyle(color: colors.muted, height: 1.5),
+          ),
         const SizedBox(height: 8),
         Text(
           _checking
               ? 'Checking Mandarin voices…'
               : _voice == null
               ? 'No Mandarin voice installed.'
-              : 'Mandarin voice ready.',
+              : 'Selected voice',
           style: TextStyle(color: colors.text),
         ),
         if (_voices.isNotEmpty) ...[
@@ -233,26 +225,26 @@ class _WordAudioViewState extends State<WordAudioView>
                         },
                 ),
               ),
-              IconButton(
-                tooltip: _playing ? 'Stop audio' : 'Preview voice',
-                onPressed: _playing
-                    ? _stop
-                    : _checking || _voice == null
-                    ? null
-                    : _preview,
-                icon: Icon(
-                  _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                  color: colors.text,
+              Tooltip(
+                message: _playing ? 'Stop audio' : 'Preview voice',
+                child: TextButton(
+                  onPressed: _playing
+                      ? _stop
+                      : _checking || _voice == null
+                      ? null
+                      : _preview,
+                  child: Text(_playing ? 'Stop audio' : 'Preview voice'),
                 ),
               ),
             ],
           ),
         ],
         const SizedBox(height: 8),
-        Text(
-          'To download a Mandarin voice: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin. You do not need to turn on Speak Screen or VoiceOver.',
-          style: TextStyle(color: colors.muted, height: 1.5),
-        ),
+        if (widget.word == null || (!_checking && _voices.isEmpty))
+          Text(
+            'To download a Mandarin voice: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin. You do not need to turn on Speak Screen or VoiceOver.',
+            style: TextStyle(color: colors.muted, height: 1.5),
+          ),
         if (_error != null)
           Text(_error!, style: TextStyle(color: colors.muted)),
       ],

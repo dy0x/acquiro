@@ -124,7 +124,7 @@ void main() {
       'slow': false,
       'voiceId': 'female',
     });
-    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
     expect(find.text('Word audio'), findsNothing);
   });
 
@@ -133,10 +133,7 @@ void main() {
     (tester) async {
       voice = null;
       await showAudio(tester);
-      expect(
-        find.text('Set up a Mandarin voice in AI settings.'),
-        findsOneWidget,
-      );
+      expect(find.text('No Mandarin voice installed.'), findsOneWidget);
       await tester.tap(find.byTooltip('Play word'));
       expect(calls.where((call) => call.method == 'speak'), isEmpty);
       expect(find.text('Open Settings'), findsNothing);
