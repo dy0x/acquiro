@@ -58,6 +58,8 @@ class ChinesePinyinText extends StatelessWidget {
   final TextStyle style;
   final List<PinyinAnnotation> annotations;
   final Widget child;
+  final List<TextRange> highlightRanges;
+  final Color? highlightColor;
 
   const ChinesePinyinText({
     super.key,
@@ -65,6 +67,8 @@ class ChinesePinyinText extends StatelessWidget {
     required this.style,
     required this.annotations,
     required this.child,
+    this.highlightRanges = const [],
+    this.highlightColor,
   });
 
   @override
@@ -75,6 +79,8 @@ class ChinesePinyinText extends StatelessWidget {
         text: text,
         style: style,
         annotations: annotations,
+        highlightRanges: highlightRanges,
+        highlightColor: highlightColor,
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
       ),
@@ -87,6 +93,8 @@ class _PinyinPainter extends CustomPainter {
   final InlineSpan text;
   final TextStyle style;
   final List<PinyinAnnotation> annotations;
+  final List<TextRange> highlightRanges;
+  final Color? highlightColor;
   final TextDirection textDirection;
   final TextScaler textScaler;
 
@@ -94,6 +102,8 @@ class _PinyinPainter extends CustomPainter {
     required this.text,
     required this.style,
     required this.annotations,
+    required this.highlightRanges,
+    required this.highlightColor,
     required this.textDirection,
     required this.textScaler,
   });
@@ -146,6 +156,14 @@ class _PinyinPainter extends CustomPainter {
             fontSize: (style.fontSize ?? 20) * 0.45,
             height: 1,
             color: annotation.color,
+            backgroundColor:
+                highlightRanges.any(
+                  (range) =>
+                      range.start < annotation.range.end &&
+                      range.end > annotation.range.start,
+                )
+                ? highlightColor
+                : null,
           ),
         ),
         textDirection: textDirection,
@@ -168,6 +186,8 @@ class _PinyinPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PinyinPainter oldDelegate) =>
+      highlightRanges != oldDelegate.highlightRanges ||
+      highlightColor != oldDelegate.highlightColor ||
       text != oldDelegate.text ||
       style != oldDelegate.style ||
       annotations != oldDelegate.annotations ||

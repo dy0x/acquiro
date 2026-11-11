@@ -1,3 +1,4 @@
+import '../widgets/search_match_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,12 +32,14 @@ class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
   final int chapter;
   final int initialVerse;
+  final String? searchQuery;
 
   const ReaderScreen({
     super.key,
     required this.bookAbbr,
     required this.chapter,
     this.initialVerse = 1,
+    this.searchQuery,
   });
 
   @override
@@ -81,7 +84,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bookAbbr != widget.bookAbbr ||
         oldWidget.chapter != widget.chapter ||
-        oldWidget.initialVerse != widget.initialVerse) {
+        oldWidget.initialVerse != widget.initialVerse ||
+        oldWidget.searchQuery != widget.searchQuery) {
       _currentChapter = widget.chapter;
       _scrollTargetChapter = widget.chapter;
       _scrollTargetVerse = widget.initialVerse;
@@ -330,31 +334,53 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                               ? _scrollTargetVerse
                               : null;
 
-                          if (readingMode == ReadingMode.verse) {
-                            return _TranslatedVerseListPage(
-                              bookAbbr: widget.bookAbbr,
-                              chapter: chapter,
-                              bible: bible,
-                              targetVerses: targetVerses,
-                              hasDictionary: hasDictionary,
-                              colors: colors,
-                              fontSize: fontSize,
-                              fontFamily: fontFamily,
-                              getSegments: _getSegments,
-                              initialVerse: scrollToVerse,
-                              parallelMode: parallelMode,
-                              enabled: premiumEnglishAvailable,
+                          if (readingMode == ReadingMode.verse ||
+                              (chapter == widget.chapter &&
+                                  (widget.searchQuery?.isNotEmpty ?? false) &&
+                                  !targetVerses.any(
+                                    (verse) =>
+                                        verse.verse == widget.initialVerse &&
+                                        searchMatchRanges(
+                                          verse.text,
+                                          widget.searchQuery!,
+                                        ).isNotEmpty,
+                                  ))) {
+                            return SearchMatchScope(
+                              query: widget.searchQuery ?? '',
+                              verse: widget.initialVerse,
+                              chapter: widget.chapter,
+                              child: _TranslatedVerseListPage(
+                                bookAbbr: widget.bookAbbr,
+                                chapter: chapter,
+                                bible: bible,
+                                targetVerses: targetVerses,
+                                hasDictionary: hasDictionary,
+                                colors: colors,
+                                fontSize: fontSize,
+                                fontFamily: fontFamily,
+                                getSegments: _getSegments,
+                                initialVerse: scrollToVerse,
+                                parallelMode: parallelMode,
+                                enabled: premiumEnglishAvailable,
+                              ),
                             );
                           } else {
-                            return ParagraphView(
-                              targetVerses: targetVerses,
-                              getSegments: _getSegments,
-                              hasDictionary: hasDictionary,
-                              colors: colors,
-                              fontSize: fontSize,
-                              fontFamily: fontFamily,
-                              language: targetLang,
-                              initialVerse: scrollToVerse,
+                            return SearchMatchScope(
+                              query: chapter == widget.chapter
+                                  ? widget.searchQuery ?? ''
+                                  : '',
+                              verse: widget.initialVerse,
+                              chapter: widget.chapter,
+                              child: ParagraphView(
+                                targetVerses: targetVerses,
+                                getSegments: _getSegments,
+                                hasDictionary: hasDictionary,
+                                colors: colors,
+                                fontSize: fontSize,
+                                fontFamily: fontFamily,
+                                language: targetLang,
+                                initialVerse: scrollToVerse,
+                              ),
                             );
                           }
                         },

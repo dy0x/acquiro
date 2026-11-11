@@ -1,3 +1,4 @@
+import 'search_match_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -407,6 +408,19 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
 
     final activeIdx = _activeIdx ?? panelActiveIdx;
     final highlightRanges = <TextRange>[];
+    final search = SearchMatchScope.of(context);
+    var searchOffset = 0;
+    for (final verse in widget.targetVerses) {
+      searchOffset += '${verse.verse} '.length;
+      if (search != null &&
+          verse.chapter == search.chapter &&
+          verse.verse == search.verse) {
+        highlightRanges.addAll(
+          searchMatchRanges(verse.text, search.query, offset: searchOffset),
+        );
+      }
+      searchOffset += verse.text.length + 1;
+    }
     if (activeIdx != null && activeIdx >= 0 && activeIdx < _charRanges.length) {
       final (start, end, entry) = _charRanges[activeIdx];
       if (entry != null) {

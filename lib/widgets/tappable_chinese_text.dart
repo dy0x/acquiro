@@ -1,3 +1,4 @@
+import 'search_match_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -317,7 +318,16 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
     }
 
     final activeIdx = _activeIdx ?? panelActiveIdx;
-    final highlightRanges = <TextRange>[];
+    final search = SearchMatchScope.of(context);
+    final highlightRanges =
+        search != null &&
+            search.chapter == widget.chapter &&
+            search.verse == widget.verse
+        ? searchMatchRanges(
+            widget.segments.map((s) => s.text).join(),
+            search.query,
+          )
+        : <TextRange>[];
     if (activeIdx != null && activeIdx >= 0 && activeIdx < _charRanges.length) {
       final (start, end, _) = _charRanges[activeIdx];
       highlightRanges.add(TextRange(start: start, end: end));
@@ -334,6 +344,8 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
         text: TextSpan(children: spans),
         style: textStyle,
         annotations: annotations,
+        highlightRanges: highlightRanges,
+        highlightColor: colors.highlight,
         child: RichHighlightText(
           text: TextSpan(children: spans),
           textKey: _textKey,

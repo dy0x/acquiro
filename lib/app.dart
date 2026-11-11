@@ -47,6 +47,7 @@ final _router = GoRouter(
                           pageBuilder: (c, s) => CustomTransitionPage(
                             key: s.pageKey,
                             child: ReaderScreen(
+                              searchQuery: s.uri.queryParameters['search'],
                               bookAbbr: s.pathParameters['abbr']!,
                               chapter: int.parse(s.pathParameters['chapter']!),
                               initialVerse: int.parse(

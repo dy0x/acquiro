@@ -1,3 +1,4 @@
+import 'search_match_scope.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -235,6 +236,16 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
         widget.nativeTranslations ??
         {if (widget.nativeVerse != null) englishVersion: widget.nativeVerse};
     final hasTranslation = translations.isNotEmpty;
+    final search = SearchMatchScope.of(context);
+    final searchQuery =
+        search != null &&
+            search.chapter == verse.chapter &&
+            search.verse == verse.verse
+        ? search.query
+        : '';
+    final englishMatch = translations.values.any(
+      (v) => v != null && searchMatchRanges(v.text, searchQuery).isNotEmpty,
+    );
     final isParallel = widget.parallelMode;
     final targetLang = ref.watch(targetLanguageProvider);
     final blurTranslation = ref.watch(blurTranslationProvider);
@@ -350,11 +361,14 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                   text:
                                       translation.value?.text ??
                                       '${translation.key.shortName} verse unavailable.',
+                                  query: searchQuery,
                                   fontSize: englishFontSize,
                                   fontFamily: 'Roboto',
                                   colors: colors,
                                   blurred:
-                                      blurTranslation && _translationBlurred,
+                                      blurTranslation &&
+                                      _translationBlurred &&
+                                      !englishMatch,
                                 ),
                               ),
                               Positioned(
@@ -376,17 +390,22 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                     : AnimatedSize(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeInOut,
-                        child: _showTranslation
+                        child: (_showTranslation || englishMatch)
                             ? FadeTransition(
-                                opacity: _fade,
+                                opacity: englishMatch
+                                    ? const AlwaysStoppedAnimation<double>(1)
+                                    : _fade,
                                 child: Padding(
                                   padding: const EdgeInsets.only(
                                     left: 42,
                                     top: 2,
                                     bottom: 8,
                                   ),
-                                  child: Text(
-                                    '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
+                                  child: SearchMatchText(
+                                    query: searchQuery,
+                                    highlightColor: colors.highlight,
+                                    text:
+                                        '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
                                     style: TextStyle(
                                       fontSize: englishFontSize,
                                       fontFamily: 'Roboto',
@@ -428,6 +447,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
 }
 
 class _ParallelTranslationText extends StatelessWidget {
+  final String query;
   final String text;
   final double fontSize;
   final String fontFamily;
@@ -440,12 +460,15 @@ class _ParallelTranslationText extends StatelessWidget {
     required this.fontFamily,
     required this.colors,
     required this.blurred,
+    required this.query,
   });
 
   @override
   Widget build(BuildContext context) {
-    final child = Text(
-      text,
+    final child = SearchMatchText(
+      text: text,
+      query: query,
+      highlightColor: colors.highlight,
       style: TextStyle(
         fontSize: fontSize,
         height: 1.6,

@@ -190,7 +190,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   )
                 : _results.isEmpty
                 ? _NoResults(query: _query, colors: colors)
-                : _ResultsList(
+                : SearchResultsList(
                     results: _results,
                     query: _query,
                     colors: colors,
@@ -227,14 +227,15 @@ class _SearchNotice extends StatelessWidget {
   }
 }
 
-class _ResultsList extends StatelessWidget {
+class SearchResultsList extends StatelessWidget {
   final List<SearchResultGroup> results;
   final String query;
   final AppColors colors;
   final TargetLanguage targetLang;
   final EnglishBibleVersion englishVersion;
 
-  const _ResultsList({
+  const SearchResultsList({
+    super.key,
     required this.results,
     required this.query,
     required this.colors,
@@ -269,7 +270,11 @@ class _ResultsList extends StatelessWidget {
         final result = results[index];
         return InkWell(
           onTap: () => context.push(
-            '/bible/book/${result.bookAbbr}/${result.chapter}/${result.verse}',
+            Uri(
+              path:
+                  '/bible/book/${result.bookAbbr}/${result.chapter}/${result.verse}',
+              queryParameters: {'search': query},
+            ).toString(),
           ),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
