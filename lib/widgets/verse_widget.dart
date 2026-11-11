@@ -79,6 +79,20 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   }
 
   @override
+  void didUpdateWidget(covariant VerseWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final previous = oldWidget.targetVerse;
+    final current = widget.targetVerse;
+    if (previous.bookAbbr != current.bookAbbr ||
+        previous.chapter != current.chapter ||
+        previous.verse != current.verse) {
+      _showTranslation = false;
+      _translationBlurred = true;
+      _ctrl.reset();
+    }
+  }
+
+  @override
   void dispose() {
     _blurTranslationSubscription?.close();
     _ctrl.dispose();

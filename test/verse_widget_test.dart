@@ -12,6 +12,7 @@ void main() {
   Widget buildTestApp({
     required bool blurTranslation,
     bool parallelMode = true,
+    int chapter = 1,
   }) {
     return ProviderScope(
       overrides: [
@@ -25,9 +26,9 @@ void main() {
         theme: buildTheme(AppThemeMode.light),
         home: Scaffold(
           body: VerseWidget(
-            targetVerse: const Verse(
+            targetVerse: Verse(
               bookAbbr: 'Gen',
-              chapter: 1,
+              chapter: chapter,
               verse: 1,
               rawText: '起初神创造天地',
               text: '起初神创造天地',
@@ -50,6 +51,20 @@ void main() {
       ),
     );
   }
+
+  testWidgets('new chapter resets revealed parallel translation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp(blurTranslation: true));
+    await tester.tap(
+      find.text('In the beginning God created the heaven and the earth.'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageFiltered), findsNothing);
+    await tester.pumpWidget(buildTestApp(blurTranslation: true, chapter: 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageFiltered), findsOneWidget);
+  });
 
   testWidgets('parallel translation starts blurred when setting is on', (
     tester,
