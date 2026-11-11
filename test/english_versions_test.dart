@@ -33,10 +33,19 @@ void main() {
     );
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 8; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -250));
-      await tester.pumpAndSettle();
-    }
+    await tester.scrollUntilVisible(
+      find.text('Languages & versions').hitTestable(),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Languages & versions'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Berean Standard Bible'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Berean Standard Bible'));
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [
@@ -67,6 +76,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Berean Standard Bible'));
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [
