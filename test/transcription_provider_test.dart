@@ -16,6 +16,7 @@ Map<String, dynamic> sessionMap() => {
 
 class FakeTranscriptionService implements TranscriptionService {
   final stream = StreamController<Map<dynamic, dynamic>>.broadcast(sync: true);
+  Completer<List<TranscriptSession>>? pendingHistory;
   bool supported = true;
   bool failStart = false;
   int snapshotCalls = 0;
@@ -70,7 +71,8 @@ class FakeTranscriptionService implements TranscriptionService {
   }
 
   @override
-  Future<List<TranscriptSession>> listSessions() async => saved;
+  Future<List<TranscriptSession>> listSessions() async =>
+      pendingHistory == null ? saved : await pendingHistory!.future;
 
   @override
   Future<TranscriptSession?> readSession(String id) async =>
@@ -190,6 +192,25 @@ void main() {
       expect(controller.state.error, 'Microphone denied');
       expect(controller.state.busy, isFalse);
       expect(controller.state.session, isNull);
+    },
+  );
+
+  test(
+    'history loaded before deletion cannot restore the deleted session',
+    () async {
+      await controller.initialize();
+      await controller.start('zh-CN');
+      await controller.stop();
+      final oldHistory = List<TranscriptSession>.of(service.saved);
+      final pending = Completer<List<TranscriptSession>>();
+      service.pendingHistory = pending;
+      final refresh = controller.refresh();
+      await Future<void>.delayed(Duration.zero);
+      await controller.deleteSession('session-one');
+      expect(controller.state.sessions, isEmpty);
+      pending.complete(oldHistory);
+      await refresh;
+      expect(controller.state.sessions, isEmpty);
     },
   );
 

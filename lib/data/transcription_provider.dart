@@ -68,6 +68,7 @@ class TranscriptionController extends StateNotifier<TranscriptionState> {
   final TranscriptionService _service;
   StreamSubscription<Map<dynamic, dynamic>>? _subscription;
   int _lastSequence = -1;
+  int _historyRevision = 0;
 
   TranscriptionController(this._service) : super(const TranscriptionState());
 
@@ -98,8 +99,8 @@ class TranscriptionController extends StateNotifier<TranscriptionState> {
       final snapshot = await _service.getSnapshot();
       if (!mounted) return;
       _applySnapshot(snapshot);
-      final sessions = await _service.listSessions();
-      if (mounted) state = state.copyWith(sessions: sessions, loading: false);
+      await _reloadHistory();
+      if (mounted) state = state.copyWith(loading: false);
     } catch (error) {
       if (mounted) state = state.copyWith(error: _message(error));
     }
@@ -188,6 +189,7 @@ class TranscriptionController extends StateNotifier<TranscriptionState> {
     if (state.status.isActive && state.session?.id == id) return;
     await _service.deleteSession(id);
     if (!mounted) return;
+    _historyRevision++;
     state = state.copyWith(
       sessions: state.sessions.where((session) => session.id != id).toList(),
       clearSession: state.session?.id == id,
@@ -214,9 +216,12 @@ class TranscriptionController extends StateNotifier<TranscriptionState> {
   }
 
   Future<void> _reloadHistory() async {
+    final revision = ++_historyRevision;
     try {
       final sessions = await _service.listSessions();
-      if (mounted) state = state.copyWith(sessions: sessions);
+      if (mounted && revision == _historyRevision) {
+        state = state.copyWith(sessions: sessions);
+      }
     } catch (error) {
       if (mounted) state = state.copyWith(error: _message(error));
     }
