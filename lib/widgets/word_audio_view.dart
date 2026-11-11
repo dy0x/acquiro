@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../services/word_audio_service.dart';
 import '../theme/app_theme.dart';
@@ -116,6 +117,54 @@ class _WordAudioViewState extends State<WordAudioView>
     }
   }
 
+  Future<void> _chooseVoice() async {
+    final colors = AppColors.of(context);
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: colors.surface,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * 0.65,
+          child: Column(
+            children: [
+              ListTile(
+                title: Text(
+                  'Mandarin voice',
+                  style: TextStyle(color: colors.text),
+                ),
+                trailing: IconButton(
+                  tooltip: 'Close',
+                  icon: Icon(Icons.close, color: colors.text),
+                  onPressed: () => context.pop(),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final voice in _voices)
+                      ListTile(
+                        title: Text(
+                          voice.label,
+                          style: TextStyle(color: colors.text),
+                        ),
+                        selected: voice.id == _voice,
+                        trailing: voice.id == _voice
+                            ? Icon(Icons.check, color: colors.text)
+                            : null,
+                        onTap: () => context.pop(voice.id),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (id != null && mounted) await _selectVoice(id);
+  }
+
   Future<void> _preview() async {
     setState(() {
       _playing = true;
@@ -161,6 +210,13 @@ class _WordAudioViewState extends State<WordAudioView>
           Tooltip(
             message: _playing ? 'Stop audio' : 'Play word',
             child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.text,
+                foregroundColor: colors.background,
+                disabledBackgroundColor: colors.divider,
+                disabledForegroundColor: colors.muted,
+                minimumSize: const Size(double.infinity, 48),
+              ),
               onPressed: _playing
                   ? _stop
                   : _checking || _voice == null
@@ -169,7 +225,13 @@ class _WordAudioViewState extends State<WordAudioView>
               icon: Icon(
                 _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
               ),
-              label: Text(_playing ? 'Stop audio' : 'Play word'),
+              label: Text(
+                _playing
+                    ? 'Stop audio'
+                    : _checking
+                    ? 'Loading voices…'
+                    : 'Play word',
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -186,58 +248,77 @@ class _WordAudioViewState extends State<WordAudioView>
             style: TextStyle(color: colors.muted, height: 1.5),
           ),
         const SizedBox(height: 8),
-        Text(
-          _checking
-              ? 'Checking Mandarin voices…'
-              : _voice == null
-              ? 'No Mandarin voice installed.'
-              : 'Selected voice',
-          style: TextStyle(color: colors.text),
-        ),
+        if (widget.word == null || _checking || _voice == null)
+          Text(
+            _checking
+                ? 'Checking Mandarin voices…'
+                : _voice == null
+                ? 'No Mandarin voice installed.'
+                : 'Selected voice',
+            style: TextStyle(color: colors.text),
+          ),
         if (_voices.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey(_voice),
-                  initialValue: _voice,
-                  isExpanded: true,
-                  dropdownColor: colors.surface,
-                  style: TextStyle(color: colors.text),
-                  decoration: const InputDecoration(
-                    labelText: 'Mandarin voice',
-                  ),
-                  items: [
-                    for (final voice in _voices)
-                      DropdownMenuItem(
-                        value: voice.id,
-                        child: Text(
-                          voice.label,
-                          overflow: TextOverflow.ellipsis,
+          if (widget.word != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Voice', style: TextStyle(color: colors.muted)),
+              subtitle: Text(
+                _voices
+                        .where((voice) => voice.id == _voice)
+                        .firstOrNull
+                        ?.label ??
+                    'Choose a voice',
+                style: TextStyle(color: colors.text),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Icon(Icons.chevron_right, color: colors.text),
+              onTap: _playing ? null : _chooseVoice,
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey(_voice),
+                    initialValue: _voice,
+                    isExpanded: true,
+                    dropdownColor: colors.surface,
+                    style: TextStyle(color: colors.text),
+                    decoration: const InputDecoration(
+                      labelText: 'Mandarin voice',
+                    ),
+                    items: [
+                      for (final voice in _voices)
+                        DropdownMenuItem(
+                          value: voice.id,
+                          child: Text(
+                            voice.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                  ],
-                  onChanged: _playing
-                      ? null
-                      : (id) {
-                          if (id != null) _selectVoice(id);
-                        },
+                    ],
+                    onChanged: _playing
+                        ? null
+                        : (id) {
+                            if (id != null) _selectVoice(id);
+                          },
+                  ),
                 ),
-              ),
-              Tooltip(
-                message: _playing ? 'Stop audio' : 'Preview voice',
-                child: TextButton(
-                  onPressed: _playing
-                      ? _stop
-                      : _checking || _voice == null
-                      ? null
-                      : _preview,
-                  child: Text(_playing ? 'Stop audio' : 'Preview voice'),
+                Tooltip(
+                  message: _playing ? 'Stop audio' : 'Preview voice',
+                  child: TextButton(
+                    onPressed: _playing
+                        ? _stop
+                        : _checking || _voice == null
+                        ? null
+                        : _preview,
+                    child: Text(_playing ? 'Stop audio' : 'Preview voice'),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
         ],
         const SizedBox(height: 8),
         if (widget.word == null || (!_checking && _voices.isEmpty))

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,8 +54,7 @@ void main() {
 
   Future<void> showAudio(WidgetTester tester, {bool settings = false}) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildTheme(AppThemeMode.light),
+      _AudioTestApp(
         home: Scaffold(body: WordAudioView(word: settings ? null : '你好')),
       ),
     );
@@ -65,8 +65,7 @@ void main() {
     await showAudio(tester);
     await WordAudioService().selectVoice('male');
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildTheme(AppThemeMode.light),
+      _AudioTestApp(
         home: const Scaffold(body: WordAudioView(word: '谢谢')),
       ),
     );
@@ -88,18 +87,14 @@ void main() {
             return null;
           });
       await tester.pumpWidget(
-        MaterialApp(
-          theme: buildTheme(AppThemeMode.light),
+        _AudioTestApp(
           home: const Scaffold(body: WordAudioView(word: '谢谢')),
         ),
       );
       await tester.tap(find.byTooltip('Play word'));
       expect(calls.where((call) => call.method == 'speak'), isEmpty);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: buildTheme(AppThemeMode.light),
-          home: const Scaffold(body: WordAudioView()),
-        ),
+        _AudioTestApp(home: const Scaffold(body: WordAudioView())),
       );
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
@@ -124,8 +119,30 @@ void main() {
       'slow': false,
       'voiceId': 'female',
     });
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-    expect(find.text('Word audio'), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byTooltip('Preview voice'), findsNothing);
+    await tester.tap(find.text('Voice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Male voice · zh-TW · Male'));
+    await tester.pumpAndSettle();
+    expect(await WordAudioService().selectedVoiceId(), 'male');
+    expect(find.text('Mandarin voice'), findsNothing);
+    expect(find.byType(WordAudioView), findsOneWidget);
+    expect(
+      GoRouter.of(tester.element(find.byType(WordAudioView))).state.uri.path,
+      '/audio',
+    );
+    await tester.tap(find.text('Voice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mandarin voice'), findsNothing);
+    expect(find.byType(WordAudioView), findsOneWidget);
+    expect(
+      GoRouter.of(tester.element(find.byType(WordAudioView))).state.uri.path,
+      '/audio',
+    );
+    expect(await WordAudioService().selectedVoiceId(), 'male');
   });
 
   testWidgets(
@@ -161,4 +178,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.last.arguments['voiceId'], 'male');
   });
+}
+
+class _AudioTestApp extends StatefulWidget {
+  const _AudioTestApp({required this.home});
+
+  final Widget home;
+
+  @override
+  State<_AudioTestApp> createState() => _AudioTestAppState();
+}
+
+class _AudioTestAppState extends State<_AudioTestApp> {
+  late final home = ValueNotifier<Widget>(widget.home);
+
+  late final GoRouter router = GoRouter(
+    initialLocation: '/audio',
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const Scaffold(body: Text('Home')),
+        routes: [
+          GoRoute(
+            path: 'audio',
+            builder: (context, state) => ValueListenableBuilder<Widget>(
+              valueListenable: home,
+              builder: (context, child, _) => child,
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  @override
+  void didUpdateWidget(covariant _AudioTestApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    home.value = widget.home;
+  }
+
+  @override
+  void dispose() {
+    router.dispose();
+    home.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    theme: buildTheme(AppThemeMode.light),
+    routerConfig: router,
+  );
 }
