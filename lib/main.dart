@@ -30,6 +30,11 @@ void main() async {
         transcriptToneColoringProvider.overrideWith(
           (ref) => prefs.getBool('transcriptToneColoring') ?? false,
         ),
+        transcriptTranslationModeProvider.overrideWith(
+          (ref) => prefs.getString('transcriptTranslationMode') == 'fluent'
+              ? TranscriptTranslationMode.fluent
+              : TranscriptTranslationMode.fast,
+        ),
         transcriptShowTranslationProvider.overrideWith(
           (ref) => prefs.getBool('transcriptShowTranslation') ?? false,
         ),
@@ -207,6 +212,12 @@ class _PrefsObserver extends ProviderObserver {
     if (provider == transcriptToneColoringProvider) {
       _prefs.setBool('transcriptToneColoring', newValue as bool);
       return;
+    }
+    if (provider == transcriptTranslationModeProvider) {
+      _prefs.setString(
+        'transcriptTranslationMode',
+        (newValue as TranscriptTranslationMode).name,
+      );
     }
     if (provider == transcriptShowTranslationProvider) {
       _prefs.setBool('transcriptShowTranslation', newValue as bool);

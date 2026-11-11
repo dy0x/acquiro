@@ -20,6 +20,7 @@
 		999FA914E34616E0539A8EBB /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA510D5F737A8709727441CF /* Pods_RunnerTests.framework */; };
 		A0C001000000000000000001 /* TranscriptionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C001000000000000000002 /* TranscriptionPlugin.swift */; };
 		A0C002000000000000000001 /* AppleAiPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C002000000000000000002 /* AppleAiPlugin.swift */; };
+		A0C003000000000000000001 /* WordAudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C003000000000000000002 /* WordAudioPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +78,7 @@
 		996DC92A16F50A2BC1FA87D5 /* Pods-Runner.profile-production.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile-production.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile-production.xcconfig"; sourceTree = "<group>"; };
 		A0C001000000000000000002 /* TranscriptionPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionPlugin.swift; sourceTree = "<group>"; };
 		A0C002000000000000000002 /* AppleAiPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleAiPlugin.swift; sourceTree = "<group>"; };
+		A0C003000000000000000002 /* WordAudioPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordAudioPlugin.swift; sourceTree = "<group>"; };
 		B487F0297C12EDC98B118CF9 /* Pods-Runner.release-production.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release-production.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release-production.xcconfig"; sourceTree = "<group>"; };
 		BAA46A0EE8CB18CB12A05513 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		C0DC6263E083D544BE100A9F /* Pods-RunnerTests.profile-dev.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile-dev.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile-dev.xcconfig"; sourceTree = "<group>"; };
@@ -186,6 +188,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A0C001000000000000000002 /* TranscriptionPlugin.swift */,
 				A0C002000000000000000002 /* AppleAiPlugin.swift */,
+				A0C003000000000000000002 /* WordAudioPlugin.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -404,6 +407,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				A0C001000000000000000001 /* TranscriptionPlugin.swift in Sources */,
 				A0C002000000000000000001 /* AppleAiPlugin.swift in Sources */,
+				A0C003000000000000000001 /* WordAudioPlugin.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

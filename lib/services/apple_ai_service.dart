@@ -14,6 +14,16 @@ class AppleAiService {
     }
   }
 
+  Future<void> cancel() async {
+    try {
+      await channel.invokeMethod<void>('cancel');
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+  }
+
   Future<String> generate({
     required String prompt,
     required String locale,

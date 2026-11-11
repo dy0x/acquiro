@@ -5,6 +5,7 @@ import Speech
 import UIKit
 import SwiftUI
 import Translation
+import os
 
 struct TranscriptSegment: Codable, Equatable {
   let id: String
@@ -163,7 +164,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           }
           try self.requireStore().delete(id)
           result(nil)
-        case "prepareLocale", "startSession", "stopSession":
+        case "prepareLocale", "startSession", "pauseSession", "resumeSession", "stopSession":
           guard #available(iOS 26.0, *) else { throw TranscriptionFailure("Live transcription requires iOS 26 or later.") }
           let service = try self.liveService()
           if call.method == "prepareLocale" {
@@ -171,6 +172,12 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
             result(nil)
           } else if call.method == "startSession" {
             try await service.start(localeID: self.argument("locale", args))
+            result(service.snapshot)
+          } else if call.method == "pauseSession" {
+            try service.pause()
+            result(service.snapshot)
+          } else if call.method == "resumeSession" {
+            try service.resume()
             result(service.snapshot)
           } else {
             try await service.stop()
@@ -228,7 +235,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private var tapInstalled = false
   private var cleanupInProgress = false
 
-  var isBusy: Bool { cleanupInProgress || ["preparing", "recording", "interrupted", "stopping"].contains(state) }
+  var isBusy: Bool { cleanupInProgress || ["preparing", "recording", "paused", "interrupted", "stopping"].contains(state) }
   var snapshot: [String: Any] {
     ["sequence": sequence, "state": state, "session": session?.map as Any? ?? NSNull(), "error": error as Any? ?? NSNull()]
   }
@@ -257,7 +264,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
     try await AssetInventory.reserve(locale: locale)
     let module = SpeechTranscriber(locale: locale, transcriptionOptions: [],
-      reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
+      reportingOptions: [.volatileResults], attributeOptions: [.audioTimeRange])
     if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
       emit(["type": "progress", "progress": 0.0])
       try await request.downloadAndInstall()
@@ -399,6 +406,8 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       endSeconds >= startSeconds, endSeconds < Double(Int.max / 1000) else {
       throw TranscriptionFailure("The recognizer returned an invalid audio timestamp.")
     }
+    let log = OSLog(subsystem: "com.dyox.acquiro", category: "Transcription")
+    os_signpost(.event, log: log, name: "Recognition result", "final=%d characters=%d", result.isFinal ? 1 : 0, result.text.characters.count)
     let start = Int((startSeconds * 1000).rounded())
     let end = Int((endSeconds * 1000).rounded())
     let text = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -413,7 +422,6 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     current.segments.sort { $0.startMs < $1.startMs }
     session = current
     sequence += 1
-    let segmentSequence = sequence
     if result.isFinal {
       let saved = current
       let store = self.store
@@ -423,15 +431,36 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       pendingSave = nil
       guard !cleanupInProgress, state != "failed", state != "completed", session?.id == current.id else { return }
     }
-    if removed.count > 1 || removed.contains(where: { $0.id != id }) || text.isEmpty {
+    if result.isFinal || removed.count > 1 || removed.contains(where: { $0.id != id }) || text.isEmpty {
       publish()
     } else {
-      emit(["type": "segment", "sequence": segmentSequence, "sessionId": current.id, "segment": segment.map])
+      emit(["type": "segment", "sequence": sequence, "sessionId": current.id, "segment": segment.map])
     }
   }
 
+  func pause() throws {
+    guard state == "recording", let engine else { return }
+    engine.pause()
+    do {
+      try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    } catch {
+      try? engine.start()
+      throw error
+    }
+    state = "paused"
+    publish()
+  }
+
+  func resume() throws {
+    guard state == "paused", let engine else { return }
+    try AVAudioSession.sharedInstance().setActive(true)
+    try engine.start()
+    state = "recording"
+    publish()
+  }
+
   func stop() async throws {
-    guard state == "recording" || state == "interrupted" else {
+    guard state == "recording" || state == "paused" || state == "interrupted" else {
       if state == "preparing" || state == "stopping" { throw TranscriptionFailure("Please wait for the current operation to finish.") }
       return
     }
@@ -502,7 +531,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   }
 
   private func audioChanged(_ notification: Notification) async {
-    guard state == "recording" else { return }
+    guard state == "recording" || state == "paused" else { return }
     if notification.name == AVAudioSession.interruptionNotification {
       guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
         AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
@@ -522,6 +551,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
 @available(iOS 26.0, *)
 @MainActor
 private enum TranscriptTranslation {
+  static var sessions: [String: TranslationSession] = [:]
   static func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult, presenter: UIViewController?) async {
     let arguments = call.arguments as? [String: Any] ?? [:]
     let locale = (arguments["locale"] as? String ?? "zh-CN").uppercased()
@@ -551,7 +581,24 @@ private enum TranscriptTranslation {
         return
       }
       do {
-        let session = TranslationSession(installedSource: source, target: target)
+        let fluent = arguments["mode"] as? String == "fluent"
+        let key = source.maximalIdentifier + (fluent ? ":fluent" : ":fast")
+        let session: TranslationSession
+        if let cached = sessions[key] {
+          session = cached
+        } else {
+          if #available(iOS 26.4, *) {
+            session = TranslationSession(installedSource: source, target: target,
+              preferredStrategy: fluent ? .highFidelity : .lowLatency)
+          } else {
+            session = TranslationSession(installedSource: source, target: target)
+          }
+          sessions[key] = session
+        }
+        let log = OSLog(subsystem: "com.dyox.acquiro", category: "Translation")
+        let signpost = OSSignpostID(log: log)
+        os_signpost(.begin, log: log, name: "Translate", signpostID: signpost, "characters=%d", text.count)
+        defer { os_signpost(.end, log: log, name: "Translate", signpostID: signpost) }
         let response = try await session.translate(text)
         result(response.targetText)
       } catch {

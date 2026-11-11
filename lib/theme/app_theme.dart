@@ -219,7 +219,6 @@ ThemeData buildTheme(AppThemeMode mode) {
       onSurface: c.text,
     ),
     scaffoldBackgroundColor: c.background,
-    fontFamily: 'NotoSansSC',
     appBarTheme: AppBarTheme(
       backgroundColor: c.background,
       foregroundColor: c.text,
@@ -233,7 +232,6 @@ ThemeData buildTheme(AppThemeMode mode) {
         fontWeight: FontWeight.w600,
         color: c.text,
         letterSpacing: -0.3,
-        fontFamily: 'NotoSansSC',
       ),
     ),
     textTheme: TextTheme(
@@ -262,13 +260,9 @@ ThemeData buildTheme(AppThemeMode mode) {
       color: c.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      textStyle: TextStyle(
-        fontSize: 15,
-        color: c.text,
-        fontFamily: 'NotoSansSC',
-      ),
+      textStyle: TextStyle(fontSize: 15, color: c.text),
       labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(fontSize: 15, color: c.text, fontFamily: 'NotoSansSC'),
+        TextStyle(fontSize: 15, color: c.text),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(

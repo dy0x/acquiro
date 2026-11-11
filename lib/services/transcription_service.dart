@@ -8,6 +8,8 @@ abstract class TranscriptionService {
   Future<TranscriptionCapabilities> capabilities();
   Future<void> prepareLocale(String locale);
   Future<Map<dynamic, dynamic>> startSession(String locale);
+  Future<Map<dynamic, dynamic>> pauseSession();
+  Future<Map<dynamic, dynamic>> resumeSession();
   Future<Map<dynamic, dynamic>> stopSession();
   Future<Map<dynamic, dynamic>> getSnapshot();
   Future<List<TranscriptSession>> listSessions();
@@ -54,6 +56,14 @@ class AppleTranscriptionService implements TranscriptionService {
       (await _methods.invokeMapMethod<dynamic, dynamic>('startSession', {
         'locale': locale,
       }))!;
+
+  @override
+  Future<Map<dynamic, dynamic>> pauseSession() async =>
+      (await _methods.invokeMapMethod<dynamic, dynamic>('pauseSession'))!;
+
+  @override
+  Future<Map<dynamic, dynamic>> resumeSession() async =>
+      (await _methods.invokeMapMethod<dynamic, dynamic>('resumeSession'))!;
 
   @override
   Future<Map<dynamic, dynamic>> stopSession() async =>

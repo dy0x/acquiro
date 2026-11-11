@@ -90,6 +90,39 @@ class _TranscriptSettingsSheetState
                 label: 'English translation',
                 provider: transcriptShowTranslationProvider,
               ),
+              ListTile(
+                title: Text(
+                  'Translation quality',
+                  style: TextStyle(color: colors.text),
+                ),
+                subtitle: Text(
+                  'Fluent uses Apple Intelligence on iOS 26.4+ when available; otherwise uses Fast.',
+                  style: TextStyle(color: colors.muted),
+                ),
+                trailing: DropdownButton<TranscriptTranslationMode>(
+                  value: ref.watch(transcriptTranslationModeProvider),
+                  dropdownColor: colors.surface,
+                  style: TextStyle(color: colors.text),
+                  items: const [
+                    DropdownMenuItem(
+                      value: TranscriptTranslationMode.fast,
+                      child: Text('Fast'),
+                    ),
+                    DropdownMenuItem(
+                      value: TranscriptTranslationMode.fluent,
+                      child: Text('Fluent'),
+                    ),
+                  ],
+                  onChanged: (mode) {
+                    if (mode != null) {
+                      ref
+                              .read(transcriptTranslationModeProvider.notifier)
+                              .state =
+                          mode;
+                    }
+                  },
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(

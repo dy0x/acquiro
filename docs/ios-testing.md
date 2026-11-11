@@ -9,6 +9,14 @@ Local Flutter commands default to `dev` through `default-flavor` in `pubspec.yam
 
 Both apps can coexist. Settings, bookmarks and saved verses are separate; existing production data is not migrated into Dev. A local production install replaces the TestFlight installation because they share an identity.
 
+## Root scripts
+
+Run `./build-local` to install and launch the Dev release build on iPhone `00008150-000C09C92693401C`. It uses the Dev flavor so it can coexist with TestFlight.
+
+Run `./build-testflight` to build the production IPA. Edit `BUILD_NUMBER=2` near the top of that script before your next upload, choosing a number higher than your last uploaded build. The script does not increment it automatically or upload the app. Keep `1.0.0` in `pubspec.yaml` while testing that release.
+
+Both scripts run from the project directory and accept extra Flutter arguments.
+
 ## Local testing
 
 ```sh

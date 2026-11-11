@@ -50,6 +50,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Available'), findsOneWidget);
+    expect(container.read(premiumEnabledProvider), isFalse);
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    expect(container.read(premiumEnabledProvider), isTrue);
+    expect(find.text('AI Powered features'), findsOneWidget);
     await tester.tap(find.byType(DropdownButtonFormField<AiProvider>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('DeepSeek').last);

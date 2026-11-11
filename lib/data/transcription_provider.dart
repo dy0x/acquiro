@@ -140,6 +140,32 @@ class TranscriptionController extends StateNotifier<TranscriptionState> {
     }
   }
 
+  Future<void> pause() => _setPaused(true);
+
+  Future<void> resume() => _setPaused(false);
+
+  Future<void> _setPaused(bool paused) async {
+    if (state.busy ||
+        state.status !=
+            (paused
+                ? TranscriptionStatus.recording
+                : TranscriptionStatus.paused)) {
+      return;
+    }
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final snapshot = await (paused
+          ? _service.pauseSession()
+          : _service.resumeSession());
+      if (mounted) _applySnapshot(snapshot);
+    } catch (error) {
+      await refresh();
+      if (mounted) state = state.copyWith(error: _message(error));
+    } finally {
+      if (mounted) state = state.copyWith(busy: false);
+    }
+  }
+
   Future<void> stop() async {
     if (state.busy || !state.status.isActive) return;
     state = state.copyWith(busy: true, clearError: true);

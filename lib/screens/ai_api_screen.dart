@@ -5,6 +5,7 @@ import '../data/preferences.dart';
 import '../models/ai_configuration.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/word_audio_view.dart';
 
 class AiApiScreen extends ConsumerWidget {
   const AiApiScreen({super.key});
@@ -28,6 +29,24 @@ class AiApiScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'AI Powered features',
+              style: TextStyle(color: colors.text),
+            ),
+            subtitle: Text(
+              'Enable explanations and language learning tools.',
+              style: TextStyle(color: colors.muted),
+            ),
+            activeThumbColor: colors.text,
+            activeTrackColor: colors.highlight,
+            value: ref.watch(premiumEnabledProvider),
+            onChanged: (enabled) {
+              ref.read(premiumEnabledProvider.notifier).state = enabled;
+            },
+          ),
+          const SizedBox(height: 20),
           Text(
             'AI provider',
             style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
@@ -157,15 +176,7 @@ class AiApiScreen extends ConsumerWidget {
               ),
           ],
           const SizedBox(height: 24),
-          Text(
-            'Token saving',
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Short answers, limited passage context, and reuse of recent results during this app session. Each tool runs only when opened. Apple AI never switches to a paid API automatically.',
-            style: TextStyle(color: colors.muted, height: 1.5),
-          ),
+          const WordAudioView(),
         ],
       ),
     );

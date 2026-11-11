@@ -9,6 +9,7 @@ import '../data/greek_dictionary_repository.dart'
 import '../data/latin_dictionary_repository.dart'
     show latinSegmentationServiceProvider;
 import '../data/preferences.dart';
+import '../data/transcription_provider.dart';
 import '../data/reader_bookmarks_provider.dart';
 import '../models/book.dart';
 import '../models/reader_bookmark.dart';
@@ -24,6 +25,7 @@ import '../widgets/paragraph_view.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
+import '../widgets/reader_chrome_slide.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
@@ -47,7 +49,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late int _scrollTargetChapter;
   late int _scrollTargetVerse;
   ReaderBookmark? _pendingBookmarkRoute;
-  bool _showNav = true;
 
   final Map<String, List<Segment>> _segmentCache = {};
 
@@ -173,15 +174,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       .map((r) => Segment(text: String.fromCharCode(r)))
       .toList();
 
-  void _onScrollNotification(ScrollUpdateNotification n) {
-    if (n.metrics.axis != Axis.vertical) return;
-    final delta = n.scrollDelta ?? 0;
-    if (delta > 4 && _showNav) setState(() => _showNav = false);
-    if (delta < -4 && !_showNav) setState(() => _showNav = true);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final showNav =
+        ref.watch(readerChromeVisibleProvider) ||
+        ref.watch(
+          transcriptionProvider.select((state) => state.status.isActive),
+        );
     final bibleAsync = ref.watch(bibleRepositoryProvider);
     final targetLang = ref.watch(targetLanguageProvider);
     final englishVersions = ref.watch(englishBibleVersionsProvider);
@@ -288,112 +287,114 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ),
             ),
           ),
-          body: Column(
+          body: Stack(
             children: [
-              if (englishVersions.contains(EnglishBibleVersion.esv))
-                _EsvNotice(
-                  colors: colors,
-                  message: premiumEnglishAvailable
-                      ? 'ESV text is loaded live from the Crossway API and marked as premium in this app.'
-                      : 'Enable Premium Features and add your ESV API key in More to use the ESV.',
-                ),
-              Expanded(
-                child: NotificationListener<ScrollUpdateNotification>(
-                  onNotification: (n) {
-                    _onScrollNotification(n);
-                    return false;
-                  },
-                  child: ChapterSwipe(
-                    controller: _pageController,
-                    onSettled: settleChapter,
-                    child: PageView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
+              Column(
+                children: [
+                  if (englishVersions.contains(EnglishBibleVersion.esv))
+                    _EsvNotice(
+                      colors: colors,
+                      message: premiumEnglishAvailable
+                          ? 'ESV text is loaded live from the Crossway API and marked as premium in this app.'
+                          : 'Enable AI Powered features in More → AI API and add your ESV API key in More to use the ESV.',
+                    ),
+                  Expanded(
+                    child: ChapterSwipe(
                       controller: _pageController,
-                      itemCount:
-                          targetBook.chapterCount +
-                          _pageOffset +
-                          (_nextBookAbbr != null ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        // Boundary pages — show adjacent book name while navigating
-                        if (_prevBookAbbr != null && index == 0) {
-                          return _AdjacentBookPage(
-                            abbr: _prevBookAbbr,
-                            colors: colors,
-                          );
-                        }
-                        if (_nextBookAbbr != null &&
-                            index == targetBook.chapterCount + _pageOffset) {
-                          return _AdjacentBookPage(
-                            abbr: _nextBookAbbr,
-                            colors: colors,
-                          );
-                        }
-                        final chapter = index - _pageOffset + 1;
-                        final targetVerses = targetBook.chapter(chapter);
-                        final scrollToVerse = chapter == _scrollTargetChapter
-                            ? _scrollTargetVerse
-                            : null;
+                      onSettled: settleChapter,
+                      child: PageView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        controller: _pageController,
+                        itemCount:
+                            targetBook.chapterCount +
+                            _pageOffset +
+                            (_nextBookAbbr != null ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          // Boundary pages — show adjacent book name while navigating
+                          if (_prevBookAbbr != null && index == 0) {
+                            return _AdjacentBookPage(
+                              abbr: _prevBookAbbr,
+                              colors: colors,
+                            );
+                          }
+                          if (_nextBookAbbr != null &&
+                              index == targetBook.chapterCount + _pageOffset) {
+                            return _AdjacentBookPage(
+                              abbr: _nextBookAbbr,
+                              colors: colors,
+                            );
+                          }
+                          final chapter = index - _pageOffset + 1;
+                          final targetVerses = targetBook.chapter(chapter);
+                          final scrollToVerse = chapter == _scrollTargetChapter
+                              ? _scrollTargetVerse
+                              : null;
 
-                        if (readingMode == ReadingMode.verse) {
-                          return _TranslatedVerseListPage(
-                            bookAbbr: widget.bookAbbr,
-                            chapter: chapter,
-                            bible: bible,
-                            targetVerses: targetVerses,
-                            hasDictionary: hasDictionary,
-                            colors: colors,
-                            fontSize: fontSize,
-                            fontFamily: fontFamily,
-                            getSegments: _getSegments,
-                            initialVerse: scrollToVerse,
-                            parallelMode: parallelMode,
-                            enabled: premiumEnglishAvailable,
-                          );
-                        } else {
-                          return ParagraphView(
-                            targetVerses: targetVerses,
-                            getSegments: _getSegments,
-                            hasDictionary: hasDictionary,
-                            colors: colors,
-                            fontSize: fontSize,
-                            fontFamily: fontFamily,
-                            language: targetLang,
-                            initialVerse: scrollToVerse,
-                          );
-                        }
-                      },
+                          if (readingMode == ReadingMode.verse) {
+                            return _TranslatedVerseListPage(
+                              bookAbbr: widget.bookAbbr,
+                              chapter: chapter,
+                              bible: bible,
+                              targetVerses: targetVerses,
+                              hasDictionary: hasDictionary,
+                              colors: colors,
+                              fontSize: fontSize,
+                              fontFamily: fontFamily,
+                              getSegments: _getSegments,
+                              initialVerse: scrollToVerse,
+                              parallelMode: parallelMode,
+                              enabled: premiumEnglishAvailable,
+                            );
+                          } else {
+                            return ParagraphView(
+                              targetVerses: targetVerses,
+                              getSegments: _getSegments,
+                              hasDictionary: hasDictionary,
+                              colors: colors,
+                              fontSize: fontSize,
+                              fontFamily: fontFamily,
+                              language: targetLang,
+                              initialVerse: scrollToVerse,
+                            );
+                          }
+                        },
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
-                child: _showNav
-                    ? _ChapterNav(
-                        chapter: safeChapter,
-                        total: targetBook.chapterCount,
-                        colors: colors,
-                        onPrev: safeChapter > 1
-                            ? () async {
-                                await _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                );
-                                settleChapter();
-                              }
-                            : null,
-                        onNext: safeChapter < targetBook.chapterCount
-                            ? () async {
-                                await _pageController.nextPage(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                );
-                                settleChapter();
-                              }
-                            : null,
-                      )
-                    : const SizedBox.shrink(),
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: MediaQuery.paddingOf(context).bottom + 12,
+                child: ReaderChromeSlide(
+                  hidden: !showNav,
+                  child: _ChapterNav(
+                    chapter: safeChapter,
+                    total: targetBook.chapterCount,
+                    colors: colors,
+                    onPrev: safeChapter > 1 || _prevBookAbbr != null
+                        ? () async {
+                            await _pageController.previousPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                            settleChapter();
+                          }
+                        : null,
+                    onNext:
+                        safeChapter < targetBook.chapterCount ||
+                            _nextBookAbbr != null
+                        ? () async {
+                            await _pageController.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                            settleChapter();
+                          }
+                        : null,
+                  ),
+                ),
               ),
             ],
           ),
@@ -685,62 +686,54 @@ class _ChapterNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.border, width: 0.5)),
-        color: colors.background,
-      ),
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 14,
-        bottom: MediaQuery.of(context).padding.bottom + 14,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _NavBtn(
-            icon: Icons.arrow_back_ios_rounded,
-            onTap: onPrev,
-            colors: colors,
-          ),
-          Text(
-            '$chapter / $total',
-            style: TextStyle(
-              fontSize: 13,
-              color: colors.muted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          _NavBtn(
-            icon: Icons.arrow_forward_ios_rounded,
-            onTap: onNext,
-            colors: colors,
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _NavBtn(
+          icon: Icons.chevron_left_rounded,
+          label: 'Previous chapter',
+          onTap: onPrev,
+          colors: colors,
+        ),
+        _NavBtn(
+          icon: Icons.chevron_right_rounded,
+          label: 'Next chapter',
+          onTap: onNext,
+          colors: colors,
+        ),
+      ],
     );
   }
 }
 
 class _NavBtn extends StatelessWidget {
   final IconData icon;
+  final String label;
   final VoidCallback? onTap;
   final AppColors colors;
 
-  const _NavBtn({required this.icon, this.onTap, required this.colors});
+  const _NavBtn({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Icon(
-          icon,
-          size: 16,
-          color: onTap != null ? colors.text : colors.verseNumber,
-        ),
+    return Material(
+      color: colors.surface,
+      elevation: 2,
+      shadowColor: colors.border,
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: label,
+        onPressed: onTap,
+        iconSize: 30,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        color: colors.text,
+        disabledColor: colors.verseNumber,
+        icon: Icon(icon),
       ),
     );
   }

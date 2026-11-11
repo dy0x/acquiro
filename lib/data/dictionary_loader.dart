@@ -32,11 +32,17 @@ class DictionaryLoader {
       final List<dynamic> rows = jsonDecode(jsonStr) as List<dynamic>;
       for (final row in rows) {
         final term = row[0] as String;
-        if (map.containsKey(term)) continue;
 
         final reading = row[1] as String;
         final glosses = _extractGlosses(row[5]);
         if (glosses.isEmpty) continue;
+
+        final existing = map[term];
+        if (existing != null &&
+            (!_isSecondaryEntry(existing.glosses) ||
+                _isSecondaryEntry(glosses))) {
+          continue;
+        }
 
         map[term] = DictionaryEntry(
           term: term,
@@ -49,6 +55,18 @@ class DictionaryLoader {
     _applyOverrides(map);
     _attachFrequencyData(map, metaPayloads);
     return map;
+  }
+
+  static bool _isSecondaryEntry(List<String> glosses) {
+    return glosses.every((gloss) {
+      final normalized = gloss.trim().toLowerCase();
+      return normalized.startsWith('surname ') ||
+          normalized.startsWith('abbr. for ') ||
+          normalized.startsWith('abbreviation for ') ||
+          normalized.startsWith('old variant of ') ||
+          normalized.startsWith('variant of ') ||
+          normalized.startsWith('archaic variant of ');
+    });
   }
 
   static void _applyOverrides(Map<String, DictionaryEntry> map) {
@@ -216,7 +234,6 @@ class DictionaryLoader {
         final glosses = _findDefinitionList(item['content']);
         if (glosses.isNotEmpty) return glosses;
       }
-      if (item is String && item.isNotEmpty) return [item];
     }
 
     // Fallback: plain string list

@@ -45,6 +45,18 @@ class FakeTranscriptionService implements TranscriptionService {
   }
 
   @override
+  Future<Map<dynamic, dynamic>> pauseSession() async {
+    snapshot = {...snapshot, 'state': 'paused'};
+    return snapshot;
+  }
+
+  @override
+  Future<Map<dynamic, dynamic>> resumeSession() async {
+    snapshot = {...snapshot, 'state': 'recording'};
+    return snapshot;
+  }
+
+  @override
   Future<Map<dynamic, dynamic>> stopSession() async {
     snapshot = {...snapshot, 'state': 'completed'};
     saved = [TranscriptSession.fromMap(snapshot['session'] as Map)];
@@ -101,6 +113,37 @@ void main() {
       expect(controller.state.session?.id, 'session-one');
       expect(controller.state.sessions.single.id, 'session-one');
       expect(controller.state.busy, isFalse);
+    },
+  );
+
+  test(
+    'pause and resume preserve text and session, and paused sessions can stop',
+    () async {
+      await controller.initialize();
+      await controller.start('zh-CN');
+      final session = sessionMap();
+      session['segments'] = [
+        {
+          'id': 'one',
+          'text': '你好',
+          'startMs': 0,
+          'endMs': 1000,
+          'isFinal': true,
+        },
+      ];
+      service.snapshot = {'state': 'recording', 'session': session};
+      await controller.pause();
+      expect(controller.state.status, TranscriptionStatus.paused);
+      expect(controller.state.status.isActive, isTrue);
+      expect(controller.state.session!.plainText, '你好');
+      await controller.resume();
+      expect(controller.state.status, TranscriptionStatus.recording);
+      expect(controller.state.session!.id, 'session-one');
+      expect(controller.state.session!.plainText, '你好');
+      await controller.pause();
+      await controller.stop();
+      expect(controller.state.status, TranscriptionStatus.completed);
+      expect(controller.state.sessions.single.plainText, '你好');
     },
   );
 

@@ -67,6 +67,18 @@ class _Speech implements TranscriptionService {
   }
 
   @override
+  Future<Map<dynamic, dynamic>> pauseSession() async {
+    status = 'paused';
+    return snapshot;
+  }
+
+  @override
+  Future<Map<dynamic, dynamic>> resumeSession() async {
+    status = 'recording';
+    return snapshot;
+  }
+
+  @override
   Future<Map<dynamic, dynamic>> stopSession() async {
     stops++;
     status = 'completed';
@@ -141,6 +153,34 @@ void main() {
       isNull,
     );
     expect(service.starts, 0);
+  });
+
+  testWidgets('pause and resume retain the live session and displayed text', (
+    tester,
+  ) async {
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    await mount(tester, service);
+    await tester.tap(find.text('Start listening'));
+    await tester.pumpAndSettle();
+    service.speech('one', '神爱世人。', finalText: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pause listening'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resume listening'), findsOneWidget);
+    expect(find.text('Paused · microphone off'), findsOneWidget);
+    expect(find.byType(TappableChineseText), findsOneWidget);
+    expect(service.starts, 1);
+    expect(service.stops, 0);
+    await tester.tap(find.text('Resume listening'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pause listening'), findsOneWidget);
+    expect(service.session!['id'], 'session');
+    await tester.tap(find.text('Pause listening'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop and save'));
+    await tester.pumpAndSettle();
+    expect(service.stops, 1);
   });
 
   testWidgets('partial text has lookup and updates while recording continues', (

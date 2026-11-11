@@ -253,7 +253,7 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
               SnackBar(
                 content: Text(
                   needsPremium
-                      ? 'Enable Premium Features in More first.'
+                      ? 'Enable AI Powered features in More → AI API first.'
                       : 'Add your ESV API key in More first.',
                 ),
                 behavior: SnackBarBehavior.floating,

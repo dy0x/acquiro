@@ -13,6 +13,10 @@ abstract class ImageSearchService {
 
 class WikimediaImageSearchService implements ImageSearchService {
   final Map<String, List<ImageSearchResult>> _cache = {};
+  final http.Client _client;
+
+  WikimediaImageSearchService({http.Client? client})
+    : _client = client ?? http.Client();
 
   @visibleForTesting
   List<String> buildQueriesForTesting(ReaderSelection selection) {
@@ -32,24 +36,93 @@ class WikimediaImageSearchService implements ImageSearchService {
 
     final results = <ImageSearchResult>[];
     final seen = <String>{};
-    for (final query in queries) {
-      final queryResults = await _searchCommons(query);
-      for (final result in queryResults) {
-        if (seen.add(result.sourceUrl)) results.add(result);
-        if (results.length >= 12) break;
+    Object? lastError;
+    var succeeded = false;
+    for (final query in queries.take(2)) {
+      for (final search in [_searchWikipedia, _searchCommons]) {
+        try {
+          final queryResults = await search(query);
+          succeeded = true;
+          for (final result in queryResults) {
+            if (seen.add(result.imageUrl)) results.add(result);
+          }
+        } catch (error) {
+          lastError = error;
+        }
       }
-      if (results.length >= 8) break;
     }
+    if (!succeeded && lastError != null) throw lastError;
+    final limited = results.take(8).toList();
 
-    _cache[key] = results;
+    _cache[key] = limited;
+    return limited;
+  }
+
+  Future<List<ImageSearchResult>> _searchWikipedia(String query) async {
+    final uri = Uri.https('en.wikipedia.org', '/w/api.php', {
+      'action': 'query',
+      'titles': query,
+      'redirects': '1',
+      'prop': 'pageimages|pageprops',
+      'piprop': 'thumbnail|original',
+      'pithumbsize': '600',
+      'pilicense': 'free',
+      'ppprop': 'disambiguation',
+      'format': 'json',
+      'formatversion': '2',
+    });
+    final body = await _getJson(uri);
+    final pages = (body['query'] as Map<String, dynamic>?)?['pages'];
+    if (pages is! List) return const [];
+    final results = <ImageSearchResult>[];
+    for (final page in pages.whereType<Map<String, dynamic>>()) {
+      if (page.containsKey('missing') ||
+          (page['pageprops'] as Map?)?.containsKey('disambiguation') == true) {
+        continue;
+      }
+      final thumbnail = (page['thumbnail'] as Map?)?['source'];
+      final original = (page['original'] as Map?)?['source'];
+      final title = page['title'] as String?;
+      if (thumbnail is! String || original is! String || title == null) {
+        continue;
+      }
+      results.add(
+        ImageSearchResult(
+          title: title,
+          thumbnailUrl: thumbnail,
+          imageUrl: original,
+          sourceUrl: Uri.https(
+            'en.wikipedia.org',
+            '/wiki/${title.replaceAll(' ', '_')}',
+          ).toString(),
+        ),
+      );
+    }
     return results;
+  }
+
+  Future<Map<String, dynamic>> _getJson(Uri uri) async {
+    final response = await _client
+        .get(
+          uri,
+          headers: {
+            'User-Agent': 'Acquiro/1.0 (language learning Bible reader)',
+          },
+        )
+        .timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) {
+      throw Exception('Image search failed (${response.statusCode})');
+    }
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    if (body.containsKey('error')) throw Exception('Image search unavailable');
+    return body;
   }
 
   Future<List<ImageSearchResult>> _searchCommons(String query) async {
     final uri = Uri.https('commons.wikimedia.org', '/w/api.php', {
       'action': 'query',
       'generator': 'search',
-      'gsrsearch': query,
+      'gsrsearch': '"$query" filetype:bitmap',
       'gsrnamespace': '6',
       'gsrlimit': '12',
       'prop': 'imageinfo',
@@ -58,12 +131,7 @@ class WikimediaImageSearchService implements ImageSearchService {
       'format': 'json',
       'origin': '*',
     });
-    final response = await http.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('Image search failed (${response.statusCode})');
-    }
-
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final body = await _getJson(uri);
     final queryData = body['query'] as Map<String, dynamic>?;
     final pages = queryData?['pages'] as Map<String, dynamic>?;
     final results = <ImageSearchResult>[];
@@ -82,6 +150,11 @@ class WikimediaImageSearchService implements ImageSearchService {
         final url = info['url'] as String?;
         final source = info['descriptionurl'] as String?;
         if (thumb == null || url == null || source == null) continue;
+        final title = (page['title'] as String? ?? '').replaceFirst(
+          'File:',
+          '',
+        );
+        if (!_matchesTopic(title, query)) continue;
         results.add(
           ImageSearchResult(
             title: (page['title'] as String? ?? 'Image').replaceFirst(
@@ -96,7 +169,33 @@ class WikimediaImageSearchService implements ImageSearchService {
       }
     }
 
+    results.sort(
+      (a, b) =>
+          _topicScore(b.title, query).compareTo(_topicScore(a.title, query)),
+    );
     return results;
+  }
+
+  int _topicScore(String title, String query) {
+    final normalized = title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .trim();
+    final phrase = query.toLowerCase();
+    return (normalized.startsWith('$phrase ') ? 100 : 0) +
+        (normalized.contains(phrase) ? 50 : 0) -
+        normalized.split(' ').length;
+  }
+
+  bool _matchesTopic(String title, String query) {
+    final words = title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .split(' ');
+    final tokens = query.toLowerCase().split(' ');
+    return tokens.every(
+      (token) => words.contains(token) || words.contains('${token}s'),
+    );
   }
 
   List<String> _buildQueries(ReaderSelection selection) {
@@ -119,7 +218,9 @@ class WikimediaImageSearchService implements ImageSearchService {
     final selectedTextIsAscii = RegExp(
       r'^[A-Za-z0-9\s-]+$',
     ).hasMatch(selectedText);
-    if (selection.language == TargetLanguage.latin || selectedTextIsAscii) {
+    if (queries.isEmpty &&
+        selectedTextIsAscii &&
+        selection.language != TargetLanguage.latin) {
       add(selectedText);
     }
 
@@ -175,8 +276,9 @@ class WikimediaImageSearchService implements ImageSearchService {
     };
     final tokens = value
         .split(' ')
-        .where((token) => token.isNotEmpty && !stopwords.contains(token))
-        .take(3)
+        .skipWhile((token) => stopwords.contains(token))
+        .where((token) => token.isNotEmpty)
+        .take(8)
         .toList();
     if (tokens.isEmpty) return '';
     return tokens.join(' ');
@@ -239,7 +341,6 @@ class WikimediaImageSearchService implements ImageSearchService {
 
     const noisyCommonsTerms = {
       'aid',
-      'blood',
       'chart',
       'condom',
       'data',
@@ -252,7 +353,6 @@ class WikimediaImageSearchService implements ImageSearchService {
       'statistics',
       'use',
       'usage',
-      'world',
     };
     if (tokens.any(noisyCommonsTerms.contains) && tokens.length <= 2) {
       return false;

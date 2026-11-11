@@ -72,7 +72,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
         );
         if (boxes.isNotEmpty) {
           _scrollController.jumpTo(
-            (boxes.first.top + 24).clamp(
+            boxes.first.top.clamp(
               0.0,
               _scrollController.position.maxScrollExtent,
             ),
@@ -423,7 +423,12 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       behavior: HitTestBehavior.opaque,
       child: SingleChildScrollView(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          MediaQuery.paddingOf(context).bottom + 96,
+        ),
         child: ChinesePinyinText(
           text: TextSpan(children: spans),
           style: textStyle,

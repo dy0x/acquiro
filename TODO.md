@@ -1,22 +1,63 @@
 # Acquiro To-Do
 
-## Pending
+Reviewed against the working tree on 2026-11-10. Implementation status below does not establish physical iPhone validation.
 
-- [ ] Consider World English Bible (WEB) as an additional English translation — optional possibility, not committed scope.
+## Daily-use milestone
 
-- [ ] #3 Fix Israeli lookup
-- [ ] #5 Explore glass bottom nav
-- [ ] #6 Fix audio and images
-- [ ] #7 Fix AI explanations
-- [ ] #9 Add Anki export
-- [ ] #10 Search both languages
-- [ ] #12 Add Pleco integration
-- [ ] #13 Resize popup
-- [ ] #17 Add radicals tap-menu button
-- [ ] #25 Evaluate better image search source
-- [ ] #26 Improve Chinese word segmentation with biblical overrides and KJV comparison
+Prioritise reliable Chinese Bible reading and listening for personal use. Keep other supported languages functional. Fix issues that interrupt or mislead reading and listening before major new features.
+
+- [ ] Test the current working-tree build on iPhone: open and navigate passages, look up Chinese words, inspect definitions, use English translation, check audio, and assess AI explanations with real examples and providers in use. Record each failure with an example, expected and observed behaviour, and reproduction context.
+- [ ] #3 Verify Israeli lookup with representative uses of 以色列 and 以色列人. Automated bundled-data checks pass for Gen 32:28 and Exod 1:1 (以色列 → Israel), and Exod 14:29 (以色列人 → an Israelite), including segmentation and readings. Original failure remains unspecified; check tap/hold and the displayed definition on iPhone before closing.
+- [ ] #6 Verify Apple Mandarin speech playback and voice selection on iPhone. Image quality is tracked separately below.
+- [ ] #7 Verify AI explanation quality and the original failure on iPhone. Explain, Breakdown, Translate, and bilingual Examples are wired to the selected Apple/OpenAI/DeepSeek provider.
+- [ ] #26 Fix incorrect Chinese segmentation using concrete examples encountered while reading. Biblical name/material overrides are implemented and tested. Added a standalone 行 → xíng override after reproducing háng in Mic 6:8 行公义; 银行 retains yínháng. Fixed variant-reference entries masking ordinary meanings (以), Unicode token boundaries, and punctuation classification. General polyphonic/context-sensitive segmentation remains unresolved; defer KJV comparison until examples demonstrate a need.
+
+Use a separate longer listening session when practical; it need not block the initial reading audit. Require it before closing listening-related issues or releasing meaningful listening changes. Other changes receive focused checks. Close items only after their user-facing behaviour has been checked, including on iPhone where needed; if the original failure cannot be reconstructed, record the representative checks performed.
+
+## Investigate after urgent reading fixes
+
+- [ ] #25 Improve image search — current results are often irrelevant. Compare providers using the same real Chinese lookups, including ambiguous and biblical terms; prefer no personal API key, but assess feasibility, terms, privacy and cost. Prefer no image to a misleading image. Search only on explicit action, generate the query automatically, offer candidate images and optional query editing, and do not persist selections in the first version. Wikipedia/Commons search exists but real-result acceptance is unverified.
+- [ ] #17 Estimate a small radicals action, potentially opening the selected character in Pleco. Check supported links and iOS app detection first; if Pleco cannot open, offer its App Store page. Feasibility checked 2026-11-10: [Pleco documents](https://iphone.pleco.com/manual/30200/vershist.html) a character-definition URL with `mode=df&hw=<character>&sec=chars`; its [tutorial](https://iphone.pleco.com/manual/30200/basictut.html) describes radical/component details for single characters. This is a character-info handoff, not verified direct navigation to a radicals tab. Estimate: half to one day for a per-character action, App Store fallback, and tests, plus iPhone validation (engineering estimate). Keep below daily-use reading fixes; action not implemented.
+
+## Deferred ideas
+
+- [ ] #9 Anki export — deferred; Bible sentence mining is not a current workflow.
+- [ ] #13 Resize compact popup — revisit if the iPhone audit finds it difficult to use. The expanded sheet is draggable; the compact popup remains constrained.
+- [ ] Consider World English Bible (WEB) — existing offline English translation meets current needs.
+- [ ] Internet features setting — not a milestone priority. Default enabled; when disabled, prevent in-app network requests, cancel active requests where possible and discard late results, and hide affected controls where practical. Keep on-device AI available; temporarily use Apple AI where available and an identified offline English translation for ESV, restoring prior selections when re-enabled. Preserve settings and downloads. External links remain available with confirmation; Apple language-resource downloads require approval for each download without changing the setting. Verify request blocking and confirmation flows. Exact implementation depends on platform capabilities.
+
+## iOS daily-use verification pending
+
+- [ ] Romans 14:10 / CUV data — 574 corrupt placeholders repaired across 507 verses, including 神的台前; verify rendering on iPhone. The parser skips 70 empty source records; their numbering/content consolidation has not been reinterpreted. Segmentation round-trip checks cover the 31,031 nonempty parsed verses, not missing verse content.
+- [ ] Live listening — pause/resume implemented; verify microphone indicator, long pauses, resumed recognition, interruptions, and stop/save on iPhone. Buffered recognition and translation can finish while paused; no new audio is captured.
+- [ ] Translation latency — smaller sentence chunks, serialized requests, obsolete-queue skipping, bounded result cache, and reused native translation sessions implemented. Controlled test with identical text and a simulated 30 ms translator: 830 ms before / 280 ms after for punctuation-complete provisional text. Measure actual recognition/translation/display latency on iPhone; unstable text retains the 800 ms debounce.
+- [ ] Dictation accuracy — removed Apple's speed-biased fastResults option while retaining provisional results. Compare the same Mandarin recording/locale before and after; first results may arrive later.
+- [ ] Apple AI heat/battery — obsolete generation is cancelled on panel selection/section changes, dismissal, and backgrounding; native generations are serialized. Profile the same device/workload before and after; no thermal or battery improvement established.
+- [ ] Large transcript blocks — display chunks split at sentence punctuation and at clause boundaries after 40 UTF-16 units, preserving original text and session storage. Unpunctuated speech can still form a long block. Check long-session readability and translation context on iPhone.
+
+## Local verification — 2026-11-10
+
+- Reproduced failing regressions before fixing: 以 returned only an old-variant cross-reference; Mic 6:8 行 returned háng; unknown supplementary characters were split into surrogate halves; fullwidth letters/digits were classified as punctuation while ASCII punctuation/whitespace were not.
+- `test/chinese_reading_reliability_test.dart`: real-passage Israel/Israelite checks, Mic 6:8 pronunciation, 银行 compound preservation, and lossless segmentation of all parsed CUV text. Round-trip success establishes text preservation, not correct boundaries or definitions for every verse.
+- `flutter test --no-pub --reporter expanded`: **123 tests passed**, including Chinese, Latin, Greek, reading selection, AI settings, listening lifecycle, and translation regression coverage.
+- `flutter analyze --no-pub`: **No issues found**. `plutil -lint ios/Runner/Info.plist`: **OK**. `git diff --check`: **passed**.
+- `flutter build ios --release --no-codesign --no-pub`: **built Runner.app** (unsigned; no device validation).
+- Existing uncommitted changes retained; no commit or device deployment performed.
+
+### Focused iPhone checks
+
+- [ ] In verse and paragraph modes, tap/hold 以色列 (Gen 32:28, Exod 1:1), 以色列人 (Exod 14:29), and 行公义 (Mic 6:8). Check definitions, xíng pinyin/tone colour for 行, previous/next controls, and English translation.
+- [ ] Check 以 in a passage and confirm ordinary meanings rather than only an old-variant reference; check cedar/material terms already covered by overrides. Record further wrong splits with exact references.
+- [ ] Confirm Romans 14:10 renders 神的台前; navigate across chapters/books and bookmarks, and check pinyin/layout at preferred font size.
+- [ ] With Pleco installed, use Links → Pleco and confirm the selected Chinese text arrives; without Pleco, confirm MDBG fallback.
+- [ ] Test Mandarin normal/slow playback and persisted voice selection; evaluate Explain/Breakdown/Translate/Examples with the providers actually used.
+- [ ] Run a longer listening session: pause/resume, interruptions, stop/save, recognition accuracy, real translation latency, long-text readability, heat, and battery. Automated mocks cannot establish these results.
 
 ## Completed
+
+- [x] #5 Explore glass bottom nav — native iOS UITabBar is registered and used by AppShell; physical appearance still needs device verification.
+- [x] #10 Search both languages — searches target text and selected English translation, merges matching verse references, and preserves English-only matches; ESV uses its API when enabled.
+- [x] #12 Add Pleco integration — definition panel Links includes an encoded Pleco deep link with MDBG fallback; added missing `plecoapi` to `LSApplicationQueriesSchemes` on 2026-11-10 because the Links action uses `canLaunchUrl`. [Apple requires scheme declarations for detection](https://developer.apple.com/documentation/uikit/uiapplication/canopenurl%28_%3A%29); app handoff and MDBG fallback still need device verification.
 
 - [x] #2 Fix popup next controls — arrows move between verses within the chapter in verse and paragraph modes
 

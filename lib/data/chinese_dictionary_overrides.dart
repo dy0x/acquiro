@@ -2,6 +2,18 @@ import '../models/dictionary_entry.dart';
 
 class ChineseDictionaryOverrides {
   static const entries = <String, DictionaryEntry>{
+    '行': DictionaryEntry(
+      term: '行',
+      reading: 'xíng',
+      glosses: [
+        'to walk',
+        'to go',
+        'to travel',
+        'to do',
+        'to perform',
+        'behavior; conduct',
+      ],
+    ),
     '说': DictionaryEntry(
       term: '说',
       reading: 'shuō',

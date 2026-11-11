@@ -109,3 +109,10 @@ final transcriptEnglishFontSizeProvider = StateProvider<double>((ref) => 16.0);
 final transcriptShowPinyinProvider = StateProvider<bool>((ref) => false);
 final transcriptToneColoringProvider = StateProvider<bool>((ref) => false);
 final transcriptShowTranslationProvider = StateProvider<bool>((ref) => false);
+
+enum TranscriptTranslationMode { fast, fluent }
+
+final transcriptTranslationModeProvider =
+    StateProvider<TranscriptTranslationMode>(
+      (ref) => TranscriptTranslationMode.fast,
+    );

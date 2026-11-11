@@ -121,13 +121,14 @@ enum TranscriptionStatus {
   idle,
   preparing,
   recording,
+  paused,
   interrupted,
   stopping,
   completed,
   failed;
 
   bool get isActive => switch (this) {
-    preparing || recording || interrupted || stopping => true,
+    preparing || recording || paused || interrupted || stopping => true,
     _ => false,
   };
 
@@ -135,6 +136,7 @@ enum TranscriptionStatus {
     idle => 'Ready to listen',
     preparing => 'Preparing Chinese transcription',
     recording => 'Listening',
+    paused => 'Paused · microphone off',
     interrupted => 'Recording interrupted',
     stopping => 'Saving transcript',
     completed => 'Transcript saved',

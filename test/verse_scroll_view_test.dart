@@ -29,16 +29,16 @@ void main() {
   ) async {
     await tester.pumpWidget(reader(50));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byKey(const ValueKey('verse-50'))).dy, 20);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('verse-50'))).dy, 0);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('verse-50'))).dy,
-      greaterThan(20),
+      greaterThan(0),
     );
     await tester.pumpWidget(reader(12));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byKey(const ValueKey('verse-12'))).dy, 20);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('verse-12'))).dy, 0);
   });
 
   testWidgets('can reach both ends of chapter from selected verse', (
@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Verse 1'), findsOneWidget);
     await tester.pumpWidget(reader(79));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byKey(const ValueKey('verse-79'))).dy, 20);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('verse-79'))).dy, 0);
   });
   testWidgets(
     'paragraph reader positions the line containing the selected verse',

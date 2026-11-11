@@ -77,7 +77,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
       if (!available) {
         notice =
-            'Enable Premium Features and add your ESV API key in More to search the ESV.';
+            'Enable AI Powered features in More → AI API and add your ESV API key in More to search the ESV.';
       } else {
         try {
           englishResults = await ref.read(esvServiceProvider).search(query);
@@ -152,7 +152,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,
-                autofocus: true,
                 onChanged: _onChanged,
                 style: TextStyle(fontSize: 16, color: colors.text),
                 decoration: InputDecoration(
