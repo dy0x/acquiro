@@ -296,7 +296,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       colors: colors,
                       message: premiumEnglishAvailable
                           ? 'ESV text is loaded live from the Crossway API and marked as premium in this app.'
-                          : 'Enable Premium Features and add your ESV API key in More to use the ESV.',
+                          : 'Enable AI Powered features in More → AI API and add your ESV API key in More to use the ESV.',
                     ),
                   Expanded(
                     child: ChapterSwipe(

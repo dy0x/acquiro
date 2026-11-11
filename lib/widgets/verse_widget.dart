@@ -337,7 +337,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                       translation.value?.text ??
                                       '${translation.key.shortName} verse unavailable.',
                                   fontSize: englishFontSize,
-                                  fontFamily: widget.fontFamily,
+                                  fontFamily: 'Roboto',
                                   colors: colors,
                                   blurred:
                                       blurTranslation && _translationBlurred,
@@ -375,6 +375,8 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                     '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
                                     style: TextStyle(
                                       fontSize: englishFontSize,
+                                      fontFamily: 'Roboto',
+                                      fontFamilyFallback: const ['Arial'],
                                       height: 1.6,
                                       color: colors.muted,
                                     ),
@@ -435,6 +437,7 @@ class _ParallelTranslationText extends StatelessWidget {
         height: 1.6,
         color: colors.text,
         fontFamily: fontFamily,
+        fontFamilyFallback: const ['Arial'],
       ),
     );
     if (!blurred) return child;

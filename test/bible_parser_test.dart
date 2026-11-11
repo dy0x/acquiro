@@ -1,7 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:acquiro/data/bible_parser.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'bundled CUV preserves repaired characters throughout the Bible',
+    () async {
+      final raw = await rootBundle.loadString('assets/data/CUVS.txt');
+      expect(raw, isNot(contains('?')));
+      expect(raw, isNot(contains('\uFFFD')));
+      final books = BibleParser.parse(raw);
+      String verse(String book, int chapter, int number) => books[book]!
+          .firstWhere((v) => v.chapter == chapter && v.verse == number)
+          .text;
+      expect(books, hasLength(66));
+      expect(
+        RegExp(r'^\w+\.\d+:\d+ ', multiLine: true).allMatches(raw),
+        hasLength(31101),
+      );
+      expect(verse('Rom', 14, 10), endsWith('因我们都要站在神的台前。'));
+      expect(verse('Gen', 6, 17), contains('洪水泛滥'));
+      expect(verse('Exod', 25, 31), contains('灯台'));
+      expect(verse('Ps', 89, 15), contains('光里行走'));
+      expect(verse('Ps', 105, 44), contains('承受众民'));
+      expect(verse('Jer', 4, 31), contains('挓挲手'));
+    },
+  );
+
   late Map<String, dynamic> parsed;
 
   setUpAll(() {

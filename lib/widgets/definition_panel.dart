@@ -22,16 +22,30 @@ Future<void> showDefinitionPanel(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final controller = container.read(definitionPanelControllerProvider.notifier);
   controller.openPanel();
+  final ai = container.read(aiServiceProvider);
+  final subscription = container.listen(definitionPanelControllerProvider, (
+    previous,
+    next,
+  ) {
+    if (previous?.selection != next.selection ||
+        previous?.activeSection != next.activeSection) {
+      ai.cancelAppleRequests();
+    }
+  });
 
-  await showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => const _DefinitionPanelSheet(),
-  );
-
-  controller.closePanel();
+  try {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _DefinitionPanelSheet(),
+    );
+  } finally {
+    subscription.close();
+    ai.cancelAppleRequests();
+    controller.closePanel();
+  }
 }
 
 class _DefinitionPanelSheet extends ConsumerWidget {
@@ -333,7 +347,7 @@ class _PanelContent extends ConsumerWidget {
       return _LockedView(
         title: _titleForSection(section),
         message:
-            'This action is part of the premium toolset. Enable the premium toggle in More to test it for now.',
+            'Enable AI Powered features in More → AI API to use this tool.',
       );
     }
 

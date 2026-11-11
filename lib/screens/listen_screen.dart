@@ -11,6 +11,7 @@ import '../data/transcript_translation_provider.dart';
 import '../models/language.dart';
 import '../models/transcript.dart';
 import '../services/segmentation_service.dart';
+import '../services/transcript_chunks.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tappable_chinese_text.dart';
 import '../widgets/transcript_settings_sheet.dart';
@@ -126,6 +127,32 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                     ),
                   ],
                   const SizedBox(height: 10),
+                  if (state.status == TranscriptionStatus.recording ||
+                      state.status == TranscriptionStatus.paused)
+                    OutlinedButton.icon(
+                      onPressed: state.busy
+                          ? null
+                          : () {
+                              final controller = ref.read(
+                                transcriptionProvider.notifier,
+                              );
+                              if (state.status == TranscriptionStatus.paused) {
+                                controller.resume();
+                              } else {
+                                controller.pause();
+                              }
+                            },
+                      icon: Icon(
+                        state.status == TranscriptionStatus.paused
+                            ? Icons.mic_none_rounded
+                            : Icons.pause_rounded,
+                      ),
+                      label: Text(
+                        state.status == TranscriptionStatus.paused
+                            ? 'Resume listening'
+                            : 'Pause listening',
+                      ),
+                    ),
                   FilledButton.icon(
                     onPressed: state.busy
                         ? null
@@ -297,7 +324,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       if (next.isPanelOpen) _pauseFollowing();
     });
     if (widget.live && _following) _followLatest();
-    final segments = widget.session.segments;
+    final segments = transcriptChunks(widget.session.segments);
     return Column(
       children: [
         if (widget.session.interrupted)

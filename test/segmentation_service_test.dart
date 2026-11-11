@@ -58,6 +58,25 @@ void main() {
     expect(result[1].text, '神');
   });
 
+  test('unknown supplementary characters remain whole tokens', () {
+    final result = seg.segment('神𠮷😀');
+    expect(result.map((s) => s.text), ['神', '𠮷', '😀']);
+  });
+
+  test('fullwidth letters and digits are not punctuation', () {
+    final result = seg.segment('Ａ１，');
+    expect(result.map((s) => s.isPunctuation), [false, false, true]);
+  });
+
+  test('ASCII punctuation and whitespace are separators', () {
+    final result = seg.segment('神: 创造!');
+    expect(result.where((s) => s.isPunctuation).map((s) => s.text), [
+      ':',
+      ' ',
+      '!',
+    ]);
+  });
+
   test('empty string returns empty list', () {
     expect(seg.segment(''), isEmpty);
   });

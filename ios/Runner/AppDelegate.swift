@@ -84,6 +84,7 @@ private final class NativeTabBarView: NSObject, FlutterPlatformView, UITabBarDel
   func view() -> UIView { tabBar }
 
   private func update(_ configuration: [String: Any]) {
+    tabBar.isHidden = configuration["hidden"] as? Bool == true
     if let index = configuration["selectedIndex"] as? Int,
        let items = tabBar.items, items.indices.contains(index) {
       tabBar.selectedItem = items[index]

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +48,12 @@ class AiService {
     : _client = client ?? http.Client(),
       _apple = apple ?? AppleAiService();
 
-  void dispose() => _client.close();
+  void cancelAppleRequests() => unawaited(_apple.cancel());
+
+  void dispose() {
+    cancelAppleRequests();
+    _client.close();
+  }
 
   Future<String> run({
     required AiConfiguration configuration,

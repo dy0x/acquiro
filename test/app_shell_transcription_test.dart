@@ -1,4 +1,8 @@
 import 'package:acquiro/data/preferences.dart';
+import 'package:acquiro/models/dictionary_entry.dart';
+import 'package:acquiro/models/language.dart';
+import 'package:acquiro/models/reader_selection.dart';
+import 'package:acquiro/data/definition_panel_controller.dart';
 import 'package:acquiro/data/transcription_provider.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/app_shell.dart';
@@ -106,6 +110,7 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       final channels = <MethodChannel>[];
+      final visibilityUpdates = <bool>[];
       messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
         call,
       ) async {
@@ -113,7 +118,12 @@ void main() {
           final id = (call.arguments as Map)['id'];
           final channel = MethodChannel('acquiro/native-tab-bar/$id');
           channels.add(channel);
-          messenger.setMockMethodCallHandler(channel, (_) async => null);
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'update') {
+              visibilityUpdates.add((call.arguments as Map)['hidden'] as bool);
+            }
+            return null;
+          });
         }
         return null;
       });
@@ -139,6 +149,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NativeTabBar), findsOneWidget);
       final context = tester.element(find.text('Bible reader'));
+      final controller = ProviderScope.containerOf(context)
+          .read(definitionPanelControllerProvider.notifier);
+      final tabState = tester.state(find.byType(NativeTabBar));
+      controller.setSelectionContext(
+        DefinitionSelectionContext(
+          selections: [
+            ReaderSelection(
+              entry: DictionaryEntry(term: '神', reading: 'shén', glosses: ['God']),
+              selectedText: '神',
+              verseContext: '神爱世人',
+              bookAbbr: 'John',
+              chapter: 3,
+              verse: 16,
+              language: TargetLanguage.chineseCUV,
+              anchorPosition: Offset.zero,
+            ),
+          ],
+          selectedIndex: 0,
+        ),
+      );
+      controller.openPanel();
+      await tester.pumpAndSettle();
+      expect(visibilityUpdates.last, isTrue);
+      expect(tester.state(find.byType(NativeTabBar)), same(tabState));
+      controller.closePanel();
+      await tester.pumpAndSettle();
+      expect(visibilityUpdates.last, isFalse);
+      expect(tester.state(find.byType(NativeTabBar)), same(tabState));
       void scroll(double delta) {
         ScrollUpdateNotification(
           metrics: FixedScrollMetrics(

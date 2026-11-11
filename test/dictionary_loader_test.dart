@@ -8,6 +8,108 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('ordinary meanings replace surname and abbreviation entries', () {
+    for (final reverse in [false, true]) {
+      final rows = [
+        [
+          '水',
+          'shuǐ',
+          '',
+          '',
+          0,
+          ['surname Shui'],
+        ],
+        [
+          '水',
+          'shuǐ',
+          '',
+          '',
+          0,
+          ['water', 'river'],
+        ],
+        [
+          '日',
+          'rì',
+          '',
+          '',
+          0,
+          ['abbr. for 日本[rìběn], Japan'],
+        ],
+        [
+          '日',
+          'rì',
+          '',
+          '',
+          0,
+          ['sun', 'day'],
+        ],
+        [
+          '之',
+          'zhī',
+          '',
+          '',
+          0,
+          ['surname Zhi'],
+        ],
+        [
+          '之',
+          'zhī',
+          '',
+          '',
+          0,
+          ['possessive particle', 'it'],
+        ],
+        [
+          '王',
+          'wáng',
+          '',
+          '',
+          0,
+          ['surname Wang'],
+        ],
+        [
+          '以',
+          'yǐ',
+          '',
+          '',
+          0,
+          ['old variant of 以[yǐ]'],
+        ],
+        [
+          '以',
+          'yǐ',
+          '',
+          '',
+          0,
+          ['to use', 'in order to'],
+        ],
+      ];
+      final index = DictionaryLoader.buildIndex([
+        jsonEncode(reverse ? rows.reversed.toList() : rows),
+      ]);
+      expect(index['水']!.glosses, ['water', 'river']);
+      expect(index['日']!.glosses, ['sun', 'day']);
+      expect(index['之']!.glosses, ['possessive particle', 'it']);
+      expect(index['王']!.glosses, ['surname Wang']);
+      expect(index['以']!.glosses, ['to use', 'in order to']);
+    }
+  });
+
+  test('bundled common characters have ordinary meanings', () {
+    final banks = Directory('assets/data/cedict_yomitan')
+        .listSync()
+        .whereType<File>()
+        .where((file) => file.path.contains('term_bank_'));
+    final index = DictionaryLoader.buildIndex(
+      banks.map((file) => file.readAsStringSync()).toList(),
+    );
+    expect(index['以']!.glosses, containsAll(['to use', 'in order to']));
+    expect(index['日']!.glosses, containsAll(['sun', 'day']));
+    expect(index['水']!.glosses, contains('water'));
+    expect(index['之']!.glosses, contains('it'));
+    expect(index['之']!.glosses.first, contains('possessive particle'));
+  });
+
   test(
     'bundled Chinese dictionary retains BLCU ranks after asset relocation',
     () async {

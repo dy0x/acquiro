@@ -29,6 +29,24 @@ class AiApiScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'AI Powered features',
+              style: TextStyle(color: colors.text),
+            ),
+            subtitle: Text(
+              'Enable explanations and language learning tools.',
+              style: TextStyle(color: colors.muted),
+            ),
+            activeThumbColor: colors.text,
+            activeTrackColor: colors.highlight,
+            value: ref.watch(premiumEnabledProvider),
+            onChanged: (enabled) {
+              ref.read(premiumEnabledProvider.notifier).state = enabled;
+            },
+          ),
+          const SizedBox(height: 20),
           Text(
             'AI provider',
             style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
