@@ -33,7 +33,12 @@ class TranscriptTranslationQueue {
   Future<void> _tail = Future.value();
   final _cache = <(String, String), String>{};
 
-  void clearCache() => _cache.clear();
+  int _cacheRevision = 0;
+
+  void clearCache() {
+    _cacheRevision++;
+    _cache.clear();
+  }
 
   TranscriptTranslationQueue(
     this.service, {
@@ -55,7 +60,9 @@ class TranscriptTranslationQueue {
         _cache[key] = cached;
         return cached;
       }
+      final revision = _cacheRevision;
       final translated = await service.translate(text, locale, mode: mode);
+      if (revision != _cacheRevision) return translated;
       _cache[key] = translated;
       if (_cache.length > 128) _cache.remove(_cache.keys.first);
       return translated;

@@ -20,6 +20,18 @@ class _Translator extends TranscriptTranslationService {
 }
 
 void main() {
+  test('cache clear excludes translations already in flight', () async {
+    final service = _BlockingTranslator();
+    final queue = TranscriptTranslationQueue(service);
+    final first = queue.translate('神爱世人。', 'zh-CN', () => false);
+    await Future<void>.delayed(Duration.zero);
+    queue.clearCache();
+    service.gate.complete();
+    await first;
+    await queue.translate('神爱世人。', 'zh-CN', () => false);
+    expect(service.requests, ['神爱世人。', '神爱世人。']);
+  });
+
   testWidgets(
     'controlled latency comparison uses the same text and 30ms translator',
     (tester) async {
