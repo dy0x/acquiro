@@ -7,6 +7,8 @@ class RichHighlightText extends StatelessWidget {
   final TextScaler textScaler;
   final Color highlightColor;
   final List<TextRange> highlightRanges;
+  final int searchRangeCount;
+  final Color? searchColor;
   final Key? textKey;
 
   const RichHighlightText({
@@ -17,6 +19,8 @@ class RichHighlightText extends StatelessWidget {
     required this.textScaler,
     required this.highlightColor,
     required this.highlightRanges,
+    this.searchRangeCount = 0,
+    this.searchColor,
     this.textKey,
   });
 
@@ -31,6 +35,8 @@ class RichHighlightText extends StatelessWidget {
         textScaler: textScaler,
         highlightColor: highlightColor,
         highlightRanges: highlightRanges,
+        searchRangeCount: searchRangeCount,
+        searchColor: searchColor,
       ),
       child: Text.rich(
         text,
@@ -51,6 +57,8 @@ class _RichHighlightPainter extends CustomPainter {
   final TextScaler textScaler;
   final Color highlightColor;
   final List<TextRange> highlightRanges;
+  final int searchRangeCount;
+  final Color? searchColor;
 
   const _RichHighlightPainter({
     required this.text,
@@ -60,6 +68,8 @@ class _RichHighlightPainter extends CustomPainter {
     required this.textScaler,
     required this.highlightColor,
     required this.highlightRanges,
+    this.searchRangeCount = 0,
+    this.searchColor,
   });
 
   @override
@@ -74,7 +84,11 @@ class _RichHighlightPainter extends CustomPainter {
     )..layout(maxWidth: size.width);
 
     final paint = Paint()..color = highlightColor;
-    for (final range in highlightRanges) {
+    for (var i = 0; i < highlightRanges.length; i++) {
+      final range = highlightRanges[i];
+      paint.color = i < searchRangeCount
+          ? searchColor ?? highlightColor
+          : highlightColor;
       if (range.isCollapsed) continue;
       final boxes = textPainter.getBoxesForSelection(
         TextSelection(baseOffset: range.start, extentOffset: range.end),
@@ -102,6 +116,8 @@ class _RichHighlightPainter extends CustomPainter {
         textDirection != oldDelegate.textDirection ||
         textScaler != oldDelegate.textScaler ||
         highlightColor != oldDelegate.highlightColor ||
+        searchColor != oldDelegate.searchColor ||
+        searchRangeCount != oldDelegate.searchRangeCount ||
         !_sameRanges(highlightRanges, oldDelegate.highlightRanges);
   }
 

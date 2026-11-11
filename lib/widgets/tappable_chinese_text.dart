@@ -328,6 +328,7 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
             search.query,
           )
         : <TextRange>[];
+    final searchRangeCount = highlightRanges.length;
     if (activeIdx != null && activeIdx >= 0 && activeIdx < _charRanges.length) {
       final (start, end, _) = _charRanges[activeIdx];
       highlightRanges.add(TextRange(start: start, end: end));
@@ -345,6 +346,8 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
         style: textStyle,
         annotations: annotations,
         highlightRanges: highlightRanges,
+        searchRangeCount: searchRangeCount,
+        searchColor: colors.searchHighlight,
         highlightColor: colors.highlight,
         child: RichHighlightText(
           text: TextSpan(children: spans),
@@ -353,6 +356,8 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
           textScaler: MediaQuery.textScalerOf(context),
           highlightColor: colors.highlight,
           highlightRanges: highlightRanges,
+          searchRangeCount: searchRangeCount,
+          searchColor: colors.searchHighlight,
           style: textStyle,
         ),
       ),

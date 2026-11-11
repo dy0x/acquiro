@@ -421,6 +421,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
       }
       searchOffset += verse.text.length + 1;
     }
+    final searchRangeCount = highlightRanges.length;
     if (activeIdx != null && activeIdx >= 0 && activeIdx < _charRanges.length) {
       final (start, end, entry) = _charRanges[activeIdx];
       if (entry != null) {
@@ -447,6 +448,10 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
           text: TextSpan(children: spans),
           style: textStyle,
           annotations: annotations,
+          highlightRanges: highlightRanges,
+          highlightColor: colors.highlight,
+          searchRangeCount: searchRangeCount,
+          searchColor: colors.searchHighlight,
           child: RichHighlightText(
             text: TextSpan(children: spans),
             textKey: _textKey,
@@ -454,6 +459,8 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
             textScaler: MediaQuery.textScalerOf(context),
             highlightColor: colors.highlight,
             highlightRanges: highlightRanges,
+            searchRangeCount: searchRangeCount,
+            searchColor: colors.searchHighlight,
             style: textStyle,
           ),
         ),

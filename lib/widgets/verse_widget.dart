@@ -403,7 +403,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                   ),
                                   child: SearchMatchText(
                                     query: searchQuery,
-                                    highlightColor: colors.highlight,
+                                    highlightColor: colors.searchHighlight,
                                     text:
                                         '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
                                     style: TextStyle(
@@ -468,7 +468,7 @@ class _ParallelTranslationText extends StatelessWidget {
     final child = SearchMatchText(
       text: text,
       query: query,
-      highlightColor: colors.highlight,
+      highlightColor: colors.searchHighlight,
       style: TextStyle(
         fontSize: fontSize,
         height: 1.6,

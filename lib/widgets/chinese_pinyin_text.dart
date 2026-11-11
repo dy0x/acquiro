@@ -59,6 +59,8 @@ class ChinesePinyinText extends StatelessWidget {
   final List<PinyinAnnotation> annotations;
   final Widget child;
   final List<TextRange> highlightRanges;
+  final int searchRangeCount;
+  final Color? searchColor;
   final Color? highlightColor;
 
   const ChinesePinyinText({
@@ -68,6 +70,8 @@ class ChinesePinyinText extends StatelessWidget {
     required this.annotations,
     required this.child,
     this.highlightRanges = const [],
+    this.searchRangeCount = 0,
+    this.searchColor,
     this.highlightColor,
   });
 
@@ -80,6 +84,8 @@ class ChinesePinyinText extends StatelessWidget {
         style: style,
         annotations: annotations,
         highlightRanges: highlightRanges,
+        searchRangeCount: searchRangeCount,
+        searchColor: searchColor,
         highlightColor: highlightColor,
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
@@ -94,6 +100,8 @@ class _PinyinPainter extends CustomPainter {
   final TextStyle style;
   final List<PinyinAnnotation> annotations;
   final List<TextRange> highlightRanges;
+  final int searchRangeCount;
+  final Color? searchColor;
   final Color? highlightColor;
   final TextDirection textDirection;
   final TextScaler textScaler;
@@ -103,6 +111,8 @@ class _PinyinPainter extends CustomPainter {
     required this.style,
     required this.annotations,
     required this.highlightRanges,
+    this.searchRangeCount = 0,
+    this.searchColor,
     required this.highlightColor,
     required this.textDirection,
     required this.textScaler,
@@ -162,7 +172,15 @@ class _PinyinPainter extends CustomPainter {
                       range.start < annotation.range.end &&
                       range.end > annotation.range.start,
                 )
-                ? highlightColor
+                ? (highlightRanges
+                          .take(searchRangeCount)
+                          .any(
+                            (range) =>
+                                range.start < annotation.range.end &&
+                                range.end > annotation.range.start,
+                          )
+                      ? searchColor
+                      : highlightColor)
                 : null,
           ),
         ),
@@ -188,6 +206,8 @@ class _PinyinPainter extends CustomPainter {
   bool shouldRepaint(covariant _PinyinPainter oldDelegate) =>
       highlightRanges != oldDelegate.highlightRanges ||
       highlightColor != oldDelegate.highlightColor ||
+      searchColor != oldDelegate.searchColor ||
+      searchRangeCount != oldDelegate.searchRangeCount ||
       text != oldDelegate.text ||
       style != oldDelegate.style ||
       annotations != oldDelegate.annotations ||

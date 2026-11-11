@@ -62,6 +62,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color verseNumber;
   final Color divider;
   final Color highlight;
+  Color get searchHighlight => background.computeLuminance() < 0.1
+      ? const Color(0xFF342B00)
+      : const Color(0xFFFFF4CC);
   final Color border;
   final Color frequencyBible;
   final Color frequencyCorpus;
