@@ -50,6 +50,7 @@ Use a separate longer listening session when practical; it need not block the in
 
 - 2026-11-11: User confirmed that tapping and holding 以色列 in Gen 32:28 and 以色列人 in Exod 14:29 worked and their definitions were correct; Romans 14:10 displayed 神的台前. Reading mode and other cases below were not specified and remain to be checked.
 - 2026-11-11: User reported Mandarin word-audio voices all played and were mostly clear after changing voices. They occasionally heard a tone glitch resembling a voice crack on 圣. Voice, reproduction frequency and cause were not identified; normal/slow playback and persistence still need focused checks. The audio tab and voice-selection flow were also reported as confusing.
+- 2026-11-11: After the audio tab revision, the user confirmed it works and looks better on iPhone. The intermittent 圣 audio glitch remains open.
 
 - [ ] In verse and paragraph modes, tap/hold 以色列 (Gen 32:28, Exod 1:1), 以色列人 (Exod 14:29), and 行公义 (Mic 6:8). Check definitions, xíng pinyin/tone colour for 行, previous/next controls, and English translation.
 - [ ] Check 以 in a passage and confirm ordinary meanings rather than only an old-variant reference; check cedar/material terms already covered by overrides. Record further wrong splits with exact references.
