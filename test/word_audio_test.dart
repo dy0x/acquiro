@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:acquiro/services/word_audio_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/data/preferences.dart';
@@ -58,6 +60,59 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('new lookup reloads a voice selected elsewhere', (tester) async {
+    await showAudio(tester);
+    await WordAudioService().selectVoice('male');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(AppThemeMode.light),
+        home: const Scaffold(body: WordAudioView(word: '谢谢')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Play word'));
+    await tester.pumpAndSettle();
+    expect(calls.last.arguments['voiceId'], 'male');
+  });
+
+  testWidgets(
+    'pending refresh blocks stale playback and selection resolves it',
+    (tester) async {
+      await showAudio(tester);
+      final pending = Completer<Object?>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(WordAudioService.channel, (call) async {
+            calls.add(call);
+            if (call.method == 'voices') return pending.future;
+            return null;
+          });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(AppThemeMode.light),
+          home: const Scaffold(body: WordAudioView(word: '谢谢')),
+        ),
+      );
+      await tester.tap(find.byTooltip('Play word'));
+      expect(calls.where((call) => call.method == 'speak'), isEmpty);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(AppThemeMode.light),
+          home: const Scaffold(body: WordAudioView()),
+        ),
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Male voice · zh-TW · Male').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Checking Mandarin voices…'), findsNothing);
+      pending.complete([]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Preview voice'));
+      await tester.pumpAndSettle();
+      expect(calls.last.arguments['voiceId'], 'male');
+    },
+  );
 
   testWidgets('plays selected word with minimal controls', (tester) async {
     await showAudio(tester);

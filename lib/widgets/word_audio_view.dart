@@ -22,6 +22,7 @@ class _WordAudioViewState extends State<WordAudioView>
   String? _error;
   bool _checking = true;
   bool _playing = false;
+  int _voiceCheck = 0;
 
   @override
   void initState() {
@@ -38,17 +39,25 @@ class _WordAudioViewState extends State<WordAudioView>
   @override
   void didUpdateWidget(WordAudioView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.word != widget.word && _playing) _stop();
+    if (oldWidget.word != widget.word) {
+      if (_playing) _stop();
+      _checkVoice();
+    }
   }
 
   Future<void> _checkVoice() async {
+    final check = ++_voiceCheck;
+    setState(() {
+      _checking = true;
+      _voice = null;
+    });
     try {
       final voices = await _service.voices();
       final savedId = await _service.selectedVoiceId();
       final voice = voices.any((voice) => voice.id == savedId)
           ? savedId
           : voices.firstOrNull?.id;
-      if (mounted) {
+      if (mounted && check == _voiceCheck) {
         setState(() {
           _voices = voices;
           _voice = voice;
@@ -57,7 +66,7 @@ class _WordAudioViewState extends State<WordAudioView>
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && check == _voiceCheck) {
         setState(() {
           _checking = false;
           _error = 'Apple word audio is available in the iPhone app.';
@@ -87,12 +96,22 @@ class _WordAudioViewState extends State<WordAudioView>
   }
 
   Future<void> _selectVoice(String id) async {
+    ++_voiceCheck;
     try {
       await _service.selectVoice(id);
-      if (mounted) setState(() => _voice = id);
+      if (mounted) {
+        setState(() {
+          _voice = id;
+          _checking = false;
+          _error = null;
+        });
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not save the selected voice.');
+        setState(() {
+          _checking = false;
+          _error = 'Could not save the selected voice.';
+        });
       }
     }
   }
@@ -216,7 +235,11 @@ class _WordAudioViewState extends State<WordAudioView>
               ),
               IconButton(
                 tooltip: _playing ? 'Stop audio' : 'Preview voice',
-                onPressed: _playing ? _stop : _preview,
+                onPressed: _playing
+                    ? _stop
+                    : _checking || _voice == null
+                    ? null
+                    : _preview,
                 icon: Icon(
                   _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
                   color: colors.text,
