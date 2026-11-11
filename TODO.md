@@ -48,6 +48,8 @@ Use a separate longer listening session when practical; it need not block the in
 
 ### Focused iPhone checks
 
+- 2026-11-11: User confirmed that tapping and holding 以色列 in Gen 32:28 and 以色列人 in Exod 14:29 worked and their definitions were correct; Romans 14:10 displayed 神的台前. Reading mode and other cases below were not specified and remain to be checked.
+
 - [ ] In verse and paragraph modes, tap/hold 以色列 (Gen 32:28, Exod 1:1), 以色列人 (Exod 14:29), and 行公义 (Mic 6:8). Check definitions, xíng pinyin/tone colour for 行, previous/next controls, and English translation.
 - [ ] Check 以 in a passage and confirm ordinary meanings rather than only an old-variant reference; check cedar/material terms already covered by overrides. Record further wrong splits with exact references.
 - [ ] Confirm Romans 14:10 renders 神的台前; navigate across chapters/books and bookmarks, and check pinyin/layout at preferred font size.
