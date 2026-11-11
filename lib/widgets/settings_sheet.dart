@@ -76,9 +76,6 @@ class _SettingsSheet extends ConsumerWidget {
             ),
           ),
 
-          _SectionLabel(label: 'THEME', colors: colors),
-          _ThemePicker(current: themeMode, colors: colors, ref: ref),
-
           _SectionLabel(label: 'READER', colors: colors),
           _FontSizeRow(
             label: '${target.displayName} font size',
@@ -138,57 +135,81 @@ class _SettingsSheet extends ConsumerWidget {
               ref: ref,
             ),
 
+          _SectionLabel(label: 'THEME', colors: colors),
+          _ThemePicker(current: themeMode, colors: colors, ref: ref),
           const SizedBox(height: 8),
-          _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
-          ...availableTargetLanguages.map(
-            (lang) => _LanguageOption(
-              title: lang.displayName,
-              subtitle: lang.subtitle,
-              trailing: lang.nativeName,
-              stage: lang.stage,
-              selected: lang == target,
-              available: lang.available,
-              colors: colors,
-              onTap: lang.available
-                  ? () => ref.read(targetLanguageProvider.notifier).state = lang
-                  : null,
+          ExpansionTile(
+            maintainState: true,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+            iconColor: colors.muted,
+            collapsedIconColor: colors.muted,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: Text(
+              'Languages & versions',
+              style: TextStyle(color: colors.text),
             ),
-          ),
-          ...comingSoonTargetLanguages.map(
-            (lang) => _LanguageOption(
-              title: lang.displayName,
-              subtitle: lang.subtitle,
-              trailing: lang.nativeName,
-              stage: lang.stage,
-              selected: lang == target,
-              available: lang.available,
-              colors: colors,
-              onTap: lang.available
-                  ? () => ref.read(targetLanguageProvider.notifier).state = lang
-                  : null,
+            subtitle: Text(
+              '${target.displayName} · ${native.displayName}',
+              style: TextStyle(color: colors.muted),
             ),
-          ),
+            children: [
+              const SizedBox(height: 8),
+              _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
+              ...availableTargetLanguages.map(
+                (lang) => _LanguageOption(
+                  title: lang.displayName,
+                  subtitle: lang.subtitle,
+                  trailing: lang.nativeName,
+                  stage: lang.stage,
+                  selected: lang == target,
+                  available: lang.available,
+                  colors: colors,
+                  onTap: lang.available
+                      ? () => ref.read(targetLanguageProvider.notifier).state =
+                            lang
+                      : null,
+                ),
+              ),
+              ...comingSoonTargetLanguages.map(
+                (lang) => _LanguageOption(
+                  title: lang.displayName,
+                  subtitle: lang.subtitle,
+                  trailing: lang.nativeName,
+                  stage: lang.stage,
+                  selected: lang == target,
+                  available: lang.available,
+                  colors: colors,
+                  onTap: lang.available
+                      ? () => ref.read(targetLanguageProvider.notifier).state =
+                            lang
+                      : null,
+                ),
+              ),
 
-          const SizedBox(height: 8),
-          _SectionLabel(label: 'NATIVE LANGUAGE', colors: colors),
-          ...NativeLanguage.values.map(
-            (lang) => _LanguageOption(
-              title: lang.displayName,
-              subtitle: lang.subtitle,
-              trailing: '',
-              stage: LanguageStage.stable,
-              selected: lang == native,
-              available: lang.available,
-              colors: colors,
-              onTap: lang.available
-                  ? () => ref.read(nativeLanguageProvider.notifier).state = lang
-                  : null,
-            ),
-          ),
+              const SizedBox(height: 8),
+              _SectionLabel(label: 'NATIVE LANGUAGE', colors: colors),
+              ...NativeLanguage.values.map(
+                (lang) => _LanguageOption(
+                  title: lang.displayName,
+                  subtitle: lang.subtitle,
+                  trailing: '',
+                  stage: LanguageStage.stable,
+                  selected: lang == native,
+                  available: lang.available,
+                  colors: colors,
+                  onTap: lang.available
+                      ? () => ref.read(nativeLanguageProvider.notifier).state =
+                            lang
+                      : null,
+                ),
+              ),
 
-          const SizedBox(height: 8),
-          _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
-          const _EnglishVersionPicker(),
+              const SizedBox(height: 8),
+              _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
+              const _EnglishVersionPicker(),
+            ],
+          ),
         ],
       ),
     );
