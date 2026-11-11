@@ -38,6 +38,7 @@ Use a separate longer listening session when practical; it need not block the in
 ## Local verification — 2026-11-10
 
 - 2026-11-11: Fixed a transcript translation cache race where an in-flight request could repopulate the cache after it was cleared. A regression test reproduces that ordering; 21 focused listening and translation tests passed. iPhone behaviour remains unverified.
+- 2026-11-11: Fixed AI context clipping for long passages with leading whitespace: selection offsets now stay aligned with the original text. A regression test and focused AI tests passed; explanation quality still needs iPhone validation.
 
 - Reproduced failing regressions before fixing: 以 returned only an old-variant cross-reference; Mic 6:8 行 returned háng; unknown supplementary characters were split into surrogate halves; fullwidth letters/digits were classified as punctuation while ASCII punctuation/whitespace were not.
 - `test/chinese_reading_reliability_test.dart`: real-passage Israel/Israelite checks, Mic 6:8 pronunciation, 银行 compound preservation, and lossless segmentation of all parsed CUV text. Round-trip success establishes text preservation, not correct boundaries or definitions for every verse.

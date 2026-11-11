@@ -258,8 +258,8 @@ class AiService {
   }
 
   static String contextFor(ReaderSelection selection) {
-    final context = selection.verseContext?.trim() ?? selection.selectedText;
-    if (context.length <= 1000) return context;
+    final context = selection.verseContext ?? selection.selectedText;
+    if (context.length <= 1000) return context.trim();
     final position =
         selection.verseContextSelectionStart ??
         context.indexOf(selection.selectedText);

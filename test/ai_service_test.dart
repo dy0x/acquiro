@@ -41,6 +41,23 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'context clipping keeps selection offsets aligned with leading whitespace',
+    () {
+      final passage = '${' ' * 800}${'甲' * 600}神${'乙' * 1500}';
+      final selected = selection(context: passage).copyWith(
+        verseContextSelectionStart: 1400,
+        verseContextSelectionEnd: 1401,
+      );
+      for (final task in AiTask.values) {
+        expect(
+          AiService.buildPrompt(selected, NativeLanguage.values.first, task),
+          contains('神${'乙' * 10}'),
+        );
+      }
+    },
+  );
+
+  test(
     'DeepSeek uses its own endpoint, short output and no thinking',
     () async {
       final service = AiService(
