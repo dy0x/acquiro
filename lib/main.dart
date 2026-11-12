@@ -83,6 +83,9 @@ void main() async {
         fontSizeProvider.overrideWith(
           (ref) => prefs.getDouble('fontSize') ?? 20.0,
         ),
+        readerGuidanceDismissedProvider.overrideWith(
+          (ref) => prefs.getBool('readerGuidanceDismissed') ?? false,
+        ),
         parallelModeProvider.overrideWith(
           (ref) => prefs.getBool('parallelMode') ?? false,
         ),
@@ -254,6 +257,8 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setDouble('englishFontSize', newValue as double);
     } else if (provider == fontSizeProvider) {
       _prefs.setDouble('fontSize', newValue as double);
+    } else if (provider == readerGuidanceDismissedProvider) {
+      _prefs.setBool('readerGuidanceDismissed', newValue as bool);
     } else if (provider == parallelModeProvider) {
       _prefs.setBool('parallelMode', newValue as bool);
     } else if (provider == showPinyinProvider) {

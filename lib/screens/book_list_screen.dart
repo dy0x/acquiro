@@ -28,6 +28,7 @@ class BookListScreen extends ConsumerWidget {
           title: Text(targetLang == TargetLanguage.chineseCUV ? '圣经' : 'Bible'),
           actions: [
             IconButton(
+              tooltip: 'Settings',
               icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
               onPressed: () => showSettingsSheet(context),
             ),

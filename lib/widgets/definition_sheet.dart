@@ -4,7 +4,10 @@ import '../models/dictionary_entry.dart';
 import '../theme/app_theme.dart';
 
 Future<void> showDefinitionSheet(
-    BuildContext context, DictionaryEntry entry, AppColors colors) {
+  BuildContext context,
+  DictionaryEntry entry,
+  AppColors colors,
+) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -44,38 +47,57 @@ class _DefinitionSheet extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             // Chinese word
-            Text(entry.term,
-                style: TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.w600, color: colors.text)),
+            Text(
+              entry.term,
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+                color: colors.text,
+              ),
+            ),
             // Pinyin
             if (entry.reading.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(entry.reading,
-                  style: TextStyle(
-                      fontSize: 15, fontStyle: FontStyle.italic, color: colors.muted)),
+              Text(
+                entry.reading,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontStyle: FontStyle.italic,
+                  color: colors.muted,
+                ),
+              ),
             ],
             const SizedBox(height: 16),
             Divider(height: 1, color: colors.divider),
             const SizedBox(height: 14),
             // Definitions
-            ...entry.glosses.asMap().entries.map((e) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        child: Text('${e.key + 1}.',
-                            style: TextStyle(fontSize: 14, color: colors.muted)),
+            ...entry.dictionaryGlosses.asMap().entries.map(
+              (e) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 20,
+                      child: Text(
+                        '${e.key + 1}.',
+                        style: TextStyle(fontSize: 14, color: colors.muted),
                       ),
-                      Expanded(
-                        child: Text(e.value,
-                            style: TextStyle(
-                                fontSize: 17, color: colors.text, height: 1.5)),
+                    ),
+                    Expanded(
+                      child: Text(
+                        e.value,
+                        style: TextStyle(
+                          fontSize: 17,
+                          color: colors.text,
+                          height: 1.5,
+                        ),
                       ),
-                    ],
-                  ),
-                )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

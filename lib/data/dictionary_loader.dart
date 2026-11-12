@@ -38,17 +38,34 @@ class DictionaryLoader {
         if (glosses.isEmpty) continue;
 
         final existing = map[term];
-        if (existing != null &&
-            (!_isSecondaryEntry(existing.glosses) ||
-                _isSecondaryEntry(glosses))) {
-          continue;
-        }
-
-        map[term] = DictionaryEntry(
+        final candidate = DictionaryEntry(
           term: term,
           reading: reading,
           glosses: glosses,
         );
+        if (existing == null) {
+          map[term] = candidate;
+          continue;
+        }
+        final entries = [
+          existing.copyWith(alternatives: []),
+          ...existing.alternatives,
+        ];
+        if (entries.any(
+          (entry) =>
+              entry.reading == reading &&
+              jsonEncode(entry.glosses) == jsonEncode(glosses),
+        )) {
+          continue;
+        }
+        if (_isSecondaryEntry(existing.glosses) &&
+            !_isSecondaryEntry(glosses)) {
+          map[term] = candidate.copyWith(alternatives: entries);
+        } else {
+          map[term] = existing.copyWith(
+            alternatives: [...existing.alternatives, candidate],
+          );
+        }
       }
     }
 
@@ -74,6 +91,9 @@ class DictionaryLoader {
       final existing = map[override.key];
       map[override.key] = override.value.copyWith(
         frequencies: existing?.frequencies,
+        alternatives: existing == null
+            ? []
+            : [existing.copyWith(alternatives: []), ...existing.alternatives],
       );
     }
   }

@@ -126,17 +126,6 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                                     ),
                                   ),
                                 ),
-                              const SizedBox(height: 10),
-                              Text(
-                                selection.glosses.isEmpty
-                                    ? 'No dictionary gloss available'
-                                    : selection.glosses.first,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: colors.text,
-                                  height: 1.4,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -494,18 +483,52 @@ class _DictionaryContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final frequencies = selection.frequencies;
+    Widget senses(List<String> glosses) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, gloss) in glosses.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 26,
+                  child: Text(
+                    '${index + 1}.',
+                    style: TextStyle(fontSize: 14, color: colors.muted),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    gloss,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.5,
+                      color: colors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    Widget heading(String title) => Text(
+      title,
+      style: TextStyle(
+        fontSize: 12,
+        letterSpacing: 0.3,
+        fontWeight: FontWeight.w700,
+        color: colors.muted,
+      ),
+    );
+
     return ListView(
       children: [
         if (frequencies.isNotEmpty) ...[
-          Text(
-            'Word Frequency',
-            style: TextStyle(
-              fontSize: 12,
-              letterSpacing: 0.3,
-              fontWeight: FontWeight.w700,
-              color: colors.muted,
-            ),
-          ),
+          heading('Word Frequency'),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -522,58 +545,35 @@ class _DictionaryContent extends StatelessWidget {
           ),
           const SizedBox(height: 20),
         ],
+        heading('Dictionary meanings'),
+        const SizedBox(height: 8),
+        if (selection.glosses.isEmpty)
+          Text(
+            'No dictionary meanings available',
+            style: TextStyle(color: colors.muted),
+          )
+        else
+          senses(selection.glosses),
+        for (final alternative in selection.entry.alternatives) ...[
+          const SizedBox(height: 12),
+          heading(
+            alternative.reading.isEmpty ||
+                    alternative.reading == selection.reading
+                ? 'Another dictionary entry'
+                : 'Another reading · ${alternative.reading}',
+          ),
+          const SizedBox(height: 8),
+          senses(alternative.glosses),
+        ],
         if (selection.verseContext != null &&
             selection.verseContext!.isNotEmpty) ...[
-          Text(
+          const SizedBox(height: 12),
+          heading(
             selection.isTranscript ? 'Transcript context' : 'Verse context',
-            style: TextStyle(
-              fontSize: 12,
-              letterSpacing: 0.3,
-              fontWeight: FontWeight.w700,
-              color: colors.muted,
-            ),
           ),
           const SizedBox(height: 8),
           _VerseContextText(selection: selection, colors: colors),
-          const SizedBox(height: 20),
         ],
-        Text(
-          'Definitions',
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: 0.3,
-            fontWeight: FontWeight.w700,
-            color: colors.muted,
-          ),
-        ),
-        const SizedBox(height: 8),
-        ...selection.glosses.asMap().entries.map(
-          (entry) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 22,
-                  child: Text(
-                    '${entry.key + 1}.',
-                    style: TextStyle(fontSize: 14, color: colors.muted),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    entry.value,
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 1.5,
-                      color: colors.text,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }

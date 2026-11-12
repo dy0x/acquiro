@@ -426,9 +426,22 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
           top: 0,
           bottom: 0,
           width: 50,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: Semantics(
+            button: true,
+            label: 'Verse ${verse.verse}',
+            hint: hasTranslation && !isParallel
+                ? 'Double tap to ${_showTranslation ? 'hide' : 'show'} translation. Long press for verse actions.'
+                : 'Long press for verse actions.',
+            onTap: hasTranslation && !isParallel
+                ? _toggle
+                : _onVerseNumLongPress,
             onLongPress: _onVerseNumLongPress,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: hasTranslation && !isParallel ? _toggle : null,
+              onLongPress: _onVerseNumLongPress,
+              excludeFromSemantics: true,
+            ),
           ),
         ),
         Positioned(

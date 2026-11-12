@@ -116,3 +116,5 @@ final transcriptTranslationModeProvider =
     StateProvider<TranscriptTranslationMode>(
       (ref) => TranscriptTranslationMode.fast,
     );
+
+final readerGuidanceDismissedProvider = StateProvider<bool>((ref) => false);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/preferences.dart';
+import 'reader_guidance.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
 
@@ -74,6 +75,11 @@ class _SettingsSheet extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+
+          const ExpansionTile(
+            title: Text('How to read'),
+            children: [ReaderGuidance()],
           ),
 
           _SectionLabel(label: 'READER', colors: colors),
@@ -490,10 +496,15 @@ class _FontSizeRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          Text(label, style: TextStyle(fontSize: 16, color: colors.text)),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 16, color: colors.text),
+            ),
+          ),
           _StepBtn(
             icon: Icons.remove,
+            label: 'Decrease $label',
             enabled: fontSize > 14,
             colors: colors,
             onTap: () => onChanged(fontSize - 2),
@@ -514,6 +525,7 @@ class _FontSizeRow extends StatelessWidget {
           const SizedBox(width: 12),
           _StepBtn(
             icon: Icons.add,
+            label: 'Increase $label',
             enabled: fontSize < 32,
             colors: colors,
             onTap: () => onChanged(fontSize + 2),
@@ -526,12 +538,14 @@ class _FontSizeRow extends StatelessWidget {
 
 class _StepBtn extends StatelessWidget {
   final IconData icon;
+  final String label;
   final bool enabled;
   final AppColors colors;
   final VoidCallback onTap;
 
   const _StepBtn({
     required this.icon,
+    required this.label,
     required this.enabled,
     required this.colors,
     required this.onTap,
@@ -539,20 +553,32 @@ class _StepBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colors.border, width: 0.5),
-          color: colors.background,
-        ),
-        child: Icon(
-          icon,
-          size: 16,
-          color: enabled ? colors.text : colors.verseNumber,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onTap : null,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: colors.border, width: 0.5),
+                color: colors.background,
+              ),
+              child: Icon(
+                icon,
+                size: 16,
+                color: enabled ? colors.text : colors.verseNumber,
+              ),
+            ),
+          ),
         ),
       ),
     );

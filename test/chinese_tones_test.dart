@@ -137,6 +137,74 @@ void main() {
     ]);
   });
 
+  testWidgets(
+    'dictionary popup scrolls through meanings and opens full entry',
+    (tester) async {
+      var expanded = false;
+      addTearDown(WordDefinitionOverlay.hide);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: buildTheme(AppThemeMode.light),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => WordDefinitionOverlay.show(
+                    context: context,
+                    selection: const ReaderSelection(
+                      entry: DictionaryEntry(
+                        term: '那',
+                        reading: 'nà',
+                        glosses: [
+                          'that',
+                          'those',
+                          'then',
+                          'fourth sense',
+                          'fifth sense',
+                          'sixth sense',
+                          'seventh sense',
+                          'eighth sense',
+                        ],
+                        alternatives: [
+                          DictionaryEntry(
+                            term: '那',
+                            reading: 'nā',
+                            glosses: ['surname'],
+                          ),
+                        ],
+                      ),
+                      selectedText: '那',
+                      verseContext: null,
+                      language: TargetLanguage.chineseCUV,
+                      anchorPosition: Offset(200, 200),
+                    ),
+                    colors: AppColors.light,
+                    fontFamily: 'NotoSansSC',
+                    canMovePrevious: false,
+                    canMoveNext: false,
+                    onExpand: () => expanded = true,
+                  ),
+                  child: const Text('Lookup'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Lookup'));
+      await tester.pumpAndSettle();
+      expect(find.text('that'), findsOneWidget);
+      expect(find.text('then'), findsOneWidget);
+      await tester.drag(find.text('then'), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(find.text('fifth sense'), findsOneWidget);
+      expect(find.textContaining('surname'), findsNothing);
+      expect(find.text('Full entry'), findsNothing);
+      await tester.tap(find.text('那'));
+      expect(expanded, isTrue);
+    },
+  );
+
   test('accepts ue endings including yue and jue', () {
     expect(ChineseTones.forReading('yuēdìng', 2), [1, 4]);
     expect(ChineseTones.forReading('jué', 1), [2]);

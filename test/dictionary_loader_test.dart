@@ -8,6 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('retains distinct readings and deduplicates identical rows', () {
+    final rows = [
+      ['行', 'xíng', '', '', 0, ['to walk']],
+      ['行', 'háng', '', '', 0, ['row; profession']],
+      ['行', 'xíng', '', '', 0, ['to walk']],
+    ];
+    final entry = DictionaryLoader.buildIndex([jsonEncode(rows)])['行']!;
+    expect(entry.reading, 'xíng');
+    expect(entry.alternatives.map((e) => e.reading), contains('háng'));
+    expect(entry.dictionaryGlosses, contains('háng: row; profession'));
+    expect(entry.copyWith(term: '行').alternatives, hasLength(2));
+  });
+
   test('ordinary meanings replace surname and abbreviation entries', () {
     for (final reverse in [false, true]) {
       final rows = [

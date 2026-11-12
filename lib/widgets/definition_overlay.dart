@@ -185,7 +185,7 @@ class _OverlayWidgetState extends State<_OverlayWidget>
   }
 }
 
-class _DefinitionCard extends ConsumerWidget {
+class _DefinitionCard extends ConsumerStatefulWidget {
   final ReaderSelection selection;
   final AppColors colors;
   final String fontFamily;
@@ -199,7 +199,24 @@ class _DefinitionCard extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DefinitionCard> createState() => _DefinitionCardState();
+}
+
+class _DefinitionCardState extends ConsumerState<_DefinitionCard> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selection = widget.selection;
+    final colors = widget.colors;
+    final fontFamily = widget.fontFamily;
+    final onExpand = widget.onExpand;
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -289,43 +306,47 @@ class _DefinitionCard extends ConsumerWidget {
               ),
               Divider(height: 1, color: colors.divider),
               Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: selection.glosses
-                        .take(6)
-                        .toList()
-                        .asMap()
-                        .entries
-                        .map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${entry.key + 1}. ',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.muted,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    entry.value,
+                child: Scrollbar(
+                  controller: _scrollController,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: selection.glosses
+                          .toList()
+                          .asMap()
+                          .entries
+                          .map(
+                            (entry) => Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${entry.key + 1}. ',
                                     style: TextStyle(
-                                      fontSize: 15,
-                                      color: colors.text,
-                                      height: 1.4,
+                                      fontSize: 12,
+                                      color: colors.muted,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  Expanded(
+                                    child: Text(
+                                      entry.value,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        color: colors.text,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
+                          )
+                          .toList(),
+                    ),
                   ),
                 ),
               ),

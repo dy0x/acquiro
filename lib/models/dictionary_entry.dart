@@ -13,17 +13,25 @@ class DictionaryFrequency {
 }
 
 class DictionaryEntry {
+  final List<DictionaryEntry> alternatives;
   final String term;
   final String reading;
   final List<String> glosses;
   final List<DictionaryFrequency> frequencies;
 
   const DictionaryEntry({
+    this.alternatives = const [],
     required this.term,
     required this.reading,
     required this.glosses,
     this.frequencies = const [],
   });
+
+  List<String> get dictionaryGlosses => [
+    ...glosses,
+    for (final alternative in alternatives)
+      '${alternative.reading}: ${alternative.glosses.join('; ')}',
+  ];
 
   DictionaryFrequency? get frequency {
     if (frequencies.isEmpty) return null;
@@ -37,6 +45,7 @@ class DictionaryEntry {
   }
 
   DictionaryEntry copyWith({
+    List<DictionaryEntry>? alternatives,
     String? term,
     String? reading,
     List<String>? glosses,
@@ -44,6 +53,7 @@ class DictionaryEntry {
     bool clearFrequencies = false,
   }) {
     return DictionaryEntry(
+      alternatives: alternatives ?? this.alternatives,
       term: term ?? this.term,
       reading: reading ?? this.reading,
       glosses: glosses ?? this.glosses,

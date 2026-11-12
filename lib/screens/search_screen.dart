@@ -128,6 +128,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         title: const Text('Search'),
         actions: [
           IconButton(
+            tooltip: 'Settings',
             icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
             onPressed: () => showSettingsSheet(context),
           ),

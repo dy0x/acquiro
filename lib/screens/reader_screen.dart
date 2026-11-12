@@ -24,6 +24,7 @@ import '../widgets/definition_overlay.dart';
 import '../widgets/chapter_swipe.dart';
 import '../widgets/paragraph_view.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/reader_guidance.dart';
 import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
 import '../widgets/reader_chrome_slide.dart';
@@ -295,6 +296,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             children: [
               Column(
                 children: [
+                  if (!ref.watch(readerGuidanceDismissedProvider))
+                    const ReaderGuidance(dismissible: true),
                   if (englishVersions.contains(EnglishBibleVersion.esv))
                     _EsvNotice(
                       colors: colors,

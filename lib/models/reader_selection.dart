@@ -50,6 +50,12 @@ class ReaderSelection {
     ];
   }
 
+  List<String> get dictionaryGlosses => [
+    ...glosses,
+    for (final alternative in entry.alternatives)
+      '${alternative.reading}: ${alternative.glosses.join('; ')}',
+  ];
+
   List<DictionaryFrequency> get frequencies => entry.frequencies;
   DictionaryFrequency? get frequency => entry.frequency;
 
