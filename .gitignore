@@ -12,6 +12,14 @@
 .metadata
 .claude/settings.local.json
 .claude/worktrees/
+.impeccable/config.local.json
+.env
+.env.*
+!.env.example
+
+# Locally installed Impeccable engines
+.agents/skills/impeccable/scripts/bin/
+.claude/skills/impeccable/scripts/bin/
 
 assets/data/*_vpl.sql
 assets/data/*_vpl.xml
@@ -33,7 +41,7 @@ assets/data/*_vpl.zip
 /dev/integration_tests/**/xcuserdata
 /dev/integration_tests/**/Pods
 /packages/flutter/coverage/
-version
+/version
 analysis_benchmark.json
 
 # packages file containing multi-root paths

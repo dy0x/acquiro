@@ -4,38 +4,38 @@
 
 ## Platform
 
-ios
+iOS
 
 ## Users
 
-Language learners who want to read the Bible. Chinese learners are the current focus, reflecting the creator's own learning needs.
+Acquiro is for language learners who want to read the Bible. Chinese learners are the current focus, including the creator.
 
-## Product Purpose
+## Product purpose
 
-Make it possible to read scripture in a language being learned while consulting English and word definitions within the reading experience.
+Help readers study scripture in a language they are learning, with English translations and word definitions available while reading.
 
 ## Positioning
 
-Acquiro combines offline Bible reading with integrated language lookup tools. Its current focus is Chinese; Latin reading is also available in beta. The creator understands this combination to be uncommon outside Greek and Latin tools; this is not a verified market claim.
+Acquiro combines Bible reading with language lookup. Chinese is the current focus. Ancient Greek and Latin are available as alpha features.
 
-## Operating Context
+## Operating context
 
-Readers browse scripture, read by verse or paragraph, consult an English translation and look up unfamiliar words in context. Search and saved verses support returning to passages.
+Readers browse scripture by verse or paragraph, consult English translations, and look up unfamiliar words. Search and saved verses help readers return to passages. Saved verses currently last only for the app session.
 
-## Capabilities and Constraints
+## Capabilities and constraints
 
-- iOS is the current focus; Android and desktop web are future targets.
-- Bible texts and dictionaries are local, with no runtime network calls.
-- Chinese uses the CUV 1919 and CC-CEDICT; Latin uses the Vulgate and wty Yomitan dictionary. English uses the KJV.
-- Readers can adjust font size, font style, theme and reading mode.
+- iOS is the current focus. Android and desktop web are future targets.
+- Bible texts and bundled dictionaries support offline reading and lookup. Optional AI services and external dictionary links can use the network.
+- Chinese reading uses the CUV 1919 and CC-CEDICT. The app also includes Greek and Latin texts and dictionaries, plus several English translations.
+- Readers can adjust the font, theme, and reading mode.
 
-## Evidence on Hand
+## Evidence on hand
 
-The existing application and bundled data are in `lib/` and `assets/`; the project overview and data sources are documented in `README.md`.
+The application and bundled data are in `lib/` and `assets/`. See `README.md` for setup and data sources.
 
-## Product Principles
+## Product principles
 
 - Keep scripture reading central to language learning.
-- Make word definitions and English support available in context.
-- Preserve offline use and local data.
+- Make definitions and English translations available in context.
+- Keep Bible reading and bundled dictionary lookup usable offline.
 - Keep the reading experience minimal and adaptable.

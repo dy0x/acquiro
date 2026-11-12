@@ -1,0 +1,17 @@
+# Agent conventions
+
+## Reader interface
+
+Use `AppColors.of(context)` for semantic widget colors. Use the bundled Noto Sans SC and Noto Serif SC fonts for Chinese text, with the selected family from `fontStyleProvider`. Keep comments for explanations that the code cannot make clear.
+
+Use go_router for navigation. Reader deep links use the `/bible/book/` route pattern. Use the `WordDefinitionOverlay` facade for floating definitions or `definition_sheet.dart` for the full-screen sheet.
+
+## Bible data
+
+Use `kBookMetadata` as the source of book names, abbreviations, and canonical order. Preserve that order because chapter navigation depends on it. Check the chapter number against `book.chapterCount` before calling `book.chapter()`.
+
+The app bundles its Bible texts and dictionaries. Keep the reader and bundled lookup usable offline. Do not add `google_fonts`; the app bundles its fonts.
+
+## State and persistence
+
+Riverpod manages application state. Preferences load from `SharedPreferences` in `main.dart` and persist through the preference observer. The saved verses provider currently stores its list in memory. Check the implementation before changing persistence.
