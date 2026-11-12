@@ -18,6 +18,10 @@ import '../theme/app_theme.dart';
 import 'word_frequency_view.dart';
 import 'word_audio_view.dart';
 
+final definitionImageSearchProvider = Provider<ImageSearchService>(
+  (ref) => imageSearchService,
+);
+
 Future<void> showDefinitionPanel(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final controller = container.read(definitionPanelControllerProvider.notifier);
@@ -579,134 +583,261 @@ class _DictionaryContent extends StatelessWidget {
   }
 }
 
-class _ImagesContent extends StatefulWidget {
+class _ImagesContent extends ConsumerStatefulWidget {
   final ReaderSelection selection;
 
   const _ImagesContent({required this.selection});
 
   @override
-  State<_ImagesContent> createState() => _ImagesContentState();
+  ConsumerState<_ImagesContent> createState() => _ImagesContentState();
 }
 
-class _ImagesContentState extends State<_ImagesContent> {
+class _ImagesContentState extends ConsumerState<_ImagesContent> {
   late Future<List<ImageSearchResult>> _future;
+  late final TextEditingController _queryController;
+  int _requestVersion = 0;
+  bool _planningUnavailable = false;
+  String? _retrievalQuery;
+  bool _retrievalPlanned = false;
 
   @override
   void initState() {
     super.initState();
-    _future = imageSearchService.search(selection: widget.selection);
+    _queryController = TextEditingController(
+      text: imageSearchService.buildQueries(widget.selection).firstOrNull ?? '',
+    );
+    _future = _searchWithPlanning(widget.selection, ++_requestVersion);
+  }
+
+  Future<List<ImageSearchResult>> _searchWithPlanning(
+    ReaderSelection selection,
+    int version,
+  ) async {
+    final initialQuery = _queryController.text;
+    String? plannedQuery;
+    var planningFailed = false;
+    try {
+      plannedQuery = await ref
+          .read(aiServiceProvider)
+          .planImageQuery(selection: selection)
+          .timeout(const Duration(seconds: 12));
+    } catch (_) {
+      if (mounted && version == _requestVersion) {
+        ref.read(aiServiceProvider).cancelImagePlanning();
+      }
+      planningFailed = true;
+    }
+    if (!mounted || version != _requestVersion) return const [];
+    if (_queryController.text != initialQuery) return const [];
+    if (plannedQuery != null) {
+      _queryController.text = plannedQuery;
+      return _retrieve(selection, plannedQuery, planned: true);
+    }
+    if (planningFailed) {
+      // Cleaning drops dictionary qualifiers. Do not silently broaden a
+      // qualified sense or proper name when the contextual planner is down.
+      final gloss = (selection.glosses.firstOrNull ?? '')
+          .replaceAll(RegExp(r'\(CL:[^)]*\)', caseSensitive: false), '')
+          .trim();
+      final fallback = imageSearchService.buildQueries(selection).firstOrNull;
+      if (gloss.isNotEmpty &&
+          !RegExp(r'[A-Z()]').hasMatch(gloss) &&
+          fallback != null &&
+          fallback.isNotEmpty) {
+        _queryController.text = fallback;
+        return _retrieve(selection, fallback, planned: false);
+      }
+    }
+    _planningUnavailable = true;
+    return const [];
+  }
+
+  Future<List<ImageSearchResult>> _retrieve(
+    ReaderSelection selection,
+    String query, {
+    required bool planned,
+  }) {
+    _retrievalQuery = query;
+    _retrievalPlanned = planned;
+    return ref
+        .read(definitionImageSearchProvider)
+        .search(
+          selection: selection,
+          query: planned ? null : query,
+          plannedQuery: planned ? query : null,
+        );
+  }
+
+  void _search() {
+    FocusScope.of(context).unfocus();
+    _requestVersion++;
+    ref.read(aiServiceProvider).cancelImagePlanning();
+    setState(() {
+      _planningUnavailable = false;
+      _future = _retrieve(
+        widget.selection,
+        _queryController.text,
+        planned: false,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _queryController.dispose();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant _ImagesContent oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selection.cacheKey != widget.selection.cacheKey) {
-      _future = imageSearchService.search(selection: widget.selection);
+      _queryController.text =
+          imageSearchService.buildQueries(widget.selection).firstOrNull ?? '';
+      _planningUnavailable = false;
+      _future = _searchWithPlanning(widget.selection, ++_requestVersion);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return FutureBuilder<List<ImageSearchResult>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: colors.muted,
+    return Column(
+      children: [
+        TextField(
+          controller: _queryController,
+          textInputAction: TextInputAction.search,
+          onChanged: (_) {
+            _requestVersion++;
+            ref.read(aiServiceProvider).cancelImagePlanning();
+            _retrievalPlanned = false;
+          },
+          onSubmitted: (_) => _search(),
+          decoration: InputDecoration(
+            labelText: 'Image search',
+            suffixIcon: IconButton(
+              tooltip: 'Search images',
+              onPressed: _search,
+              icon: const Icon(Icons.search),
             ),
-          );
-        }
-        if (snapshot.hasError) {
-          return _ErrorView(
-            message: snapshot.error.toString().replaceFirst('Exception: ', ''),
-            onRetry: () {
-              setState(() {
-                _future = imageSearchService.search(
-                  selection: widget.selection,
-                );
-              });
-            },
-          );
-        }
-        final results = snapshot.data ?? const <ImageSearchResult>[];
-        if (results.isEmpty) {
-          return const _ComingSoonView(
-            title: 'No images found',
-            message: 'Try a broader term or a different dictionary entry.',
-          );
-        }
-
-        return GridView.builder(
-          itemCount: results.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.0,
           ),
-          itemBuilder: (context, index) {
-            final result = results[index];
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _showImageViewer(context, result),
-              child: Ink(
-                decoration: BoxDecoration(
-                  color: colors.background,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.border),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: FutureBuilder<List<ImageSearchResult>>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.muted,
+                  ),
+                );
+              }
+              if (snapshot.hasError) {
+                return _ErrorView(
+                  message: snapshot.error.toString().replaceFirst(
+                    'Exception: ',
+                    '',
+                  ),
+                  onRetry: () {
+                    setState(() {
+                      _future = _retrieve(
+                        widget.selection,
+                        _queryController.text,
+                        planned:
+                            _retrievalPlanned &&
+                            _queryController.text == _retrievalQuery,
+                      );
+                    });
+                  },
+                );
+              }
+              final results = snapshot.data ?? const <ImageSearchResult>[];
+              if (results.isEmpty) {
+                return _ComingSoonView(
+                  title: _planningUnavailable
+                      ? 'Search images'
+                      : 'No images found',
+                  message: _planningUnavailable
+                      ? 'Edit the suggested term and tap search.'
+                      : 'Try a different search term.',
+                );
+              }
+
+              return GridView.builder(
+                itemCount: results.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.0,
                 ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ClipRRect(
+                itemBuilder: (context, index) {
+                  final result = results[index];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _showImageViewer(context, result),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: colors.background,
                         borderRadius: BorderRadius.circular(16),
-                        child: Image.network(
-                          result.thumbnailUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Center(
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: colors.muted,
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image.network(
+                                result.thumbnailUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Center(
+                                      child: Icon(
+                                        Icons.broken_image_outlined,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 10,
-                      right: 10,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(140),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          result.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white,
-                            height: 1.3,
+                          Positioned(
+                            left: 10,
+                            right: 10,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(140),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                result.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -739,6 +870,14 @@ class _ImagesContentState extends State<_ImagesContent> {
                     icon: Icon(Icons.close_rounded, color: colors.muted),
                   ),
                 ],
+              ),
+              TextButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(result.sourceUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('View source'),
               ),
               Flexible(
                 child: InteractiveViewer(
