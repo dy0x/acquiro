@@ -7,13 +7,13 @@ Local Flutter commands default to `dev` through `default-flavor` in `pubspec.yam
 | dev | Acquiro Dev | com.dyox.acquiro.dev | A with DEV banner |
 | production | Acquiro | com.dyox.acquiro | Original Acquiro icon |
 
-Both apps can coexist. Settings, bookmarks and saved verses are separate; existing production data is not migrated into Dev. A local production install replaces the TestFlight installation because they share an identity.
+Both apps can coexist. Settings and bookmarks are separate; existing production data is not migrated into Dev. A local production install replaces the TestFlight installation because they share an identity.
 
 ## Root scripts
 
 Run `./build-local` to install and launch the Dev release build on iPhone `00008150-000C09C92693401C`. It uses the Dev flavor so it can coexist with TestFlight.
 
-Run `./build-testflight` to build the production IPA. Edit `BUILD_NUMBER=2` near the top of that script before your next upload, choosing a number higher than your last uploaded build. The script does not increment it automatically or upload the app. Keep `1.0.0` in `pubspec.yaml` while testing that release.
+Run `./build-testflight` to build the production IPA. Edit `BUILD_NUMBER=2` near the top of that script before your next upload, choosing a number higher than your last uploaded build. The script does not increment it automatically or upload the app. Check the version in `pubspec.yaml` before distribution.
 
 Both scripts run from the project directory and accept extra Flutter arguments.
 
@@ -46,7 +46,3 @@ The Dev bundle ID needs its own development provisioning profile. With the exist
 Names and icons come from build settings, not runtime detection. All Dev build modes keep the Dev identity, including release mode. CocoaPods maps both variants to their matching debug/release settings. Android flavors are not configured.
 
 Reference: https://docs.flutter.dev/deployment/flavors-ios
-
-## Verification (2026-10-13)
-
-Unsigned Dev iOS build passed. The built app plist confirms `com.dyox.acquiro.dev` and `Acquiro Dev`. Xcode resolves production to `com.dyox.acquiro`, `Acquiro`, and `AppIcon`. Physical-device installation, Dev provisioning and a production archive/upload have not been verified for this change.

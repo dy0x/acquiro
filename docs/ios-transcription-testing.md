@@ -4,11 +4,9 @@
 
 Build with Xcode 26 or newer and an SDK containing SpeechAnalyzer and SpeechTranscriber. The application deployment target remains iOS 15; Listen checks iOS 26 and hardware availability at runtime. The Flutter toolchain and CocoaPods must be installed on the Mac.
 
-From the repository, run `flutter pub get`, then `flutter build ios --no-codesign` to check native compilation. Open `ios/Runner.xcworkspace` in Xcode, select the Runner scheme and a supported physical iPhone running iOS 26 or later, configure signing, and build/run. Run RunnerTests in Xcode to check transcript storage, interrupted-session recovery, path validation, and deletion.
+From the repository, run `flutter pub get`, then `flutter build ios --no-codesign` to check native compilation. Open `ios/Runner.xcworkspace` in Xcode, select the dev scheme and a supported physical iPhone running iOS 26 or later, configure signing, and build/run. Run RunnerTests in Xcode to check transcript storage, interrupted-session recovery, path validation, and deletion.
 
 Linux validation cannot compile AVFoundation, Speech, Flutter's iOS bridge, or run XCTest. Native compilation and hardware validation are required before treating this feature as production ready.
-
-Local validation completed with Flutter 3.47.6 / Dart 3.13.5: `flutter analyze --no-pub` reports no issues and `flutter test --no-pub` passes all 64 tests. Coverage includes recording across tab changes, the reader shortcut, transcript lookup, live-follow controls, saved history, source identity, finalized text stability, and stale snapshot ordering. No dependencies were added and `pubspec.lock` is unchanged.
 
 ## Current behavior
 

@@ -24,6 +24,10 @@ flutter test
 
 For iPhone testing, see [the iOS testing guide](docs/ios-testing.md). The `build-local` and `build-testflight` scripts use specific device or build settings; inspect them before use.
 
+## AI disclosure
+
+AI coding tools have assisted with Acquiro's development, including code and documentation.
+
 ## Data sources and licences
 
 | Source | Licence |

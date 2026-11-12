@@ -1,6 +1,6 @@
 # Live Mandarin transcription in Acquiro
 
-Research date: 3 October 2026. Scope: feasibility and implementation design, not a tested implementation. Branch: `dev/ios-transcription`.
+Research date: 3 October 2026. These historical feasibility notes predate the implementation. See [iOS transcription validation](ios-transcription-testing.md) for current testing guidance.
 
 ## Recommendation
 
