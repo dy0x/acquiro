@@ -93,6 +93,40 @@ void main() {
     );
   });
 
+  test('searches for the Christian God for 神', () {
+    final service = WikimediaImageSearchService();
+    expect(
+      service.buildQueries(selection(selectedText: '神', glosses: ['God'])),
+      ['God in Christianity'],
+    );
+    expect(
+      service.buildQueries(
+        selection(selectedText: '神', glosses: ['god; deity']),
+      ),
+      ['God in Christianity'],
+    );
+  });
+
+  test('uses the Genesis context for separating light and dark', () {
+    final service = WikimediaImageSearchService();
+    final word = selection(
+      selectedText: '分开',
+      glosses: ['to separate', 'to part'],
+    );
+    expect(service.buildQueries(word.copyWith(chapter: 1, verse: 4)), [
+      'Separation of Light from Darkness',
+    ]);
+    expect(service.buildQueries(word), ['separate', 'part']);
+  });
+
+  test('searches for a visible water drop instead of a molecule', () {
+    final service = WikimediaImageSearchService();
+    expect(
+      service.buildQueries(selection(selectedText: '水', glosses: ['water'])),
+      ['water drop'],
+    );
+  });
+
   test('searches the explicitly edited query', () async {
     final requests = <Uri>[];
     final service = WikimediaImageSearchService(

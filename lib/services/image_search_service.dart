@@ -219,6 +219,23 @@ class WikimediaImageSearchService implements ImageSearchService {
       if (seen.add(normalized.toLowerCase())) queries.add(normalized);
     }
 
+    if (selection.language == TargetLanguage.chineseCUV) {
+      if (selection.selectedText == '神') return ['God in Christianity'];
+      if (selection.selectedText == '水' &&
+          selection.glosses.any(
+            (gloss) => gloss.trim().toLowerCase() == 'water',
+          )) {
+        return ['water drop'];
+      }
+      if ((selection.selectedText == '分开' || selection.selectedText == '分開') &&
+          selection.hasBibleReference &&
+          selection.bookAbbr == 'Gen' &&
+          selection.chapter == 1 &&
+          selection.verse == 4) {
+        return ['Separation of Light from Darkness'];
+      }
+    }
+
     const biblicalTerms = {
       '葡萄树': 'grapevine',
       '葡萄樹': 'grapevine',
@@ -236,8 +253,9 @@ class WikimediaImageSearchService implements ImageSearchService {
     }
 
     final selectedText = selection.selectedText.trim();
-    final selectedTextIsAscii = RegExp(r'^[A-Za-z0-9\s-]+$')
-        .hasMatch(selectedText);
+    final selectedTextIsAscii = RegExp(
+      r'^[A-Za-z0-9\s-]+$',
+    ).hasMatch(selectedText);
     if (queries.isEmpty &&
         selectedTextIsAscii &&
         selection.language != TargetLanguage.latin) {
