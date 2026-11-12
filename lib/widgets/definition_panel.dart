@@ -18,6 +18,10 @@ import '../theme/app_theme.dart';
 import 'word_frequency_view.dart';
 import 'word_audio_view.dart';
 
+final definitionImageSearchProvider = Provider<ImageSearchService>(
+  (ref) => imageSearchService,
+);
+
 Future<void> showDefinitionPanel(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final controller = container.read(definitionPanelControllerProvider.notifier);
@@ -593,6 +597,8 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
   late final TextEditingController _queryController;
   int _requestVersion = 0;
   bool _planningUnavailable = false;
+  String? _retrievalQuery;
+  bool _retrievalPlanned = false;
 
   @override
   void initState() {
@@ -609,6 +615,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
   ) async {
     final initialQuery = _queryController.text;
     String? plannedQuery;
+    var planningFailed = false;
     try {
       plannedQuery = await ref
           .read(aiServiceProvider)
@@ -618,19 +625,47 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
       if (mounted && version == _requestVersion) {
         ref.read(aiServiceProvider).cancelImagePlanning();
       }
-      plannedQuery = null;
+      planningFailed = true;
     }
     if (!mounted || version != _requestVersion) return const [];
     if (_queryController.text != initialQuery) return const [];
     if (plannedQuery != null) {
       _queryController.text = plannedQuery;
-      return imageSearchService.search(
-        selection: selection,
-        plannedQuery: plannedQuery,
-      );
+      return _retrieve(selection, plannedQuery, planned: true);
+    }
+    if (planningFailed) {
+      // Cleaning drops dictionary qualifiers. Do not silently broaden a
+      // qualified sense or proper name when the contextual planner is down.
+      final gloss = (selection.glosses.firstOrNull ?? '')
+          .replaceAll(RegExp(r'\(CL:[^)]*\)', caseSensitive: false), '')
+          .trim();
+      final fallback = imageSearchService.buildQueries(selection).firstOrNull;
+      if (gloss.isNotEmpty &&
+          !RegExp(r'[A-Z()]').hasMatch(gloss) &&
+          fallback != null &&
+          fallback.isNotEmpty) {
+        _queryController.text = fallback;
+        return _retrieve(selection, fallback, planned: false);
+      }
     }
     _planningUnavailable = true;
     return const [];
+  }
+
+  Future<List<ImageSearchResult>> _retrieve(
+    ReaderSelection selection,
+    String query, {
+    required bool planned,
+  }) {
+    _retrievalQuery = query;
+    _retrievalPlanned = planned;
+    return ref
+        .read(definitionImageSearchProvider)
+        .search(
+          selection: selection,
+          query: planned ? null : query,
+          plannedQuery: planned ? query : null,
+        );
   }
 
   void _search() {
@@ -639,9 +674,10 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
     ref.read(aiServiceProvider).cancelImagePlanning();
     setState(() {
       _planningUnavailable = false;
-      _future = imageSearchService.search(
-        selection: widget.selection,
-        query: _queryController.text,
+      _future = _retrieve(
+        widget.selection,
+        _queryController.text,
+        planned: false,
       );
     });
   }
@@ -671,6 +707,11 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
         TextField(
           controller: _queryController,
           textInputAction: TextInputAction.search,
+          onChanged: (_) {
+            _requestVersion++;
+            ref.read(aiServiceProvider).cancelImagePlanning();
+            _retrievalPlanned = false;
+          },
           onSubmitted: (_) => _search(),
           decoration: InputDecoration(
             labelText: 'Image search',
@@ -702,9 +743,12 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                   ),
                   onRetry: () {
                     setState(() {
-                      _future = imageSearchService.search(
-                        selection: widget.selection,
-                        query: _queryController.text,
+                      _future = _retrieve(
+                        widget.selection,
+                        _queryController.text,
+                        planned:
+                            _retrievalPlanned &&
+                            _queryController.text == _retrievalQuery,
                       );
                     });
                   },

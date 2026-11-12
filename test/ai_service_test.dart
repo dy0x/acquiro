@@ -173,6 +173,22 @@ void main() {
       },
     );
 
+    test('retries an overlong query with a concise instruction', () async {
+      generate = (call) async {
+        if (calls == 1) return '{"query":"jehovah biblical name for god"}';
+        expect(
+          (call.arguments as Map)['prompt'],
+          contains('at most three words'),
+        );
+        return '{"query":"christian god"}';
+      };
+      expect(
+        await service.planImageQuery(selection: selection()),
+        'christian god',
+      );
+      expect(calls, 2);
+    });
+
     test('explicit uncertainty returns null and is cached', () async {
       generate = (_) async => '{"query":null}';
       expect(await service.planImageQuery(selection: selection()), isNull);
@@ -207,7 +223,7 @@ void main() {
             throwsException,
           );
         }
-        expect(calls, invalid.length);
+        expect(calls, invalid.length + 1);
         generate = (_) async => '{"query":"garden"}';
         expect(await service.planImageQuery(selection: selection()), 'garden');
       },
