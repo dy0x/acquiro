@@ -579,18 +579,20 @@ class _DictionaryContent extends StatelessWidget {
   }
 }
 
-class _ImagesContent extends StatefulWidget {
+class _ImagesContent extends ConsumerStatefulWidget {
   final ReaderSelection selection;
 
   const _ImagesContent({required this.selection});
 
   @override
-  State<_ImagesContent> createState() => _ImagesContentState();
+  ConsumerState<_ImagesContent> createState() => _ImagesContentState();
 }
 
-class _ImagesContentState extends State<_ImagesContent> {
+class _ImagesContentState extends ConsumerState<_ImagesContent> {
   late Future<List<ImageSearchResult>> _future;
   late final TextEditingController _queryController;
+  int _requestVersion = 0;
+  bool _planningUnavailable = false;
 
   @override
   void initState() {
@@ -598,12 +600,45 @@ class _ImagesContentState extends State<_ImagesContent> {
     _queryController = TextEditingController(
       text: imageSearchService.buildQueries(widget.selection).firstOrNull ?? '',
     );
-    _future = imageSearchService.search(selection: widget.selection);
+    _future = _searchWithPlanning(widget.selection, ++_requestVersion);
+  }
+
+  Future<List<ImageSearchResult>> _searchWithPlanning(
+    ReaderSelection selection,
+    int version,
+  ) async {
+    final initialQuery = _queryController.text;
+    String? plannedQuery;
+    try {
+      plannedQuery = await ref
+          .read(aiServiceProvider)
+          .planImageQuery(selection: selection)
+          .timeout(const Duration(seconds: 12));
+    } catch (_) {
+      if (mounted && version == _requestVersion) {
+        ref.read(aiServiceProvider).cancelImagePlanning();
+      }
+      plannedQuery = null;
+    }
+    if (!mounted || version != _requestVersion) return const [];
+    if (_queryController.text != initialQuery) return const [];
+    if (plannedQuery != null) {
+      _queryController.text = plannedQuery;
+      return imageSearchService.search(
+        selection: selection,
+        plannedQuery: plannedQuery,
+      );
+    }
+    _planningUnavailable = true;
+    return const [];
   }
 
   void _search() {
     FocusScope.of(context).unfocus();
+    _requestVersion++;
+    ref.read(aiServiceProvider).cancelImagePlanning();
     setState(() {
+      _planningUnavailable = false;
       _future = imageSearchService.search(
         selection: widget.selection,
         query: _queryController.text,
@@ -623,7 +658,8 @@ class _ImagesContentState extends State<_ImagesContent> {
     if (oldWidget.selection.cacheKey != widget.selection.cacheKey) {
       _queryController.text =
           imageSearchService.buildQueries(widget.selection).firstOrNull ?? '';
-      _future = imageSearchService.search(selection: widget.selection);
+      _planningUnavailable = false;
+      _future = _searchWithPlanning(widget.selection, ++_requestVersion);
     }
   }
 
@@ -676,9 +712,13 @@ class _ImagesContentState extends State<_ImagesContent> {
               }
               final results = snapshot.data ?? const <ImageSearchResult>[];
               if (results.isEmpty) {
-                return const _ComingSoonView(
-                  title: 'No images found',
-                  message: 'Try a different search term.',
+                return _ComingSoonView(
+                  title: _planningUnavailable
+                      ? 'Search images'
+                      : 'No images found',
+                  message: _planningUnavailable
+                      ? 'Edit the suggested term and tap search.'
+                      : 'Try a different search term.',
                 );
               }
 

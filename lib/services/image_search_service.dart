@@ -7,9 +7,12 @@ import '../models/language.dart';
 import '../models/reader_selection.dart';
 
 abstract class ImageSearchService {
+  /// [plannedQuery] accepts an AI-generated visual description and enables
+  /// keyword retrieval. A manual [query] takes precedence and uses strict search.
   Future<List<ImageSearchResult>> search({
     required ReaderSelection selection,
     String? query,
+    String? plannedQuery,
   });
 }
 
@@ -28,12 +31,19 @@ class WikimediaImageSearchService implements ImageSearchService {
   Future<List<ImageSearchResult>> search({
     required ReaderSelection selection,
     String? query,
+    String? plannedQuery,
   }) async {
-    final queries = query == null ? _buildQueries(selection) : [query.trim()];
+    // Explicit edits take precedence and retain strict phrase search behavior.
+    final planned = query == null && plannedQuery != null;
+    final suppliedQuery = query ?? plannedQuery;
+    final queries = suppliedQuery == null
+        ? _buildQueries(selection)
+        : [suppliedQuery.trim()];
     if (queries.firstOrNull == '') return const [];
     if (queries.isEmpty) return const [];
 
-    final key = '${selection.language.name}|${queries.join('|')}'.toLowerCase();
+    final key = '${selection.language.name}|$planned|${queries.join('|')}'
+        .toLowerCase();
     final cached = _cache[key];
     if (cached != null) return cached;
 
@@ -42,7 +52,10 @@ class WikimediaImageSearchService implements ImageSearchService {
     Object? lastError;
     var succeeded = false;
     for (final query in queries.take(1)) {
-      for (final search in [_searchWikipedia, _searchCommons]) {
+      for (final search in [
+        _searchWikipedia,
+        (String value) => _searchCommons(value, planned: planned),
+      ]) {
         try {
           final queryResults = await search(query);
           succeeded = true;
@@ -125,15 +138,22 @@ class WikimediaImageSearchService implements ImageSearchService {
     return body;
   }
 
-  Future<List<ImageSearchResult>> _searchCommons(String query) async {
+  Future<List<ImageSearchResult>> _searchCommons(
+    String query, {
+    bool planned = false,
+  }) async {
+    final keywords = _normalize(query);
+    if (keywords.isEmpty) return const [];
     final uri = Uri.https('commons.wikimedia.org', '/w/api.php', {
       'action': 'query',
       'generator': 'search',
-      'gsrsearch': '"$query" filetype:bitmap',
+      'gsrsearch': planned
+          ? '$keywords filetype:bitmap'
+          : '"$query" filetype:bitmap',
       'gsrnamespace': '6',
       'gsrlimit': '12',
       'prop': 'imageinfo',
-      'iiprop': 'url',
+      'iiprop': planned ? 'url|extmetadata' : 'url',
       'iiurlwidth': '400',
       'format': 'json',
       'origin': '*',
@@ -142,6 +162,7 @@ class WikimediaImageSearchService implements ImageSearchService {
     final queryData = body['query'] as Map<String, dynamic>?;
     final pages = queryData?['pages'] as Map<String, dynamic>?;
     final results = <ImageSearchResult>[];
+    final scores = <String, int>{};
     if (pages != null) {
       final entries = pages.values.whereType<Map<String, dynamic>>().toList()
         ..sort(
@@ -161,7 +182,24 @@ class WikimediaImageSearchService implements ImageSearchService {
           'File:',
           '',
         );
-        if (!_matchesTopic(title, query)) continue;
+        final metadata = info['extmetadata'];
+        final description = metadata is Map
+            ? ['ObjectName', 'ImageDescription']
+                  .map((key) {
+                    final field = metadata[key];
+                    return field is Map ? field['value']?.toString() ?? '' : '';
+                  })
+                  .join(' ')
+            : '';
+        final evidence = planned ? '$title $description' : title;
+        if (planned
+            ? !_matchesPlannedTopic(evidence, query)
+            : !_matchesTopic(title, query)) {
+          continue;
+        }
+        scores[title] =
+            _topicScore(title, query) +
+            (planned ? _matchedTokens(evidence, query) * 100 : 0);
         results.add(
           ImageSearchResult(
             title: (page['title'] as String? ?? 'Image').replaceFirst(
@@ -177,35 +215,50 @@ class WikimediaImageSearchService implements ImageSearchService {
     }
 
     results.sort(
-      (a, b) =>
-          _topicScore(b.title, query).compareTo(_topicScore(a.title, query)),
+      (a, b) => (scores[b.title] ?? 0).compareTo(scores[a.title] ?? 0),
     );
     return results;
   }
 
   int _topicScore(String title, String query) {
-    final normalized = title
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-        .trim();
-    final phrase = query.toLowerCase();
+    final normalized = _normalize(title);
+    final phrase = _normalize(query);
     return (normalized.startsWith('$phrase ') ? 100 : 0) +
         (normalized.contains(phrase) ? 50 : 0) -
         normalized.split(' ').length;
   }
 
+  String _normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'<[^>]*>'), ' ')
+      .replaceAll(RegExp(r'&(?:#\d+|#x[0-9a-f]+|[a-z]+);'), ' ')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+      .trim();
+
+  bool _containsToken(Set<String> words, String token) =>
+      words.contains(token) || words.contains('${token}s');
+
+  int _matchedTokens(String evidence, String query) {
+    final words = _normalize(evidence).split(' ').toSet();
+    return _normalize(
+      query,
+    ).split(' ').toSet().where((token) => _containsToken(words, token)).length;
+  }
+
   bool _matchesTopic(String title, String query) {
-    if (RegExp(r'[^\x00-\x7F]').hasMatch(query)) {
-      return title.toLowerCase().contains(query.toLowerCase());
-    }
-    final words = title
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-        .split(' ');
-    final tokens = query.toLowerCase().split(' ');
-    return tokens.every(
-      (token) => words.contains(token) || words.contains('${token}s'),
-    );
+    final normalized = _normalize(query);
+    if (normalized.isEmpty) return false;
+    return _matchedTokens(title, query) == normalized.split(' ').toSet().length;
+  }
+
+  bool _matchesPlannedTopic(String evidence, String query) {
+    final tokens = _normalize(query).split(' ').toSet();
+    if (tokens.length <= 2) return _matchesTopic(evidence, query);
+    final words = _normalize(evidence).split(' ').toSet();
+    // Descriptive plans usually end in the subject. Keep that anchor and
+    // require two thirds of the keywords, allowing a missing visual modifier.
+    return _containsToken(words, tokens.last) &&
+        _matchedTokens(evidence, query) * 3 >= tokens.length * 2;
   }
 
   List<String> _buildQueries(ReaderSelection selection) {
@@ -215,37 +268,8 @@ class WikimediaImageSearchService implements ImageSearchService {
     void add(String value) {
       final normalized = value.replaceAll(RegExp(r'\s+'), ' ').trim();
       if (normalized.length < 2) return;
-      if (!_isVisualQuery(normalized)) return;
       if (seen.add(normalized.toLowerCase())) queries.add(normalized);
     }
-
-    if (selection.language == TargetLanguage.chineseCUV) {
-      if (selection.selectedText == '神') return ['God in Christianity'];
-      if (selection.selectedText == '水' &&
-          selection.glosses.any(
-            (gloss) => gloss.trim().toLowerCase() == 'water',
-          )) {
-        return ['water drop'];
-      }
-      if ((selection.selectedText == '分开' || selection.selectedText == '分開') &&
-          selection.hasBibleReference &&
-          selection.bookAbbr == 'Gen' &&
-          selection.chapter == 1 &&
-          selection.verse == 4) {
-        return ['Separation of Light from Darkness'];
-      }
-    }
-
-    const biblicalTerms = {
-      '葡萄树': 'grapevine',
-      '葡萄樹': 'grapevine',
-      '约柜': 'Ark of the Covenant',
-      '約櫃': 'Ark of the Covenant',
-      '芥菜种': 'mustard seed',
-      '芥菜種': 'mustard seed',
-    };
-    final biblicalTerm = biblicalTerms[selection.selectedText.trim()];
-    if (biblicalTerm != null) return [biblicalTerm];
 
     for (final gloss in selection.glosses) {
       add(_englishGlossForSearch(gloss));
@@ -317,86 +341,6 @@ class WikimediaImageSearchService implements ImageSearchService {
         .toList();
     if (tokens.isEmpty) return '';
     return tokens.join(' ');
-  }
-
-  bool _isVisualQuery(String query) {
-    final value = query.toLowerCase();
-    final tokens = value.split(RegExp(r'\s+')).where((token) {
-      return token.isNotEmpty;
-    }).toList();
-    if (tokens.isEmpty) return false;
-
-    const abstractTerms = {
-      'righteousness',
-      'grace',
-      'spirit',
-      'about',
-      'again',
-      'all',
-      'already',
-      'also',
-      'although',
-      'any',
-      'be',
-      'because',
-      'become',
-      'being',
-      'can',
-      'could',
-      'exist',
-      'exists',
-      'first',
-      'have',
-      'has',
-      'having',
-      'if',
-      'may',
-      'more',
-      'most',
-      'much',
-      'must',
-      'not',
-      'now',
-      'only',
-      'other',
-      'own',
-      'same',
-      'shall',
-      'some',
-      'there',
-      'therefore',
-      'thing',
-      'things',
-      'to',
-      'very',
-      'was',
-      'were',
-      'will',
-      'would',
-      'yet',
-    };
-    if (tokens.every(abstractTerms.contains)) return false;
-
-    const noisyCommonsTerms = {
-      'aid',
-      'chart',
-      'condom',
-      'data',
-      'diagram',
-      'donation',
-      'donations',
-      'graph',
-      'map',
-      'rate',
-      'statistics',
-      'use',
-      'usage',
-    };
-    if (tokens.any(noisyCommonsTerms.contains) && tokens.length <= 2) {
-      return false;
-    }
-
-    return true;
   }
 }
 

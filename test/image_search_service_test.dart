@@ -26,17 +26,14 @@ void main() {
     );
   }
 
-  test('skips abstract Chinese function words for image search', () {
+  test('keeps dictionary suggestions available for manual searches', () {
     final service = WikimediaImageSearchService();
-
-    final queries = service.buildQueries(
-      selection(
-        selectedText: '有',
-        glosses: const ['to have; there is; to exist; to be'],
+    expect(
+      service.buildQueries(
+        selection(selectedText: '义', glosses: ['righteousness']),
       ),
+      ['righteousness'],
     );
-
-    expect(queries, isEmpty);
   });
 
   test('keeps concrete glosses for image search', () {
@@ -71,61 +68,137 @@ void main() {
     );
   });
 
-  test('preserves fig and chooses specific biblical image queries', () {
+  test('keeps dictionary senses available without passage-specific rules', () {
     final service = WikimediaImageSearchService();
     expect(
       service.buildQueries(selection(selectedText: '无花果', glosses: ['fig'])),
       ['fig'],
     );
-    expect(
-      service.buildQueries(selection(selectedText: '葡萄树', glosses: ['vine'])),
-      ['grapevine'],
-    );
-    expect(
-      service.buildQueries(selection(selectedText: '约柜', glosses: ['ark'])),
-      ['Ark of the Covenant'],
-    );
-    expect(
-      service.buildQueries(
-        selection(selectedText: '义', glosses: ['righteousness']),
-      ),
-      isEmpty,
-    );
-  });
-
-  test('searches for the Christian God for 神', () {
-    final service = WikimediaImageSearchService();
-    expect(
-      service.buildQueries(selection(selectedText: '神', glosses: ['God'])),
-      ['God in Christianity'],
-    );
-    expect(
-      service.buildQueries(
-        selection(selectedText: '神', glosses: ['god; deity']),
-      ),
-      ['God in Christianity'],
-    );
-  });
-
-  test('uses the Genesis context for separating light and dark', () {
-    final service = WikimediaImageSearchService();
     final word = selection(
       selectedText: '分开',
       glosses: ['to separate', 'to part'],
     );
     expect(service.buildQueries(word.copyWith(chapter: 1, verse: 4)), [
-      'Separation of Light from Darkness',
+      'separate',
+      'part',
     ]);
-    expect(service.buildQueries(word), ['separate', 'part']);
   });
 
-  test('searches for a visible water drop instead of a molecule', () {
-    final service = WikimediaImageSearchService();
-    expect(
-      service.buildQueries(selection(selectedText: '水', glosses: ['water'])),
-      ['water drop'],
-    );
-  });
+  Map<String, dynamic> commonsPage(
+    String title, {
+    String description = '',
+    int index = 1,
+  }) => {
+    'index': index,
+    'title': 'File:$title',
+    'imageinfo': [
+      {
+        'thumburl': 'https://example.org/$index-thumb.jpg',
+        'url': 'https://example.org/$index.jpg',
+        'descriptionurl': 'https://example.org/$index',
+        'extmetadata': {
+          'ImageDescription': {'value': description},
+        },
+      },
+    ],
+  };
+
+  test(
+    'planned descriptions use keywords and relevant provider metadata',
+    () async {
+      final commonsQueries = <String>[];
+      final service = WikimediaImageSearchService(
+        client: MockClient((request) async {
+          if (request.url.host == 'en.wikipedia.org') {
+            return http.Response('{"query":{"pages":[]}}', 200);
+          }
+          commonsQueries.add(request.url.queryParameters['gsrsearch']!);
+          return http.Response(
+            jsonEncode({
+              'query': {
+                'pages': {
+                  '1': commonsPage('Sunlit garden sculpture.jpg', index: 1),
+                  '2': commonsPage('Forest path.jpg', index: 2),
+                  '3': commonsPage(
+                    'DSC123.jpg',
+                    description: '<p>A path through the garden.</p>',
+                    index: 3,
+                  ),
+                  '4': commonsPage('Sunlit garden path.jpg', index: 4),
+                  '5': commonsPage(
+                    'Pathology.jpg',
+                    description: 'Sunlit garden',
+                    index: 5,
+                  ),
+                },
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+      final word = selection(selectedText: '园', glosses: ['garden']);
+      final results = await service.search(
+        selection: word,
+        plannedQuery: 'sunlit garden path',
+      );
+      expect(commonsQueries, ['sunlit garden path filetype:bitmap']);
+      expect(results.map((result) => result.title), [
+        'Sunlit garden path.jpg',
+        'DSC123.jpg',
+      ]);
+      // The same text in manual mode must not reuse the relaxed cached results.
+      final manual = await service.search(
+        selection: word,
+        query: 'sunlit garden path',
+        plannedQuery: 'ignored plan',
+      );
+      expect(commonsQueries.last, '"sunlit garden path" filetype:bitmap');
+      expect(manual.map((result) => result.title), ['Sunlit garden path.jpg']);
+    },
+  );
+
+  test(
+    'manual matching normalizes hyphens and straight or curly apostrophes',
+    () async {
+      for (final query in [
+        "shepherd's well-lit garden",
+        'shepherd’s well-lit garden',
+      ]) {
+        final service = WikimediaImageSearchService(
+          client: MockClient((request) async {
+            if (request.url.host == 'en.wikipedia.org') {
+              return http.Response('{"query":{"pages":[]}}', 200);
+            }
+            expect(
+              request.url.queryParameters['gsrsearch'],
+              '"$query" filetype:bitmap',
+            );
+            return http.Response(
+              jsonEncode({
+                'query': {
+                  'pages': {
+                    '1': commonsPage('Shepherd\u2019s well lit garden.jpg'),
+                    '2': commonsPage('Shepherds garden.jpg', index: 2),
+                  },
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        );
+        final results = await service.search(
+          selection: selection(selectedText: '园', glosses: ['garden']),
+          query: query,
+        );
+        expect(results.map((result) => result.title), [
+          'Shepherd’s well lit garden.jpg',
+        ]);
+      }
+    },
+  );
 
   test('searches the explicitly edited query', () async {
     final requests = <Uri>[];
@@ -173,6 +246,7 @@ void main() {
                 },
               }),
               200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
             );
           }
           expect(
@@ -209,6 +283,7 @@ void main() {
               },
             }),
             200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
           );
         }),
       );
