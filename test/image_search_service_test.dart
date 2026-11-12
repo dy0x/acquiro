@@ -29,7 +29,7 @@ void main() {
   test('skips abstract Chinese function words for image search', () {
     final service = WikimediaImageSearchService();
 
-    final queries = service.buildQueriesForTesting(
+    final queries = service.buildQueries(
       selection(
         selectedText: '有',
         glosses: const ['to have; there is; to exist; to be'],
@@ -42,7 +42,7 @@ void main() {
   test('keeps concrete glosses for image search', () {
     final service = WikimediaImageSearchService();
 
-    final queries = service.buildQueriesForTesting(
+    final queries = service.buildQueries(
       selection(selectedText: '羊', glosses: const ['sheep; goat']),
     );
 
@@ -52,7 +52,7 @@ void main() {
   test('searches blood without falling back to the Chinese character', () {
     final service = WikimediaImageSearchService();
 
-    final queries = service.buildQueriesForTesting(
+    final queries = service.buildQueries(
       selection(selectedText: '血', glosses: const ['blood']),
     );
 
@@ -60,7 +60,7 @@ void main() {
   });
   test('uses English gloss instead of ambiguous Latin spelling', () {
     expect(
-      WikimediaImageSearchService().buildQueriesForTesting(
+      WikimediaImageSearchService().buildQueries(
         selection(
           selectedText: 'canis',
           glosses: ['dog'],
@@ -68,6 +68,52 @@ void main() {
         ),
       ),
       ['dog'],
+    );
+  });
+
+  test('preserves fig and chooses specific biblical image queries', () {
+    final service = WikimediaImageSearchService();
+    expect(
+      service.buildQueries(selection(selectedText: '无花果', glosses: ['fig'])),
+      ['fig'],
+    );
+    expect(
+      service.buildQueries(selection(selectedText: '葡萄树', glosses: ['vine'])),
+      ['grapevine'],
+    );
+    expect(
+      service.buildQueries(selection(selectedText: '约柜', glosses: ['ark'])),
+      ['Ark of the Covenant'],
+    );
+    expect(
+      service.buildQueries(
+        selection(selectedText: '义', glosses: ['righteousness']),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('searches the explicitly edited query', () async {
+    final requests = <Uri>[];
+    final service = WikimediaImageSearchService(
+      client: MockClient((request) async {
+        requests.add(request.url);
+        return http.Response(
+          request.url.host == 'en.wikipedia.org'
+              ? '{"query":{"pages":[]}}'
+              : '{"query":{"pages":{}}}',
+          200,
+        );
+      }),
+    );
+    await service.search(
+      selection: selection(selectedText: '羊', glosses: ['sheep']),
+      query: 'lamb',
+    );
+    expect(requests.first.queryParameters['titles'], 'lamb');
+    expect(
+      requests.last.queryParameters['gsrsearch'],
+      '"lamb" filetype:bitmap',
     );
   });
 
@@ -83,6 +129,7 @@ void main() {
                   'pages': [
                     {
                       'title': 'Sheep',
+                      'pageimage': 'Sheep.jpg',
                       'thumbnail': {
                         'source': 'https://example.org/sheep-thumb.jpg',
                       },

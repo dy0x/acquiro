@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/image_search_result.dart';
@@ -8,7 +7,10 @@ import '../models/language.dart';
 import '../models/reader_selection.dart';
 
 abstract class ImageSearchService {
-  Future<List<ImageSearchResult>> search({required ReaderSelection selection});
+  Future<List<ImageSearchResult>> search({
+    required ReaderSelection selection,
+    String? query,
+  });
 }
 
 class WikimediaImageSearchService implements ImageSearchService {
@@ -18,16 +20,17 @@ class WikimediaImageSearchService implements ImageSearchService {
   WikimediaImageSearchService({http.Client? client})
     : _client = client ?? http.Client();
 
-  @visibleForTesting
-  List<String> buildQueriesForTesting(ReaderSelection selection) {
+  List<String> buildQueries(ReaderSelection selection) {
     return _buildQueries(selection);
   }
 
   @override
   Future<List<ImageSearchResult>> search({
     required ReaderSelection selection,
+    String? query,
   }) async {
-    final queries = _buildQueries(selection);
+    final queries = query == null ? _buildQueries(selection) : [query.trim()];
+    if (queries.firstOrNull == '') return const [];
     if (queries.isEmpty) return const [];
 
     final key = '${selection.language.name}|${queries.join('|')}'.toLowerCase();
@@ -38,7 +41,7 @@ class WikimediaImageSearchService implements ImageSearchService {
     final seen = <String>{};
     Object? lastError;
     var succeeded = false;
-    for (final query in queries.take(2)) {
+    for (final query in queries.take(1)) {
       for (final search in [_searchWikipedia, _searchCommons]) {
         try {
           final queryResults = await search(query);
@@ -64,7 +67,7 @@ class WikimediaImageSearchService implements ImageSearchService {
       'titles': query,
       'redirects': '1',
       'prop': 'pageimages|pageprops',
-      'piprop': 'thumbnail|original',
+      'piprop': 'thumbnail|original|name',
       'pithumbsize': '600',
       'pilicense': 'free',
       'ppprop': 'disambiguation',
@@ -83,7 +86,11 @@ class WikimediaImageSearchService implements ImageSearchService {
       final thumbnail = (page['thumbnail'] as Map?)?['source'];
       final original = (page['original'] as Map?)?['source'];
       final title = page['title'] as String?;
-      if (thumbnail is! String || original is! String || title == null) {
+      final imageName = page['pageimage'] as String?;
+      if (thumbnail is! String ||
+          original is! String ||
+          title == null ||
+          imageName == null) {
         continue;
       }
       results.add(
@@ -93,7 +100,7 @@ class WikimediaImageSearchService implements ImageSearchService {
           imageUrl: original,
           sourceUrl: Uri.https(
             'en.wikipedia.org',
-            '/wiki/${title.replaceAll(' ', '_')}',
+            '/wiki/File:${imageName.replaceAll(' ', '_')}',
           ).toString(),
         ),
       );
@@ -106,7 +113,7 @@ class WikimediaImageSearchService implements ImageSearchService {
         .get(
           uri,
           headers: {
-            'User-Agent': 'Acquiro/1.0 (language learning Bible reader)',
+            'User-Agent': 'Acquiro/1.0 (https://github.com/dy0x/Acquiro)',
           },
         )
         .timeout(const Duration(seconds: 10));
@@ -188,6 +195,9 @@ class WikimediaImageSearchService implements ImageSearchService {
   }
 
   bool _matchesTopic(String title, String query) {
+    if (RegExp(r'[^\x00-\x7F]').hasMatch(query)) {
+      return title.toLowerCase().contains(query.toLowerCase());
+    }
     final words = title
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
@@ -209,15 +219,25 @@ class WikimediaImageSearchService implements ImageSearchService {
       if (seen.add(normalized.toLowerCase())) queries.add(normalized);
     }
 
+    const biblicalTerms = {
+      '葡萄树': 'grapevine',
+      '葡萄樹': 'grapevine',
+      '约柜': 'Ark of the Covenant',
+      '約櫃': 'Ark of the Covenant',
+      '芥菜种': 'mustard seed',
+      '芥菜種': 'mustard seed',
+    };
+    final biblicalTerm = biblicalTerms[selection.selectedText.trim()];
+    if (biblicalTerm != null) return [biblicalTerm];
+
     for (final gloss in selection.glosses) {
       add(_englishGlossForSearch(gloss));
       if (queries.length >= 3) break;
     }
 
     final selectedText = selection.selectedText.trim();
-    final selectedTextIsAscii = RegExp(
-      r'^[A-Za-z0-9\s-]+$',
-    ).hasMatch(selectedText);
+    final selectedTextIsAscii = RegExp(r'^[A-Za-z0-9\s-]+$')
+        .hasMatch(selectedText);
     if (queries.isEmpty &&
         selectedTextIsAscii &&
         selection.language != TargetLanguage.latin) {
@@ -236,10 +256,7 @@ class WikimediaImageSearchService implements ImageSearchService {
     }
     value = value
         .replaceAll(RegExp(r'\([^)]*\)'), ' ')
-        .replaceAll(
-          RegExp(r'\b(fig|figurative|abbr|archaic|variant)\b\.?'),
-          ' ',
-        )
+        .replaceAll(RegExp(r'\b(figurative|abbr|archaic|variant)\b\.?'), ' ')
         .replaceAll(RegExp(r'\b(to be|to|be|being|there is)\b'), ' ')
         .replaceAll(RegExp(r'[^a-z0-9\s-]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
@@ -292,6 +309,9 @@ class WikimediaImageSearchService implements ImageSearchService {
     if (tokens.isEmpty) return false;
 
     const abstractTerms = {
+      'righteousness',
+      'grace',
+      'spirit',
       'about',
       'again',
       'all',

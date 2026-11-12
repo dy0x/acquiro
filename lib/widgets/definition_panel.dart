@@ -590,17 +590,39 @@ class _ImagesContent extends StatefulWidget {
 
 class _ImagesContentState extends State<_ImagesContent> {
   late Future<List<ImageSearchResult>> _future;
+  late final TextEditingController _queryController;
 
   @override
   void initState() {
     super.initState();
+    _queryController = TextEditingController(
+      text: imageSearchService.buildQueries(widget.selection).firstOrNull ?? '',
+    );
     _future = imageSearchService.search(selection: widget.selection);
+  }
+
+  void _search() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _future = imageSearchService.search(
+        selection: widget.selection,
+        query: _queryController.text,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _queryController.dispose();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant _ImagesContent oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selection.cacheKey != widget.selection.cacheKey) {
+      _queryController.text =
+          imageSearchService.buildQueries(widget.selection).firstOrNull ?? '';
       _future = imageSearchService.search(selection: widget.selection);
     }
   }
@@ -608,105 +630,130 @@ class _ImagesContentState extends State<_ImagesContent> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return FutureBuilder<List<ImageSearchResult>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: colors.muted,
+    return Column(
+      children: [
+        TextField(
+          controller: _queryController,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _search(),
+          decoration: InputDecoration(
+            labelText: 'Image search',
+            suffixIcon: IconButton(
+              tooltip: 'Search images',
+              onPressed: _search,
+              icon: const Icon(Icons.search),
             ),
-          );
-        }
-        if (snapshot.hasError) {
-          return _ErrorView(
-            message: snapshot.error.toString().replaceFirst('Exception: ', ''),
-            onRetry: () {
-              setState(() {
-                _future = imageSearchService.search(
-                  selection: widget.selection,
-                );
-              });
-            },
-          );
-        }
-        final results = snapshot.data ?? const <ImageSearchResult>[];
-        if (results.isEmpty) {
-          return const _ComingSoonView(
-            title: 'No images found',
-            message: 'Try a broader term or a different dictionary entry.',
-          );
-        }
-
-        return GridView.builder(
-          itemCount: results.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.0,
           ),
-          itemBuilder: (context, index) {
-            final result = results[index];
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _showImageViewer(context, result),
-              child: Ink(
-                decoration: BoxDecoration(
-                  color: colors.background,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.border),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: FutureBuilder<List<ImageSearchResult>>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.muted,
+                  ),
+                );
+              }
+              if (snapshot.hasError) {
+                return _ErrorView(
+                  message: snapshot.error.toString().replaceFirst(
+                    'Exception: ',
+                    '',
+                  ),
+                  onRetry: () {
+                    setState(() {
+                      _future = imageSearchService.search(
+                        selection: widget.selection,
+                        query: _queryController.text,
+                      );
+                    });
+                  },
+                );
+              }
+              final results = snapshot.data ?? const <ImageSearchResult>[];
+              if (results.isEmpty) {
+                return const _ComingSoonView(
+                  title: 'No images found',
+                  message: 'Try a different search term.',
+                );
+              }
+
+              return GridView.builder(
+                itemCount: results.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.0,
                 ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ClipRRect(
+                itemBuilder: (context, index) {
+                  final result = results[index];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _showImageViewer(context, result),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: colors.background,
                         borderRadius: BorderRadius.circular(16),
-                        child: Image.network(
-                          result.thumbnailUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Center(
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: colors.muted,
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image.network(
+                                result.thumbnailUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Center(
+                                      child: Icon(
+                                        Icons.broken_image_outlined,
+                                        color: colors.muted,
+                                      ),
+                                    ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 10,
-                      right: 10,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(140),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          result.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white,
-                            height: 1.3,
+                          Positioned(
+                            left: 10,
+                            right: 10,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(140),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                result.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -739,6 +786,14 @@ class _ImagesContentState extends State<_ImagesContent> {
                     icon: Icon(Icons.close_rounded, color: colors.muted),
                   ),
                 ],
+              ),
+              TextButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(result.sourceUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('View source and license'),
               ),
               Flexible(
                 child: InteractiveViewer(
