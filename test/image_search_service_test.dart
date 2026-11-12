@@ -26,6 +26,174 @@ void main() {
     );
   }
 
+  Map<String, dynamic> commonsPage(
+    String title, {
+    String description = '',
+    int index = 1,
+  }) => {
+    'index': index,
+    'title': 'File:$title',
+    'imageinfo': [
+      {
+        'thumburl': 'https://example.org/$index-thumb.jpg',
+        'url': 'https://example.org/$index.jpg',
+        'descriptionurl': 'https://example.org/$index',
+        'extmetadata': {
+          'ImageDescription': {'value': description},
+        },
+      },
+    ],
+  };
+
+  String bingAnchor(Map<String, dynamic> metadata) {
+    final encoded = const HtmlEscape(
+      HtmlEscapeMode.attribute,
+    ).convert(jsonEncode(metadata));
+    return '<a class="extra iusc" m="$encoded"></a>';
+  }
+
+  Map<String, dynamic> bingMetadata({
+    String image = 'https://images.test/a.jpg',
+  }) => {
+    'murl': image,
+    'turl': 'https://images.test/thumb.jpg',
+    'purl': 'https://publisher.test/page?x=1&y=2',
+    't': 'A "garden" & trees',
+  };
+
+  test(
+    'Bing is primary, uses strict safe search and preserves source URLs',
+    () async {
+      final requests = <http.Request>[];
+      final service = WikimediaImageSearchService(
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response(bingAnchor(bingMetadata()), 200);
+        }),
+      );
+      final word = selection(selectedText: '园', glosses: ['garden']);
+      final results = await service.search(
+        selection: word,
+        query: 'garden & trees',
+        plannedQuery: 'ignored',
+      );
+      expect(requests, hasLength(1));
+      expect(requests.single.url.host, 'www.bing.com');
+      expect(requests.single.url.path, '/images/async');
+      expect(requests.single.url.queryParameters, {
+        'q': 'garden & trees',
+        'adlt': 'strict',
+        'mmasync': '1',
+        'count': '35',
+        'first': '1',
+      });
+      expect(requests.single.followRedirects, isFalse);
+      expect(results.single.imageUrl, 'https://images.test/a.jpg');
+      expect(results.single.thumbnailUrl, 'https://images.test/thumb.jpg');
+      expect(results.single.sourceUrl, 'https://publisher.test/page?x=1&y=2');
+      expect(results.single.title, 'A "garden" & trees');
+      await service.search(selection: word, query: 'garden & trees');
+      expect(requests, hasLength(1));
+    },
+  );
+
+  test(
+    'skips malformed and unsafe Bing records, deduplicates and limits',
+    () async {
+      final html = [
+        '<a class="iusc" m="not json"></a>',
+        '<a class="iusc" m="[]"></a>',
+        bingAnchor({'murl': 12}),
+        for (final url in [
+          'javascript:alert(1)',
+          '//images.test/a',
+          'file:///tmp/a',
+          'https://user:password@images.test/a',
+          'https://images.test/white space',
+        ])
+          bingAnchor(bingMetadata(image: url)),
+        bingAnchor({...bingMetadata(), 'turl': 'data:image/png;base64,abc'}),
+        bingAnchor({...bingMetadata(), 'purl': 'javascript:alert(1)'}),
+        bingAnchor(bingMetadata()),
+        bingAnchor(bingMetadata()),
+        for (var i = 0; i < 12; i++)
+          bingAnchor({
+            ...bingMetadata(image: 'http://images.test/$i.jpg'),
+            't': null,
+            'desc': 'Description $i',
+          }),
+      ].join();
+      final service = WikimediaImageSearchService(
+        client: MockClient((request) async {
+          expect(request.url.host, 'www.bing.com');
+          return http.Response(html, 200);
+        }),
+      );
+      final results = await service.search(
+        selection: selection(selectedText: '园', glosses: ['garden']),
+      );
+      expect(results, hasLength(8));
+      expect(results.map((r) => r.imageUrl).toSet(), hasLength(8));
+      expect(results[1].title, 'Description 0');
+    },
+  );
+
+  test(
+    'Bing errors, challenges and empty HTML use Wikimedia without retries',
+    () async {
+      for (final mode in [
+        'status',
+        'redirect',
+        'challenge',
+        'empty',
+        'malformed',
+        'network',
+      ]) {
+        final hosts = <String>[];
+        final service = WikimediaImageSearchService(
+          client: MockClient((request) async {
+            hosts.add(request.url.host);
+            if (request.url.host == 'www.bing.com') {
+              if (mode == 'network') throw http.ClientException('offline');
+              return http.Response(
+                mode == 'challenge'
+                    ? '<form id="captcha"></form>${bingAnchor(bingMetadata())}'
+                    : mode == 'malformed'
+                    ? '<a class="iusc" m="{broken}"></a>'
+                    : '',
+                mode == 'status'
+                    ? 429
+                    : mode == 'redirect'
+                    ? 302
+                    : 200,
+              );
+            }
+            if (request.url.host == 'en.wikipedia.org') {
+              return http.Response('{"query":{"pages":[]}}', 200);
+            }
+            return http.Response(
+              jsonEncode({
+                'query': {
+                  'pages': {'1': commonsPage('Garden.jpg')},
+                },
+              }),
+              200,
+            );
+          }),
+        );
+        final results = await service.search(
+          selection: selection(selectedText: '园', glosses: ['garden']),
+        );
+        expect(results.single.title, 'Garden.jpg', reason: mode);
+        expect(hosts, [
+          'www.bing.com',
+          'en.wikipedia.org',
+          'commons.wikimedia.org',
+        ]);
+      }
+    },
+  );
+
   test('keeps dictionary suggestions available for manual searches', () {
     final service = WikimediaImageSearchService();
     expect(
@@ -84,31 +252,13 @@ void main() {
     ]);
   });
 
-  Map<String, dynamic> commonsPage(
-    String title, {
-    String description = '',
-    int index = 1,
-  }) => {
-    'index': index,
-    'title': 'File:$title',
-    'imageinfo': [
-      {
-        'thumburl': 'https://example.org/$index-thumb.jpg',
-        'url': 'https://example.org/$index.jpg',
-        'descriptionurl': 'https://example.org/$index',
-        'extmetadata': {
-          'ImageDescription': {'value': description},
-        },
-      },
-    ],
-  };
-
   test(
     'planned descriptions use keywords and relevant provider metadata',
     () async {
       final commonsQueries = <String>[];
       final service = WikimediaImageSearchService(
         client: MockClient((request) async {
+          if (request.url.host == 'www.bing.com') return http.Response('', 200);
           if (request.url.host == 'en.wikipedia.org') {
             return http.Response('{"query":{"pages":[]}}', 200);
           }
@@ -168,6 +318,9 @@ void main() {
       ]) {
         final service = WikimediaImageSearchService(
           client: MockClient((request) async {
+            if (request.url.host == 'www.bing.com') {
+              return http.Response('', 200);
+            }
             if (request.url.host == 'en.wikipedia.org') {
               return http.Response('{"query":{"pages":[]}}', 200);
             }
@@ -205,6 +358,7 @@ void main() {
     final service = WikimediaImageSearchService(
       client: MockClient((request) async {
         requests.add(request.url);
+        if (request.url.host == 'www.bing.com') return http.Response('', 200);
         return http.Response(
           request.url.host == 'en.wikipedia.org'
               ? '{"query":{"pages":[]}}'
@@ -217,7 +371,8 @@ void main() {
       selection: selection(selectedText: '羊', glosses: ['sheep']),
       query: 'lamb',
     );
-    expect(requests.first.queryParameters['titles'], 'lamb');
+    expect(requests.first.queryParameters['q'], 'lamb');
+    expect(requests[1].queryParameters['titles'], 'lamb');
     expect(
       requests.last.queryParameters['gsrsearch'],
       '"lamb" filetype:bitmap',
@@ -229,6 +384,7 @@ void main() {
     () async {
       final service = WikimediaImageSearchService(
         client: MockClient((request) async {
+          if (request.url.host == 'www.bing.com') return http.Response('', 200);
           if (request.url.host == 'en.wikipedia.org') {
             return http.Response(
               jsonEncode({
@@ -303,6 +459,9 @@ void main() {
       for (final fail in [true, false]) {
         final service = WikimediaImageSearchService(
           client: MockClient((request) async {
+            if (request.url.host == 'www.bing.com') {
+              return http.Response('', 200);
+            }
             if (request.url.host == 'en.wikipedia.org') {
               return fail
                   ? http.Response('', 503)

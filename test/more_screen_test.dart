@@ -47,7 +47,7 @@ void main() {
       await tester.tap(find.text('Privacy Policy'));
       await tester.pumpAndSettle();
       expect(find.text('Acquiro Privacy Policy'), findsOneWidget);
-      expect(find.text('Effective date: 12 October 2026'), findsOneWidget);
+      expect(find.text('Effective date: 12 November 2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

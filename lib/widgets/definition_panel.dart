@@ -877,7 +877,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                   mode: LaunchMode.externalApplication,
                 ),
                 icon: const Icon(Icons.open_in_new),
-                label: const Text('View source and license'),
+                label: const Text('View source'),
               ),
               Flexible(
                 child: InteractiveViewer(

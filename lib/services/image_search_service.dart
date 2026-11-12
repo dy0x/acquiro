@@ -47,6 +47,16 @@ class WikimediaImageSearchService implements ImageSearchService {
     final cached = _cache[key];
     if (cached != null) return cached;
 
+    try {
+      final bing = await _searchBing(queries.first);
+      if (bing.isNotEmpty) {
+        _cache[key] = bing;
+        return bing;
+      }
+    } catch (_) {
+      // The public endpoint can change or challenge clients. Use Wikimedia.
+    }
+
     final results = <ImageSearchResult>[];
     final seen = <String>{};
     Object? lastError;
@@ -73,6 +83,120 @@ class WikimediaImageSearchService implements ImageSearchService {
     _cache[key] = limited;
     return limited;
   }
+
+  Future<List<ImageSearchResult>> _searchBing(String query) async {
+    final uri = Uri.https('www.bing.com', '/images/async', {
+      'q': query,
+      'mmasync': '1',
+      'count': '35',
+      'first': '1',
+      'adlt': 'strict',
+    });
+    // Do not follow redirects into consent or challenge flows.
+    final request = http.Request('GET', uri)..followRedirects = false;
+    request.headers['User-Agent'] =
+        'Acquiro/1.0 (https://github.com/dy0x/Acquiro)';
+    final response = await (() async => http.Response.fromStream(
+      await _client.send(request),
+    ))().timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200 || response.body.length > 2 * 1024 * 1024) {
+      return const [];
+    }
+    final html = response.body;
+    if (RegExp(
+      r'(captcha|/challenge|verify you are human)',
+      caseSensitive: false,
+    ).hasMatch(html)) {
+      return const [];
+    }
+
+    final results = <ImageSearchResult>[];
+    final seen = <String>{};
+    // Extract only quoted anchor attributes; never interpret scripts or markup.
+    final anchors = RegExp(
+      r'''<a\b(?:[^'">]|"[^"]*"|'[^']*')*>''',
+      caseSensitive: false,
+    );
+    final attributes = RegExp(
+      r'''([^\s=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')''',
+    );
+    for (final anchor in anchors.allMatches(html)) {
+      final values = <String, String>{};
+      for (final attribute in attributes.allMatches(anchor.group(0)!)) {
+        values[attribute.group(1)!.toLowerCase()] = _decodeHtmlAttribute(
+          attribute.group(2) ?? attribute.group(3)!,
+        );
+      }
+      if (!(values['class'] ?? '').split(RegExp(r'\s+')).contains('iusc')) {
+        continue;
+      }
+      try {
+        final metadata = jsonDecode(values['m'] ?? '');
+        if (metadata is! Map<String, dynamic>) continue;
+        final original = _webUrl(metadata['murl']);
+        final thumbnail = _webUrl(metadata['turl']);
+        final source = _webUrl(metadata['purl']);
+        if (original == null || thumbnail == null || source == null) continue;
+        if (!seen.add(original)) continue;
+        final title = metadata['t'] is String
+            ? metadata['t']
+            : metadata['desc'];
+        results.add(
+          ImageSearchResult(
+            title: title is String && title.trim().isNotEmpty ? title : 'Image',
+            thumbnailUrl: thumbnail,
+            imageUrl: original,
+            sourceUrl: source,
+          ),
+        );
+        if (results.length == 8) break;
+      } on FormatException {
+        // A malformed result must not hide other valid results.
+      }
+    }
+    return results;
+  }
+
+  String? _webUrl(Object? value) {
+    if (value is! String || RegExp(r'[\x00-\x20\x7f\\]').hasMatch(value)) {
+      return null;
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return uri.toString();
+  }
+
+  String _decodeHtmlAttribute(String value) => value.replaceAllMapped(
+    RegExp(r'&(?:quot|apos|amp|lt|gt|#\d+|#x[0-9a-fA-F]+);'),
+    (match) {
+      final entity = match.group(0)!;
+      const named = {
+        '&quot;': '"',
+        '&apos;': "'",
+        '&amp;': '&',
+        '&lt;': '<',
+        '&gt;': '>',
+      };
+      if (named.containsKey(entity)) return named[entity]!;
+      final hex = entity.startsWith('&#x');
+      final code = int.tryParse(
+        entity.substring(hex ? 3 : 2, entity.length - 1),
+        radix: hex ? 16 : 10,
+      );
+      if (code == null ||
+          code <= 0 ||
+          code > 0x10ffff ||
+          (code >= 0xd800 && code <= 0xdfff)) {
+        return entity;
+      }
+      return String.fromCharCode(code);
+    },
+  );
 
   Future<List<ImageSearchResult>> _searchWikipedia(String query) async {
     final uri = Uri.https('en.wikipedia.org', '/w/api.php', {
