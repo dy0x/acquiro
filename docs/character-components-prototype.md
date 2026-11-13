@@ -3,7 +3,7 @@
 Select a word in the reader, open its definition panel and tap **Components**.
 This free section loads a bundled asset lazily; no AI or network is used.
 Each selected Han scalar is shown in order, including repeated characters.
-Source IDS leaves are shown separately from the dictionary radical. There are no semantic, phonetic or origin claims.
+Tap a component to see its bundled dictionary reading and definitions when available. The dictionary radical is marked on the matching component or shown separately. There are no semantic, phonetic or origin claims.
 Unknown parts remain ？. Missing, unknown-only, unsupported and malformed
 structures show unavailable. Records are never recursively expanded.
 

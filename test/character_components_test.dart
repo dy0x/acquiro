@@ -51,7 +51,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('神'), findsOneWidget);
-    expect(find.text('Components: 礻 · 申'), findsOneWidget);
+    expect(find.text('礻 · radical'), findsOneWidget);
+    expect(find.text('申'), findsOneWidget);
+    await tester.tap(find.text('礻 · radical'));
+    await tester.pump();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     expect(
       find.text('Components unavailable in this dataset.'),
       findsOneWidget,
