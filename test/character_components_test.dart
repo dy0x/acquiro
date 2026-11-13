@@ -35,6 +35,25 @@ void main() {
     expect(data.lookup('人'), isNull);
     expect(data.radical('人'), '人');
   });
+  testWidgets('unknown-only decomposition shows an unavailable message', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          characterComponentsProvider.overrideWith((ref) async => data),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppThemeMode.light),
+          home: const Scaffold(body: CharacterComponentsView(text: '面')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Component breakdown unavailable.'), findsOneWidget);
+    expect(find.text('？'), findsNothing);
+    expect(find.text('Dictionary radical: 面'), findsOneWidget);
+  });
   testWidgets('shows selected Han, unavailable data and provenance', (
     tester,
   ) async {
@@ -45,17 +64,22 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildTheme(AppThemeMode.light),
-          home: Scaffold(body: CharacterComponentsView(text: '神𠀀')),
+          home: Scaffold(
+            body: CharacterComponentsView(text: '神𠀀', wordGlosses: ['God']),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Word meaning'), findsOneWidget);
+    expect(find.text('God'), findsOneWidget);
     expect(find.text('神'), findsOneWidget);
     expect(find.text('礻 · radical'), findsOneWidget);
     expect(find.text('申'), findsOneWidget);
     await tester.tap(find.text('礻 · radical'));
     await tester.pump();
     expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.textContaining('Standalone dictionary entry'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(

@@ -8,12 +8,17 @@ import '../theme/app_theme.dart';
 
 class CharacterComponentsView extends ConsumerWidget {
   final String text;
-  const CharacterComponentsView({super.key, required this.text});
+  final List<String> wordGlosses;
+  const CharacterComponentsView({
+    super.key,
+    required this.text,
+    this.wordGlosses = const [],
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
-    ref.watch(dictionaryRepositoryProvider);
+    final dictionary = ref.watch(dictionaryRepositoryProvider);
     final characters = selectedHan(text);
     final font = ref.watch(fontStyleProvider) == ReaderFontStyle.serif
         ? 'NotoSerifSC'
@@ -42,6 +47,13 @@ class CharacterComponentsView extends ConsumerWidget {
           ),
           data: (data) => ListView(
             children: [
+              if (wordGlosses.isNotEmpty) ...[
+                Text('Word meaning', style: TextStyle(color: colors.muted)),
+                Text(
+                  wordGlosses.join('; '),
+                  style: TextStyle(color: colors.text),
+                ),
+              ],
               for (final character in characters) ...[
                 const SizedBox(height: 20),
                 Text(
@@ -52,38 +64,58 @@ class CharacterComponentsView extends ConsumerWidget {
                     color: colors.text,
                   ),
                 ),
+                if (dictionary.valueOrNull?.lookup(character) case final entry?)
+                  Text(
+                    [
+                      entry.reading,
+                      ...entry.glosses,
+                    ].where((value) => value.isNotEmpty).join(' · '),
+                    style: TextStyle(color: colors.muted),
+                  ),
                 const SizedBox(height: 6),
                 if (data.lookup(character) case final parts?) ...[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final part in parts.parts)
-                        if (part == '？')
-                          Text(
-                            '？',
-                            style: TextStyle(
-                              fontFamily: font,
-                              fontSize: 20,
-                              color: colors.muted,
+                  if (parts.parts.every((part) => part == '？'))
+                    Text(
+                      'Component breakdown unavailable.',
+                      style: TextStyle(color: colors.muted),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final part in parts.parts)
+                          if (part == '？')
+                            Text(
+                              '？',
+                              style: TextStyle(
+                                fontFamily: font,
+                                fontSize: 20,
+                                color: colors.muted,
+                              ),
+                            )
+                          else
+                            OutlinedButton(
+                              onPressed: () =>
+                                  _showComponent(context, ref, part),
+                              child: Text(
+                                part == parts.radical
+                                    ? '$part · radical'
+                                    : part,
+                                style: TextStyle(
+                                  fontFamily: font,
+                                  fontSize: 18,
+                                ),
+                              ),
                             ),
-                          )
-                        else
-                          OutlinedButton(
-                            onPressed: () => _showComponent(context, ref, part),
-                            child: Text(
-                              part == parts.radical ? '$part · radical' : part,
-                              style: TextStyle(fontFamily: font, fontSize: 18),
-                            ),
-                          ),
-                    ],
-                  ),
+                      ],
+                    ),
                   if (!parts.parts.contains(parts.radical))
                     Text(
                       'Dictionary radical: ${parts.radical}',
                       style: TextStyle(fontFamily: font, color: colors.muted),
                     ),
-                  if (parts.partial)
+                  if (parts.partial && parts.parts.any((part) => part != '？'))
                     Text(
                       'Some components are unknown.',
                       style: TextStyle(color: colors.muted),
@@ -118,17 +150,29 @@ class CharacterComponentsView extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(component),
-        content: Text(
-          dictionary.isLoading
-              ? 'Dictionary is loading. Please try again.'
-              : dictionary.hasError
-              ? 'Dictionary could not be loaded.'
-              : entry == null
-              ? 'No dictionary entry available for this component.'
-              : [
-                  entry.reading,
-                  ...entry.dictionaryGlosses,
-                ].where((text) => text.isNotEmpty).join('\n'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Standalone dictionary entry. Its meaning may not explain its role in this character.',
+              ),
+              const SizedBox(height: 12),
+              Text(
+                dictionary.isLoading
+                    ? 'Dictionary is loading. Please try again.'
+                    : dictionary.hasError
+                    ? 'Dictionary could not be loaded.'
+                    : entry == null
+                    ? 'No dictionary entry available for this component.'
+                    : [
+                        entry.reading,
+                        ...entry.dictionaryGlosses,
+                      ].where((text) => text.isNotEmpty).join('\n'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(

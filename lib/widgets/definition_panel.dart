@@ -351,6 +351,7 @@ class _PanelContent extends ConsumerWidget {
     return switch (section) {
       DefinitionPanelSection.components => CharacterComponentsView(
         text: selection.selectedText,
+        wordGlosses: selection.dictionaryGlosses,
       ),
       DefinitionPanelSection.dictionary => _DictionaryContent(
         selection: selection,
