@@ -30,3 +30,11 @@ An interruption, microphone route change, or audio-service reset stops the micro
 10. Evaluate normal-seat room audio, names, theological terms, accent variation, and mixed Chinese/English against manually checked excerpts. Track transcription delay, battery consumption, thermal behavior, and memory over a full session.
 
 Check screen-lock file writes as well as analysis: files use complete-until-first-user-authentication protection so writing can continue after the first unlock. This deliberately supports user-started locked-screen recording; validate on the target phone.
+
+## Transcript recovery and translation resources
+
+Saved transcript load failures offer Retry. Retry reads the same session without starting, stopping, or deleting a recording. Saved-history refresh failures keep the existing list and offer Retry.
+
+Transcript settings check Apple's installed language resources when opened. They show whether Chinese–English needs a download or is ready offline. Setup shows preparation/download activity, then readiness or a failure with Retry setup. Apple controls download prompts; no percentage progress is available in Flutter.
+
+On a physical iPhone, check installed and missing resources, cancel setup, interrupt the download, and retry. Reopen settings to confirm the installed status. Repeat while listening and confirm recording and finalized text continue. Simulate a saved-transcript read failure and retry the same session; confirm other saved sessions, reading preferences, and the live session survive. Check the status announcements with VoiceOver and large text in both themes.

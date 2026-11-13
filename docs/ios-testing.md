@@ -46,3 +46,15 @@ The Dev bundle ID needs its own development provisioning profile. With the exist
 Names and icons come from build settings, not runtime detection. All Dev build modes keep the Dev identity, including release mode. CocoaPods maps both variants to their matching debug/release settings. Android flavors are not configured.
 
 Reference: https://docs.flutter.dev/deployment/flavors-ios
+
+## API credentials
+
+OpenAI and DeepSeek keys use the iOS Keychain through `flutter_secure_storage`.
+On first launch after this change, plaintext preference keys are deleted without
+migration; users must enter them again in More → AI API. Dev and production use
+separate bundle identities and default Keychain access groups.
+
+On an iPhone, verify key save, restart, replacement and removal in both flavors.
+Check that a storage failure shows a generic message and preserves the active key.
+Verify More → Audio and the word lookup voice picker, large text and VoiceOver.
+Do not record keys in screenshots or diagnostic output.

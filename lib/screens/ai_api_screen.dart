@@ -5,7 +5,7 @@ import '../data/preferences.dart';
 import '../models/ai_configuration.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/word_audio_view.dart';
+import '../services/credential_store.dart';
 
 class AiApiScreen extends ConsumerWidget {
   const AiApiScreen({super.key});
@@ -29,6 +29,17 @@ class AiApiScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (ref.watch(credentialsClearedProvider))
+            const Text(
+              'Previously saved API keys were removed. Enter them again to use cloud AI.',
+            ),
+          if (ref.watch(credentialStorageErrorProvider))
+            Semantics(
+              liveRegion: true,
+              child: const Text(
+                'Could not open secure storage. Restart the app to try again.',
+              ),
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(
@@ -119,7 +130,15 @@ class AiApiScreen extends ConsumerWidget {
                 secret: true,
                 description:
                     'Used only with ${provider == AiProvider.openAi ? 'api.openai.com' : 'api.deepseek.com'}. API usage is billed by the provider.',
-                save: (value) {
+                save: (value) async {
+                  await ref
+                      .read(credentialStoreProvider)
+                      .save(
+                        provider == AiProvider.openAi
+                            ? 'openAiApiKey'
+                            : 'deepSeekApiKey',
+                        value,
+                      );
                   if (provider == AiProvider.openAi) {
                     ref.read(openAiApiKeyProvider.notifier).state = value;
                   } else {
@@ -158,7 +177,7 @@ class AiApiScreen extends ConsumerWidget {
                 title: 'Custom model',
                 current: model,
                 description: 'Enter a model ID supported by ${provider.label}.',
-                save: (value) {
+                save: (value) async {
                   if (value.isEmpty) return;
                   if (provider == AiProvider.openAi) {
                     ref.read(openAiModelProvider.notifier).state = value;
@@ -175,8 +194,6 @@ class AiApiScreen extends ConsumerWidget {
                 style: TextStyle(color: colors.muted, height: 1.5),
               ),
           ],
-          const SizedBox(height: 24),
-          const WordAudioView(),
         ],
       ),
     );
@@ -187,7 +204,7 @@ class AiApiScreen extends ConsumerWidget {
     required String title,
     required String current,
     required String description,
-    required void Function(String) save,
+    required Future<void> Function(String) save,
     bool secret = false,
   }) async {
     final colors = AppColors.of(context);
@@ -197,22 +214,25 @@ class AiApiScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         backgroundColor: colors.surface,
         title: Text(title, style: TextStyle(color: colors.text)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(description, style: TextStyle(color: colors.muted)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              obscureText: secret,
-              autocorrect: false,
-              enableSuggestions: false,
-              style: TextStyle(color: colors.text),
-              decoration: InputDecoration(
-                labelText: secret ? 'API key' : 'Model ID',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(description, style: TextStyle(color: colors.muted)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                obscureText: secret,
+                autocorrect: false,
+                enableSuggestions: false,
+                enableIMEPersonalizedLearning: !secret,
+                style: TextStyle(color: colors.text),
+                decoration: InputDecoration(
+                  labelText: secret ? 'API key' : 'Model ID',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -231,7 +251,21 @@ class AiApiScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (value != null && context.mounted) save(value);
+    if (value != null && context.mounted) {
+      try {
+        await save(value);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Could not save the API key securely. Try again. The previous key is still active.',
+              ),
+            ),
+          );
+        }
+      }
+    }
     await Future<void>.delayed(const Duration(milliseconds: 300));
     controller.dispose();
   }

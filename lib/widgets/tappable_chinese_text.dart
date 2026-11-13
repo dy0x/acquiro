@@ -160,8 +160,13 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
         .setSelectionContext(selectionContext);
   }
 
-  DefinitionSelectionContext? _buildSelectionContext(Offset globalPosition) {
-    final (entry, idx) = _hitAtGlobal(globalPosition);
+  DefinitionSelectionContext? _buildSelectionContext(
+    Offset globalPosition, {
+    int? tokenIndex,
+  }) {
+    final (entry, idx) = tokenIndex == null
+        ? _hitAtGlobal(globalPosition)
+        : (_merged[tokenIndex].$2, tokenIndex);
     if (entry == null || idx == null) return null;
 
     final selections = <ReaderSelection>[];
@@ -334,31 +339,51 @@ class _TappableChineseTextState extends ConsumerState<TappableChineseText> {
       highlightRanges.add(TextRange(start: start, end: end));
     }
 
-    return GestureDetector(
-      onTapUp: _onTapUp,
-      onLongPressStart: _onLongPressStart,
-      onLongPressMoveUpdate: _onLongPressMoveUpdate,
-      onLongPressEnd: _onLongPressEnd,
-      onLongPressCancel: _onLongPressCancel,
-      behavior: HitTestBehavior.opaque,
-      child: ChinesePinyinText(
-        text: TextSpan(children: spans),
-        style: textStyle,
-        annotations: annotations,
-        highlightRanges: highlightRanges,
-        searchRangeCount: searchRangeCount,
-        searchColor: colors.searchHighlight,
-        highlightColor: colors.highlight,
-        child: RichHighlightText(
+    return Semantics(
+      customSemanticsActions: {
+        for (var i = 0; i < _merged.length; i++)
+          if (_merged[i].$2 != null)
+            CustomSemanticsAction(
+              label:
+                  'Look up ${_displayTextForToken(_merged[i].$1, _merged[i].$2!)}',
+            ): () {
+              final selectionContext = _buildSelectionContext(
+                Offset.zero,
+                tokenIndex: i,
+              );
+              if (selectionContext == null) return;
+              _setSelectionContext(selectionContext);
+              WordDefinitionOverlay.hide();
+              showDefinitionPanel(context);
+            },
+      },
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        onTapUp: _onTapUp,
+        onLongPressStart: _onLongPressStart,
+        onLongPressMoveUpdate: _onLongPressMoveUpdate,
+        onLongPressEnd: _onLongPressEnd,
+        onLongPressCancel: _onLongPressCancel,
+        behavior: HitTestBehavior.opaque,
+        child: ChinesePinyinText(
           text: TextSpan(children: spans),
-          textKey: _textKey,
-          textAlign: TextAlign.start,
-          textScaler: MediaQuery.textScalerOf(context),
-          highlightColor: colors.highlight,
+          style: textStyle,
+          annotations: annotations,
           highlightRanges: highlightRanges,
           searchRangeCount: searchRangeCount,
           searchColor: colors.searchHighlight,
-          style: textStyle,
+          highlightColor: colors.highlight,
+          child: RichHighlightText(
+            text: TextSpan(children: spans),
+            textKey: _textKey,
+            textAlign: TextAlign.start,
+            textScaler: MediaQuery.textScalerOf(context),
+            highlightColor: colors.highlight,
+            highlightRanges: highlightRanges,
+            searchRangeCount: searchRangeCount,
+            searchColor: colors.searchHighlight,
+            style: textStyle,
+          ),
         ),
       ),
     );

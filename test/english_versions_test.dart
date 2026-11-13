@@ -1,4 +1,8 @@
-import 'package:acquiro/main.dart' show loadEnglishBibleVersions;
+import 'package:acquiro/main.dart'
+    show
+        loadEnglishBibleVersions,
+        clearRemovedEnglishVersionCredentials,
+        PrefsObserver;
 import 'package:acquiro/models/language.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +59,7 @@ void main() {
     final list = tester.widget<ReorderableListView>(
       find.byType(ReorderableListView),
     );
-    list.onReorderItem!(4, 0);
+    list.onReorderItem!(3, 0);
     await tester.pumpAndSettle();
     expect(container.read(englishBibleVersionsProvider), [
       EnglishBibleVersion.bsb,
@@ -115,6 +119,116 @@ void main() {
             .text,
         'In the beginning God created the heaven and the earth.',
       );
+    },
+  );
+
+  test('new installs default to KJV for search and parallel reading', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    expect(loadEnglishBibleVersions(prefs), [EnglishBibleVersion.kjv]);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(
+      container.read(englishBibleVersionProvider),
+      EnglishBibleVersion.kjv,
+    );
+    expect(
+      container.read(englishBibleVersionOrderProvider).first,
+      EnglishBibleVersion.kjv,
+    );
+    expect(
+      EnglishBibleVersion.values.map((v) => v.name),
+      isNot(contains('esv')),
+    );
+  });
+
+  test(
+    'removes ESV while preserving selected versions and their order',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'englishBibleVersions': ['bsb', 'esv', 'asv', 'kjv'],
+      });
+      final prefs = await SharedPreferences.getInstance();
+      expect(loadEnglishBibleVersions(prefs), [
+        EnglishBibleVersion.bsb,
+        EnglishBibleVersion.asv,
+        EnglishBibleVersion.kjv,
+      ]);
+    },
+  );
+
+  test(
+    'ESV-only selection falls back to KJV rather than a stale legacy choice',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'englishBibleVersions': ['esv'],
+        'englishBibleVersion': 4,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      expect(loadEnglishBibleVersions(prefs), [EnglishBibleVersion.kjv]);
+    },
+  );
+
+  test(
+    'legacy indices retain their original meanings after ESV removal',
+    () async {
+      for (final entry in {
+        0: EnglishBibleVersion.kjv,
+        1: EnglishBibleVersion.asv,
+        2: EnglishBibleVersion.douayRheims,
+        3: EnglishBibleVersion.kjv,
+        4: EnglishBibleVersion.bsb,
+        -1: EnglishBibleVersion.kjv,
+        999: EnglishBibleVersion.kjv,
+      }.entries) {
+        SharedPreferences.setMockInitialValues({
+          'englishBibleVersion': entry.key,
+        });
+        final prefs = await SharedPreferences.getInstance();
+        expect(loadEnglishBibleVersions(prefs), [entry.value]);
+      }
+    },
+  );
+
+  test(
+    'clears the removed key without changing unrelated preferences',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'esvApiKey': 'old-key',
+        'englishBibleVersions': ['bsb', 'asv'],
+        'fontSize': 24.0,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await clearRemovedEnglishVersionCredentials(prefs);
+      expect(prefs.containsKey('esvApiKey'), isFalse);
+      expect(prefs.getStringList('englishBibleVersions'), ['bsb', 'asv']);
+      expect(prefs.getDouble('fontSize'), 24.0);
+    },
+  );
+
+  test(
+    'persists multiple selections by name without changing legacy indices',
+    () async {
+      SharedPreferences.setMockInitialValues({'englishBibleVersion': 4});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(observers: [PrefsObserver(prefs)]);
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        englishBibleVersionProvider,
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+      container.read(englishBibleVersionsProvider.notifier).state = [
+        EnglishBibleVersion.bsb,
+        EnglishBibleVersion.asv,
+      ];
+      await container.pump();
+      expect(prefs.getStringList('englishBibleVersions'), ['bsb', 'asv']);
+      expect(prefs.getInt('englishBibleVersion'), 4);
+      expect(loadEnglishBibleVersions(prefs), [
+        EnglishBibleVersion.bsb,
+        EnglishBibleVersion.asv,
+      ]);
     },
   );
 

@@ -10,7 +10,6 @@ import '../data/search_results.dart';
 import '../models/book.dart';
 import '../models/language.dart';
 import '../models/verse.dart';
-import '../services/esv_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
 
@@ -71,21 +70,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     List<Verse> englishResults = const <Verse>[];
     String? notice;
 
-    if (englishVersion == EnglishBibleVersion.esv) {
-      final available = ref.read(
-        englishVersionAvailableProvider(EnglishBibleVersion.esv),
-      );
-      if (!available) {
-        notice =
-            'Enable AI Powered features in More → AI API and add your ESV API key in More to search the ESV.';
-      } else {
-        try {
-          englishResults = await ref.read(esvServiceProvider).search(query);
-        } catch (_) {
-          notice = 'ESV search failed. Check your API key and network access.';
-        }
-      }
-    } else if (nativeLanguage != null) {
+    if (nativeLanguage != null) {
       englishResults = bible.search(query, nativeLanguage);
     }
 
@@ -101,6 +86,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _onChanged(String query) {
+    _searchToken++;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), () {
       _runSearch(query);
@@ -108,6 +94,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _clear() {
+    _debounce?.cancel();
+    _searchToken++;
     _controller.clear();
     setState(() {
       _query = '';

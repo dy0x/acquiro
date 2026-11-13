@@ -39,7 +39,25 @@ final aiServiceProvider = Provider<AiService>((ref) {
   return service;
 });
 
+class AiRequestException implements Exception {
+  final String message;
+  const AiRequestException(this.message);
+  @override
+  String toString() => message;
+}
+
 class AiService {
+  static String errorMessage(Object error) {
+    if (error is AiRequestException) return error.message;
+    if (error is TimeoutException) {
+      return 'AI took too long. Tap Retry to try again.';
+    }
+    if (error is http.ClientException) {
+      return 'Could not connect to AI. Check your connection, then tap Retry.';
+    }
+    return 'AI could not complete this request. Tap Retry or check More → AI API.';
+  }
+
   final http.Client _client;
   final AppleAiService _apple;
   final _cache = <String, String>{};
@@ -77,12 +95,14 @@ class AiService {
     required AiTask task,
   }) {
     if (selection.selectedText.length > 600) {
-      return Future.error(Exception('Select a shorter passage for AI help.'));
+      return Future.error(
+        const AiRequestException('Select a shorter passage for AI help.'),
+      );
     }
     if (configuration.provider != AiProvider.apple &&
         configuration.apiKey.trim().isEmpty) {
       return Future.error(
-        Exception(
+        AiRequestException(
           'Add your ${configuration.provider.label} API key in More → AI API.',
         ),
       );
@@ -256,7 +276,9 @@ class AiService {
     }
     final deepSeek = configuration.provider == AiProvider.deepSeek;
     final model = configuration.model.trim();
-    if (model.isEmpty) throw Exception('Choose a model in More → AI API.');
+    if (model.isEmpty) {
+      throw const AiRequestException('Choose a model in More → AI API.');
+    }
     final response = await _client
         .post(
           Uri.parse(
@@ -291,23 +313,26 @@ class AiService {
           ),
         )
         .timeout(const Duration(seconds: 45));
+    if (response.statusCode != 200) {
+      throw AiRequestException(switch (response.statusCode) {
+        401 || 403 => 'Check your API key and access in More → AI API.',
+        429 => 'AI request limit reached. Wait a moment, then tap Retry.',
+        >= 500 => 'AI is temporarily unavailable. Try Retry in a moment.',
+        _ =>
+          'AI request failed. Check the model in More → AI API, then tap Retry.',
+      });
+    }
     final dynamic decoded;
     try {
       decoded = jsonDecode(response.body);
     } catch (_) {
-      throw Exception(
-        '${configuration.provider.label} returned an invalid response (${response.statusCode}).',
+      throw const AiRequestException(
+        'AI returned an invalid response. Tap Retry.',
       );
     }
     if (decoded is! Map<String, dynamic>) {
-      throw Exception('Invalid AI response.');
-    }
-    if (response.statusCode != 200) {
-      final error = decoded['error'];
-      throw Exception(
-        error is Map
-            ? error['message'] ?? 'AI request failed (${response.statusCode}).'
-            : 'AI request failed (${response.statusCode}).',
+      throw const AiRequestException(
+        'AI returned an invalid response. Tap Retry.',
       );
     }
     String? text;
@@ -315,7 +340,7 @@ class AiService {
       final choices = decoded['choices'];
       if (choices is List && choices.isNotEmpty && choices.first is Map) {
         if (choices.first['finish_reason'] == 'length') {
-          throw Exception(
+          throw const AiRequestException(
             'AI reached the response limit. Try a shorter selection.',
           );
         }
@@ -326,7 +351,7 @@ class AiService {
       }
     } else {
       if (decoded['status'] == 'incomplete') {
-        throw Exception(
+        throw const AiRequestException(
           'AI reached the response limit. Try a shorter selection.',
         );
       }
@@ -350,8 +375,8 @@ class AiService {
       }
     }
     if (text == null || text.trim().isEmpty) {
-      throw Exception(
-        '${configuration.provider.label} returned an empty response.',
+      throw const AiRequestException(
+        'AI returned an empty response. Tap Retry.',
       );
     }
     return text.trim();

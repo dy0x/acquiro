@@ -31,8 +31,40 @@ class _TranscriptSettingsSheetState
     extends ConsumerState<TranscriptSettingsSheet> {
   bool _preparing = false;
   String? _error;
+  bool _checking = true;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkResources();
+  }
+
+  Future<void> _checkResources() async {
+    try {
+      final status = await ref
+          .read(transcriptTranslationServiceProvider)
+          .resourceStatus(widget.locale);
+      if (!mounted) return;
+      setState(() {
+        _ready = status == 'ready';
+        if (status == 'unavailable') {
+          _error = 'Chinese–English translation is unavailable on this device.';
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Unable to check language resources. Try setup again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
 
   Future<void> _prepareTranslation() async {
+    if (_preparing || _checking) return;
     setState(() {
       _preparing = true;
       _error = null;
@@ -42,10 +74,17 @@ class _TranscriptSettingsSheetState
           .read(transcriptTranslationServiceProvider)
           .prepare(widget.locale);
       if (!mounted) return;
+      setState(() => _ready = true);
       ref.read(transcriptTranslationRevisionProvider.notifier).state++;
       ref.read(transcriptShowTranslationProvider.notifier).state = true;
     } on PlatformException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(
+          () => _error = error.code == 'cancelled'
+              ? 'Setup cancelled. Try again when you are ready.'
+              : 'Language setup failed. Check your connection and retry.',
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -130,18 +169,38 @@ class _TranscriptSettingsSheetState
                   style: TextStyle(color: colors.muted, fontSize: 12),
                 ),
               ),
-              TextButton(
-                onPressed: _preparing ? null : _prepareTranslation,
-                child: Text(
-                  _preparing
-                      ? 'Preparing translation…'
-                      : 'Download Chinese–English',
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    _preparing
+                        ? 'Preparing Chinese–English. Follow Apple’s download prompt if needed.'
+                        : _checking
+                        ? 'Checking language resources…'
+                        : _error ??
+                              (_ready
+                                  ? 'Chinese–English ready offline.'
+                                  : 'Chinese–English download required.'),
+                    style: TextStyle(color: colors.muted),
+                  ),
                 ),
               ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(_error!, style: TextStyle(color: colors.muted)),
+              if (!_ready || _error != null)
+                TextButton(
+                  onPressed: _preparing || _checking
+                      ? null
+                      : _prepareTranslation,
+                  child: Text(
+                    _preparing
+                        ? 'Preparing / downloading…'
+                        : _error != null
+                        ? 'Retry setup'
+                        : 'Download Chinese–English',
+                  ),
                 ),
             ],
           ),

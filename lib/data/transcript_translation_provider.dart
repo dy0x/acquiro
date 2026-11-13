@@ -8,6 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class TranscriptTranslationService {
   static const _channel = MethodChannel('acquiro/translation');
 
+  Future<String> resourceStatus(String locale) async =>
+      await _channel.invokeMethod<String>('resourceStatus', {
+        'locale': locale,
+      }) ??
+      'unavailable';
+
   Future<void> prepare(String locale) =>
       _channel.invokeMethod<void>('prepare', {'locale': locale});
 
