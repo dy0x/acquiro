@@ -527,6 +527,11 @@ class _AcknowledgementsSheet extends StatelessWidget {
         Icons.translate_outlined,
       ),
       (
+        'Make Me a Hanzi',
+        'Chinese character component data. Licensed under LGPL 3.0 or later.\nhttps://github.com/skishore/makemeahanzi',
+        Icons.translate_outlined,
+      ),
+      (
         'NotoSansSC & NotoSerifSC',
         'Google Noto Fonts — CJK Simplified Chinese.\nLicensed under the SIL Open Font Licence 1.1.',
         Icons.text_fields_outlined,
@@ -618,6 +623,24 @@ class _AcknowledgementsSheet extends StatelessWidget {
               ),
             );
           }),
+          TextButton(
+            onPressed: () async {
+              final notices = await Future.wait(
+                ['SOURCE.txt', 'COPYING', 'LGPL', 'GPL'].map(
+                  (file) => rootBundle.loadString(
+                    'assets/data/character_components/$file',
+                  ),
+                ),
+              );
+              if (!context.mounted) return;
+              showLicensePage(
+                context: context,
+                applicationName: 'Make Me a Hanzi',
+                applicationLegalese: notices.join('\n\n'),
+              );
+            },
+            child: const Text('Make Me a Hanzi license'),
+          ),
         ],
       ),
     );
