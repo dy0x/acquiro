@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/preferences.dart';
@@ -41,18 +40,6 @@ class CharacterComponentsView extends ConsumerWidget {
           ),
           data: (data) => ListView(
             children: [
-              Text(
-                'Character components · Offline prototype',
-                style: TextStyle(
-                  color: colors.text,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Structural parts, not explanations of meaning or origin. ？ marks an unknown part.',
-                style: TextStyle(color: colors.muted, height: 1.5),
-              ),
               for (final character in characters) ...[
                 const SizedBox(height: 20),
                 Text(
@@ -74,20 +61,12 @@ class CharacterComponentsView extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    'Structure: ${parts.structure}',
-                    style: TextStyle(
-                      fontFamily: font,
-                      fontSize: 18,
-                      color: colors.text,
-                    ),
-                  ),
-                  Text(
                     'Dictionary radical: ${parts.radical}',
                     style: TextStyle(fontFamily: font, color: colors.muted),
                   ),
                   if (parts.partial)
                     Text(
-                      'Incomplete decomposition in the source.',
+                      'Some components are unknown.',
                       style: TextStyle(color: colors.muted),
                     ),
                   if (parts.structure == character)
@@ -108,24 +87,6 @@ class CharacterComponentsView extends ConsumerWidget {
                 ],
                 Divider(color: colors.divider, height: 24),
               ],
-              TextButton(
-                onPressed: () async {
-                  final notices = await Future.wait(
-                    ['SOURCE.txt', 'COPYING', 'LGPL', 'GPL'].map(
-                      (file) => rootBundle.loadString(
-                        'assets/data/character_components/$file',
-                      ),
-                    ),
-                  );
-                  if (!context.mounted) return;
-                  showLicensePage(
-                    context: context,
-                    applicationName: 'Character components',
-                    applicationLegalese: notices.join('\n\n'),
-                  );
-                },
-                child: const Text('Make Me a Hanzi · Source & licenses'),
-              ),
             ],
           ),
         );

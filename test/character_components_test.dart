@@ -56,6 +56,7 @@ void main() {
       find.text('Components unavailable in this dataset.'),
       findsOneWidget,
     );
-    expect(find.text('Make Me a Hanzi · Source & licenses'), findsOneWidget);
+    expect(find.textContaining('Structure:'), findsNothing);
+    expect(find.textContaining('Source & licenses'), findsNothing);
   });
 }

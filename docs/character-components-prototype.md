@@ -3,8 +3,7 @@
 Select a word in the reader, open its definition panel and tap **Components**.
 This free section loads a bundled asset lazily; no AI or network is used.
 Each selected Han scalar is shown in order, including repeated characters.
-Source IDS leaves and the original structural notation are shown separately
-from the dictionary radical. There are no semantic, phonetic or origin claims.
+Source IDS leaves are shown separately from the dictionary radical. There are no semantic, phonetic or origin claims.
 Unknown parts remain ？. Missing, unknown-only, unsupported and malformed
 structures show unavailable. Records are never recursively expanded.
 
@@ -15,7 +14,7 @@ https://github.com/skishore/makemeahanzi/tree/bddc96d41bef78427ed0e034e9f7e31d71
 
 The complete unmodified dictionary source is bundled (2,570,140 bytes;
 9,574 records), with upstream COPYING and LGPL/GPL license texts. Source,
-commit and license text are also accessible from the Components view.
+commit and license text are accessible from More → Acknowledgements.
 SHA-256: `744bb05d5b0742e9ee35c37791f94d56a173349b3367569e7ca11e510364d203`.
 No graphics data is used. Dictionary data is LGPL-3.0-or-later;
 app source licensing is unchanged. Review iOS distribution obligations before
