@@ -1,0 +1,7 @@
+Make Me a Hanzi
+https://github.com/skishore/makemeahanzi
+Commit: bddc96d41bef78427ed0e034e9f7e31d71fd1b92
+Retrieved: 2026-11-13
+dictionary.txt is unmodified upstream source, LGPL-3.0-or-later.
+Only character, radical and decomposition are used; etymology is not displayed.
+COPYING contains upstream notices. No graphics.txt data is included.
