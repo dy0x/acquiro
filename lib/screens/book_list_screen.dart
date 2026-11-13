@@ -7,6 +7,7 @@ import '../data/preferences.dart';
 import '../models/book.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
+import '../widgets/passage_selector_status.dart';
 import '../widgets/settings_sheet.dart';
 
 class BookListScreen extends ConsumerWidget {
@@ -19,10 +20,13 @@ class BookListScreen extends ConsumerWidget {
     final colors = AppColors.of(context);
 
     return bibleAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
+      skipLoadingOnRefresh: false,
+      loading: () => const PassageSelectorStatus(title: 'Bible'),
+      error: (_, _) => PassageSelectorStatus(
+        title: 'Bible',
+        message: 'Could not load the Bible.',
+        onRetry: () => ref.invalidate(bibleRepositoryProvider),
       ),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (bible) => Scaffold(
         appBar: AppBar(
           title: Text(targetLang == TargetLanguage.chineseCUV ? '圣经' : 'Bible'),

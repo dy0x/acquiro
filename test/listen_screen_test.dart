@@ -10,6 +10,7 @@ import 'package:acquiro/services/segmentation_service.dart';
 import 'package:acquiro/services/transcription_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/tappable_chinese_text.dart';
+import 'package:acquiro/widgets/transcript_settings_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,10 @@ class _Speech implements TranscriptionService {
   final bus = StreamController<Map<dynamic, dynamic>>.broadcast();
   final bool supported;
   int starts = 0;
+  int reads = 0;
+  bool failRead = false;
+  bool failHistory = false;
+  final readIds = <String>[];
   int stops = 0;
   String status = 'idle';
   Map<String, dynamic>? session;
@@ -88,11 +93,19 @@ class _Speech implements TranscriptionService {
   @override
   Future<Map<dynamic, dynamic>> getSnapshot() async => snapshot;
   @override
-  Future<List<TranscriptSession>> listSessions() async =>
-      session == null ? [] : [TranscriptSession.fromMap(session!)];
+  Future<List<TranscriptSession>> listSessions() async {
+    if (failHistory) throw StateError('history failed');
+    return session == null ? [] : [TranscriptSession.fromMap(session!)];
+  }
+
   @override
-  Future<TranscriptSession?> readSession(String id) async =>
-      session == null ? null : TranscriptSession.fromMap(session!);
+  Future<TranscriptSession?> readSession(String id) async {
+    reads++;
+    readIds.add(id);
+    if (failRead) throw StateError('load failed');
+    return session == null ? null : TranscriptSession.fromMap(session!);
+  }
+
   @override
   Future<void> deleteSession(String id) async {}
 }
@@ -136,6 +149,149 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'saved transcript retries only on request and preserves recording',
+    (tester) async {
+      final service = _Speech();
+      addTearDown(service.bus.close);
+      await service.startSession('zh-CN');
+      service.speech('one', '神', finalText: true);
+      service.failRead = true;
+      await mount(
+        tester,
+        service,
+        child: const SavedTranscriptScreen(sessionId: 'session'),
+      );
+      expect(find.text('Unable to load this transcript.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      expect(service.reads, 1);
+      service.failRead = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(service.readIds, ['session', 'session']);
+      expect(find.byType(TappableChineseText), findsOneWidget);
+      expect(service.status, 'recording');
+      expect(service.session!['id'], 'session');
+      expect(service.starts, 1);
+      expect(service.stops, 0);
+    },
+  );
+
+  testWidgets('language setup shows failure, retry, downloading and ready', (
+    tester,
+  ) async {
+    const channel = MethodChannel('acquiro/translation');
+    var prepares = 0;
+    final download = Completer<void>();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'resourceStatus') return 'downloadRequired';
+      if (call.method == 'prepare') {
+        prepares++;
+        if (prepares == 1) throw PlatformException(code: 'translation_failed');
+        await download.future;
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    await mount(
+      tester,
+      service,
+      child: const Scaffold(body: TranscriptSettingsSheet()),
+    );
+    expect(find.text('Chinese–English download required.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Download Chinese–English'));
+    await tester.tap(find.text('Download Chinese–English'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Language setup failed. Check your connection and retry.'),
+      findsOneWidget,
+    );
+    expect(prepares, 1);
+    await tester.tap(find.text('Retry setup'));
+    await tester.pump();
+    expect(find.text('Preparing / downloading…'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.widgetWithText(TextButton, 'Preparing / downloading…'),
+          )
+          .onPressed,
+      isNull,
+    );
+    download.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Chinese–English ready offline.'), findsOneWidget);
+    expect(find.text('Download Chinese–English'), findsNothing);
+    expect(service.starts, 0);
+    expect(service.stops, 0);
+  });
+
+  testWidgets(
+    'installed language resources are ready without another download',
+    (tester) async {
+      const channel = MethodChannel('acquiro/translation');
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call.method);
+        return 'ready';
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      final service = _Speech();
+      addTearDown(service.bus.close);
+      await mount(
+        tester,
+        service,
+        child: const Scaffold(body: TranscriptSettingsSheet()),
+      );
+      expect(find.text('Chinese–English ready offline.'), findsOneWidget);
+      expect(find.text('Download Chinese–English'), findsNothing);
+      expect(calls, ['resourceStatus']);
+    },
+  );
+
+  testWidgets('history retry retains existing saved text', (tester) async {
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    await service.startSession('zh-CN');
+    service.speech('one', '神', finalText: true);
+    await service.stopSession();
+    await mount(tester, service, child: const TranscriptHistoryScreen());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TranscriptHistoryScreen)),
+    );
+    service.failHistory = true;
+    await container.read(transcriptionProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+    expect(find.text('Sermon'), findsOneWidget);
+    expect(find.text('Unable to load saved transcripts.'), findsOneWidget);
+    service.failHistory = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unable to load saved transcripts.'), findsNothing);
+    expect(
+      container.read(transcriptionProvider).sessions.single.plainText,
+      '神',
+    );
+    expect(service.starts, 1);
+    expect(service.stops, 1);
+  });
 
   testWidgets('unsupported devices explain availability and disable starting', (
     tester,

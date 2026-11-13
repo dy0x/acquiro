@@ -183,9 +183,9 @@ class BibleRepository {
 }
 
 final bibleRepositoryProvider =
-    AsyncNotifierProvider<_BibleNotifier, BibleRepository>(_BibleNotifier.new);
+    AsyncNotifierProvider<BibleNotifier, BibleRepository>(BibleNotifier.new);
 
-class _BibleNotifier extends AsyncNotifier<BibleRepository> {
+class BibleNotifier extends AsyncNotifier<BibleRepository> {
   @override
   Future<BibleRepository> build() {
     final targetLang = ref.watch(targetLanguageProvider);

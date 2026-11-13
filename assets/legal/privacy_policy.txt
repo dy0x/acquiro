@@ -32,7 +32,6 @@ Cloud providers apply their own privacy policies, retention periods, and process
 
 Other online features
 
-When available and configured, ESV passage and search requests send the requested Bible reference or search terms and your ESV API key directly to Crossway's ESV API.
 
 Image search uses Apple on-device AI when available to suggest search terms. It sends the search terms to Bing and, if needed, Wikipedia and Wikimedia Commons. Loading image previews or full images also contacts the image host. Opening an external dictionary sends the selected word in a web address to the chosen dictionary website. These services receive ordinary connection information, including your IP address, and apply their own privacy policies. Bundled dictionary lookup does not require these external sites.
 

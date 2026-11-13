@@ -20,7 +20,7 @@ Acquiro combines Bible reading with language lookup. Chinese is the current focu
 
 ## Operating context
 
-Readers browse scripture by verse or paragraph, consult English translations, and look up unfamiliar words. Search and saved verses help readers return to passages. Saved verses currently last only for the app session.
+Readers browse scripture by verse or paragraph, consult English translations, and look up unfamiliar words. Search and saved verses help readers return to passages. Saved verses retain their references and original text across app restarts.
 
 ## Capabilities and constraints
 

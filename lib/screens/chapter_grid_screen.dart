@@ -7,6 +7,7 @@ import '../data/preferences.dart';
 import '../models/book.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
+import '../widgets/passage_selector_status.dart';
 
 class ChapterGridScreen extends ConsumerWidget {
   final String bookAbbr;
@@ -20,14 +21,22 @@ class ChapterGridScreen extends ConsumerWidget {
     final colors = AppColors.of(context);
 
     return bibleAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator(strokeWidth: 1.5)),
+      skipLoadingOnRefresh: false,
+      loading: () => const PassageSelectorStatus(title: 'Select a chapter'),
+      error: (_, _) => PassageSelectorStatus(
+        title: 'Select a chapter',
+        message: 'Could not load the Bible.',
+        onRetry: () => ref.invalidate(bibleRepositoryProvider),
       ),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (bible) {
         final book = bible.bookByAbbr(bookAbbr, targetLang.bibleLanguage);
-        if (book == null) {
-          return const Scaffold(body: Center(child: Text('Book not found')));
+        if (book == null || book.chapterCount == 0) {
+          return PassageSelectorStatus(
+            title: 'Select a chapter',
+            message:
+                'This book is unavailable in this language. Go back to choose another book.',
+            onRetry: () => ref.invalidate(bibleRepositoryProvider),
+          );
         }
         return _ChapterGrid(book: book, targetLang: targetLang, colors: colors);
       },
@@ -133,18 +142,24 @@ class _ChapterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Semantics(
+      label: 'Chapter $number',
+      button: true,
+      excludeSemantics: true,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: colors.border, width: 0.5),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          '$number',
-          style: TextStyle(fontSize: 16, color: colors.text),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: colors.border, width: 0.5),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            '$number',
+            style: TextStyle(fontSize: 16, color: colors.text),
+          ),
         ),
       ),
     );
