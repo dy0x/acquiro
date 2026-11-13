@@ -48,10 +48,11 @@ class CharacterComponentsView extends ConsumerWidget {
           data: (data) => ListView(
             children: [
               if (wordGlosses.isNotEmpty) ...[
-                Text('Word meaning', style: TextStyle(color: colors.muted)),
                 Text(
-                  wordGlosses.join('; '),
-                  style: TextStyle(color: colors.text),
+                  wordGlosses.first,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: colors.muted),
                 ),
               ],
               for (final character in characters) ...[
@@ -64,14 +65,18 @@ class CharacterComponentsView extends ConsumerWidget {
                     color: colors.text,
                   ),
                 ),
-                if (dictionary.valueOrNull?.lookup(character) case final entry?)
-                  Text(
-                    [
-                      entry.reading,
-                      ...entry.glosses,
-                    ].where((value) => value.isNotEmpty).join(' · '),
-                    style: TextStyle(color: colors.muted),
-                  ),
+                if (characters.length > 1)
+                  if (dictionary.valueOrNull?.lookup(character)
+                      case final entry?)
+                    Text(
+                      [
+                        entry.reading,
+                        if (entry.glosses.isNotEmpty) entry.glosses.first,
+                      ].where((value) => value.isNotEmpty).join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.muted),
+                    ),
                 const SizedBox(height: 6),
                 if (data.lookup(character) case final parts?) ...[
                   if (parts.parts.every((part) => part == '？'))
