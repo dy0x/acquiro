@@ -9,6 +9,7 @@ import '../models/ai_configuration.dart';
 import '../models/language.dart';
 import '../models/reader_selection.dart';
 import 'apple_ai_service.dart';
+import 'example_sentences.dart';
 
 enum AiTask { explain, breakdown, translate, examples }
 
@@ -103,6 +104,13 @@ class AiService {
       key,
       () => _generate(configuration, prompt, selection.language, task)
           .then((result) {
+            if (task == AiTask.examples &&
+                parseExampleSentences(
+                  result,
+                  selectedWord: selection.selectedText,
+                ).isEmpty) {
+              return result;
+            }
             _cache[key] = result;
             if (_cache.length > 128) _cache.remove(_cache.keys.first);
             return result;
@@ -363,9 +371,9 @@ class AiService {
     };
     final format = switch (task) {
       AiTask.examples =>
-        'Write exactly 3 short, natural example sentences using the selected word with the meaning it has in the supplied passage. Use the selected source language (simplified Mandarin Chinese for Chinese selections). Each sentence should be beginner-friendly and preferably under 15 words or 20 Chinese characters. Give an accurate English translation immediately below each sentence. Return only these repeated labels, content on the same line: Source: [sentence] then English: [translation]. Separate pairs with a blank line. No introduction, numbering, pinyin, commentary, or Bible references. These are newly written examples, not quotations.',
+        'Write exactly 3 short, natural example sentences using the selected word with the meaning it has in the supplied passage. Use the selected source language (simplified Mandarin Chinese for Chinese selections). Each sentence should be beginner-friendly and preferably under 15 words or 20 Chinese characters. Give an accurate English translation immediately below each sentence. Return only these repeated labels, content on the same line: Source: followed by the complete sentence, then English: followed by its translation. Every example must be a distinct complete sentence, not the selected word alone. Separate pairs with a blank line. No introduction, numbering, pinyin, commentary, or Bible references. These are newly written examples, not quotations.',
       AiTask.explain =>
-        'Explain the selected word in context in at most 65 words. Use separate lines:\nMeaning:\n[meaning]\nGrammar:\n[grammar]\nContext:\n[why it fits]',
+        'Explain the selected word in context in at most 65 words. Use three labeled lines: Meaning:, Grammar:, and Context:, each followed by your answer. Do not repeat the input, print placeholders, brackets, or a Data section.',
       AiTask.breakdown =>
         'Break the supplied passage into 2–4 short, consecutive phrases in source order, at most 100 words total. Copy each phrase exactly from the passage. Give each phrase its own accurate meaning and one simple grammar note in everyday language. Do not repeat the whole passage or treat a pronunciation as a source phrase. Use these three labels for each phrase: Phrase:, Meaning:, Grammar:. Put the actual content after each colon on the same line, with a blank line between phrases. Do not print placeholders, square brackets, quotation marks around fields, or an introductory heading.',
       AiTask.translate =>

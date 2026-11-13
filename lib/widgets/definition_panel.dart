@@ -1,3 +1,4 @@
+import '../services/labeled_ai_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -363,6 +364,7 @@ class _PanelContent extends ConsumerWidget {
       DefinitionPanelSection.images => _ImagesContent(selection: selection),
       DefinitionPanelSection.examples => _AiContent(
         title: 'Example sentences · AI',
+        selectedWord: selection.selectedText,
         task: AiTask.examples,
         future: ref
             .watch(aiServiceProvider)
@@ -919,11 +921,13 @@ class _AiContent extends StatelessWidget {
   final String title;
   final AiTask task;
   final Future<String> future;
+  final String? selectedWord;
 
   const _AiContent({
     required this.title,
     required this.task,
     required this.future,
+    this.selectedWord,
   });
 
   @override
@@ -949,6 +953,7 @@ class _AiContent extends StatelessWidget {
           title: title,
           task: task,
           text: snapshot.data ?? '',
+          selectedWord: selectedWord,
         );
       },
     );
@@ -959,11 +964,13 @@ class _StructuredAiView extends ConsumerWidget {
   final String title;
   final AiTask task;
   final String text;
+  final String? selectedWord;
 
   const _StructuredAiView({
     required this.title,
     required this.task,
     required this.text,
+    this.selectedWord,
   });
 
   @override
@@ -1001,11 +1008,11 @@ class _StructuredAiView extends ConsumerWidget {
     ReaderFontStyle fontStyle,
   ) {
     final colors = AppColors.of(context);
-    final examples = parseExampleSentences(text);
+    final examples = parseExampleSentences(text, selectedWord: selectedWord);
     if (examples.isEmpty) {
       return [
         Text(
-          'Could not read the generated examples. Try again with another word.',
+          'Could not generate example sentences. Switch tabs and return to try again.',
           style: TextStyle(color: colors.muted),
         ),
       ];
@@ -1044,7 +1051,7 @@ class _StructuredAiView extends ConsumerWidget {
   }
 
   List<Widget> _buildExplain(BuildContext context, String text) {
-    final sections = _parseLabeledSections(text, const [
+    final sections = parseLabeledAiSections(text, const [
       'Meaning',
       'Grammar',
       'Context',
@@ -1056,7 +1063,7 @@ class _StructuredAiView extends ConsumerWidget {
   }
 
   List<Widget> _buildTranslate(BuildContext context, String text) {
-    final sections = _parseLabeledSections(text, const [
+    final sections = parseLabeledAiSections(text, const [
       'Word',
       'Verse',
       'Note',
@@ -1079,41 +1086,6 @@ class _StructuredAiView extends ConsumerWidget {
           ),
         )
         .toList();
-  }
-
-  Map<String, String> _parseLabeledSections(String text, List<String> labels) {
-    final lines = text.split('\n');
-    final result = <String, String>{};
-    String? current;
-    final buffer = StringBuffer();
-
-    void flush() {
-      if (current == null) return;
-      final value = buffer.toString().trim();
-      if (value.isNotEmpty) result[current] = value;
-      buffer.clear();
-    }
-
-    for (final raw in lines) {
-      final line = raw.trim();
-      String? matched;
-      for (final label in labels) {
-        if (line == '$label:') {
-          matched = label;
-          break;
-        }
-      }
-      if (matched != null) {
-        flush();
-        current = matched;
-        continue;
-      }
-      if (current == null) continue;
-      if (buffer.isNotEmpty) buffer.writeln();
-      buffer.write(line);
-    }
-    flush();
-    return result;
   }
 }
 
