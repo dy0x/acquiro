@@ -2,6 +2,14 @@ import 'package:acquiro/services/sentence_breakdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('parses the inline labels shown on iPhone', () {
+    final items = parseSentenceBreakdown(
+      'Phrase: 长老和审判官就要出去; Meaning: The elders leave; Grammar: A clause.',
+    );
+    expect(items.single.segment, '长老和审判官就要出去');
+    expect(items.single.meaning, 'The elders leave');
+    expect(items.single.explanation, 'A clause.');
+  });
   test('inline Apple labels keep meanings with their own phrases', () {
     final items = parseSentenceBreakdown('''
 Sentence breakdown:

@@ -1,3 +1,4 @@
+import '../services/labeled_ai_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -363,6 +364,7 @@ class _PanelContent extends ConsumerWidget {
       DefinitionPanelSection.images => _ImagesContent(selection: selection),
       DefinitionPanelSection.examples => _AiContent(
         title: 'Example sentences · AI',
+        selectedWord: selection.selectedText,
         task: AiTask.examples,
         future: ref
             .watch(aiServiceProvider)
@@ -919,11 +921,13 @@ class _AiContent extends StatelessWidget {
   final String title;
   final AiTask task;
   final Future<String> future;
+  final String? selectedWord;
 
   const _AiContent({
     required this.title,
     required this.task,
     required this.future,
+    this.selectedWord,
   });
 
   @override
@@ -949,6 +953,7 @@ class _AiContent extends StatelessWidget {
           title: title,
           task: task,
           text: snapshot.data ?? '',
+          selectedWord: selectedWord,
         );
       },
     );
@@ -959,11 +964,13 @@ class _StructuredAiView extends ConsumerWidget {
   final String title;
   final AiTask task;
   final String text;
+  final String? selectedWord;
 
   const _StructuredAiView({
     required this.title,
     required this.task,
     required this.text,
+    this.selectedWord,
   });
 
   @override
@@ -1001,11 +1008,11 @@ class _StructuredAiView extends ConsumerWidget {
     ReaderFontStyle fontStyle,
   ) {
     final colors = AppColors.of(context);
-    final examples = parseExampleSentences(text);
+    final examples = parseExampleSentences(text, selectedWord: selectedWord);
     if (examples.isEmpty) {
       return [
         Text(
-          'Could not read the generated examples. Try again with another word.',
+          'Could not generate example sentences. Switch tabs and return to try again.',
           style: TextStyle(color: colors.muted),
         ),
       ];
@@ -1013,7 +1020,7 @@ class _StructuredAiView extends ConsumerWidget {
     return [
       for (final example in examples)
         Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.only(bottom: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1037,6 +1044,8 @@ class _StructuredAiView extends ConsumerWidget {
                   height: 1.4,
                 ),
               ),
+              const SizedBox(height: 16),
+              Divider(height: 1, color: colors.divider),
             ],
           ),
         ),
@@ -1044,7 +1053,7 @@ class _StructuredAiView extends ConsumerWidget {
   }
 
   List<Widget> _buildExplain(BuildContext context, String text) {
-    final sections = _parseLabeledSections(text, const [
+    final sections = parseLabeledAiSections(text, const [
       'Meaning',
       'Grammar',
       'Context',
@@ -1056,7 +1065,7 @@ class _StructuredAiView extends ConsumerWidget {
   }
 
   List<Widget> _buildTranslate(BuildContext context, String text) {
-    final sections = _parseLabeledSections(text, const [
+    final sections = parseLabeledAiSections(text, const [
       'Word',
       'Verse',
       'Note',
@@ -1080,41 +1089,6 @@ class _StructuredAiView extends ConsumerWidget {
         )
         .toList();
   }
-
-  Map<String, String> _parseLabeledSections(String text, List<String> labels) {
-    final lines = text.split('\n');
-    final result = <String, String>{};
-    String? current;
-    final buffer = StringBuffer();
-
-    void flush() {
-      if (current == null) return;
-      final value = buffer.toString().trim();
-      if (value.isNotEmpty) result[current] = value;
-      buffer.clear();
-    }
-
-    for (final raw in lines) {
-      final line = raw.trim();
-      String? matched;
-      for (final label in labels) {
-        if (line == '$label:') {
-          matched = label;
-          break;
-        }
-      }
-      if (matched != null) {
-        flush();
-        current = matched;
-        continue;
-      }
-      if (current == null) continue;
-      if (buffer.isNotEmpty) buffer.writeln();
-      buffer.write(line);
-    }
-    flush();
-    return result;
-  }
 }
 
 class _SectionCard extends StatelessWidget {
@@ -1126,14 +1100,8 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1146,10 +1114,10 @@ class _SectionCard extends StatelessWidget {
               color: colors.muted,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           _InlineMarkdownText(
             body,
-            style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
+            style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
         ],
       ),
@@ -1171,35 +1139,34 @@ class _BreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             segment,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 19,
               fontWeight: FontWeight.w600,
+              height: 1.4,
               color: colors.text,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           _InlineMarkdownText(
             meaning,
             style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
-          const SizedBox(height: 6),
-          _InlineMarkdownText(
-            explanation,
-            style: TextStyle(fontSize: 14, height: 1.5, color: colors.muted),
-          ),
+          if (explanation.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            _InlineMarkdownText(
+              explanation,
+              style: TextStyle(fontSize: 14, height: 1.5, color: colors.muted),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Divider(height: 1, color: colors.divider),
         ],
       ),
     );
