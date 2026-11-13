@@ -2,6 +2,13 @@ import 'package:acquiro/services/example_sentences.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('does not present repeated single-word translations as examples', () {
+    final examples = parseExampleSentences(
+      'Source: 那里\nEnglish: There\nSource: 那里\nEnglish: There',
+      selectedWord: '那里',
+    );
+    expect(examples, isEmpty);
+  });
   test('keeps complete bilingual pairs and caps the list at three', () {
     final examples = parseExampleSentences('''
 Source: 你好。

@@ -48,7 +48,14 @@ List<SentenceBreakdownItem> parseSentenceBreakdown(String text) {
     r'^(Phrase|Source phrase|Meaning|Explanation|Grammar):\s*(.*)$',
     caseSensitive: false,
   );
-  for (final raw in text.split('\n')) {
+  final normalized = text.replaceAllMapped(
+    RegExp(
+      r'[;；]\s*(?=(?:Phrase|Source phrase|Meaning|Explanation|Grammar):)',
+      caseSensitive: false,
+    ),
+    (_) => '\n',
+  );
+  for (final raw in normalized.split('\n')) {
     final line = raw.trim();
     if (line.isEmpty) {
       boundary = true;
