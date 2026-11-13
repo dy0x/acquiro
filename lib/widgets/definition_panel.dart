@@ -17,6 +17,7 @@ import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
 import 'word_frequency_view.dart';
 import 'word_audio_view.dart';
+import 'character_components_view.dart';
 
 final definitionImageSearchProvider = Provider<ImageSearchService>(
   (ref) => imageSearchService,
@@ -243,6 +244,7 @@ class _ActionChip extends ConsumerWidget {
     final selected = state.activeSection == section;
     final icon = switch (section) {
       DefinitionPanelSection.dictionary => Icons.menu_book_rounded,
+      DefinitionPanelSection.components => Icons.account_tree_outlined,
       DefinitionPanelSection.audio => Icons.volume_up_rounded,
       DefinitionPanelSection.images => Icons.image_rounded,
       DefinitionPanelSection.examples => Icons.subject_rounded,
@@ -253,6 +255,7 @@ class _ActionChip extends ConsumerWidget {
     };
     final label = switch (section) {
       DefinitionPanelSection.dictionary => 'Dictionary',
+      DefinitionPanelSection.components => 'Components',
       DefinitionPanelSection.audio => 'Audio',
       DefinitionPanelSection.images => 'Images',
       DefinitionPanelSection.examples => 'Examples',
@@ -318,7 +321,8 @@ class _ActionChip extends ConsumerWidget {
   }
 
   bool _isSectionEnabled(WidgetRef ref, DefinitionPanelSection section) {
-    if (section == DefinitionPanelSection.dictionary ||
+    if (section == DefinitionPanelSection.components ||
+        section == DefinitionPanelSection.dictionary ||
         section == DefinitionPanelSection.links) {
       return true;
     }
@@ -345,6 +349,10 @@ class _PanelContent extends ConsumerWidget {
     }
 
     return switch (section) {
+      DefinitionPanelSection.components => CharacterComponentsView(
+        text: selection.selectedText,
+        wordGlosses: selection.dictionaryGlosses,
+      ),
       DefinitionPanelSection.dictionary => _DictionaryContent(
         selection: selection,
       ),
@@ -406,13 +414,15 @@ class _PanelContent extends ConsumerWidget {
   }
 
   bool _isSectionFree(DefinitionPanelSection section) {
-    return section == DefinitionPanelSection.dictionary ||
+    return section == DefinitionPanelSection.components ||
+        section == DefinitionPanelSection.dictionary ||
         section == DefinitionPanelSection.links;
   }
 
   String _titleForSection(DefinitionPanelSection section) {
     return switch (section) {
       DefinitionPanelSection.dictionary => 'Dictionary',
+      DefinitionPanelSection.components => 'Components',
       DefinitionPanelSection.audio => 'Word audio',
       DefinitionPanelSection.images => 'Images',
       DefinitionPanelSection.examples => 'Example sentences',

@@ -6,6 +6,7 @@ enum DefinitionPanelSection {
   dictionary,
   audio,
   images,
+  components,
   examples,
   explain,
   breakdown,
