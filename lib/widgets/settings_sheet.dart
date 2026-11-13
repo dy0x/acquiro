@@ -213,6 +213,13 @@ class _SettingsSheet extends ConsumerWidget {
 
               const SizedBox(height: 8),
               _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Keep at least one English version selected for translations and search.',
+                  style: TextStyle(color: colors.muted, fontSize: 12),
+                ),
+              ),
               const _EnglishVersionPicker(),
             ],
           ),
@@ -268,26 +275,7 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
       itemBuilder: (context, index) {
         final version = _versions[index];
         final checked = selected.contains(version);
-        final needsPremium = !ref.watch(
-          premiumEnabledForEnglishVersionProvider(version),
-        );
-        final needsKey = !ref.watch(englishVersionConfiguredProvider(version));
-        final available = !needsPremium && !needsKey;
-
         void toggle() {
-          if (!available) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  needsPremium
-                      ? 'Enable AI Powered features in More → AI API first.'
-                      : 'Add your ESV API key in More first.',
-                ),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-            return;
-          }
           if (checked && selected.length == 1) return;
           final updated = selected.toSet();
           checked ? updated.remove(version) : updated.add(version);
@@ -307,16 +295,11 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
           ),
           title: Text(
             version.displayName,
-            style: TextStyle(color: available ? colors.text : colors.muted),
+            style: TextStyle(color: colors.text),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!available)
-                Text(
-                  needsPremium ? 'PRO' : 'KEY',
-                  style: TextStyle(color: colors.muted, fontSize: 11),
-                ),
               ReorderableDragStartListener(
                 index: index,
                 child: Semantics(
@@ -883,7 +866,7 @@ class _LanguageOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = available ? colors.text : colors.muted;
+    final textColor = colors.text;
     final subtitleColor = available ? colors.muted : colors.verseNumber;
     return InkWell(
       onTap: onTap,

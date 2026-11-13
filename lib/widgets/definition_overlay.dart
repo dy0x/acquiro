@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -100,7 +102,7 @@ class _OverlayWidgetState extends State<_OverlayWidget>
     );
     _scaleAnim = CurvedAnimation(
       parent: _ctrl,
-      curve: Curves.easeOutBack,
+      curve: Curves.easeOutCubic,
     ).drive(Tween(begin: 0.85, end: 1.0));
     _fadeAnim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _displayedSelection = widget.notifier.value?.selection;
@@ -126,28 +128,29 @@ class _OverlayWidgetState extends State<_OverlayWidget>
     final data = widget.notifier.value;
     if (data == null) return const SizedBox.shrink();
 
-    final screen = MediaQuery.of(context).size;
-    final safeTop = MediaQuery.of(context).padding.top;
+    final media = MediaQuery.of(context);
+    final screen = media.size;
     final selection = _displayedSelection ?? data.selection;
     final colors = data.colors;
-
-    const cardWidth = 320.0;
-    const arrowH = 8.0;
-    const gap = 16.0;
-    const verticalOffset = 12.0;
-
-    final fingerX = selection.anchorPosition.dx;
-    final left = (fingerX - cardWidth / 2).clamp(
-      12.0,
-      screen.width - cardWidth - 12,
+    final safeLeft = media.padding.left + 12;
+    final safeRight = screen.width - media.padding.right - 12;
+    final safeTop = media.padding.top + 8;
+    final safeBottom =
+        screen.height -
+        math.max(media.padding.bottom, media.viewInsets.bottom) -
+        8;
+    final cardWidth = math.min(320.0, math.max(0.0, safeRight - safeLeft));
+    final cardHeight = math.min(320.0, math.max(0.0, safeBottom - safeTop));
+    final left = (selection.anchorPosition.dx - cardWidth / 2).clamp(
+      safeLeft,
+      math.max(safeLeft, safeRight - cardWidth),
     );
-
-    final fingerY = selection.anchorPosition.dy;
-    const estimatedCardH = 284.0;
-    final showAbove = fingerY - estimatedCardH - arrowH - gap > safeTop + 8;
-    final top = showAbove
-        ? fingerY - estimatedCardH - arrowH - gap + verticalOffset
-        : fingerY + arrowH + gap + verticalOffset;
+    final showAbove = selection.anchorPosition.dy - cardHeight - 16 >= safeTop;
+    final top =
+        (showAbove
+                ? selection.anchorPosition.dy - cardHeight - 16
+                : selection.anchorPosition.dy + 16)
+            .clamp(safeTop, math.max(safeTop, safeBottom - cardHeight));
 
     return Positioned.fill(
       child: Stack(
@@ -160,9 +163,10 @@ class _OverlayWidgetState extends State<_OverlayWidget>
             ),
           ),
           Positioned(
-            left: left,
-            top: top,
+            left: left.toDouble(),
+            top: top.toDouble(),
             width: cardWidth,
+            height: cardHeight,
             child: FadeTransition(
               opacity: _fadeAnim,
               child: ScaleTransition(
@@ -234,123 +238,119 @@ class _DefinitionCardState extends ConsumerState<_DefinitionCard> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onExpand,
-                onVerticalDragEnd: (details) {
-                  if ((details.primaryVelocity ?? 0) < -180) {
-                    onExpand?.call();
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text.rich(
-                              ref.watch(toneColoringProvider) &&
-                                      selection.language ==
-                                          TargetLanguage.chineseCUV
-                                  ? chineseToneSpan(
-                                      text: selection.selectedText,
-                                      entry: selection.entry,
-                                      colors: colors,
-                                    )
-                                  : TextSpan(text: selection.selectedText),
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                                color: colors.text,
-                                fontFamily: fontFamily,
-                              ),
-                            ),
-                            if (selection.reading.isNotEmpty)
-                              Text(
-                                selection.reading,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: colors.muted,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (selection.frequencies.isNotEmpty) ...[
-                        const SizedBox(width: 12),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.end,
-                          children: selection.frequencies
-                              .map(
-                                (frequency) => WordFrequencyView(
-                                  frequency: frequency,
-                                  colors: colors,
-                                  compact: true,
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: colors.divider),
-              Flexible(
-                child: Scrollbar(
-                  controller: _scrollController,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                    child: Column(
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onExpand,
+                  onVerticalDragEnd: (details) {
+                    if ((details.primaryVelocity ?? 0) < -180) {
+                      onExpand?.call();
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: selection.glosses
-                          .toList()
-                          .asMap()
-                          .entries
-                          .map(
-                            (entry) => Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${entry.key + 1}. ',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: colors.muted,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      entry.value,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        color: colors.text,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text.rich(
+                                ref.watch(toneColoringProvider) &&
+                                        selection.language ==
+                                            TargetLanguage.chineseCUV
+                                    ? chineseToneSpan(
+                                        text: selection.selectedText,
+                                        entry: selection.entry,
+                                        colors: colors,
+                                      )
+                                    : TextSpan(text: selection.selectedText),
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.text,
+                                  fontFamily: fontFamily,
+                                ),
                               ),
-                            ),
-                          )
-                          .toList(),
+                              if (selection.reading.isNotEmpty)
+                                Text(
+                                  selection.reading,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: colors.muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (selection.frequencies.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.end,
+                            children: selection.frequencies
+                                .map(
+                                  (frequency) => WordFrequencyView(
+                                    frequency: frequency,
+                                    colors: colors,
+                                    compact: true,
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ],
+                Divider(height: 1, color: colors.divider),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: selection.glosses
+                        .toList()
+                        .asMap()
+                        .entries
+                        .map(
+                          (entry) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${entry.key + 1}. ',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.muted,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    entry.value,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: colors.text,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

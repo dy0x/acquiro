@@ -15,6 +15,7 @@ import 'screens/search_screen.dart';
 import 'screens/verse_picker_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
+import 'widgets/word_audio_view.dart';
 
 final _router = GoRouter(
   initialLocation: '/bible',
@@ -119,6 +120,16 @@ final _router = GoRouter(
               builder: (c, s) => const MoreScreen(),
               routes: [
                 GoRoute(path: 'ai-api', builder: (c, s) => const AiApiScreen()),
+                GoRoute(
+                  path: 'audio',
+                  builder: (c, s) => Scaffold(
+                    appBar: AppBar(title: const Text('Audio')),
+                    body: const SingleChildScrollView(
+                      padding: EdgeInsets.all(20),
+                      child: WordAudioView(),
+                    ),
+                  ),
+                ),
                 GoRoute(
                   path: 'privacy',
                   builder: (c, s) => const PrivacyPolicyScreen(),

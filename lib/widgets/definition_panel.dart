@@ -7,6 +7,7 @@ import '../data/definition_panel_controller.dart';
 import '../data/preferences.dart';
 import '../data/saved_verses_provider.dart';
 import '../models/image_search_result.dart';
+import '../models/ai_configuration.dart';
 import '../models/reader_selection.dart';
 import '../models/language.dart';
 import '../models/saved_verse.dart';
@@ -136,12 +137,14 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                           ),
                         ),
                         _PanelNavButton(
+                          label: 'Previous word',
                           icon: Icons.arrow_back_ios_new_rounded,
                           enabled: state.canSelectPrevious,
                           colors: colors,
                           onTap: controller.selectPrevious,
                         ),
                         _PanelNavButton(
+                          label: 'Next word',
                           icon: Icons.arrow_forward_ios_rounded,
                           enabled: state.canSelectNext,
                           colors: colors,
@@ -149,6 +152,9 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                         ),
                         if (savedVerse != null)
                           IconButton(
+                            tooltip: isSaved
+                                ? 'Remove saved verse'
+                                : 'Save verse',
                             onPressed: () {
                               ref
                                   .read(savedVersesProvider.notifier)
@@ -162,6 +168,7 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                             ),
                           ),
                         IconButton(
+                          tooltip: 'Close definition',
                           onPressed: () => Navigator.of(context).pop(),
                           icon: Icon(Icons.close_rounded, color: colors.muted),
                         ),
@@ -206,12 +213,14 @@ class _DefinitionPanelSheet extends ConsumerWidget {
 }
 
 class _PanelNavButton extends StatelessWidget {
+  final String label;
   final IconData icon;
   final bool enabled;
   final AppColors colors;
   final VoidCallback onTap;
 
   const _PanelNavButton({
+    required this.label,
     required this.icon,
     required this.enabled,
     required this.colors,
@@ -221,6 +230,7 @@ class _PanelNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      tooltip: label,
       onPressed: enabled ? onTap : null,
       icon: Icon(
         icon,
@@ -268,53 +278,57 @@ class _ActionChip extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          ref
-              .read(definitionPanelControllerProvider.notifier)
-              .setSection(section);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? colors.text : colors.background,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: selected ? colors.text : colors.border),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 17,
-                color: selected
-                    ? colors.background
-                    : enabled
-                    ? colors.text
-                    : colors.muted,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            ref
+                .read(definitionPanelControllerProvider.notifier)
+                .setSection(section);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? colors.text : colors.background,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: selected ? colors.text : colors.border),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 17,
                   color: selected
                       ? colors.background
                       : enabled
                       ? colors.text
                       : colors.muted,
                 ),
-              ),
-              if (!enabled) ...[
                 const SizedBox(width: 8),
-                Icon(
-                  Icons.lock_rounded,
-                  size: 14,
-                  color: selected ? colors.background : colors.muted,
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? colors.background
+                        : enabled
+                        ? colors.text
+                        : colors.muted,
+                  ),
                 ),
+                if (!enabled) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.lock_rounded,
+                    size: 14,
+                    color: selected ? colors.background : colors.muted,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -366,50 +380,30 @@ class _PanelContent extends ConsumerWidget {
         title: 'Example sentences · AI',
         selectedWord: selection.selectedText,
         task: AiTask.examples,
-        future: ref
-            .watch(aiServiceProvider)
-            .run(
-              task: AiTask.examples,
-              configuration: ref.watch(aiConfigurationProvider),
-              selection: selection,
-              nativeLanguage: ref.watch(nativeLanguageProvider),
-            ),
+        configuration: ref.watch(aiConfigurationProvider),
+        selection: selection,
+        nativeLanguage: ref.watch(nativeLanguageProvider),
       ),
       DefinitionPanelSection.explain => _AiContent(
         title: 'Explain in context',
         task: AiTask.explain,
-        future: ref
-            .watch(aiServiceProvider)
-            .run(
-              task: AiTask.explain,
-              configuration: ref.watch(aiConfigurationProvider),
-              selection: selection,
-              nativeLanguage: ref.watch(nativeLanguageProvider),
-            ),
+        configuration: ref.watch(aiConfigurationProvider),
+        selection: selection,
+        nativeLanguage: ref.watch(nativeLanguageProvider),
       ),
       DefinitionPanelSection.breakdown => _AiContent(
         title: 'Sentence breakdown',
         task: AiTask.breakdown,
-        future: ref
-            .watch(aiServiceProvider)
-            .run(
-              task: AiTask.breakdown,
-              configuration: ref.watch(aiConfigurationProvider),
-              selection: selection,
-              nativeLanguage: ref.watch(nativeLanguageProvider),
-            ),
+        configuration: ref.watch(aiConfigurationProvider),
+        selection: selection,
+        nativeLanguage: ref.watch(nativeLanguageProvider),
       ),
       DefinitionPanelSection.translate => _AiContent(
         title: 'Translate',
         task: AiTask.translate,
-        future: ref
-            .watch(aiServiceProvider)
-            .run(
-              task: AiTask.translate,
-              configuration: ref.watch(aiConfigurationProvider),
-              selection: selection,
-              nativeLanguage: ref.watch(nativeLanguageProvider),
-            ),
+        configuration: ref.watch(aiConfigurationProvider),
+        selection: selection,
+        nativeLanguage: ref.watch(nativeLanguageProvider),
       ),
       DefinitionPanelSection.links => _LinksContent(selection: selection),
     };
@@ -878,6 +872,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close image',
                     onPressed: () => Navigator.of(dialogContext).pop(),
                     icon: Icon(Icons.close_rounded, color: colors.muted),
                   ),
@@ -917,24 +912,63 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
   }
 }
 
-class _AiContent extends StatelessWidget {
+class _AiContent extends ConsumerStatefulWidget {
   final String title;
   final AiTask task;
-  final Future<String> future;
+  final AiConfiguration configuration;
+  final ReaderSelection selection;
+  final NativeLanguage nativeLanguage;
   final String? selectedWord;
 
   const _AiContent({
     required this.title,
     required this.task,
-    required this.future,
+    required this.configuration,
+    required this.selection,
+    required this.nativeLanguage,
     this.selectedWord,
   });
+
+  @override
+  ConsumerState<_AiContent> createState() => _AiContentState();
+}
+
+class _AiContentState extends ConsumerState<_AiContent> {
+  late Future<String> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _request();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AiContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.task != widget.task ||
+        oldWidget.selection != widget.selection ||
+        oldWidget.configuration != widget.configuration ||
+        oldWidget.nativeLanguage != widget.nativeLanguage) {
+      _request();
+    }
+  }
+
+  void _request() {
+    _future = ref
+        .read(aiServiceProvider)
+        .run(
+          configuration: widget.configuration,
+          selection: widget.selection,
+          nativeLanguage: widget.nativeLanguage,
+          task: widget.task,
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return FutureBuilder<String>(
-      future: future,
+      future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Center(
@@ -945,15 +979,18 @@ class _AiContent extends StatelessWidget {
           );
         }
         if (snapshot.hasError) {
-          return _ErrorView(
-            message: snapshot.error.toString().replaceFirst('Exception: ', ''),
+          return SingleChildScrollView(
+            child: _ErrorView(
+              message: AiService.errorMessage(snapshot.error!),
+              onRetry: () => setState(_request),
+            ),
           );
         }
         return _StructuredAiView(
-          title: title,
-          task: task,
+          title: widget.title,
+          task: widget.task,
           text: snapshot.data ?? '',
-          selectedWord: selectedWord,
+          selectedWord: widget.selectedWord,
         );
       },
     );

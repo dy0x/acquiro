@@ -56,26 +56,7 @@ final openAiModelProvider = StateProvider<String>((ref) => 'gpt-5.4-mini');
 final deepSeekModelProvider = StateProvider<String>((ref) => 'deepseek-flash');
 
 final openAiApiKeyProvider = StateProvider<String>((ref) => '');
-final esvApiKeyProvider = StateProvider<String>((ref) => '');
 final premiumEnabledProvider = StateProvider<bool>((ref) => false);
-
-final premiumEnabledForEnglishVersionProvider =
-    Provider.family<bool, EnglishBibleVersion>((ref, version) {
-      if (!version.isPremium) return true;
-      return ref.watch(premiumEnabledProvider);
-    });
-
-final englishVersionConfiguredProvider =
-    Provider.family<bool, EnglishBibleVersion>((ref, version) {
-      if (!version.isRemote) return true;
-      return ref.watch(esvApiKeyProvider).trim().isNotEmpty;
-    });
-
-final englishVersionAvailableProvider =
-    Provider.family<bool, EnglishBibleVersion>((ref, version) {
-      return ref.watch(premiumEnabledForEnglishVersionProvider(version)) &&
-          ref.watch(englishVersionConfiguredProvider(version));
-    });
 
 extension TargetLanguageBible on TargetLanguage {
   BibleLanguage get bibleLanguage => switch (this) {
@@ -100,7 +81,6 @@ extension NativeLanguageBible on NativeLanguage {
         EnglishBibleVersion.bsb => BibleLanguage.englishBsb,
         EnglishBibleVersion.asv => BibleLanguage.englishAsv,
         EnglishBibleVersion.douayRheims => BibleLanguage.englishDouayRheims,
-        EnglishBibleVersion.esv => null,
       };
 }
 

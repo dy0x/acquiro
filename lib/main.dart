@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'services/credential_store.dart';
 import 'data/preferences.dart';
+import 'data/saved_verses_provider.dart';
+import 'models/saved_verse.dart';
 import 'data/reader_bookmarks_provider.dart';
 import 'models/language.dart';
 import 'models/ai_configuration.dart';
@@ -14,10 +17,27 @@ import 'models/reader_bookmark.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  await clearRemovedEnglishVersionCredentials(prefs);
+
+  final credentials = CredentialStore();
+  var credentialsCleared = false;
+  var credentialError = false;
+  var openAiKey = '';
+  var deepSeekKey = '';
+  try {
+    credentialsCleared = await clearPlaintextCredentials(prefs);
+    openAiKey = await credentials.read('openAiApiKey');
+    deepSeekKey = await credentials.read('deepSeekApiKey');
+  } catch (_) {
+    credentialError = true;
+  }
 
   runApp(
     ProviderScope(
       overrides: [
+        credentialStoreProvider.overrideWithValue(credentials),
+        credentialStorageErrorProvider.overrideWith((ref) => credentialError),
+        credentialsClearedProvider.overrideWith((ref) => credentialsCleared),
         transcriptFontSizeProvider.overrideWith(
           (ref) => prefs.getDouble('transcriptFontSize') ?? 20.0,
         ),
@@ -99,32 +119,34 @@ void main() async {
           (ref) => prefs.getBool('blurTranslation') ?? false,
         ),
         aiProviderProvider.overrideWith((ref) => loadAiProvider(prefs)),
-        deepSeekApiKeyProvider.overrideWith(
-          (ref) => prefs.getString('deepSeekApiKey') ?? '',
-        ),
+        deepSeekApiKeyProvider.overrideWith((ref) => deepSeekKey),
         openAiModelProvider.overrideWith(
           (ref) => prefs.getString('openAiModel') ?? 'gpt-5.4-mini',
         ),
         deepSeekModelProvider.overrideWith(
           (ref) => prefs.getString('deepSeekModel') ?? 'deepseek-flash',
         ),
-        openAiApiKeyProvider.overrideWith(
-          (ref) => prefs.getString('openAiApiKey') ?? '',
-        ),
-        esvApiKeyProvider.overrideWith(
-          (ref) => prefs.getString('esvApiKey') ?? '',
-        ),
+        openAiApiKeyProvider.overrideWith((ref) => openAiKey),
         premiumEnabledProvider.overrideWith(
           (ref) => prefs.getBool('premiumEnabled') ?? false,
+        ),
+        savedVersesProvider.overrideWith(
+          () => SavedVersesNotifier(loadSavedVerses(prefs)),
         ),
         readerBookmarksProvider.overrideWith(
           (ref) => ReaderBookmarksNotifier(_loadReaderBookmarks(prefs)),
         ),
       ],
-      observers: [_PrefsObserver(prefs)],
+      observers: [PrefsObserver(prefs)],
       child: const AcquiroApp(),
     ),
   );
+}
+
+Future<void> clearRemovedEnglishVersionCredentials(
+  SharedPreferences prefs,
+) async {
+  await prefs.remove('esvApiKey');
 }
 
 AiProvider loadAiProvider(SharedPreferences prefs) {
@@ -146,14 +168,16 @@ List<EnglishBibleVersion> loadEnglishBibleVersions(SharedPreferences prefs) {
         }
       }
     }
-    if (versions.isNotEmpty) return versions;
+    return versions.isEmpty ? [EnglishBibleVersion.kjv] : versions;
   }
-  final index = prefs.getInt('englishBibleVersion') ?? 0;
-  return [
-    index >= 0 && index < EnglishBibleVersion.values.length
-        ? EnglishBibleVersion.values[index]
-        : EnglishBibleVersion.kjv,
-  ];
+  // These indices belong to the original enum, before ESV was removed.
+  final version = switch (prefs.getInt('englishBibleVersion')) {
+    1 => EnglishBibleVersion.asv,
+    2 => EnglishBibleVersion.douayRheims,
+    4 => EnglishBibleVersion.bsb,
+    _ => EnglishBibleVersion.kjv,
+  };
+  return [version];
 }
 
 List<ReaderBookmark> _loadReaderBookmarks(SharedPreferences prefs) {
@@ -172,10 +196,26 @@ List<ReaderBookmark> _loadReaderBookmarks(SharedPreferences prefs) {
   }
 }
 
-class _PrefsObserver extends ProviderObserver {
+List<SavedVerse> loadSavedVerses(SharedPreferences prefs) {
+  final raw = prefs.getString('savedVerses');
+  if (raw == null) return const [];
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return decoded
+        .map(SavedVerse.fromJson)
+        .whereType<SavedVerse>()
+        .toSet()
+        .toList();
+  } catch (_) {
+    return const [];
+  }
+}
+
+class PrefsObserver extends ProviderObserver {
   final SharedPreferences _prefs;
 
-  _PrefsObserver(this._prefs);
+  PrefsObserver(this._prefs);
 
   @override
   void didUpdateProvider(
@@ -184,12 +224,19 @@ class _PrefsObserver extends ProviderObserver {
     Object? newValue,
     ProviderContainer container,
   ) {
-    if (provider == aiProviderProvider) {
-      _prefs.setString('aiProvider', (newValue as AiProvider).name);
+    if (provider == savedVersesProvider) {
+      _prefs.setString(
+        'savedVerses',
+        jsonEncode(
+          (newValue as List<SavedVerse>)
+              .map((verse) => verse.toJson())
+              .toList(),
+        ),
+      );
       return;
     }
-    if (provider == deepSeekApiKeyProvider) {
-      _prefs.setString('deepSeekApiKey', newValue as String);
+    if (provider == aiProviderProvider) {
+      _prefs.setString('aiProvider', (newValue as AiProvider).name);
       return;
     }
     if (provider == openAiModelProvider) {
@@ -244,11 +291,6 @@ class _PrefsObserver extends ProviderObserver {
             .map((version) => version.name)
             .toList(),
       );
-    } else if (provider == englishBibleVersionProvider) {
-      _prefs.setInt(
-        'englishBibleVersion',
-        (newValue as EnglishBibleVersion).index,
-      );
     } else if (provider == readingModeProvider) {
       _prefs.setInt('readingMode', (newValue as ReadingMode).index);
     } else if (provider == fontStyleProvider) {
@@ -267,10 +309,6 @@ class _PrefsObserver extends ProviderObserver {
       _prefs.setBool('toneColoring', newValue as bool);
     } else if (provider == blurTranslationProvider) {
       _prefs.setBool('blurTranslation', newValue as bool);
-    } else if (provider == openAiApiKeyProvider) {
-      _prefs.setString('openAiApiKey', newValue as String);
-    } else if (provider == esvApiKeyProvider) {
-      _prefs.setString('esvApiKey', newValue as String);
     } else if (provider == premiumEnabledProvider) {
       _prefs.setBool('premiumEnabled', newValue as bool);
     } else if (provider == readerBookmarksProvider) {

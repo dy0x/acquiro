@@ -455,32 +455,41 @@ class TranscriptHistoryScreen extends ConsumerWidget {
         onRefresh: ref.read(transcriptionProvider.notifier).refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: sessions.isEmpty
-              ? [
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      'Your transcripts will appear here after listening.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.muted),
-                    ),
-                  ),
-                ]
-              : sessions
-                    .map(
-                      (session) => ListTile(
-                        title: Text(session.title),
-                        subtitle: Text(
-                          '${_sessionDate(session.startedAt)} · '
-                          '${session.segments.where((s) => s.isFinal).length} passages'
-                          '${session.interrupted ? ' · interrupted' : ''}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () =>
-                            context.push('/listen/session/${session.id}'),
+          children: [
+            if (state.error != null)
+              _Notice(
+                text: 'Unable to load saved transcripts.',
+                icon: Icons.info_outline,
+                onRetry: () =>
+                    ref.read(transcriptionProvider.notifier).refresh(),
+              ),
+            ...(sessions.isEmpty
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(
+                        'Your transcripts will appear here after listening.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.muted),
                       ),
-                    )
-                    .toList(),
+                    ),
+                  ]
+                : sessions
+                      .map(
+                        (session) => ListTile(
+                          title: Text(session.title),
+                          subtitle: Text(
+                            '${_sessionDate(session.startedAt)} · '
+                            '${session.segments.where((s) => s.isFinal).length} passages'
+                            '${session.interrupted ? ' · interrupted' : ''}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () =>
+                              context.push('/listen/session/${session.id}'),
+                        ),
+                      )
+                      .toList()),
+          ],
         ),
       ),
     );
@@ -588,10 +597,24 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
             ? const Center(child: CircularProgressIndicator())
             : session == null
             ? Center(
-                child: Text(
-                  snapshot.hasError
-                      ? 'Unable to load this transcript.'
-                      : 'Transcript not found.',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      snapshot.hasError
+                          ? 'Unable to load this transcript.'
+                          : 'Transcript not found.',
+                    ),
+                    if (snapshot.hasError)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _session = ref
+                              .read(transcriptionProvider.notifier)
+                              .readSession(widget.sessionId);
+                        }),
+                        child: const Text('Retry'),
+                      ),
+                  ],
                 ),
               )
             : TranscriptView(session: session),

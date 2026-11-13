@@ -40,6 +40,49 @@ const openAi = AiConfiguration(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'recovery messages are actionable and never expose response bodies',
+    () async {
+      for (final status in [401, 403, 429, 500, 400, 200]) {
+        var calls = 0;
+        final service = AiService(
+          client: MockClient((_) async {
+            calls++;
+            return http.Response('sensitive provider body', status);
+          }),
+        );
+        addTearDown(service.dispose);
+        try {
+          await service.run(
+            configuration: deepSeek,
+            selection: selection(),
+            nativeLanguage: NativeLanguage.english,
+            task: AiTask.explain,
+          );
+          fail('Expected a failure');
+        } catch (error) {
+          final message = AiService.errorMessage(error);
+          expect(message, isNot(contains('sensitive')));
+          expect(message, anyOf(contains('Retry'), contains('More → AI API')));
+        }
+        await Future<void>.delayed(Duration.zero);
+        expect(calls, 1);
+      }
+      expect(
+        AiService.errorMessage(TimeoutException('private')),
+        contains('Retry'),
+      );
+      expect(
+        AiService.errorMessage(http.ClientException('private')),
+        contains('connection'),
+      );
+      expect(
+        AiService.errorMessage(Exception('secret')),
+        isNot(contains('secret')),
+      );
+    },
+  );
+
   group('on-device image query planning', () {
     late AiService service;
     late Future<dynamic> Function(MethodCall) generate;
