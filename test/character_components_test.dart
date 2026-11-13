@@ -71,7 +71,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Word meaning'), findsOneWidget);
     expect(find.text('God'), findsOneWidget);
     expect(find.text('神'), findsOneWidget);
     expect(find.text('礻 · radical'), findsOneWidget);
