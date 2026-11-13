@@ -17,15 +17,14 @@ Use a separate longer listening session when practical; it need not block the in
 
 ## Investigate after urgent reading fixes
 
-- [ ] #25 Improve image search — current results are often irrelevant. Compare providers using the same real Chinese lookups, including ambiguous and biblical terms; prefer no personal API key, but assess feasibility, terms, privacy and cost. Prefer no image to a misleading image. Search only on explicit action, generate the query automatically, offer candidate images and optional query editing, and do not persist selections in the first version. Wikipedia/Commons search exists but real-result acceptance is unverified.
-- [ ] #17 Estimate a small radicals action, potentially opening the selected character in Pleco. Check supported links and iOS app detection first; if Pleco cannot open, offer its App Store page. Feasibility checked 2026-11-10: [Pleco documents](https://iphone.pleco.com/manual/30200/vershist.html) a character-definition URL with `mode=df&hw=<character>&sec=chars`; its [tutorial](https://iphone.pleco.com/manual/30200/basictut.html) describes radical/component details for single characters. This is a character-info handoff, not verified direct navigation to a radicals tab. Estimate: half to one day for a per-character action, App Store fallback, and tests, plus iPhone validation (engineering estimate). Keep below daily-use reading fixes; action not implemented.
+- [ ] #17 Evaluate the merged offline Components view on iPhone. It offers per-character radicals and structural parts from the selected word; check usefulness, definitions, missing data, layout and offline behavior. An engineering inventory of licensing questions is in docs/character-components-license-review.md; obtain a distribution assessment before public iOS release. The alternative Pleco character-info handoff was estimated but not implemented.
 
 ## Deferred ideas
 
 - [ ] #9 Anki export — deferred; Bible sentence mining is not a current workflow.
 - [ ] #13 Resize compact popup — revisit if the iPhone audit finds it difficult to use. The expanded sheet is draggable; the compact popup remains constrained.
 - [ ] Consider World English Bible (WEB) — existing offline English translation meets current needs.
-- [ ] Internet features setting — not a milestone priority. Default enabled; when disabled, prevent in-app network requests, cancel active requests where possible and discard late results, and hide affected controls where practical. Keep on-device AI available; temporarily use Apple AI where available and an identified offline English translation for ESV, restoring prior selections when re-enabled. Preserve settings and downloads. External links remain available with confirmation; Apple language-resource downloads require approval for each download without changing the setting. Verify request blocking and confirmation flows. Exact implementation depends on platform capabilities.
+- [ ] Internet features setting — not a milestone priority. Default enabled; when disabled, prevent in-app network requests, cancel active requests where possible and discard late results, and hide affected controls where practical. Keep on-device AI available; temporarily use Apple AI where available. Preserve settings and downloads. External links remain available with confirmation; Apple language-resource downloads require approval for each download without changing the setting. Verify request blocking and confirmation flows. Exact implementation depends on platform capabilities.
 
 ## iOS daily-use verification pending
 
@@ -67,8 +66,9 @@ Use a separate longer listening session when practical; it need not block the in
 
 ## Completed
 
+- [x] #25 Improve image search — merged in PR #1. Bing image search is the primary source, with Wikimedia fallback; real-result relevance and iPhone interaction remain unverified.
 - [x] #5 Explore glass bottom nav — native iOS UITabBar is registered and used by AppShell; physical appearance still needs device verification.
-- [x] #10 Search both languages — searches target text and selected English translation, merges matching verse references, and preserves English-only matches; ESV uses its API when enabled.
+- [x] #10 Search both languages — searches target text and selected English translation, merges matching verse references, and preserves English-only matches.
 - [x] #12 Add Pleco integration — definition panel Links includes an encoded Pleco deep link with MDBG fallback; added missing `plecoapi` to `LSApplicationQueriesSchemes` on 2026-11-10 because the Links action uses `canLaunchUrl`. [Apple requires scheme declarations for detection](https://developer.apple.com/documentation/uikit/uiapplication/canopenurl%28_%3A%29); app handoff and MDBG fallback still need device verification.
 
 - [x] #2 Fix popup next controls — arrows move between verses within the chapter in verse and paragraph modes

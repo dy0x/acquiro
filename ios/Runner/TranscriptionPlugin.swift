@@ -557,7 +557,10 @@ private enum TranscriptTranslation {
     let locale = (arguments["locale"] as? String ?? "zh-CN").uppercased()
     let source = Locale.Language(identifier: locale.contains("TW") || locale.contains("HANT") ? "zh-Hant" : "zh-Hans")
     let target = Locale.Language(identifier: "en")
-    if call.method == "prepare" {
+    if call.method == "resourceStatus" {
+      let availability = await LanguageAvailability().status(from: source, to: target)
+      result(availability == .installed ? "ready" : availability == .supported ? "downloadRequired" : "unavailable")
+    } else if call.method == "prepare" {
       guard var presenter else {
         result(FlutterError(code: "unavailable", message: "Unable to open translation setup.", details: nil))
         return
@@ -619,7 +622,7 @@ private struct TranscriptTranslationSetup: View {
   var body: some View {
     VStack(spacing: 20) {
       Text("Chinese–English translation").font(.title2)
-      Text("Download the languages once to translate transcripts on your iPhone.")
+      Text("Preparing Chinese–English. Follow Apple’s download prompt if needed.")
         .multilineTextAlignment(.center)
       ProgressView()
       Button("Cancel") {

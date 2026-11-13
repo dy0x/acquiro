@@ -102,7 +102,9 @@ class TranscriptionController extends StateNotifier<TranscriptionState> {
       await _reloadHistory();
       if (mounted) state = state.copyWith(loading: false);
     } catch (error) {
-      if (mounted) state = state.copyWith(error: _message(error));
+      if (mounted) {
+        state = state.copyWith(loading: false, error: _message(error));
+      }
     }
   }
 

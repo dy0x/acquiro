@@ -24,7 +24,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final colors = AppColors.of(context);
     final savedVerses = ref.watch(savedVersesProvider);
     final aiProvider = ref.watch(aiProviderProvider);
-    final esvApiKey = ref.watch(esvApiKeyProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -88,9 +87,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ? 'None saved yet'
                 : '${savedVerses.length} saved',
             colors: colors,
-            onTap: savedVerses.isEmpty
-                ? null
-                : () => _showSavedVerses(context, colors, savedVerses),
+            onTap: () => _showSavedVerses(context, colors),
           ),
 
           _SectionLabel(label: 'AI FEATURES', colors: colors),
@@ -102,13 +99,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             onTap: () => context.push('/more/ai-api'),
           ),
           _ActionTile(
-            icon: Icons.menu_book_outlined,
-            label: 'ESV API Key',
-            subtitle: esvApiKey.isEmpty
-                ? 'Not set — tap to add'
-                : 'Set (tap to change)',
+            icon: Icons.volume_up_outlined,
+            label: 'Audio',
+            subtitle: 'Word pronunciation and voice',
             colors: colors,
-            onTap: () => _showEsvApiKeyDialog(context, ref, colors, esvApiKey),
+            onTap: () => context.push('/more/audio'),
           ),
           _SectionLabel(label: 'SUPPORT', colors: colors),
           _ActionTile(
@@ -168,11 +163,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  void _showSavedVerses(
-    BuildContext context,
-    AppColors colors,
-    List<SavedVerse> verses,
-  ) {
+  void _showSavedVerses(BuildContext context, AppColors colors) {
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -187,94 +178,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         builder: (sheetContext, controller) => _SavedVersesSheet(
           scrollController: controller,
           colors: colors,
-          verses: verses,
-          targetLang: ref.read(targetLanguageProvider),
           onTap: (v) {
             Navigator.of(sheetContext, rootNavigator: true).pop();
             context.push('/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}');
           },
-          onRemove: (v) => ref.read(savedVersesProvider.notifier).toggle(v),
         ),
-      ),
-    );
-  }
-
-  void _showEsvApiKeyDialog(
-    BuildContext context,
-    WidgetRef ref,
-    AppColors colors,
-    String current,
-  ) {
-    final ctrl = TextEditingController(text: current);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: colors.surface,
-        title: Text(
-          'ESV API Key',
-          style: TextStyle(
-            color: colors.text,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Used for live ESV passage and search requests against api.esv.org. ESV access is currently limited to enabled premium features.',
-              style: TextStyle(fontSize: 13, color: colors.muted, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              obscureText: true,
-              style: TextStyle(fontSize: 14, color: colors.text),
-              decoration: InputDecoration(
-                hintText: 'ESV API key',
-                hintStyle: TextStyle(color: colors.muted),
-                enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors.border),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors.muted),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: colors.muted)),
-          ),
-          if (current.isNotEmpty)
-            TextButton(
-              onPressed: () {
-                ref.read(esvApiKeyProvider.notifier).state = '';
-                Navigator.of(ctx).pop();
-              },
-              child: Text('Remove', style: TextStyle(color: colors.muted)),
-            ),
-          TextButton(
-            onPressed: () {
-              final key = ctrl.text.trim();
-              if (key.isNotEmpty) {
-                ref.read(esvApiKeyProvider.notifier).state = key;
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: Text('Save', style: TextStyle(color: colors.text)),
-          ),
-        ],
       ),
     );
   }
@@ -375,7 +283,11 @@ class _SavedVerseTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, size: 18, color: colors.verseNumber),
+              IconButton(
+                tooltip: 'Remove $_ref from saved verses',
+                onPressed: onRemove,
+                icon: Icon(Icons.bookmark_remove_outlined, color: colors.muted),
+              ),
             ],
           ),
         ),
@@ -500,11 +412,6 @@ class _AcknowledgementsSheet extends StatelessWidget {
         'Douay-Rheims (DRA)',
         'Public domain Challoner 1899 edition from eBible.org verse-per-line distribution.',
         Icons.menu_book_outlined,
-      ),
-      (
-        'English Standard Version (ESV)',
-        'Delivered live from the official Crossway ESV API for non-commercial use. Copyright notice and attribution required. ESV Text Edition: 2025.',
-        Icons.workspace_premium_outlined,
       ),
       (
         'Ancient Greek Bible Texts',
@@ -649,68 +556,93 @@ class _AcknowledgementsSheet extends StatelessWidget {
 
 // ── Saved verses sheet ────────────────────────────────────────────────────────
 
-class _SavedVersesSheet extends StatelessWidget {
+class _SavedVersesSheet extends ConsumerWidget {
   final ScrollController scrollController;
   final AppColors colors;
-  final List<SavedVerse> verses;
-  final TargetLanguage targetLang;
   final void Function(SavedVerse) onTap;
-  final void Function(SavedVerse) onRemove;
 
   const _SavedVersesSheet({
     required this.scrollController,
     required this.colors,
-    required this.verses,
-    required this.targetLang,
     required this.onTap,
-    required this.onRemove,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: colors.surface,
-      child: ListView(
-        controller: scrollController,
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).padding.bottom + 24,
-        ),
-        children: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 4),
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(2),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final verses = ref.watch(savedVersesProvider);
+    final targetLang = ref.watch(targetLanguageProvider);
+    return ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: colors.surface,
+        body: Builder(
+          builder: (context) => Container(
+            color: colors.surface,
+            child: ListView(
+              controller: scrollController,
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).padding.bottom + 24,
+              ),
+              children: [
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 4),
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Text(
+                    'Saved Verses',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: colors.text,
+                    ),
+                  ),
+                ),
+                Divider(height: 0.5, thickness: 0.5, color: colors.border),
+                if (verses.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'No saved verses yet. Hold a verse, then choose Save verse.',
+                      style: TextStyle(color: colors.text, fontSize: 16),
+                    ),
+                  ),
+                ...verses.map(
+                  (v) => _SavedVerseTile(
+                    saved: v,
+                    colors: colors,
+                    targetLang: targetLang,
+                    onTap: () => onTap(v),
+                    onRemove: () {
+                      final notifier = ref.read(savedVersesProvider.notifier);
+                      final index = notifier.remove(v);
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: const Text('Verse removed'),
+                            action: SnackBarAction(
+                              label: 'Undo',
+                              onPressed: () => notifier.restore(v, index),
+                            ),
+                          ),
+                        );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text(
-              'Saved Verses',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: colors.text,
-              ),
-            ),
-          ),
-          Divider(height: 0.5, thickness: 0.5, color: colors.border),
-          ...verses.map(
-            (v) => _SavedVerseTile(
-              saved: v,
-              colors: colors,
-              targetLang: targetLang,
-              onTap: () => onTap(v),
-              onRemove: () => onRemove(v),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
