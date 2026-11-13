@@ -1020,7 +1020,7 @@ class _StructuredAiView extends ConsumerWidget {
     return [
       for (final example in examples)
         Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.only(bottom: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1044,6 +1044,8 @@ class _StructuredAiView extends ConsumerWidget {
                   height: 1.4,
                 ),
               ),
+              const SizedBox(height: 16),
+              Divider(height: 1, color: colors.divider),
             ],
           ),
         ),
@@ -1098,14 +1100,8 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1118,10 +1114,10 @@ class _SectionCard extends StatelessWidget {
               color: colors.muted,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           _InlineMarkdownText(
             body,
-            style: TextStyle(fontSize: 16, height: 1.6, color: colors.text),
+            style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
         ],
       ),
@@ -1143,35 +1139,34 @@ class _BreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             segment,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 19,
               fontWeight: FontWeight.w600,
+              height: 1.4,
               color: colors.text,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           _InlineMarkdownText(
             meaning,
             style: TextStyle(fontSize: 16, height: 1.5, color: colors.text),
           ),
-          const SizedBox(height: 6),
-          _InlineMarkdownText(
-            explanation,
-            style: TextStyle(fontSize: 14, height: 1.5, color: colors.muted),
-          ),
+          if (explanation.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            _InlineMarkdownText(
+              explanation,
+              style: TextStyle(fontSize: 14, height: 1.5, color: colors.muted),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Divider(height: 1, color: colors.divider),
         ],
       ),
     );
