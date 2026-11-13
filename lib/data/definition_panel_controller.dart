@@ -4,6 +4,7 @@ import '../models/reader_selection.dart';
 
 enum DefinitionPanelSection {
   dictionary,
+  components,
   audio,
   images,
   examples,
