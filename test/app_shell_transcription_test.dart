@@ -144,9 +144,10 @@ void main() {
       );
       navigation.go('/bible');
       await tester.pumpAndSettle();
-      expect(tester.widget<Scaffold>(find.byType(Scaffold)).extendBody, isTrue);
+      expect(tester.widget<Scaffold>(find.byType(Scaffold)).extendBody, isFalse);
       navigation.go('/bible/book/John/3/16');
       await tester.pumpAndSettle();
+      expect(tester.widget<Scaffold>(find.byType(Scaffold)).extendBody, isTrue);
       expect(find.byType(NativeTabBar), findsOneWidget);
       final context = tester.element(find.text('Bible reader'));
       final controller = ProviderScope.containerOf(context)

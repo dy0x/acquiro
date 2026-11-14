@@ -36,7 +36,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final hideTabs = inReader && !readerBarVisible && !showRecording;
 
     return Scaffold(
-      extendBody: native && path.startsWith('/bible') && !showRecording,
+      extendBody: native && inReader && !showRecording,
       body: NotificationListener<ScrollUpdateNotification>(
         onNotification: (notification) {
           if (!inReader ||

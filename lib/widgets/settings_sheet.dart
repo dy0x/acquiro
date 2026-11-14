@@ -77,36 +77,7 @@ class _SettingsSheet extends ConsumerWidget {
             ),
           ),
 
-          const ExpansionTile(
-            title: Text('How to read'),
-            children: [ReaderGuidance()],
-          ),
-
-          _SectionLabel(label: 'READER', colors: colors),
-          ListTile(
-            title: const Text('Words of Jesus'),
-            subtitle: const Text('BSB and KJV English · Chinese is not annotated'),
-            trailing: DropdownButton<WordsOfJesusMode>(
-              value: ref.watch(wordsOfJesusModeProvider),
-              items: WordsOfJesusMode.values
-                  .map(
-                    (mode) => DropdownMenuItem(
-                      value: mode,
-                      child: Text(switch (mode) {
-                        WordsOfJesusMode.off => 'Off',
-                        WordsOfJesusMode.red => 'Red',
-                        WordsOfJesusMode.blue => 'Blue',
-                      }),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (mode) {
-                if (mode != null) {
-                  ref.read(wordsOfJesusModeProvider.notifier).state = mode;
-                }
-              },
-            ),
-          ),
+          _SectionLabel(label: 'Text', colors: colors),
           _FontSizeRow(
             label: '${target.displayName} font size',
             fontSize: fontSize,
@@ -122,6 +93,7 @@ class _SettingsSheet extends ConsumerWidget {
                 ref.read(englishFontSizeProvider.notifier).state = value,
           ),
           _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
+          _SectionLabel(label: 'Reading', colors: colors),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
           if (target == TargetLanguage.chineseCUV)
             SwitchListTile(
@@ -165,7 +137,7 @@ class _SettingsSheet extends ConsumerWidget {
               ref: ref,
             ),
 
-          _SectionLabel(label: 'THEME', colors: colors),
+          _SectionLabel(label: 'Appearance', colors: colors),
           _ThemePicker(current: themeMode, colors: colors, ref: ref),
           const SizedBox(height: 8),
           ExpansionTile(
@@ -246,6 +218,89 @@ class _SettingsSheet extends ConsumerWidget {
               ),
               const _EnglishVersionPicker(),
             ],
+          ),
+          Divider(indent: 20, endIndent: 20, color: colors.border, height: 24),
+          ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+            iconColor: colors.muted,
+            collapsedIconColor: colors.muted,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: Text(
+              'More reader options',
+              style: TextStyle(fontSize: 14, color: colors.muted),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _ControlRow(
+                  label: Text(
+                    'Words of Jesus',
+                    style: TextStyle(fontSize: 14, color: colors.text),
+                  ),
+                  control: DropdownButton<WordsOfJesusMode>(
+                    value: ref.watch(wordsOfJesusModeProvider),
+                    dropdownColor: colors.surface,
+                    style: TextStyle(fontSize: 14, color: colors.text),
+                    underline: const SizedBox.shrink(),
+                    items: WordsOfJesusMode.values
+                        .map(
+                          (mode) => DropdownMenuItem(
+                            value: mode,
+                            child: Text(switch (mode) {
+                              WordsOfJesusMode.off => 'Off',
+                              WordsOfJesusMode.red => 'Red',
+                              WordsOfJesusMode.blue => 'Blue',
+                            }),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (mode) {
+                      if (mode != null) {
+                        ref.read(wordsOfJesusModeProvider.notifier).state =
+                            mode;
+                      }
+                    },
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Text(
+                  'Only available in annotated English text. Chinese text is not annotated.',
+                  style: TextStyle(fontSize: 12, color: colors.muted),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment.center,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: colors.muted,
+                minimumSize: const Size(44, 44),
+                textStyle: const TextStyle(fontSize: 12),
+              ),
+              icon: const Icon(Icons.help_outline, size: 16),
+              label: const Text('How to read'),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  backgroundColor: colors.surface,
+                  title: Text(
+                    'How to read',
+                    style: TextStyle(color: colors.text),
+                  ),
+                  content: const SingleChildScrollView(child: ReaderGuidance()),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text('Done', style: TextStyle(color: colors.text)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -367,45 +422,58 @@ class _ThemePicker extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: Row(
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
         children: options.map((opt) {
           final (mode, label) = opt;
           final selected = current == mode;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => ref.read(appThemeModeProvider.notifier).state = mode,
-              child: Column(
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected ? colors.text : colors.border,
-                        width: selected ? 2.5 : 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(20),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
+          return SizedBox(
+            width: 54 * MediaQuery.textScalerOf(context).scale(10) / 10,
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: label,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () =>
+                    ref.read(appThemeModeProvider.notifier).state = mode,
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: selected ? colors.text : colors.border,
+                          width: selected ? 2.5 : 1,
                         ),
-                      ],
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(20),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(child: _ThemeCircleContent(mode: mode)),
                     ),
-                    child: ClipOval(child: _ThemeCircleContent(mode: mode)),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: selected ? colors.text : colors.muted,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: selected ? colors.text : colors.muted,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -500,44 +568,42 @@ class _FontSizeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 16, color: colors.text),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: _ControlRow(
+        label: Text(label, style: TextStyle(fontSize: 16, color: colors.text)),
+        control: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _StepBtn(
+              icon: Icons.remove,
+              label: 'Decrease $label',
+              enabled: fontSize > 14,
+              colors: colors,
+              onTap: () => onChanged(fontSize - 2),
             ),
-          ),
-          _StepBtn(
-            icon: Icons.remove,
-            label: 'Decrease $label',
-            enabled: fontSize > 14,
-            colors: colors,
-            onTap: () => onChanged(fontSize - 2),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 28,
-            child: Text(
-              '${fontSize.toInt()}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                color: colors.text,
-                fontWeight: FontWeight.w500,
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 44,
+              child: Text(
+                '${fontSize.toInt()}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: colors.text,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          _StepBtn(
-            icon: Icons.add,
-            label: 'Increase $label',
-            enabled: fontSize < 32,
-            colors: colors,
-            onTap: () => onChanged(fontSize + 2),
-          ),
-        ],
+            const SizedBox(width: 12),
+            _StepBtn(
+              icon: Icons.add,
+              label: 'Increase $label',
+              enabled: fontSize < 32,
+              colors: colors,
+              onTap: () => onChanged(fontSize + 2),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -609,26 +675,23 @@ class _FontStyleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSans = fontStyle == ReaderFontStyle.sans;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Text(
-            'Font style',
-            style: TextStyle(fontSize: 16, color: colors.text),
-          ),
-          const Spacer(),
-          _SegmentedToggle(
-            left: 'Sans',
-            right: 'Serif',
-            leftFamily: 'NotoSansSC',
-            rightFamily: 'NotoSerifSC',
-            leftSelected: isSans,
-            colors: colors,
-            onTap: () => ref.read(fontStyleProvider.notifier).state = isSans
-                ? ReaderFontStyle.serif
-                : ReaderFontStyle.sans,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: _ControlRow(
+        label: Text(
+          'Font style',
+          style: TextStyle(fontSize: 16, color: colors.text),
+        ),
+        control: _SegmentedToggle(
+          left: 'Sans',
+          right: 'Serif',
+          leftFamily: 'NotoSansSC',
+          rightFamily: 'NotoSerifSC',
+          leftSelected: isSans,
+          colors: colors,
+          onTap: () => ref.read(fontStyleProvider.notifier).state = isSans
+              ? ReaderFontStyle.serif
+              : ReaderFontStyle.sans,
+        ),
       ),
     );
   }
@@ -651,21 +714,21 @@ class _ReadingModeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isVerse = readingMode == ReadingMode.verse;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Text('Layout', style: TextStyle(fontSize: 16, color: colors.text)),
-          const Spacer(),
-          _SegmentedToggle(
-            left: 'Verse',
-            right: 'Paragraph',
-            leftSelected: isVerse,
-            colors: colors,
-            onTap: () => ref.read(readingModeProvider.notifier).state = isVerse
-                ? ReadingMode.paragraph
-                : ReadingMode.verse,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: _ControlRow(
+        label: Text(
+          'Layout',
+          style: TextStyle(fontSize: 16, color: colors.text),
+        ),
+        control: _SegmentedToggle(
+          left: 'Verse',
+          right: 'Paragraph',
+          leftSelected: isVerse,
+          colors: colors,
+          onTap: () => ref.read(readingModeProvider.notifier).state = isVerse
+              ? ReadingMode.paragraph
+              : ReadingMode.verse,
+        ),
       ),
     );
   }
@@ -687,23 +750,20 @@ class _ParallelModeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Text(
-            'Show translation',
-            style: TextStyle(fontSize: 16, color: colors.text),
-          ),
-          const Spacer(),
-          _SegmentedToggle(
-            left: 'Off',
-            right: 'On',
-            leftSelected: !parallelMode,
-            colors: colors,
-            onTap: () =>
-                ref.read(parallelModeProvider.notifier).state = !parallelMode,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: _ControlRow(
+        label: Text(
+          'Show translation',
+          style: TextStyle(fontSize: 16, color: colors.text),
+        ),
+        control: _SegmentedToggle(
+          left: 'Off',
+          right: 'On',
+          leftSelected: !parallelMode,
+          colors: colors,
+          onTap: () =>
+              ref.read(parallelModeProvider.notifier).state = !parallelMode,
+        ),
       ),
     );
   }
@@ -723,23 +783,20 @@ class _BlurTranslationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          Text(
-            'Blur translation',
-            style: TextStyle(fontSize: 16, color: colors.text),
-          ),
-          const Spacer(),
-          _SegmentedToggle(
-            left: 'Off',
-            right: 'On',
-            leftSelected: !blurTranslation,
-            colors: colors,
-            onTap: () => ref.read(blurTranslationProvider.notifier).state =
-                !blurTranslation,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: _ControlRow(
+        label: Text(
+          'Blur translation',
+          style: TextStyle(fontSize: 16, color: colors.text),
+        ),
+        control: _SegmentedToggle(
+          left: 'Off',
+          right: 'On',
+          leftSelected: !blurTranslation,
+          colors: colors,
+          onTap: () => ref.read(blurTranslationProvider.notifier).state =
+              !blurTranslation,
+        ),
       ),
     );
   }
@@ -768,32 +825,36 @@ class _SegmentedToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colors.border, width: 0.5),
-          color: colors.background,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _Segment(
-              label: left,
-              selected: leftSelected,
-              family: leftFamily,
-              colors: colors,
-              isLeft: true,
-            ),
-            _Segment(
-              label: right,
-              selected: !leftSelected,
-              family: rightFamily,
-              colors: colors,
-              isLeft: false,
-            ),
-          ],
+    return Semantics(
+      button: true,
+      value: leftSelected ? left : right,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: colors.border, width: 0.5),
+            color: colors.background,
+          ),
+          child: Wrap(
+            children: [
+              _Segment(
+                label: left,
+                selected: leftSelected,
+                family: leftFamily,
+                colors: colors,
+                isLeft: true,
+              ),
+              _Segment(
+                label: right,
+                selected: !leftSelected,
+                family: rightFamily,
+                colors: colors,
+                isLeft: false,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -819,6 +880,8 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
+      constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+      alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
         color: selected ? colors.text : Colors.transparent,
@@ -851,13 +914,12 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 6),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
           color: colors.muted,
         ),
       ),
@@ -895,7 +957,7 @@ class _LanguageOption extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         child: Row(
           children: [
             Container(
@@ -967,6 +1029,31 @@ class _LanguageOption extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Stack controls when larger accessibility text needs more horizontal space.
+class _ControlRow extends StatelessWidget {
+  final Widget label;
+  final Widget control;
+
+  const _ControlRow({required this.label, required this.control});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(16) > 20) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [label, const SizedBox(height: 6), control],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: label),
+        const SizedBox(width: 12),
+        control,
+      ],
     );
   }
 }
