@@ -261,8 +261,49 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text('$primaryName $_currentChapter'),
+            title: const Text('Reading'),
             actions: [
+              Flexible(
+                child: TextButton(
+                  onPressed: () async {
+                    WordDefinitionOverlay.hide();
+                    final selection = await context.push<(String, int)>(
+                      '/bible/passage?book=${widget.bookAbbr}&chapter=$safeChapter',
+                    );
+                    if (!context.mounted || selection == null) return;
+                    final (book, chapter) = selection;
+                    if (book == widget.bookAbbr) {
+                      await _goToBookmark(
+                        ReaderBookmark(
+                          bookAbbr: book,
+                          chapter: chapter,
+                          verse: 1,
+                        ),
+                      );
+                    } else {
+                      context.go('/bible/book/$book/$chapter/1');
+                    }
+                  },
+                  style: TextButton.styleFrom(foregroundColor: colors.text),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$primaryName $safeChapter',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: fontFamily,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              ),
               IconButton(
                 tooltip: 'Settings',
                 icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
