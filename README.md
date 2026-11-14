@@ -40,3 +40,5 @@ AI coding tools have assisted with Acquiro's development, including code and doc
 | Noto Sans SC and Noto Serif SC | SIL Open Font Licence 1.1 |
 
 See [Greek dictionary licences](docs/licenses/greek-dictionaries.md) for Greek sources. Check the asset metadata and licence files for other bundled sources.
+
+KJV speech annotations use GPL-marked CrossWire data. See [license, provenance and bundled corresponding source](docs/licenses/kjv-speech.md).

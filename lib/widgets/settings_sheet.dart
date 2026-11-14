@@ -83,6 +83,30 @@ class _SettingsSheet extends ConsumerWidget {
           ),
 
           _SectionLabel(label: 'READER', colors: colors),
+          ListTile(
+            title: const Text('Words of Jesus'),
+            subtitle: const Text('BSB and KJV English · Chinese is not annotated'),
+            trailing: DropdownButton<WordsOfJesusMode>(
+              value: ref.watch(wordsOfJesusModeProvider),
+              items: WordsOfJesusMode.values
+                  .map(
+                    (mode) => DropdownMenuItem(
+                      value: mode,
+                      child: Text(switch (mode) {
+                        WordsOfJesusMode.off => 'Off',
+                        WordsOfJesusMode.red => 'Red',
+                        WordsOfJesusMode.blue => 'Blue',
+                      }),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (mode) {
+                if (mode != null) {
+                  ref.read(wordsOfJesusModeProvider.notifier).state = mode;
+                }
+              },
+            ),
+          ),
           _FontSizeRow(
             label: '${target.displayName} font size',
             fontSize: fontSize,

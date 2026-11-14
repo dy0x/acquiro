@@ -98,3 +98,15 @@ final transcriptTranslationModeProvider =
     );
 
 final readerGuidanceDismissedProvider = StateProvider<bool>((ref) => false);
+
+enum WordsOfJesusMode { off, red, blue }
+
+WordsOfJesusMode loadWordsOfJesusMode(String? value) =>
+    WordsOfJesusMode.values.firstWhere(
+      (mode) => mode.name == value,
+      orElse: () => WordsOfJesusMode.off,
+    );
+
+final wordsOfJesusModeProvider = StateProvider<WordsOfJesusMode>(
+  (ref) => WordsOfJesusMode.off,
+);

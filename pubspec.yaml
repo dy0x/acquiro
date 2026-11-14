@@ -31,6 +31,9 @@ flutter:
     - assets/data/character_components/
     - assets/images/app_icon.png
     - assets/legal/privacy_policy.txt
+    - assets/legal/kjv-gpl-2.0.txt
+    - assets/legal/kjv-speech-notice.txt
+    - assets/legal/kjv-speech-source.zip
     - assets/data/CUVS.txt
     - assets/data/bsb.txt
     - assets/data/kjv.txt

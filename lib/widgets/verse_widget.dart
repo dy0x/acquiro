@@ -1,4 +1,5 @@
 import 'search_match_scope.dart';
+import '../data/words_of_jesus.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -361,6 +362,14 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                   text:
                                       translation.value?.text ??
                                       '${translation.key.shortName} verse unavailable.',
+                                  speechRanges: englishSpeechRanges(
+                                    translation.key,
+                                    translation.value,
+                                  ),
+                                  speechColor: wordsOfJesusColor(
+                                    ref.watch(wordsOfJesusModeProvider),
+                                    Theme.of(context).brightness,
+                                  ),
                                   query: searchQuery,
                                   fontSize: englishFontSize,
                                   fontFamily: 'Roboto',
@@ -402,6 +411,38 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                     bottom: 8,
                                   ),
                                   child: SearchMatchText(
+                                    speechRanges:
+                                        englishSpeechRanges(
+                                              translation.key,
+                                              translation.value,
+                                            )
+                                            .map(
+                                              (r) => TextRange(
+                                                start:
+                                                    r.start +
+                                                    (translations.length > 1
+                                                        ? translation
+                                                                  .key
+                                                                  .shortName
+                                                                  .length +
+                                                              3
+                                                        : 0),
+                                                end:
+                                                    r.end +
+                                                    (translations.length > 1
+                                                        ? translation
+                                                                  .key
+                                                                  .shortName
+                                                                  .length +
+                                                              3
+                                                        : 0),
+                                              ),
+                                            )
+                                            .toList(),
+                                    speechColor: wordsOfJesusColor(
+                                      ref.watch(wordsOfJesusModeProvider),
+                                      Theme.of(context).brightness,
+                                    ),
                                     query: searchQuery,
                                     highlightColor: colors.searchHighlight,
                                     text:
@@ -466,6 +507,8 @@ class _ParallelTranslationText extends StatelessWidget {
   final String fontFamily;
   final AppColors colors;
   final bool blurred;
+  final List<TextRange> speechRanges;
+  final Color? speechColor;
 
   const _ParallelTranslationText({
     required this.text,
@@ -473,6 +516,8 @@ class _ParallelTranslationText extends StatelessWidget {
     required this.fontFamily,
     required this.colors,
     required this.blurred,
+    required this.speechRanges,
+    required this.speechColor,
     required this.query,
   });
 
@@ -480,6 +525,8 @@ class _ParallelTranslationText extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = SearchMatchText(
       text: text,
+      speechRanges: speechRanges,
+      speechColor: speechColor,
       query: query,
       highlightColor: colors.searchHighlight,
       style: TextStyle(
