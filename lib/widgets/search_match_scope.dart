@@ -35,28 +35,45 @@ class SearchMatchText extends StatelessWidget {
   final String query;
   final Color highlightColor;
   final TextStyle style;
+  final List<TextRange> speechRanges;
+  final Color? speechColor;
   const SearchMatchText({
     super.key,
     required this.text,
     required this.query,
     required this.highlightColor,
     required this.style,
+    this.speechRanges = const [],
+    this.speechColor,
   });
   @override
   Widget build(BuildContext context) {
     final spans = <InlineSpan>[];
-    var cursor = 0;
-    for (final range in searchMatchRanges(text, query)) {
-      spans.add(TextSpan(text: text.substring(cursor, range.start)));
+    final matches = searchMatchRanges(text, query);
+    final boundaries = <int>{
+      0,
+      text.length,
+      for (final r in matches) ...[r.start, r.end],
+      for (final r in speechRanges) ...[r.start, r.end],
+    }.toList()..sort();
+    for (var i = 0; i < boundaries.length - 1; i++) {
+      final start = boundaries[i];
+      final end = boundaries[i + 1];
       spans.add(
         TextSpan(
-          text: text.substring(range.start, range.end),
-          style: TextStyle(backgroundColor: highlightColor),
+          text: text.substring(start, end),
+          style: TextStyle(
+            color: speechRanges.any((r) => r.start <= start && start < r.end)
+                ? speechColor
+                : null,
+            backgroundColor:
+                matches.any((r) => r.start <= start && start < r.end)
+                ? highlightColor
+                : null,
+          ),
         ),
       );
-      cursor = range.end;
     }
-    spans.add(TextSpan(text: text.substring(cursor)));
     return Text.rich(TextSpan(children: spans), style: style);
   }
 }

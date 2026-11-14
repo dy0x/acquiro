@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,15 @@ import 'models/reader_bookmark.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    final notice = await rootBundle.loadString(
+      'assets/legal/kjv-speech-notice.txt',
+    );
+    final license = await rootBundle.loadString('assets/legal/kjv-gpl-2.0.txt');
+    yield LicenseEntryWithLineBreaks([
+      'KJV speech annotations (CrossWire)',
+    ], '$notice\n\n$license');
+  });
   final prefs = await SharedPreferences.getInstance();
   await clearRemovedEnglishVersionCredentials(prefs);
 
@@ -57,6 +68,9 @@ void main() async {
         ),
         transcriptShowTranslationProvider.overrideWith(
           (ref) => prefs.getBool('transcriptShowTranslation') ?? false,
+        ),
+        wordsOfJesusModeProvider.overrideWith(
+          (ref) => loadWordsOfJesusMode(prefs.getString('wordsOfJesusMode')),
         ),
         appThemeModeProvider.overrideWith(
           (ref) =>
@@ -272,6 +286,9 @@ class PrefsObserver extends ProviderObserver {
     if (provider == transcriptShowTranslationProvider) {
       _prefs.setBool('transcriptShowTranslation', newValue as bool);
       return;
+    }
+    if (provider == wordsOfJesusModeProvider) {
+      _prefs.setString('wordsOfJesusMode', (newValue as WordsOfJesusMode).name);
     }
     if (provider == appThemeModeProvider) {
       _prefs.setInt('themeMode', (newValue as AppThemeMode).index);
