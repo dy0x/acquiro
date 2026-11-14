@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'data/preferences.dart';
 import 'data/transcription_provider.dart';
 import 'screens/book_list_screen.dart';
+import 'screens/passage_picker_screen.dart';
 import 'screens/chapter_grid_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/privacy_policy_screen.dart';
@@ -31,6 +32,15 @@ final _router = GoRouter(
               path: '/bible',
               builder: (c, s) => const BookListScreen(),
               routes: [
+                GoRoute(
+                  path: 'passage',
+                  builder: (c, s) => PassagePickerScreen(
+                    currentBookAbbr: s.uri.queryParameters['book'] ?? 'Gen',
+                    currentChapter:
+                        int.tryParse(s.uri.queryParameters['chapter'] ?? '') ??
+                        1,
+                  ),
+                ),
                 GoRoute(
                   path: 'book/:abbr',
                   builder: (c, s) =>
