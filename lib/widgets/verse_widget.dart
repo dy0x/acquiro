@@ -372,7 +372,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                   ),
                                   query: searchQuery,
                                   fontSize: englishFontSize,
-                                  fontFamily: 'Roboto',
+                                  fontFamily: widget.fontFamily,
                                   colors: colors,
                                   blurred:
                                       blurTranslation &&
@@ -449,7 +449,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                         '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
                                     style: TextStyle(
                                       fontSize: englishFontSize,
-                                      fontFamily: 'Roboto',
+                                      fontFamily: widget.fontFamily,
                                       fontFamilyFallback: const ['Arial'],
                                       height: 1.6,
                                       color: colors.muted,
