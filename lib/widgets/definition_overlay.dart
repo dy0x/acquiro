@@ -140,7 +140,7 @@ class _OverlayWidgetState extends State<_OverlayWidget>
         math.max(media.padding.bottom, media.viewInsets.bottom) -
         8;
     final cardWidth = math.min(320.0, math.max(0.0, safeRight - safeLeft));
-    final cardHeight = math.min(320.0, math.max(0.0, safeBottom - safeTop));
+    final cardHeight = math.min(220.0, math.max(0.0, safeBottom - safeTop));
     final left = (selection.anchorPosition.dx - cardWidth / 2).clamp(
       safeLeft,
       math.max(safeLeft, safeRight - cardWidth),
@@ -224,7 +224,7 @@ class _DefinitionCardState extends ConsumerState<_DefinitionCard> {
     return Material(
       color: Colors.transparent,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 320),
+        constraints: const BoxConstraints(maxHeight: 220),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(12),

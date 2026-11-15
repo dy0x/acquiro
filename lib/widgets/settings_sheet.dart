@@ -77,6 +77,8 @@ class _SettingsSheet extends ConsumerWidget {
             ),
           ),
 
+          _SectionLabel(label: 'Appearance', colors: colors),
+          _ThemePicker(current: themeMode, colors: colors, ref: ref),
           _SectionLabel(label: 'Text', colors: colors),
           _FontSizeRow(
             label: '${target.displayName} font size',
@@ -137,8 +139,6 @@ class _SettingsSheet extends ConsumerWidget {
               ref: ref,
             ),
 
-          _SectionLabel(label: 'Appearance', colors: colors),
-          _ThemePicker(current: themeMode, colors: colors, ref: ref),
           const SizedBox(height: 8),
           ExpansionTile(
             maintainState: true,
@@ -423,6 +423,7 @@ class _ThemePicker extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: Wrap(
+        alignment: WrapAlignment.center,
         spacing: 12,
         runSpacing: 12,
         children: options.map((opt) {
