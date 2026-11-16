@@ -1,0 +1,28 @@
+KJV speech annotations
+Copyright © 2003–2023 CrossWire Bible Society.
+Derived and adapted for Acquiro on 2026-11-14 from CrossWire KJV module 3.1,
+commit d490be7e34762deb2c76cb2c1306d4808e27890d, kjv.osis.xml.
+Source: https://gitlab.com/crosswire-bible-society/kjv
+Provenance: https://wiki.crosswire.org/CrossWire_KJV
+
+The upstream module declares DistributionLicense=GPL without a version.
+These annotations are redistributed under the GNU General Public License;
+version 2 is included as a permitted version under its section 9 (no version
+specified upstream). This notice does not license the whole Acquiro app.
+No warranty; see the accompanying GPL for copying, modification and distribution.
+
+CrossWire credits the Bible Foundation, KJV2003 volunteers, Dr. Maurice A.
+Robinson and Michael Paul Johnson for the underlying module's contributions.
+The module's red-letter reference for 2.10 and later is Louis Klopsch's 1901 KJV.
+The rights to the Authorized King James Bible text are held by the Crown in
+the United Kingdom; the annotations do not remove those rights.
+
+Acquiro modifications © 2026 Acquiro contributors, distributed under the same
+GNU GPL terms as these annotations.
+
+Acquiro modifications: speech boundaries mapped onto the existing bundled KJV,
+with 40 explicitly reconciled verses; Bible text unchanged. Complete source,
+upstream notices/configuration, GPL, importer, mapping ledger, bundled input
+and generated output accompany this application in the Flutter asset
+assets/legal/kjv-speech-source.zip. This archive is supplied with every binary
+rather than relying on a source offer or a mutable upstream download.

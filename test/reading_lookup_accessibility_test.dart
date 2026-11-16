@@ -130,6 +130,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final rect = tester.getRect(find.byType(ClipRRect).last);
+      expect(rect.height, lessThanOrEqualTo(220));
       expect(rect.left, greaterThanOrEqualTo(22));
       expect(rect.right, lessThanOrEqualTo(258));
       expect(rect.top, greaterThanOrEqualTo(48));
