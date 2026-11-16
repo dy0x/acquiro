@@ -435,6 +435,7 @@ class _ThemePicker extends StatelessWidget {
               button: true,
               selected: selected,
               label: label,
+              onTap: () => ref.read(appThemeModeProvider.notifier).state = mode,
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
