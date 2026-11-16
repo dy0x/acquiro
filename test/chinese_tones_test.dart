@@ -200,6 +200,8 @@ void main() {
       expect(find.text('fifth sense'), findsOneWidget);
       expect(find.textContaining('surname'), findsNothing);
       expect(find.text('Full entry'), findsNothing);
+      await tester.drag(find.text('fifth sense'), const Offset(0, 150));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('那'));
       expect(expanded, isTrue);
     },

@@ -13,6 +13,7 @@ void main() {
     required bool blurTranslation,
     bool parallelMode = true,
     int chapter = 1,
+    String fontFamily = 'NotoSansSC',
   }) {
     return ProviderScope(
       overrides: [
@@ -44,7 +45,7 @@ void main() {
             tappable: false,
             colors: AppColors.light,
             fontSize: 20,
-            fontFamily: 'NotoSansSC',
+            fontFamily: fontFamily,
             parallelMode: parallelMode,
           ),
         ),
@@ -89,6 +90,33 @@ void main() {
     expect(find.byType(ImageFiltered), findsNothing);
   });
   for (final parallel in [false, true]) {
+    testWidgets(
+      'English follows the reader font in ${parallel ? 'parallel' : 'revealed'} mode',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestApp(
+            blurTranslation: false,
+            parallelMode: parallel,
+            fontFamily: 'NotoSerifSC',
+          ),
+        );
+        if (!parallel) {
+          await tester.tap(find.text('起初神创造天地'));
+          await tester.pumpAndSettle();
+        }
+        expect(
+          tester
+              .widget<Text>(
+                find.text(
+                  'In the beginning God created the heaven and the earth.',
+                ),
+              )
+              .style!
+              .fontFamily,
+          'NotoSerifSC',
+        );
+      },
+    );
     testWidgets(
       'English size changes independently in ${parallel ? 'parallel' : 'revealed'} translation',
       (tester) async {
