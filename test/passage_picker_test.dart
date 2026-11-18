@@ -32,6 +32,7 @@ void main() {
     int chapter = 1,
     AppThemeMode theme = AppThemeMode.light,
     double textScale = 1,
+    bool focusBooks = false,
   }) async {
     final router = GoRouter(
       initialLocation: '/start',
@@ -55,6 +56,7 @@ void main() {
           builder: (_, _) => PassagePickerScreen(
             currentBookAbbr: book,
             currentChapter: chapter,
+            focusBooks: focusBooks,
           ),
         ),
         GoRoute(
@@ -152,12 +154,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Next chapter'));
     await tester.pumpAndSettle();
-    expect(find.text('约翰福音 2'), findsOneWidget);
-    await tester.tap(find.text('约翰福音 2'));
+    expectLocation('约翰福音', '2');
+    await tester.tap(find.byKey(const ValueKey('reader-chapter-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('passage-chapter-John-1')));
     await tester.pumpAndSettle();
-    expect(find.text('约翰福音 1'), findsOneWidget);
+    expectLocation('约翰福音', '1');
   });
 
   testWidgets('every book has a title page, including Genesis', (tester) async {
@@ -188,14 +190,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('创世记 1'), findsOneWidget);
+    expectLocation('创世记', '1');
     expect(find.text('Genesis'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Previous chapter'));
     await tester.pumpAndSettle();
-    // The title page stays put and the bar shows the book alone.
-    expect(find.text('创世记'), findsOneWidget);
-    expect(find.text('创世记 1'), findsNothing);
+    // The title page stays put and names the book; the bar steps aside.
+    expect(pillOpacity(tester), 0);
     expect(
       router.routerDelegate.currentConfiguration.uri.path,
       '/bible/book/Gen/1/1',
@@ -203,7 +204,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Next chapter'));
     await tester.pumpAndSettle();
-    expect(find.text('创世记 1'), findsOneWidget);
+    expectLocation('创世记', '1');
+    expect(pillOpacity(tester), 1);
   });
 
   testWidgets('swiping back from a title page continues into the '
@@ -244,10 +246,10 @@ void main() {
     await tester.flingFrom(const Offset(40, 250), const Offset(500, 0), 1500);
     await tester.pumpAndSettle();
     expect(path(), '/bible/book/Lev/27/1');
-    expect(find.text('利未记 27'), findsOneWidget);
+    expectLocation('利未记', '27');
     await tester.tap(find.byTooltip('Previous chapter'));
     await tester.pumpAndSettle();
-    expect(find.text('利未记 26'), findsOneWidget);
+    expectLocation('利未记', '26');
   });
 
   testWidgets('a title page reached by swiping forward can swipe back', (
@@ -337,6 +339,19 @@ void main() {
     );
   });
 
+  testWidgets('the book list shows pinyin and finds books by toneless '
+      'pinyin', (tester) async {
+    await openPicker(tester, book: 'Num', chapter: 6, focusBooks: true);
+    // Opened from the book button, no book is expanded.
+    expect(find.byKey(const ValueKey('passage-chapter-Num-6')), findsNothing);
+    expect(find.text('mínshùjì · Numbers'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'chuang shi');
+    await tester.pumpAndSettle();
+    expect(find.text('chuàngshìjì · Genesis'), findsOneWidget);
+    expect(find.text('mínshùjì · Numbers'), findsNothing);
+  });
+
   testWidgets('closing the picker preserves the reading location', (
     tester,
   ) async {
@@ -403,3 +418,31 @@ void main() {
     });
   }
 }
+
+void expectLocation(String book, String chapter) {
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('reader-book-button')),
+      matching: find.text(book),
+    ),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('reader-chapter-button')),
+      matching: find.text(chapter),
+    ),
+    findsOneWidget,
+  );
+}
+
+double pillOpacity(WidgetTester tester) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .ancestor(
+            of: find.byKey(const ValueKey('reader-book-button')),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    )
+    .opacity;

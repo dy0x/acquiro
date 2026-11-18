@@ -320,7 +320,10 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                     child: isParallel && hasTranslation
                         ? Stack(
                             children: [
-                              Padding(
+                              Container(
+                                // Full width, so the version tag sits at the
+                                // right edge even beside a short line.
+                                width: double.infinity,
                                 padding: const EdgeInsets.only(right: 36),
                                 child: textContent,
                               ),
@@ -357,7 +360,10 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                               : null,
                           child: Stack(
                             children: [
-                              Padding(
+                              Container(
+                                // Full width, so the version tag sits at the
+                                // right edge even beside a short line.
+                                width: double.infinity,
                                 padding: const EdgeInsets.only(right: 36),
                                 child: _ParallelTranslationText(
                                   text:

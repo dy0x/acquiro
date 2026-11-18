@@ -33,6 +33,7 @@ import '../widgets/verse_scroll_view.dart';
 import '../widgets/reader_chrome_slide.dart';
 import '../widgets/glass_icon_button.dart';
 import '../widgets/copybook_cell.dart';
+import '../widgets/passage_pill.dart';
 
 class ReaderScreen extends StatelessWidget {
   final String bookAbbr;
@@ -295,10 +296,15 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
         // Chapter 0 opens the book without marking a chapter.
-        Future<void> openPicker(String abbr, int chapter) async {
+        Future<void> openPicker(
+          String abbr,
+          int chapter, {
+          bool books = false,
+        }) async {
           WordDefinitionOverlay.hide();
           final selection = await context.push<(String, int)>(
-            '/bible/passage?book=$abbr&chapter=$chapter',
+            '/bible/passage?book=$abbr&chapter=$chapter'
+            '${books ? '&focus=books' : ''}',
           );
           if (!context.mounted || selection == null) return;
           final (book, picked) = selection;
@@ -373,60 +379,25 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
 
         return Scaffold(
           appBar: AppBar(
-            title: TextButton(
-              onPressed: () =>
-                  openPicker(widget.bookAbbr, onTitlePage ? 0 : safeChapter),
-              style: TextButton.styleFrom(foregroundColor: colors.text),
-              child: Semantics(
-                label: onTitlePage ? 'Choose passage' : null,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      // On a title page the page itself names the book.
-                      child: AnimatedOpacity(
-                        opacity: onTitlePage ? 0 : 1,
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 200),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              onTitlePage
-                                  ? primaryName
-                                  : '$primaryName $safeChapter',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: fontFamily,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (englishName.isNotEmpty &&
-                                englishName != primaryName)
-                              Text(
-                                englishName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w400,
-                                  color: colors.muted,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      CupertinoIcons.chevron_down,
-                      size: 16,
-                      color: colors.accent,
-                    ),
-                  ],
+            centerTitle: false,
+            titleSpacing: 0,
+            // A title page names the book itself, so the bar stays empty.
+            title: IgnorePointer(
+              ignoring: onTitlePage,
+              child: AnimatedOpacity(
+                opacity: onTitlePage ? 0 : 1,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                child: PassagePill(
+                  book: primaryName,
+                  secondary: englishName == primaryName ? '' : englishName,
+                  chapter: '$safeChapter',
+                  fontFamily: fontFamily,
+                  colors: colors,
+                  onBook: () =>
+                      openPicker(widget.bookAbbr, safeChapter, books: true),
+                  onChapter: () => openPicker(widget.bookAbbr, safeChapter),
                 ),
               ),
             ),

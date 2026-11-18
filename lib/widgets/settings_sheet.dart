@@ -824,7 +824,7 @@ class _ThemeCircleContent extends StatelessWidget {
       '文',
       textScaler: TextScaler.noScaling,
       style: TextStyle(
-        fontFamily: 'NotoSerifSC',
+        fontFamily: 'NotoSansSC',
         fontSize: 17,
         height: 1,
         fontWeight: FontWeight.w600,
@@ -832,9 +832,9 @@ class _ThemeCircleContent extends StatelessWidget {
       ),
     );
     if (mode == AppThemeMode.system) {
-      final (lightBg, lightFg) = _palette[AppThemeMode.light]!;
-      final (darkBg, darkFg) = _palette[AppThemeMode.dark]!;
-      // The glyph is split down the middle, half on each page colour.
+      final (lightBg, _) = _palette[AppThemeMode.light]!;
+      final (darkBg, _) = _palette[AppThemeMode.dark]!;
+      // A mid grey reads on both halves; a split glyph did not.
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -845,14 +845,7 @@ class _ThemeCircleContent extends StatelessWidget {
               Expanded(child: ColoredBox(color: darkBg)),
             ],
           ),
-          ClipRect(
-            clipper: const _HalfClipper(left: true),
-            child: Center(child: glyph(lightFg)),
-          ),
-          ClipRect(
-            clipper: const _HalfClipper(left: false),
-            child: Center(child: glyph(darkFg)),
-          ),
+          Center(child: glyph(const Color(0xFF8E8E93))),
         ],
       );
     }
@@ -862,20 +855,6 @@ class _ThemeCircleContent extends StatelessWidget {
       child: Center(child: glyph(fg)),
     );
   }
-}
-
-class _HalfClipper extends CustomClipper<Rect> {
-  final bool left;
-
-  const _HalfClipper({required this.left});
-
-  @override
-  Rect getClip(Size size) => left
-      ? Rect.fromLTWH(0, 0, size.width / 2, size.height)
-      : Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height);
-
-  @override
-  bool shouldReclip(_HalfClipper oldClipper) => oldClipper.left != left;
 }
 
 // ── Font size row ─────────────────────────────────────────────────────────────

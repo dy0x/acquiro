@@ -14,11 +14,13 @@ import '../widgets/passage_selector_status.dart';
 class PassagePickerScreen extends ConsumerStatefulWidget {
   final String currentBookAbbr;
   final int currentChapter;
+  final bool focusBooks;
 
   const PassagePickerScreen({
     super.key,
     required this.currentBookAbbr,
     required this.currentChapter,
+    this.focusBooks = false,
   });
 
   @override
@@ -28,7 +30,10 @@ class PassagePickerScreen extends ConsumerStatefulWidget {
 
 class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
   final _searchController = TextEditingController();
-  late String? _expandedBook = widget.currentBookAbbr;
+  // The book button lists books; the chapter button opens this book.
+  late String? _expandedBook = widget.focusBooks
+      ? null
+      : widget.currentBookAbbr;
   String _query = '';
   final _currentBookKey = GlobalKey();
   final _currentChapterKey = GlobalKey();
@@ -42,7 +47,9 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
   /// Brings an opened book's heading to the top once its chapters have
   /// started to grow, so the grid is in view.
   void _reveal(String abbr) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Wait for any book above to finish folding shut; scrolling earlier
+    // aims at a position that then slides up under the search field.
+    Future.delayed(_motion + const Duration(milliseconds: 16), () {
       final key = abbr == widget.currentBookAbbr
           ? _currentBookKey
           : _bookKeys[abbr];
@@ -63,16 +70,39 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
     super.dispose();
   }
 
+  /// Pinyin and English under Chinese names; just the other name otherwise.
+  String _bookSubtitle(Book book, TargetLanguage language) {
+    final secondary = book.secondaryNameFor(language);
+    if (language != TargetLanguage.chineseCUV) return secondary;
+    final pinyin = bookMetaForAbbr(book.abbreviation).pinyin;
+    return [pinyin, secondary].where((part) => part.isNotEmpty).join(' · ');
+  }
+
+  static const _marked = 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
+  static const _plain = 'aaaaeeeeiiiioooouuuuvvvv';
+
+  /// "chuàngshìjì" → "chuangshiji", so typed pinyin finds a book.
+  static String _toneless(String pinyin) => String.fromCharCodes(
+    pinyin.runes.map((rune) {
+      final index = _marked.indexOf(String.fromCharCode(rune));
+      return index < 0 ? rune : _plain.codeUnitAt(index);
+    }),
+  );
+
   bool _matches(BookMeta meta) {
     final query = _query.trim().toLowerCase();
-    return [
+    if ([
       meta.zh,
       meta.en,
       meta.la,
       meta.grc,
       meta.abbr,
       meta.vplCode,
-    ].any((name) => name.toLowerCase().contains(query));
+    ].any((name) => name.toLowerCase().contains(query))) {
+      return true;
+    }
+    String compact(String text) => text.replaceAll(RegExp(r"[\s']"), '');
+    return compact(_toneless(meta.pinyin)).contains(compact(_toneless(query)));
   }
 
   @override
@@ -104,7 +134,12 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || _scrolledToCurrentBook) return;
             final book = _currentBookKey.currentContext;
-            if (book != null) Scrollable.ensureVisible(book, alignment: 0);
+            if (book != null) {
+              Scrollable.ensureVisible(
+                book,
+                alignment: widget.focusBooks ? 0.3 : 0,
+              );
+            }
             // A late chapter (Psalm 119) can sit below the fold.
             final chapter = _currentChapterKey.currentContext;
             if (chapter != null) {
@@ -254,10 +289,10 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                       ),
                                     ),
                                     subtitle:
-                                        book.secondaryNameFor(language).isEmpty
+                                        _bookSubtitle(book, language).isEmpty
                                         ? null
                                         : Text(
-                                            book.secondaryNameFor(language),
+                                            _bookSubtitle(book, language),
                                             style: TextStyle(
                                               color: colors.muted,
                                             ),

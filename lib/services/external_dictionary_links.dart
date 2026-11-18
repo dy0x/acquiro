@@ -22,6 +22,14 @@ List<ExternalDictionaryLink> buildExternalDictionaryLinks(
   if (selection.language == TargetLanguage.chineseCUV) {
     return [
       ExternalDictionaryLink(
+        label: 'Pleco',
+        uri: Uri.parse('plecoapi://x-callback-url/s?q=$query'),
+        fallbackUri: Uri.parse(
+          'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
+        ),
+        subtitle: 'Open in Pleco',
+      ),
+      ExternalDictionaryLink(
         label: 'Wiktionary',
         uri: Uri.parse('https://en.wiktionary.org/wiki/$query'),
       ),
@@ -30,14 +38,6 @@ List<ExternalDictionaryLink> buildExternalDictionaryLinks(
         uri: Uri.parse(
           'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
         ),
-      ),
-      ExternalDictionaryLink(
-        label: 'Pleco',
-        uri: Uri.parse('plecoapi://x-callback-url/s?q=$query'),
-        fallbackUri: Uri.parse(
-          'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=$query',
-        ),
-        subtitle: 'Open in Pleco',
       ),
     ];
   }
