@@ -67,4 +67,3 @@ void main() {
     expect(tabs.state, [a, b, c]);
   });
 }
-

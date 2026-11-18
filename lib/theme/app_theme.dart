@@ -76,7 +76,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Tappable and selected things: the passage title, EN, the selected word
   /// and active controls.
   final Color accent;
-  Color get accentWash => accent.withAlpha(31);
+  // Dark pages need a stronger wash for a selection to stay visible.
+  Color get accentWash =>
+      accent.withAlpha(background.computeLuminance() < 0.1 ? 56 : 31);
   Color get accentLine => accent.withAlpha(128);
 
   const AppColors._({

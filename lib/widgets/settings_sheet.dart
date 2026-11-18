@@ -165,7 +165,7 @@ class _SettingsSheet extends ConsumerWidget {
             _SwitchRow(
               title: 'Show English',
               subtitle:
-                  'Under every verse. The abc button in the reader does the same.',
+                  'Under every verse. Or tap a verse number for just that verse.',
               value: parallelMode,
               colors: colors,
               onChanged: (value) =>
@@ -762,8 +762,7 @@ class _AccentPicker extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
           child: Text(
-            'Colours the passage title, the English button, selected words '
-            'and active controls.',
+            'Colours the passage title, selected words and active controls.',
             style: TextStyle(fontSize: 13, color: colors.muted),
           ),
         ),

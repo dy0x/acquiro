@@ -182,6 +182,7 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                               colors: colors,
                               onTap: controller.selectNext,
                             ),
+                            const SizedBox(width: 10),
                             IconButton(
                               tooltip: 'Close definition',
                               onPressed: () => Navigator.of(context).pop(),
@@ -398,6 +399,7 @@ class _PanelNavButton extends StatelessWidget {
       tooltip: label,
       onPressed: enabled ? onTap : null,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      padding: EdgeInsets.zero,
       icon: Icon(
         icon,
         size: 18,
@@ -482,7 +484,7 @@ class _SectionChip extends ConsumerWidget {
         label: isAi ? 'AI tools' : label,
         excludeSemantics: true,
         child: Material(
-          color: selected ? colors.accentWash : colors.background,
+          color: selected ? colors.accentWash : Colors.transparent,
           shape: StadiumBorder(
             side: BorderSide(
               color: selected ? colors.accentLine : colors.border,
@@ -771,12 +773,13 @@ class _DictionaryContent extends ConsumerWidget {
       ],
     );
 
-    Widget heading(String title) => Text(
-      title,
+    // Same label style as Settings sections. A reading keeps its case.
+    Widget heading(String title, {String? detail}) => Text(
+      [title.toUpperCase(), ?detail].join(' · '),
       style: TextStyle(
         fontSize: 12,
-        letterSpacing: 0.3,
-        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        fontWeight: FontWeight.w600,
         color: colors.muted,
       ),
     );
@@ -792,12 +795,10 @@ class _DictionaryContent extends ConsumerWidget {
           senses(selection.glosses),
         for (final alternative in selection.entry.alternatives) ...[
           const SizedBox(height: 12),
-          heading(
-            alternative.reading.isEmpty ||
-                    alternative.reading == selection.reading
-                ? 'Another dictionary entry'
-                : 'Another reading · ${alternative.reading}',
-          ),
+          alternative.reading.isEmpty ||
+                  alternative.reading == selection.reading
+              ? heading('Another dictionary entry')
+              : heading('Another reading', detail: alternative.reading),
           const SizedBox(height: 8),
           senses(alternative.glosses),
         ],
@@ -1511,15 +1512,18 @@ class _LinksContent extends StatelessWidget {
         final link = links[index];
         return ListTile(
           contentPadding: EdgeInsets.zero,
+          dense: true,
+          minTileHeight: 48,
           title: Text(
             link.label,
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 15, color: colors.text),
           ),
+          // The site, not the full lookup URL.
           subtitle: Text(
-            link.subtitle ?? link.uri.toString(),
+            link.subtitle ?? link.uri.host.replaceFirst('www.', ''),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.muted),
+            style: TextStyle(fontSize: 12, color: colors.muted),
           ),
           trailing: Icon(
             CupertinoIcons.arrow_up_right_square,
