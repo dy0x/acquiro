@@ -31,7 +31,31 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
   late String? _expandedBook = widget.currentBookAbbr;
   String _query = '';
   final _currentBookKey = GlobalKey();
+  final _currentChapterKey = GlobalKey();
+  final _bookKeys = <String, GlobalKey>{};
   bool _scrolledToCurrentBook = false;
+
+  Duration get _motion => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 260);
+
+  /// Brings an opened book's heading to the top once its chapters have
+  /// started to grow, so the grid is in view.
+  void _reveal(String abbr) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final key = abbr == widget.currentBookAbbr
+          ? _currentBookKey
+          : _bookKeys[abbr];
+      final target = key?.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0,
+        duration: _motion,
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -79,9 +103,15 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
         if (!_scrolledToCurrentBook && books.isNotEmpty) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || _scrolledToCurrentBook) return;
-            final currentContext = _currentBookKey.currentContext;
-            if (currentContext != null) {
-              Scrollable.ensureVisible(currentContext, alignment: 0.05);
+            final book = _currentBookKey.currentContext;
+            if (book != null) Scrollable.ensureVisible(book, alignment: 0);
+            // A late chapter (Psalm 119) can sit below the fold.
+            final chapter = _currentChapterKey.currentContext;
+            if (chapter != null) {
+              Scrollable.ensureVisible(
+                chapter,
+                alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+              );
             }
             _scrolledToCurrentBook = true;
           });
@@ -109,7 +139,7 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => FocusScope.of(context).unfocus(),
                   style: TextStyle(color: colors.text, fontFamily: fontFamily),
-                  cursorColor: colors.text,
+                  cursorColor: colors.accent,
                   decoration: InputDecoration(
                     hintText: 'Search books',
                     hintStyle: TextStyle(color: colors.muted),
@@ -174,7 +204,6 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                 index == 0 ||
                                 books[index - 1].group != book.group;
                             return Column(
-                              key: current ? _currentBookKey : null,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 if (startsTestament)
@@ -197,6 +226,12 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                     ),
                                   ),
                                 Semantics(
+                                  key: current
+                                      ? _currentBookKey
+                                      : _bookKeys.putIfAbsent(
+                                          book.abbreviation,
+                                          GlobalKey.new,
+                                        ),
                                   expanded: expanded,
                                   selected: current,
                                   child: ListTile(
@@ -227,11 +262,16 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                               color: colors.muted,
                                             ),
                                           ),
-                                    trailing: Icon(
-                                      expanded
-                                          ? CupertinoIcons.chevron_up
-                                          : CupertinoIcons.chevron_down,
-                                      color: colors.muted,
+                                    trailing: AnimatedRotation(
+                                      turns: expanded ? 0.5 : 0,
+                                      duration: _motion,
+                                      curve: Curves.easeOutCubic,
+                                      child: Icon(
+                                        CupertinoIcons.chevron_down,
+                                        color: expanded
+                                            ? colors.accent
+                                            : colors.muted,
+                                      ),
                                     ),
                                     onTap: () {
                                       FocusScope.of(context).unfocus();
@@ -240,17 +280,37 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                             ? null
                                             : book.abbreviation,
                                       );
+                                      if (!expanded) {
+                                        _reveal(book.abbreviation);
+                                      }
                                     },
                                   ),
                                 ),
-                                if (expanded)
-                                  _Chapters(
-                                    book: book,
-                                    language: language,
-                                    selectedChapter: current
-                                        ? widget.currentChapter
-                                        : null,
+                                // Chapters grow open and fold shut instead of
+                                // appearing all at once.
+                                ClipRect(
+                                  child: AnimatedSize(
+                                    duration: _motion,
+                                    curve: Curves.easeOutCubic,
+                                    alignment: Alignment.topCenter,
+                                    child: AnimatedSwitcher(
+                                      duration: _motion,
+                                      child: expanded
+                                          ? _Chapters(
+                                              key: ValueKey(book.abbreviation),
+                                              book: book,
+                                              language: language,
+                                              selectedChapter: current
+                                                  ? widget.currentChapter
+                                                  : null,
+                                              selectedKey: _currentChapterKey,
+                                            )
+                                          : const SizedBox(
+                                              width: double.infinity,
+                                            ),
+                                    ),
                                   ),
+                                ),
                                 Divider(height: 1, color: colors.divider),
                               ],
                             );
@@ -270,11 +330,14 @@ class _Chapters extends StatelessWidget {
   final Book book;
   final TargetLanguage language;
   final int? selectedChapter;
+  final GlobalKey selectedKey;
 
   const _Chapters({
+    super.key,
     required this.book,
     required this.language,
     required this.selectedChapter,
+    required this.selectedKey,
   });
 
   @override
@@ -302,6 +365,7 @@ class _Chapters extends StatelessWidget {
               final chapter = index + 1;
               final selected = chapter == selectedChapter;
               return Semantics(
+                key: selected ? selectedKey : null,
                 label: '${book.primaryNameFor(language)}, chapter $chapter',
                 button: true,
                 selected: selected,
@@ -312,13 +376,21 @@ class _Chapters extends StatelessWidget {
                     'passage-chapter-${book.abbreviation}-$chapter',
                   ),
                   style: TextButton.styleFrom(
-                    backgroundColor: selected ? colors.text : colors.highlight,
-                    foregroundColor: selected ? colors.background : colors.text,
+                    backgroundColor: selected
+                        ? colors.accentWash
+                        : colors.highlight,
+                    foregroundColor: selected ? colors.accent : colors.text,
                     padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
+                      side: selected
+                          ? BorderSide(color: colors.accentLine)
+                          : BorderSide.none,
                     ),
-                    textStyle: const TextStyle(fontSize: 16),
+                    textStyle: TextStyle(
+                      fontSize: 16,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
                   onPressed: () => context.pop((book.abbreviation, chapter)),
                   child: Text('$chapter'),

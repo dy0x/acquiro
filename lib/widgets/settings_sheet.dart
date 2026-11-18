@@ -840,6 +840,7 @@ class _ThemeCircleContent extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: ColoredBox(color: lightBg)),
               Expanded(child: ColoredBox(color: darkBg)),
