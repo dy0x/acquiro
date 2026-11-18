@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/definition_panel_controller.dart';
 
 import '../theme/app_theme.dart';
+import 'popup_route_observer.dart';
 
 class NativeTabBar extends ConsumerStatefulWidget {
   final int currentIndex;
@@ -26,12 +27,25 @@ class _NativeTabBarState extends ConsumerState<NativeTabBar> {
   MethodChannel? _channel;
 
   Map<String, Object> get _configuration => {
-    'hidden': ref.read(definitionPanelControllerProvider).isPanelOpen,
+    'hidden':
+        ref.read(definitionPanelControllerProvider).isPanelOpen ||
+        popupRouteDepth.value > 0,
     'selectedIndex': widget.currentIndex,
     'dark': Theme.of(context).brightness == Brightness.dark,
     'tint': widget.colors.text.toARGB32(),
     'muted': widget.colors.verseNumber.toARGB32(),
   };
+
+  @override
+  void initState() {
+    super.initState();
+    popupRouteDepth.addListener(_popupsChanged);
+  }
+
+  void _popupsChanged() {
+    _channel?.invokeMethod<void>('update', _configuration);
+    if (mounted) setState(() {});
+  }
 
   @override
   void didUpdateWidget(NativeTabBar oldWidget) {
@@ -47,6 +61,7 @@ class _NativeTabBarState extends ConsumerState<NativeTabBar> {
 
   @override
   void dispose() {
+    popupRouteDepth.removeListener(_popupsChanged);
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
@@ -57,9 +72,13 @@ class _NativeTabBarState extends ConsumerState<NativeTabBar> {
       definitionPanelControllerProvider.select((state) => state.isPanelOpen),
       (_, _) => _channel?.invokeMethod<void>('update', _configuration),
     );
-    final hidden = ref.watch(
-      definitionPanelControllerProvider.select((state) => state.isPanelOpen),
-    );
+    final hidden =
+        ref.watch(
+          definitionPanelControllerProvider.select(
+            (state) => state.isPanelOpen,
+          ),
+        ) ||
+        popupRouteDepth.value > 0;
     return ExcludeSemantics(
       excluding: hidden,
       child: IgnorePointer(

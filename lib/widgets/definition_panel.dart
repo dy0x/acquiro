@@ -57,11 +57,58 @@ Future<void> showDefinitionPanel(BuildContext context) async {
   }
 }
 
-class _DefinitionPanelSheet extends ConsumerWidget {
+class _DefinitionPanelSheet extends ConsumerStatefulWidget {
   const _DefinitionPanelSheet();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DefinitionPanelSheet> createState() =>
+      _DefinitionPanelSheetState();
+}
+
+class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
+  static const _minSize = 0.42;
+  static const _midSize = 0.58;
+  static const _maxSize = 0.92;
+  final _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  /// The header stays put while the sections scroll, so dragging it is how
+  /// the sheet resizes or closes from the top.
+  void _dragHeader(DragUpdateDetails details) {
+    if (!_sheet.isAttached) return;
+    final size = _sheet.size - _sheet.pixelsToSize(details.primaryDelta ?? 0);
+    _sheet.jumpTo(size.clamp(_minSize, _maxSize));
+  }
+
+  void _settleHeader(DragEndDetails details) {
+    if (!_sheet.isAttached) return;
+    final velocity = details.primaryVelocity ?? 0;
+    final size = _sheet.size;
+    if (velocity > 700 && size <= _midSize + 0.01) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    final target = velocity < -700
+        ? _maxSize
+        : velocity > 700
+        ? _midSize
+        : (size - _midSize).abs() < (size - _maxSize).abs()
+        ? _midSize
+        : _maxSize;
+    _sheet.animateTo(
+      target,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final state = ref.watch(definitionPanelControllerProvider);
     final controller = ref.read(definitionPanelControllerProvider.notifier);
@@ -70,130 +117,141 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     final sections = _visibleSections(ref, selection);
 
     return DraggableScrollableSheet(
+      controller: _sheet,
       expand: false,
-      initialChildSize: 0.58,
-      minChildSize: 0.42,
-      maxChildSize: 0.92,
+      initialChildSize: _midSize,
+      minChildSize: _minSize,
+      maxChildSize: _maxSize,
       snap: true,
-      snapSizes: const [0.58, 0.92],
+      snapSizes: const [_midSize, _maxSize],
       builder: (context, scrollController) => Material(
         color: colors.surface,
         clipBehavior: Clip.antiAlias,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: CustomScrollView(
-          controller: scrollController,
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
-                child: Column(
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: colors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: _dragHeader,
+              onVerticalDragEnd: _settleHeader,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+                    child: Column(
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                selection.selectedText,
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.text,
-                                ),
-                              ),
-                              if (selection.reading.isNotEmpty ||
-                                  selection.language ==
-                                      TargetLanguage.chineseCUV)
-                                Row(
-                                  children: [
-                                    if (selection.reading.isNotEmpty)
-                                      Flexible(
-                                        child: Text(
-                                          selection.reading,
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            color: colors.muted,
-                                          ),
-                                        ),
-                                      ),
-                                    if (selection.language ==
-                                        TargetLanguage.chineseCUV)
-                                      _PronounceButton(
-                                        word: selection.selectedText,
-                                        colors: colors,
-                                      ),
-                                  ],
-                                ),
-                            ],
+                        Center(
+                          child: Container(
+                            width: 38,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: colors.border,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                        _PanelNavButton(
-                          label: 'Previous word',
-                          icon: CupertinoIcons.chevron_back,
-                          enabled: state.canSelectPrevious,
-                          colors: colors,
-                          onTap: controller.selectPrevious,
-                        ),
-                        _PanelNavButton(
-                          label: 'Next word',
-                          icon: CupertinoIcons.chevron_forward,
-                          enabled: state.canSelectNext,
-                          colors: colors,
-                          onTap: controller.selectNext,
-                        ),
-                        IconButton(
-                          tooltip: 'Close definition',
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(CupertinoIcons.xmark, color: colors.muted),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    selection.selectedText,
+                                    style: TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.text,
+                                    ),
+                                  ),
+                                  if (selection.reading.isNotEmpty ||
+                                      selection.language ==
+                                          TargetLanguage.chineseCUV)
+                                    Row(
+                                      children: [
+                                        if (selection.reading.isNotEmpty)
+                                          Flexible(
+                                            child: Text(
+                                              selection.reading,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                color: colors.muted,
+                                              ),
+                                            ),
+                                          ),
+                                        if (selection.language ==
+                                            TargetLanguage.chineseCUV)
+                                          _PronounceButton(
+                                            word: selection.selectedText,
+                                            colors: colors,
+                                          ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                            _PanelNavButton(
+                              label: 'Previous word',
+                              icon: CupertinoIcons.chevron_back,
+                              enabled: state.canSelectPrevious,
+                              colors: colors,
+                              onTap: controller.selectPrevious,
+                            ),
+                            _PanelNavButton(
+                              label: 'Next word',
+                              icon: CupertinoIcons.chevron_forward,
+                              enabled: state.canSelectNext,
+                              colors: colors,
+                              onTap: controller.selectNext,
+                            ),
+                            IconButton(
+                              tooltip: 'Close definition',
+                              onPressed: () => Navigator.of(context).pop(),
+                              icon: Icon(
+                                CupertinoIcons.xmark,
+                                color: colors.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
+                  ),
+                  Divider(height: 1, color: colors.divider),
+                  if (sections.length > 1) ...[
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final section in sections)
+                            _SectionChip(section: section),
+                        ],
+                      ),
+                    ),
+                    Divider(height: 1, color: colors.divider),
                   ],
-                ),
+                ],
               ),
             ),
-            SliverToBoxAdapter(
-              child: Divider(height: 1, color: colors.divider),
-            ),
-            if (sections.length > 1) ...[
-              SliverToBoxAdapter(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final section in sections)
-                        _SectionChip(section: section),
-                    ],
-                  ),
+            Expanded(
+              // Each section's own vertical list scrolls with the sheet, so
+              // pulling down at the top of a list shrinks or closes it.
+              child: PrimaryScrollController(
+                controller: scrollController,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: _PanelContent(selection: selection),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: Divider(height: 1, color: colors.divider),
-              ),
-            ],
-            SliverFillRemaining(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                child: _PanelContent(selection: selection),
               ),
             ),
           ],
@@ -736,7 +794,7 @@ class _ImagesContent extends ConsumerStatefulWidget {
 
 class _ImagesContentState extends ConsumerState<_ImagesContent> {
   late Future<List<ImageSearchResult>> _future;
-  late final TextEditingController _queryController;
+  late String _query;
   int _requestVersion = 0;
   bool _planningUnavailable = false;
   String? _retrievalQuery;
@@ -745,9 +803,8 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
   @override
   void initState() {
     super.initState();
-    _queryController = TextEditingController(
-      text: imageSearchService.buildQueries(widget.selection).firstOrNull ?? '',
-    );
+    _query =
+        imageSearchService.buildQueries(widget.selection).firstOrNull ?? '';
     _future = _searchWithPlanning(widget.selection, ++_requestVersion);
   }
 
@@ -755,7 +812,6 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
     ReaderSelection selection,
     int version,
   ) async {
-    final initialQuery = _queryController.text;
     String? plannedQuery;
     var planningFailed = false;
     try {
@@ -770,9 +826,8 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
       planningFailed = true;
     }
     if (!mounted || version != _requestVersion) return const [];
-    if (_queryController.text != initialQuery) return const [];
     if (plannedQuery != null) {
-      _queryController.text = plannedQuery;
+      _query = plannedQuery;
       return _retrieve(selection, plannedQuery, planned: true);
     }
     if (planningFailed) {
@@ -786,7 +841,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
           !RegExp(r'[A-Z()]').hasMatch(gloss) &&
           fallback != null &&
           fallback.isNotEmpty) {
-        _queryController.text = fallback;
+        _query = fallback;
         return _retrieve(selection, fallback, planned: false);
       }
     }
@@ -810,31 +865,11 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
         );
   }
 
-  void _search() {
-    FocusScope.of(context).unfocus();
-    _requestVersion++;
-    ref.read(aiServiceProvider).cancelImagePlanning();
-    setState(() {
-      _planningUnavailable = false;
-      _future = _retrieve(
-        widget.selection,
-        _queryController.text,
-        planned: false,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _queryController.dispose();
-    super.dispose();
-  }
-
   @override
   void didUpdateWidget(covariant _ImagesContent oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selection.cacheKey != widget.selection.cacheKey) {
-      _queryController.text =
+      _query =
           imageSearchService.buildQueries(widget.selection).firstOrNull ?? '';
       _planningUnavailable = false;
       _future = _searchWithPlanning(widget.selection, ++_requestVersion);
@@ -846,25 +881,6 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
     final colors = AppColors.of(context);
     return Column(
       children: [
-        TextField(
-          controller: _queryController,
-          textInputAction: TextInputAction.search,
-          onChanged: (_) {
-            _requestVersion++;
-            ref.read(aiServiceProvider).cancelImagePlanning();
-            _retrievalPlanned = false;
-          },
-          onSubmitted: (_) => _search(),
-          decoration: InputDecoration(
-            labelText: 'Image search',
-            suffixIcon: IconButton(
-              tooltip: 'Search images',
-              onPressed: _search,
-              icon: const Icon(CupertinoIcons.search),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         Expanded(
           child: FutureBuilder<List<ImageSearchResult>>(
             future: _future,
@@ -887,10 +903,8 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                     setState(() {
                       _future = _retrieve(
                         widget.selection,
-                        _queryController.text,
-                        planned:
-                            _retrievalPlanned &&
-                            _queryController.text == _retrievalQuery,
+                        _retrievalQuery ?? _query,
+                        planned: _retrievalPlanned,
                       );
                     });
                   },
@@ -899,12 +913,10 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
               final results = snapshot.data ?? const <ImageSearchResult>[];
               if (results.isEmpty) {
                 return _ComingSoonView(
-                  title: _planningUnavailable
-                      ? 'Search images'
-                      : 'No images found',
+                  title: 'No pictures for this word',
                   message: _planningUnavailable
-                      ? 'Edit the suggested term and tap search.'
-                      : 'Try a different search term.',
+                      ? 'This meaning is hard to show in a picture.'
+                      : 'The image search found nothing for “$_query”.',
                 );
               }
 
@@ -1413,6 +1425,7 @@ class _LinksContent extends StatelessWidget {
     final colors = AppColors.of(context);
     final links = buildExternalDictionaryLinks(selection);
     return ListView.separated(
+      primary: embedded ? false : null,
       shrinkWrap: embedded,
       physics: embedded ? const NeverScrollableScrollPhysics() : null,
       padding: EdgeInsets.zero,

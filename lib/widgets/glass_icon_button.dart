@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import 'popup_route_observer.dart';
 
 /// A floating round control. On iOS it is a UIKit button so it picks up
 /// Liquid Glass (iOS 26) or a system material (earlier versions); elsewhere
@@ -33,12 +34,24 @@ class _GlassIconButtonState extends State<GlassIconButton> {
   MethodChannel? _channel;
 
   Map<String, Object> get _configuration => {
+    'hidden': popupRouteDepth.value > 0,
     'symbol': widget.symbol,
     'label': widget.label,
     'enabled': widget.onPressed != null,
     'dark': Theme.of(context).brightness == Brightness.dark,
     'tint': widget.colors.text.toARGB32(),
   };
+
+  @override
+  void initState() {
+    super.initState();
+    popupRouteDepth.addListener(_popupsChanged);
+  }
+
+  void _popupsChanged() {
+    _channel?.invokeMethod<void>('update', _configuration);
+    if (mounted) setState(() {});
+  }
 
   @override
   void didUpdateWidget(GlassIconButton oldWidget) {
@@ -54,6 +67,7 @@ class _GlassIconButtonState extends State<GlassIconButton> {
 
   @override
   void dispose() {
+    popupRouteDepth.removeListener(_popupsChanged);
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
@@ -61,24 +75,31 @@ class _GlassIconButtonState extends State<GlassIconButton> {
   @override
   Widget build(BuildContext context) {
     if (defaultTargetPlatform != TargetPlatform.iOS) return _fallback();
-    return Semantics(
-      button: true,
-      enabled: widget.onPressed != null,
-      label: widget.label,
-      onTap: widget.onPressed,
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: widget.size,
-        child: UiKitView(
-          viewType: 'acquiro/glass-button',
-          creationParams: _configuration,
-          creationParamsCodec: const StandardMessageCodec(),
-          onPlatformViewCreated: (id) {
-            _channel = MethodChannel('acquiro/glass-button/$id');
-            _channel!.setMethodCallHandler((call) async {
-              if (call.method == 'tap' && mounted) widget.onPressed?.call();
-            });
-          },
+    final hidden = popupRouteDepth.value > 0;
+    return IgnorePointer(
+      ignoring: hidden,
+      child: ExcludeSemantics(
+        excluding: hidden,
+        child: Semantics(
+          button: true,
+          enabled: widget.onPressed != null,
+          label: widget.label,
+          onTap: widget.onPressed,
+          excludeSemantics: true,
+          child: SizedBox.square(
+            dimension: widget.size,
+            child: UiKitView(
+              viewType: 'acquiro/glass-button',
+              creationParams: _configuration,
+              creationParamsCodec: const StandardMessageCodec(),
+              onPlatformViewCreated: (id) {
+                _channel = MethodChannel('acquiro/glass-button/$id');
+                _channel!.setMethodCallHandler((call) async {
+                  if (call.method == 'tap' && mounted) widget.onPressed?.call();
+                });
+              },
+            ),
+          ),
         ),
       ),
     );
