@@ -17,6 +17,13 @@ class ReaderBookmarksNotifier extends StateNotifier<List<ReaderBookmark>> {
     return true;
   }
 
+  /// Puts a removed tab back where it was, for Undo.
+  void restore(ReaderBookmark bookmark, int index) {
+    if (contains(bookmark) || state.length >= maxBookmarks) return;
+    final next = [...state]..insert(index.clamp(0, state.length), bookmark);
+    state = next;
+  }
+
   void remove(ReaderBookmark bookmark) {
     state = state.where((item) => item != bookmark).toList();
   }

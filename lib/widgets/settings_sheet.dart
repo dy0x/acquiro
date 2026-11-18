@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,15 +20,74 @@ void showSettingsSheet(BuildContext context) {
       snap: true,
       snapSizes: const [0.6, 0.92],
       builder: (context, scrollController) =>
-          _SettingsSheet(scrollController: scrollController),
+          _SettingsPages(scrollController: scrollController),
     ),
   );
 }
 
-class _SettingsSheet extends ConsumerWidget {
+/// Settings and its Languages page share one sheet, like a navigation
+/// stack inside an iOS sheet.
+class _SettingsPages extends StatefulWidget {
   final ScrollController scrollController;
 
-  const _SettingsSheet({required this.scrollController});
+  const _SettingsPages({required this.scrollController});
+
+  @override
+  State<_SettingsPages> createState() => _SettingsPagesState();
+}
+
+class _SettingsPagesState extends State<_SettingsPages> {
+  bool _languages = false;
+
+  void _show(bool languages) {
+    setState(() => _languages = languages);
+    if (widget.scrollController.hasClients) {
+      widget.scrollController.jumpTo(0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: Duration(milliseconds: reduceMotion ? 0 : 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        final entering = child.key == ValueKey(_languages);
+        final from = Offset(_languages == entering ? 0.25 : -0.25, 0);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(begin: from, end: Offset.zero).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: _languages
+          ? _LanguagesPage(
+              key: const ValueKey(true),
+              scrollController: widget.scrollController,
+              onBack: () => _show(false),
+            )
+          : _SettingsSheet(
+              key: const ValueKey(false),
+              scrollController: widget.scrollController,
+              onOpenLanguages: () => _show(true),
+            ),
+    );
+  }
+}
+
+class _SettingsSheet extends ConsumerWidget {
+  final ScrollController scrollController;
+  final VoidCallback onOpenLanguages;
+
+  const _SettingsSheet({
+    super.key,
+    required this.scrollController,
+    required this.onOpenLanguages,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,17 +102,7 @@ class _SettingsSheet extends ConsumerWidget {
     final parallelMode = ref.watch(parallelModeProvider);
     final blurTranslation = ref.watch(blurTranslationProvider);
 
-    final availableTargetLanguages =
-        [...TargetLanguage.values.where((lang) => lang.available)]
-          ..sort((a, b) {
-            final aExperimental = a.stage != LanguageStage.stable;
-            final bExperimental = b.stage != LanguageStage.stable;
-            if (aExperimental != bExperimental) return aExperimental ? 1 : -1;
-            return a.displayName.compareTo(b.displayName);
-          });
-    final comingSoonTargetLanguages = [
-      ...TargetLanguage.values.where((lang) => !lang.available),
-    ]..sort((a, b) => a.displayName.compareTo(b.displayName));
+    final wordsOfJesus = ref.watch(wordsOfJesusModeProvider);
 
     return Material(
       color: colors.surface,
@@ -62,24 +112,16 @@ class _SettingsSheet extends ConsumerWidget {
           bottom: MediaQuery.of(context).padding.bottom + 24,
         ),
         children: [
-          // Handle
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 20),
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
+          _SheetHandle(colors: colors),
+          _NavigationRow(
+            title: 'Languages & versions',
+            subtitle: '${target.displayName} · ${native.displayName}',
+            colors: colors,
+            onTap: onOpenLanguages,
           ),
-
-          _SectionLabel(label: 'Appearance', colors: colors),
+          _SectionLabel(label: 'APPEARANCE', colors: colors),
           _ThemePicker(current: themeMode, colors: colors, ref: ref),
-          _SectionLabel(label: 'Text', colors: colors),
+          _SectionLabel(label: 'TEXT', colors: colors),
           _FontSizeRow(
             label: '${target.displayName} font size',
             fontSize: fontSize,
@@ -94,194 +136,95 @@ class _SettingsSheet extends ConsumerWidget {
             onChanged: (value) =>
                 ref.read(englishFontSizeProvider.notifier).state = value,
           ),
-          _FontStyleRow(fontStyle: fontStyle, colors: colors, ref: ref),
-          _SectionLabel(label: 'Reading', colors: colors),
-          _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
-          if (target == TargetLanguage.chineseCUV)
-            SwitchListTile(
-              title: Text('Pinyin', style: TextStyle(color: colors.text)),
-              subtitle: Text(
-                'Show pronunciation above Chinese characters',
-                style: TextStyle(color: colors.muted, fontSize: 12),
-              ),
-              activeTrackColor: colors.text,
-              inactiveThumbColor: colors.muted,
+          _ChoiceRow<ReaderFontStyle>(
+            label: 'Font style',
+            value: fontStyle,
+            colors: colors,
+            options: const {
+              ReaderFontStyle.sans: ('Sans', 'NotoSansSC'),
+              ReaderFontStyle.serif: ('Serif', 'NotoSerifSC'),
+            },
+            onChanged: (value) =>
+                ref.read(fontStyleProvider.notifier).state = value,
+          ),
+          _SectionLabel(label: 'READING', colors: colors),
+          _ChoiceRow<ReadingMode>(
+            label: 'Layout',
+            value: readingMode,
+            colors: colors,
+            options: const {
+              ReadingMode.verse: ('Verse', null),
+              ReadingMode.paragraph: ('Paragraph', null),
+            },
+            onChanged: (value) =>
+                ref.read(readingModeProvider.notifier).state = value,
+          ),
+          if (readingMode == ReadingMode.verse)
+            _SwitchRow(
+              title: 'Show English',
+              subtitle: 'Under every verse. EN in the reader does the same.',
+              value: parallelMode,
+              colors: colors,
+              onChanged: (value) =>
+                  ref.read(parallelModeProvider.notifier).state = value,
+            ),
+          if (readingMode == ReadingMode.verse && parallelMode)
+            _SwitchRow(
+              title: 'Blur English until tapped',
+              subtitle: 'Read first, then check yourself.',
+              value: blurTranslation,
+              colors: colors,
+              onChanged: (value) =>
+                  ref.read(blurTranslationProvider.notifier).state = value,
+            ),
+          if (target == TargetLanguage.chineseCUV) ...[
+            _SwitchRow(
+              title: 'Pinyin',
+              subtitle: 'Show pronunciation above Chinese characters',
               value: ref.watch(showPinyinProvider),
+              colors: colors,
               onChanged: (value) =>
                   ref.read(showPinyinProvider.notifier).state = value,
             ),
-          if (target == TargetLanguage.chineseCUV)
-            SwitchListTile(
-              title: Text(
-                'Tone colouring',
-                style: TextStyle(color: colors.text),
-              ),
-              subtitle: Text(
-                'Migaku: 1 red · 2 yellow · 3 green · 4 blue · 5 grey',
-                style: TextStyle(color: colors.muted, fontSize: 12),
-              ),
-              activeTrackColor: colors.text,
-              inactiveThumbColor: colors.muted,
+            _SwitchRow(
+              title: 'Tone colouring',
+              subtitleWidget: _ToneSwatches(colors: colors),
               value: ref.watch(toneColoringProvider),
+              colors: colors,
               onChanged: (value) =>
                   ref.read(toneColoringProvider.notifier).state = value,
             ),
-          if (readingMode == ReadingMode.verse)
-            _ParallelModeRow(
-              parallelMode: parallelMode,
-              colors: colors,
-              ref: ref,
+          ],
+          _ChoiceRow<WordsOfJesusMode>(
+            label: 'Words of Jesus',
+            value: wordsOfJesus,
+            colors: colors,
+            options: const {
+              WordsOfJesusMode.off: ('Off', null),
+              WordsOfJesusMode.red: ('Red', null),
+              WordsOfJesusMode.blue: ('Blue', null),
+            },
+            onChanged: (value) =>
+                ref.read(wordsOfJesusModeProvider.notifier).state = value,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              'Colours the words of Jesus in English. Chinese text is not '
+              'annotated.',
+              style: TextStyle(fontSize: 13, color: colors.muted),
             ),
-          if (readingMode == ReadingMode.verse && parallelMode)
-            _BlurTranslationRow(
-              blurTranslation: blurTranslation,
-              colors: colors,
-              ref: ref,
-            ),
-
+          ),
           const SizedBox(height: 8),
-          ExpansionTile(
-            maintainState: true,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 20),
-            iconColor: colors.muted,
-            collapsedIconColor: colors.muted,
-            shape: const Border(),
-            collapsedShape: const Border(),
-            title: Text(
-              'Languages & versions',
-              style: TextStyle(color: colors.text),
-            ),
-            subtitle: Text(
-              '${target.displayName} · ${native.displayName}',
-              style: TextStyle(color: colors.muted),
-            ),
-            children: [
-              const SizedBox(height: 8),
-              _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
-              ...availableTargetLanguages.map(
-                (lang) => _LanguageOption(
-                  title: lang.displayName,
-                  subtitle: lang.subtitle,
-                  trailing: lang.nativeName,
-                  stage: lang.stage,
-                  selected: lang == target,
-                  available: lang.available,
-                  colors: colors,
-                  onTap: lang.available
-                      ? () => ref.read(targetLanguageProvider.notifier).state =
-                            lang
-                      : null,
-                ),
-              ),
-              ...comingSoonTargetLanguages.map(
-                (lang) => _LanguageOption(
-                  title: lang.displayName,
-                  subtitle: lang.subtitle,
-                  trailing: lang.nativeName,
-                  stage: lang.stage,
-                  selected: lang == target,
-                  available: lang.available,
-                  colors: colors,
-                  onTap: lang.available
-                      ? () => ref.read(targetLanguageProvider.notifier).state =
-                            lang
-                      : null,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-              _SectionLabel(label: 'NATIVE LANGUAGE', colors: colors),
-              ...NativeLanguage.values.map(
-                (lang) => _LanguageOption(
-                  title: lang.displayName,
-                  subtitle: lang.subtitle,
-                  trailing: '',
-                  stage: LanguageStage.stable,
-                  selected: lang == native,
-                  available: lang.available,
-                  colors: colors,
-                  onTap: lang.available
-                      ? () => ref.read(nativeLanguageProvider.notifier).state =
-                            lang
-                      : null,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-              _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Keep at least one English version selected for translations and search.',
-                  style: TextStyle(color: colors.muted, fontSize: 12),
-                ),
-              ),
-              const _EnglishVersionPicker(),
-            ],
-          ),
-          Divider(indent: 20, endIndent: 20, color: colors.border, height: 24),
-          ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: 20),
-            iconColor: colors.muted,
-            collapsedIconColor: colors.muted,
-            shape: const Border(),
-            collapsedShape: const Border(),
-            title: Text(
-              'More reader options',
-              style: TextStyle(fontSize: 14, color: colors.muted),
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _ControlRow(
-                  label: Text(
-                    'Words of Jesus',
-                    style: TextStyle(fontSize: 14, color: colors.text),
-                  ),
-                  control: DropdownButton<WordsOfJesusMode>(
-                    value: ref.watch(wordsOfJesusModeProvider),
-                    dropdownColor: colors.surface,
-                    style: TextStyle(fontSize: 14, color: colors.text),
-                    underline: const SizedBox.shrink(),
-                    items: WordsOfJesusMode.values
-                        .map(
-                          (mode) => DropdownMenuItem(
-                            value: mode,
-                            child: Text(switch (mode) {
-                              WordsOfJesusMode.off => 'Off',
-                              WordsOfJesusMode.red => 'Red',
-                              WordsOfJesusMode.blue => 'Blue',
-                            }),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (mode) {
-                      if (mode != null) {
-                        ref.read(wordsOfJesusModeProvider.notifier).state =
-                            mode;
-                      }
-                    },
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Text(
-                  'Only available in annotated English text. Chinese text is not annotated.',
-                  style: TextStyle(fontSize: 12, color: colors.muted),
-                ),
-              ),
-            ],
-          ),
           Align(
             alignment: Alignment.center,
             child: TextButton.icon(
               style: TextButton.styleFrom(
                 foregroundColor: colors.muted,
                 minimumSize: const Size(44, 44),
-                textStyle: const TextStyle(fontSize: 12),
+                textStyle: const TextStyle(fontSize: 13),
               ),
-              icon: const Icon(Icons.help_outline, size: 16),
+              icon: const Icon(CupertinoIcons.question_circle, size: 16),
               label: const Text('How to read'),
               onPressed: () => showDialog<void>(
                 context: context,
@@ -303,6 +246,293 @@ class _SettingsSheet extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LanguagesPage extends ConsumerWidget {
+  final ScrollController scrollController;
+  final VoidCallback onBack;
+
+  const _LanguagesPage({
+    super.key,
+    required this.scrollController,
+    required this.onBack,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    final target = ref.watch(targetLanguageProvider);
+    final native = ref.watch(nativeLanguageProvider);
+    final targetLanguages = [...TargetLanguage.values]
+      ..sort((a, b) {
+        int rank(TargetLanguage lang) => !lang.available
+            ? 2
+            : lang.stage != LanguageStage.stable
+            ? 1
+            : 0;
+        final byRank = rank(a).compareTo(rank(b));
+        return byRank != 0 ? byRank : a.displayName.compareTo(b.displayName);
+      });
+
+    return Material(
+      color: colors.surface,
+      child: ListView(
+        controller: scrollController,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).padding.bottom + 24,
+        ),
+        children: [
+          _SheetHandle(colors: colors),
+          Row(
+            children: [
+              const SizedBox(width: 4),
+              TextButton.icon(
+                onPressed: onBack,
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.text,
+                  minimumSize: const Size(44, 44),
+                ),
+                icon: const Icon(CupertinoIcons.chevron_back, size: 20),
+                label: const Text('Settings', style: TextStyle(fontSize: 16)),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Text(
+              'Languages & versions',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: colors.text,
+              ),
+            ),
+          ),
+          _SectionLabel(label: 'TARGET LANGUAGE', colors: colors),
+          for (final lang in targetLanguages)
+            _LanguageOption(
+              title: lang.displayName,
+              subtitle: lang.subtitle,
+              trailing: lang.nativeName,
+              stage: lang.stage,
+              selected: lang == target,
+              available: lang.available,
+              colors: colors,
+              onTap: lang.available
+                  ? () => ref.read(targetLanguageProvider.notifier).state = lang
+                  : null,
+            ),
+          _SectionLabel(label: 'NATIVE LANGUAGE', colors: colors),
+          for (final lang in NativeLanguage.values)
+            _LanguageOption(
+              title: lang.displayName,
+              subtitle: lang.subtitle,
+              trailing: '',
+              stage: LanguageStage.stable,
+              selected: lang == native,
+              available: lang.available,
+              colors: colors,
+              onTap: lang.available
+                  ? () => ref.read(nativeLanguageProvider.notifier).state = lang
+                  : null,
+            ),
+          _SectionLabel(label: 'ENGLISH VERSIONS', colors: colors),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              'Keep at least one English version selected for translations '
+              'and search. Drag to set the order.',
+              style: TextStyle(color: colors.muted, fontSize: 13),
+            ),
+          ),
+          const _EnglishVersionPicker(),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  final AppColors colors;
+
+  const _SheetHandle({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 12),
+        child: Container(
+          width: 36,
+          height: 4,
+          decoration: BoxDecoration(
+            color: colors.border,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavigationRow extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _NavigationRow({
+    required this.title,
+    required this.subtitle,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      minTileHeight: 56,
+      title: Text(title, style: TextStyle(fontSize: 16, color: colors.text)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(fontSize: 13, color: colors.muted),
+      ),
+      trailing: Icon(
+        CupertinoIcons.chevron_right,
+        size: 18,
+        color: colors.verseNumber,
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleWidget;
+  final bool value;
+  final AppColors colors;
+  final ValueChanged<bool> onChanged;
+
+  const _SwitchRow({
+    required this.title,
+    this.subtitle,
+    this.subtitleWidget,
+    required this.value,
+    required this.colors,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile.adaptive(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      title: Text(title, style: TextStyle(fontSize: 16, color: colors.text)),
+      subtitle:
+          subtitleWidget ??
+          (subtitle == null
+              ? null
+              : Text(
+                  subtitle!,
+                  style: TextStyle(color: colors.muted, fontSize: 13),
+                )),
+      activeTrackColor: colors.text,
+      inactiveThumbColor: colors.muted,
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class _ToneSwatches extends StatelessWidget {
+  final AppColors colors;
+
+  const _ToneSwatches({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Tone 1 red, 2 yellow, 3 green, 4 blue, neutral grey',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          children: [
+            for (final (tone, sample) in const [
+              (1, 'mā'),
+              (2, 'má'),
+              (3, 'mǎ'),
+              (4, 'mà'),
+              (5, 'ma'),
+            ])
+              Text(
+                sample,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: colors.toneColor(tone),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceRow<T extends Object> extends StatelessWidget {
+  final String label;
+  final T value;
+  final Map<T, (String, String?)> options;
+  final AppColors colors;
+  final ValueChanged<T> onChanged;
+
+  const _ChoiceRow({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.colors,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: _ControlRow(
+        label: Text(label, style: TextStyle(fontSize: 16, color: colors.text)),
+        control: CupertinoSlidingSegmentedControl<T>(
+          groupValue: value,
+          backgroundColor: colors.divider,
+          thumbColor: colors.background,
+          children: {
+            for (final entry in options.entries)
+              entry.key: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                child: Text(
+                  entry.value.$1,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontFamily: entry.value.$2,
+                    fontWeight: entry.key == value
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                    color: colors.text,
+                  ),
+                ),
+              ),
+          },
+          onValueChanged: (selected) {
+            if (selected != null) onChanged(selected);
+          },
+        ),
       ),
     );
   }
@@ -385,7 +615,10 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
                   label: 'Reorder ${version.displayName}',
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Icon(Icons.drag_handle, color: colors.muted),
+                    child: Icon(
+                      CupertinoIcons.line_horizontal_3,
+                      color: colors.muted,
+                    ),
                   ),
                 ),
               ),
@@ -577,7 +810,7 @@ class _FontSizeRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _StepBtn(
-              icon: Icons.remove,
+              icon: CupertinoIcons.minus,
               label: 'Decrease $label',
               enabled: fontSize > 14,
               colors: colors,
@@ -598,7 +831,7 @@ class _FontSizeRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             _StepBtn(
-              icon: Icons.add,
+              icon: CupertinoIcons.plus,
               label: 'Increase $label',
               enabled: fontSize < 32,
               colors: colors,
@@ -662,251 +895,6 @@ class _StepBtn extends StatelessWidget {
 
 // ── Font style row ────────────────────────────────────────────────────────────
 
-class _FontStyleRow extends StatelessWidget {
-  final ReaderFontStyle fontStyle;
-  final AppColors colors;
-  final WidgetRef ref;
-
-  const _FontStyleRow({
-    required this.fontStyle,
-    required this.colors,
-    required this.ref,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isSans = fontStyle == ReaderFontStyle.sans;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: _ControlRow(
-        label: Text(
-          'Font style',
-          style: TextStyle(fontSize: 16, color: colors.text),
-        ),
-        control: _SegmentedToggle(
-          left: 'Sans',
-          right: 'Serif',
-          leftFamily: 'NotoSansSC',
-          rightFamily: 'NotoSerifSC',
-          leftSelected: isSans,
-          colors: colors,
-          onTap: () => ref.read(fontStyleProvider.notifier).state = isSans
-              ? ReaderFontStyle.serif
-              : ReaderFontStyle.sans,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Reading mode row ──────────────────────────────────────────────────────────
-
-class _ReadingModeRow extends StatelessWidget {
-  final ReadingMode readingMode;
-  final AppColors colors;
-  final WidgetRef ref;
-
-  const _ReadingModeRow({
-    required this.readingMode,
-    required this.colors,
-    required this.ref,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isVerse = readingMode == ReadingMode.verse;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: _ControlRow(
-        label: Text(
-          'Layout',
-          style: TextStyle(fontSize: 16, color: colors.text),
-        ),
-        control: _SegmentedToggle(
-          left: 'Verse',
-          right: 'Paragraph',
-          leftSelected: isVerse,
-          colors: colors,
-          onTap: () => ref.read(readingModeProvider.notifier).state = isVerse
-              ? ReadingMode.paragraph
-              : ReadingMode.verse,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Parallel mode row ─────────────────────────────────────────────────────────
-
-class _ParallelModeRow extends StatelessWidget {
-  final bool parallelMode;
-  final AppColors colors;
-  final WidgetRef ref;
-
-  const _ParallelModeRow({
-    required this.parallelMode,
-    required this.colors,
-    required this.ref,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: _ControlRow(
-        label: Text(
-          'Show translation',
-          style: TextStyle(fontSize: 16, color: colors.text),
-        ),
-        control: _SegmentedToggle(
-          left: 'Off',
-          right: 'On',
-          leftSelected: !parallelMode,
-          colors: colors,
-          onTap: () =>
-              ref.read(parallelModeProvider.notifier).state = !parallelMode,
-        ),
-      ),
-    );
-  }
-}
-
-class _BlurTranslationRow extends StatelessWidget {
-  final bool blurTranslation;
-  final AppColors colors;
-  final WidgetRef ref;
-
-  const _BlurTranslationRow({
-    required this.blurTranslation,
-    required this.colors,
-    required this.ref,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: _ControlRow(
-        label: Text(
-          'Blur translation',
-          style: TextStyle(fontSize: 16, color: colors.text),
-        ),
-        control: _SegmentedToggle(
-          left: 'Off',
-          right: 'On',
-          leftSelected: !blurTranslation,
-          colors: colors,
-          onTap: () => ref.read(blurTranslationProvider.notifier).state =
-              !blurTranslation,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Shared segmented toggle ───────────────────────────────────────────────────
-
-class _SegmentedToggle extends StatelessWidget {
-  final String left;
-  final String right;
-  final String? leftFamily;
-  final String? rightFamily;
-  final bool leftSelected;
-  final AppColors colors;
-  final VoidCallback onTap;
-
-  const _SegmentedToggle({
-    required this.left,
-    required this.right,
-    this.leftFamily,
-    this.rightFamily,
-    required this.leftSelected,
-    required this.colors,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      value: leftSelected ? left : right,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: colors.border, width: 0.5),
-            color: colors.background,
-          ),
-          child: Wrap(
-            children: [
-              _Segment(
-                label: left,
-                selected: leftSelected,
-                family: leftFamily,
-                colors: colors,
-                isLeft: true,
-              ),
-              _Segment(
-                label: right,
-                selected: !leftSelected,
-                family: rightFamily,
-                colors: colors,
-                isLeft: false,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final String? family;
-  final AppColors colors;
-  final bool isLeft;
-
-  const _Segment({
-    required this.label,
-    required this.selected,
-    this.family,
-    required this.colors,
-    required this.isLeft,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color: selected ? colors.text : Colors.transparent,
-        borderRadius: BorderRadius.horizontal(
-          left: isLeft ? const Radius.circular(7) : Radius.zero,
-          right: !isLeft ? const Radius.circular(7) : Radius.zero,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 13,
-          fontFamily: family,
-          fontWeight: FontWeight.w500,
-          color: selected ? colors.background : colors.muted,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Section label ─────────────────────────────────────────────────────────────
-
 class _SectionLabel extends StatelessWidget {
   final String label;
   final AppColors colors;
@@ -920,8 +908,9 @@ class _SectionLabel extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
           color: colors.muted,
         ),
       ),

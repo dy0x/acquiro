@@ -7,6 +7,7 @@ import 'package:acquiro/models/language.dart';
 import 'package:acquiro/models/saved_verse.dart';
 import 'package:acquiro/screens/more_screen.dart';
 import 'package:acquiro/theme/app_theme.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,7 +121,7 @@ void main() {
     container.read(savedVersesProvider.notifier).toggle(first);
     await tester.pumpAndSettle();
     expect(find.text('原文'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.bookmark_remove_outlined));
+await tester.tap(find.byIcon(CupertinoIcons.minus_circle));
     await tester.pumpAndSettle();
     expect(find.text('原文'), findsNothing);
     await tester.tap(find.text('Undo'));

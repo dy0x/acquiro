@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/preferences.dart';
@@ -25,11 +28,15 @@ class StudyTabs extends ConsumerWidget {
     required this.onRemove,
   });
 
+  /// Grows with Dynamic Type so labels never clip.
+  static double heightFor(BuildContext context) =>
+      math.max(64, MediaQuery.textScalerOf(context).scale(12) * 1.4 + 34);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final targetLang = ref.watch(targetLanguageProvider);
     return SizedBox(
-      height: 64,
+      height: heightFor(context),
       child: ReorderableListView.builder(
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
         scrollDirection: Axis.horizontal,
@@ -81,14 +88,14 @@ class StudyTabs extends ConsumerWidget {
                       children: [
                         ExcludeSemantics(
                           child: Icon(
-                            Icons.push_pin_rounded,
+                            CupertinoIcons.pin_fill,
                             size: 14,
                             color: active ? colors.background : colors.muted,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Semantics(
-                          label: 'Open study tab, $label',
+                          label: 'Open pinned tab, $label',
                           button: true,
                           selected: active,
                           excludeSemantics: true,
@@ -104,7 +111,7 @@ class StudyTabs extends ConsumerWidget {
                         ),
                         const SizedBox(width: 6),
                         Semantics(
-                          label: 'Remove study tab, $label',
+                          label: 'Remove pinned tab, $label',
                           button: true,
                           excludeSemantics: true,
                           onTap: () => onRemove(bookmark),
@@ -114,10 +121,10 @@ class StudyTabs extends ConsumerWidget {
                               minHeight: 48,
                             ),
                             visualDensity: VisualDensity.standard,
-                            tooltip: 'Remove study tab, $label',
+                            tooltip: 'Remove pinned tab, $label',
                             onPressed: () => onRemove(bookmark),
                             icon: Icon(
-                              Icons.close_rounded,
+                              CupertinoIcons.xmark,
                               size: 16,
                               color: active ? colors.background : colors.muted,
                             ),

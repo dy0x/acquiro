@@ -42,28 +42,15 @@ void main() {
         );
         await tester.tap(find.text('Settings'));
         await tester.pumpAndSettle();
-        expect(find.text('Words of Jesus'), findsNothing);
+        expect(find.text('Languages & versions'), findsOneWidget);
         expect(find.byType(ReaderGuidance), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.scrollUntilVisible(
-          find.text('More reader options'),
+          find.text('Blue').hitTestable(),
           150,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(find.text('More reader options'));
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.byType(DropdownButton<WordsOfJesusMode>).hitTestable(),
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(
-          find.byType(DropdownButton<WordsOfJesusMode>),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byType(DropdownButton<WordsOfJesusMode>));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Blue').last);
+        await tester.tap(find.text('Blue'));
         await tester.pumpAndSettle();
         expect(container.read(wordsOfJesusModeProvider), WordsOfJesusMode.blue);
         expect(find.textContaining('BSB'), findsNothing);
@@ -85,4 +72,35 @@ void main() {
       });
     }
   }
+
+  testWidgets('languages open as a page inside the sheet and go back', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildTheme(AppThemeMode.light),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showSettingsSheet(context),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Languages & versions'));
+    await tester.pumpAndSettle();
+    expect(find.text('TARGET LANGUAGE'), findsOneWidget);
+    expect(find.text('APPEARANCE'), findsNothing);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('APPEARANCE'), findsOneWidget);
+    expect(find.text('TARGET LANGUAGE'), findsNothing);
+  });
 }
+

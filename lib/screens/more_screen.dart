@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/preferences.dart';
@@ -31,7 +33,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+            icon: Icon(
+              CupertinoIcons.slider_horizontal_3,
+              size: 20,
+              color: colors.muted,
+            ),
             onPressed: () => showSettingsSheet(context),
           ),
           const SizedBox(width: 4),
@@ -79,86 +85,83 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
 
-          _SectionLabel(label: 'LIBRARY', colors: colors),
-          _ActionTile(
-            icon: Icons.bookmark_rounded,
-            label: 'Saved Verses',
-            subtitle: savedVerses.isEmpty
-                ? 'None saved yet'
-                : '${savedVerses.length} saved',
+          _Group(
+            label: 'LIBRARY',
             colors: colors,
-            onTap: () => _showSavedVerses(context, colors),
+            children: [
+              _ActionTile(
+                icon: CupertinoIcons.bookmark_fill,
+                label: 'Saved Verses',
+                subtitle: savedVerses.isEmpty
+                    ? 'None saved yet'
+                    : '${savedVerses.length} saved',
+                colors: colors,
+                onTap: () => _showSavedVerses(context, colors),
+              ),
+            ],
           ),
-
-          _SectionLabel(label: 'AI FEATURES', colors: colors),
-          _ActionTile(
-            icon: Icons.auto_awesome_outlined,
-            label: 'AI API',
-            subtitle: aiProvider.label,
+          _Group(
+            label: 'LEARNING TOOLS',
             colors: colors,
-            onTap: () => context.push('/more/ai-api'),
+            children: [
+              _ActionTile(
+                icon: CupertinoIcons.sparkles,
+                label: 'AI API',
+                subtitle: aiProvider.label,
+                colors: colors,
+                onTap: () => context.push('/more/ai-api'),
+              ),
+              _ActionTile(
+                icon: CupertinoIcons.speaker_2,
+                label: 'Audio',
+                subtitle: 'Word pronunciation and voice',
+                colors: colors,
+                onTap: () => context.push('/more/audio'),
+              ),
+            ],
           ),
-          _ActionTile(
-            icon: Icons.volume_up_outlined,
-            label: 'Audio',
-            subtitle: 'Word pronunciation and voice',
+          _Group(
+            label: 'ABOUT',
             colors: colors,
-            onTap: () => context.push('/more/audio'),
+            children: [
+              _ActionTile(
+                icon: CupertinoIcons.rosette,
+                label: 'Acknowledgements',
+                subtitle: 'Data sources & licences',
+                colors: colors,
+                onTap: () => _showAcknowledgements(context, colors),
+              ),
+            ],
           ),
-          _SectionLabel(label: 'SUPPORT', colors: colors),
-          _ActionTile(
-            icon: Icons.share_outlined,
-            label: 'Share App',
+          _Group(
+            label: 'LEGAL',
             colors: colors,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              // TODO: wire up share_plus
-              _stub(context, 'Share');
-            },
+            children: [
+              _ActionTile(
+                icon: CupertinoIcons.hand_raised,
+                label: 'Privacy Policy',
+                colors: colors,
+                onTap: () => context.push('/more/privacy'),
+              ),
+            ],
           ),
-          _ActionTile(
-            icon: Icons.star_outline_rounded,
-            label: 'Rate on App Store',
-            colors: colors,
-            onTap: () => _stub(context, 'Rate'),
-          ),
-
-          _SectionLabel(label: 'ABOUT', colors: colors),
-          _ActionTile(
-            icon: Icons.workspace_premium_outlined,
-            label: 'Acknowledgements',
-            subtitle: 'Data sources & licences',
-            colors: colors,
-            onTap: () => _showAcknowledgements(context, colors),
-          ),
-
-          _SectionLabel(label: 'LEGAL', colors: colors),
-          _ActionTile(
-            icon: Icons.privacy_tip_outlined,
-            label: 'Privacy Policy',
-            colors: colors,
-            onTap: () => context.push('/more/privacy'),
-          ),
-
           const SizedBox(height: 48),
           Center(
-            child: Text(
-              'Version 1.0.0',
-              style: TextStyle(fontSize: 12, color: colors.verseNumber),
+            child: FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                final info = snapshot.data;
+                return Text(
+                  info == null
+                      ? ''
+                      : 'Version ${info.version} (${info.buildNumber})',
+                  style: TextStyle(fontSize: 13, color: colors.muted),
+                );
+              },
             ),
           ),
           const SizedBox(height: 32),
         ],
-      ),
-    );
-  }
-
-  void _stub(BuildContext context, String action) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$action — coming soon'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -240,7 +243,7 @@ class _SavedVerseTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         color: Colors.red.withAlpha(180),
-        child: const Icon(Icons.delete_outline, color: Colors.white, size: 20),
+        child: const Icon(CupertinoIcons.trash, color: Colors.white, size: 20),
       ),
       onDismissed: (_) => onRemove(),
       child: InkWell(
@@ -254,7 +257,7 @@ class _SavedVerseTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.bookmark_rounded, size: 16, color: colors.muted),
+              Icon(CupertinoIcons.bookmark_fill, size: 16, color: colors.muted),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -286,7 +289,7 @@ class _SavedVerseTile extends StatelessWidget {
               IconButton(
                 tooltip: 'Remove $_ref from saved verses',
                 onPressed: onRemove,
-                icon: Icon(Icons.bookmark_remove_outlined, color: colors.muted),
+                icon: Icon(CupertinoIcons.minus_circle, color: colors.muted),
               ),
             ],
           ),
@@ -307,7 +310,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 7),
       child: Text(
         label,
         style: TextStyle(
@@ -317,6 +320,52 @@ class _SectionLabel extends StatelessWidget {
           color: colors.muted,
         ),
       ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  final String label;
+  final AppColors colors;
+  final List<Widget> children;
+
+  const _Group({
+    required this.label,
+    required this.colors,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionLabel(label: label, colors: colors),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Material(
+            color: colors.groupedFill,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                for (final (index, child) in children.indexed) ...[
+                  if (index > 0)
+                    Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      indent: 50,
+                      color: colors.border,
+                    ),
+                  child,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -340,34 +389,38 @@ class _ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: colors.muted),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 16, color: colors.text),
-                  ),
-                  if (subtitle != null)
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: colors.muted),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle!,
-                      style: TextStyle(fontSize: 12, color: colors.muted),
+                      label,
+                      style: TextStyle(fontSize: 16, color: colors.text),
                     ),
-                ],
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: TextStyle(fontSize: 12, color: colors.muted),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (onTap != null)
-              Icon(Icons.chevron_right, size: 18, color: colors.verseNumber),
-          ],
+              if (onTap != null)
+                Icon(
+                  CupertinoIcons.chevron_right,
+                  size: 18,
+                  color: colors.verseNumber,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -391,57 +444,57 @@ class _AcknowledgementsSheet extends StatelessWidget {
       (
         '和合本圣经 (CUV 1919)',
         'Chinese Union Version — 中文和合本\nPublic domain. First published 1919.',
-        Icons.menu_book_outlined,
+        CupertinoIcons.book,
       ),
       (
         'King James Version (KJV)',
         'The Authorised Version, 1611.\nPublic domain.',
-        Icons.menu_book_outlined,
+        CupertinoIcons.book,
       ),
       (
         'Berean Standard Bible (BSB)',
         'Public domain. Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.',
-        Icons.menu_book_outlined,
+        CupertinoIcons.book,
       ),
       (
         'American Standard Version (ASV)',
         'Public domain 1901 text from eBible.org verse-per-line distribution.',
-        Icons.menu_book_outlined,
+        CupertinoIcons.book,
       ),
       (
         'Douay-Rheims (DRA)',
         'Public domain Challoner 1899 edition from eBible.org verse-per-line distribution.',
-        Icons.menu_book_outlined,
+        CupertinoIcons.book,
       ),
       (
         'Ancient Greek Bible Texts',
         'Brenton Septuagint and Robinson-Pierpont Byzantine NT via eBible.org public-domain distributions.',
-        Icons.menu_book_outlined,
+        CupertinoIcons.book,
       ),
       (
         'STEP Bible Greek Dictionary',
         'Primary Greek definitions: STEP Bible TBESG, based on work at Tyndale House, Cambridge. CC BY 4.0. www.stepbible.org. Converted to plain text and indexed by unambiguous headwords; Kaikki word forms connect inflections to headwords.',
-        Icons.translate_outlined,
+        CupertinoIcons.globe,
       ),
       (
         'Kaikki Ancient Greek Dictionary',
         'Fallback definitions and word forms from Kaikki/Wiktionary. CC BY-SA 4.0. Compacted into offline OT and NT indices. Sources: kaikki.org and en.wiktionary.org. Adapted dictionary data retains CC BY-SA 4.0 licensing.',
-        Icons.translate_outlined,
+        CupertinoIcons.globe,
       ),
       (
         'CC-CEDICT',
         'Chinese–English dictionary maintained by MDBG.\nLicensed under CC BY-SA 4.0.',
-        Icons.translate_outlined,
+        CupertinoIcons.globe,
       ),
       (
         'Make Me a Hanzi',
         'Chinese character component data. Licensed under LGPL 3.0 or later.\nhttps://github.com/skishore/makemeahanzi',
-        Icons.translate_outlined,
+        CupertinoIcons.globe,
       ),
       (
         'NotoSansSC & NotoSerifSC',
         'Google Noto Fonts — CJK Simplified Chinese.\nLicensed under the SIL Open Font Licence 1.1.',
-        Icons.text_fields_outlined,
+        CupertinoIcons.textformat,
       ),
     ];
 
