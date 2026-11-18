@@ -44,38 +44,28 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
       ? Duration.zero
       : const Duration(milliseconds: 260);
 
-  /// Brings an opened book's heading to the top once its chapters have
-  /// started to grow, so the grid is in view.
+  /// Brings an opened book's heading to the top so its grid is in view.
+  /// Runs once its chapters have finished growing; the book that was open
+  /// folds shut over the same duration, so the layout has settled and the
+  /// heading lands just under the search field.
   void _reveal(String abbr) {
-    // Wait for any book above to finish folding shut; scrolling earlier
-    // aims at a position that then slides up under the search field.
-    Future.delayed(_motion + const Duration(milliseconds: 16), () {
-      final key = abbr == widget.currentBookAbbr
-          ? _currentBookKey
-          : _bookKeys[abbr];
-      final target = key?.currentContext;
-      if (!mounted || target == null) return;
-      Scrollable.ensureVisible(
-        target,
-        alignment: 0,
-        duration: _motion,
-        curve: Curves.easeOutCubic,
-      );
-    });
+    final key = abbr == widget.currentBookAbbr
+        ? _currentBookKey
+        : _bookKeys[abbr];
+    final target = key?.currentContext;
+    if (!mounted || target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      alignment: 0,
+      duration: _motion,
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  /// Pinyin and English under Chinese names; just the other name otherwise.
-  String _bookSubtitle(Book book, TargetLanguage language) {
-    final secondary = book.secondaryNameFor(language);
-    if (language != TargetLanguage.chineseCUV) return secondary;
-    final pinyin = bookMetaForAbbr(book.abbreviation).pinyin;
-    return [pinyin, secondary].where((part) => part.isNotEmpty).join(' · ');
   }
 
   static const _marked = 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
@@ -269,45 +259,24 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                         ),
                                   expanded: expanded,
                                   selected: current,
-                                  child: ListTile(
+                                  child: _BookRow(
                                     key: ValueKey(
                                       'passage-book-${book.abbreviation}',
                                     ),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                      vertical: 4,
+                                    name: book.primaryNameFor(language),
+                                    reading:
+                                        language == TargetLanguage.chineseCUV
+                                        ? bookMetaForAbbr(
+                                            book.abbreviation,
+                                          ).pinyin
+                                        : '',
+                                    translation: book.secondaryNameFor(
+                                      language,
                                     ),
-                                    title: Text(
-                                      book.primaryNameFor(language),
-                                      style: TextStyle(
-                                        fontFamily: fontFamily,
-                                        color: colors.text,
-                                        fontSize: 18,
-                                        fontWeight: current
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                      ),
-                                    ),
-                                    subtitle:
-                                        _bookSubtitle(book, language).isEmpty
-                                        ? null
-                                        : Text(
-                                            _bookSubtitle(book, language),
-                                            style: TextStyle(
-                                              color: colors.muted,
-                                            ),
-                                          ),
-                                    trailing: AnimatedRotation(
-                                      turns: expanded ? 0.5 : 0,
-                                      duration: _motion,
-                                      curve: Curves.easeOutCubic,
-                                      child: Icon(
-                                        CupertinoIcons.chevron_down,
-                                        color: expanded
-                                            ? colors.accent
-                                            : colors.muted,
-                                      ),
-                                    ),
+                                    fontFamily: fontFamily,
+                                    current: current,
+                                    expanded: expanded,
+                                    motion: _motion,
                                     onTap: () {
                                       FocusScope.of(context).unfocus();
                                       setState(
@@ -315,35 +284,22 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                             ? null
                                             : book.abbreviation,
                                       );
-                                      if (!expanded) {
-                                        _reveal(book.abbreviation);
-                                      }
                                     },
                                   ),
                                 ),
                                 // Chapters grow open and fold shut instead of
                                 // appearing all at once.
-                                ClipRect(
-                                  child: AnimatedSize(
-                                    duration: _motion,
-                                    curve: Curves.easeOutCubic,
-                                    alignment: Alignment.topCenter,
-                                    child: AnimatedSwitcher(
-                                      duration: _motion,
-                                      child: expanded
-                                          ? _Chapters(
-                                              key: ValueKey(book.abbreviation),
-                                              book: book,
-                                              language: language,
-                                              selectedChapter: current
-                                                  ? widget.currentChapter
-                                                  : null,
-                                              selectedKey: _currentChapterKey,
-                                            )
-                                          : const SizedBox(
-                                              width: double.infinity,
-                                            ),
-                                    ),
+                                _Expandable(
+                                  expanded: expanded,
+                                  duration: _motion,
+                                  onExpanded: () => _reveal(book.abbreviation),
+                                  child: _Chapters(
+                                    book: book,
+                                    language: language,
+                                    selectedChapter: current
+                                        ? widget.currentChapter
+                                        : null,
+                                    selectedKey: _currentChapterKey,
                                   ),
                                 ),
                                 Divider(height: 1, color: colors.divider),
@@ -368,7 +324,6 @@ class _Chapters extends StatelessWidget {
   final GlobalKey selectedKey;
 
   const _Chapters({
-    super.key,
     required this.book,
     required this.language,
     required this.selectedChapter,
@@ -435,6 +390,173 @@ class _Chapters extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A book's names: Chinese with its pinyin beneath, and the English name
+/// set apart on the right, so the reading and the translation never run
+/// together.
+class _BookRow extends StatelessWidget {
+  final String name;
+  final String reading;
+  final String translation;
+  final String fontFamily;
+  final bool current;
+  final bool expanded;
+  final Duration motion;
+  final VoidCallback onTap;
+
+  const _BookRow({
+    super.key,
+    required this.name,
+    required this.reading,
+    required this.translation,
+    required this.fontFamily,
+    required this.current,
+    required this.expanded,
+    required this.motion,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontFamily: fontFamily,
+                        color: current ? colors.accent : colors.text,
+                        fontSize: 19,
+                        height: 1.25,
+                        fontWeight: current ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                    if (reading.isNotEmpty)
+                      Text(
+                        reading,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.muted,
+                          fontSize: 13,
+                          height: 1.3,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (translation.isNotEmpty) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    translation,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.muted, fontSize: 15),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 10),
+              AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
+                duration: motion,
+                curve: Curves.easeOutCubic,
+                child: Icon(
+                  CupertinoIcons.chevron_down,
+                  size: 16,
+                  color: expanded ? colors.accent : colors.verseNumber,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grows its child open and folds it shut in exactly [duration], keeping
+/// the child visible while it folds.
+class _Expandable extends StatefulWidget {
+  final bool expanded;
+  final Duration duration;
+  final VoidCallback onExpanded;
+  final Widget child;
+
+  const _Expandable({
+    required this.expanded,
+    required this.duration,
+    required this.onExpanded,
+    required this.child,
+  });
+
+  @override
+  State<_Expandable> createState() => _ExpandableState();
+}
+
+class _ExpandableState extends State<_Expandable>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+    value: widget.expanded ? 1 : 0,
+  )..addStatusListener(_statusChanged);
+
+  void _statusChanged(AnimationStatus status) {
+    setState(() {});
+    // Animation ticks run before layout, so wait for this frame's final
+    // sizes, including the book that folded shut in the same tick.
+    if (status == AnimationStatus.completed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onExpanded();
+      });
+    }
+  }
+
+  late final _size = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+
+  @override
+  void didUpdateWidget(_Expandable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.duration;
+    if (widget.expanded != oldWidget.expanded) {
+      widget.expanded ? _controller.forward() : _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_controller.isDismissed) return const SizedBox(width: double.infinity);
+    return SizeTransition(
+      sizeFactor: _size,
+      axisAlignment: -1,
+      child: FadeTransition(opacity: _size, child: widget.child),
     );
   }
 }

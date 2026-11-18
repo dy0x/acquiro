@@ -344,12 +344,30 @@ void main() {
     await openPicker(tester, book: 'Num', chapter: 6, focusBooks: true);
     // Opened from the book button, no book is expanded.
     expect(find.byKey(const ValueKey('passage-chapter-Num-6')), findsNothing);
-    expect(find.text('mínshùjì · Numbers'), findsOneWidget);
+    expect(find.text('mínshùjì'), findsOneWidget);
+    expect(find.text('Numbers'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'chuang shi');
     await tester.pumpAndSettle();
-    expect(find.text('chuàngshìjì · Genesis'), findsOneWidget);
-    expect(find.text('mínshùjì · Numbers'), findsNothing);
+    expect(find.text('chuàngshìjì'), findsOneWidget);
+    expect(find.text('mínshùjì'), findsNothing);
+  });
+
+  testWidgets('opening a book below the open one shows its heading under '
+      'the search field', (tester) async {
+    await openPicker(tester, book: 'Exod', chapter: 1);
+    await tester.tap(find.byKey(const ValueKey('passage-book-Num')));
+    await tester.pumpAndSettle();
+    final listTop = tester.getTopLeft(find.byType(SingleChildScrollView)).dy;
+    final heading = tester.getTopLeft(
+      find.byKey(const ValueKey('passage-book-Num')),
+    );
+    expect(heading.dy, moreOrLessEquals(listTop, epsilon: 1));
+    expect(
+      find.byKey(const ValueKey('passage-chapter-Num-1')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('passage-chapter-Exod-1')), findsNothing);
   });
 
   testWidgets('closing the picker preserves the reading location', (
