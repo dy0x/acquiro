@@ -160,12 +160,16 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                         const SizedBox(height: 16),
                         Row(
                           children: [
-                            _WordGlyphs(selection: selection, colors: colors),
-                            const SizedBox(width: 10),
                             Expanded(
-                              child: _WordReading(
-                                selection: selection,
-                                colors: colors,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _WordGlyphs(
+                                    selection: selection,
+                                    colors: colors,
+                                  ),
+                                ),
                               ),
                             ),
                             _PanelNavButton(
@@ -193,10 +197,19 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                             ),
                           ],
                         ),
+                        // The reading gets its own line so long pinyin
+                        // never wraps beside the characters.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: _WordReading(
+                            selection: selection,
+                            colors: colors,
+                          ),
+                        ),
                         if (frequency.isNotEmpty)
                           // Full width so both lists always fit.
                           Padding(
-                            padding: const EdgeInsets.only(top: 8, right: 8),
+                            padding: const EdgeInsets.only(top: 2, right: 8),
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: Text(
@@ -333,7 +346,7 @@ class _WordReading extends ConsumerWidget {
     final chinese = selection.language == TargetLanguage.chineseCUV;
     final reading = selection.reading;
     final style = TextStyle(
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: FontWeight.w500,
       color: colors.text,
     );
