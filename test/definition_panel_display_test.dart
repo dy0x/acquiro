@@ -11,6 +11,7 @@ import 'package:acquiro/models/language.dart';
 import 'package:acquiro/models/reader_selection.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/definition_panel.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,7 +235,7 @@ void main() {
     expect(find.text('Characters'), findsOneWidget);
     expect(find.text('Images'), findsNothing);
     expect(find.text('AI'), findsNothing);
-    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+    expect(find.byIcon(CupertinoIcons.lock_fill), findsNothing);
     expect(find.byTooltip('Play pronunciation'), findsOneWidget);
     expect(
       find.textContaining('More → AI API', skipOffstage: false),

@@ -2,6 +2,7 @@ import 'search_match_scope.dart';
 import '../data/words_of_jesus.dart';
 import 'dart:ui';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,25 +143,25 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
       items: [
         PopupMenuItem(
           value: 'copy',
-          child: _MenuItem(icon: Icons.copy_outlined, label: 'Copy verse'),
+          child: _MenuItem(
+            icon: CupertinoIcons.doc_on_doc,
+            label: 'Copy verse',
+          ),
         ),
         PopupMenuItem(
           value: 'share',
-          child: _MenuItem(icon: Icons.share_outlined, label: 'Share'),
+          child: _MenuItem(icon: CupertinoIcons.share, label: 'Share'),
         ),
         PopupMenuItem(
           value: 'bookmarkTab',
-          child: _MenuItem(
-            icon: Icons.push_pin_outlined,
-            label: 'Add bookmark',
-          ),
+          child: _MenuItem(icon: CupertinoIcons.pin, label: 'Add bookmark'),
         ),
         PopupMenuItem(
           value: 'save',
           child: _MenuItem(
             icon: isSaved
-                ? Icons.bookmark_rounded
-                : Icons.bookmark_outline_rounded,
+                ? CupertinoIcons.bookmark_fill
+                : CupertinoIcons.bookmark,
             label: isSaved ? 'Remove saved' : 'Save verse',
           ),
         ),

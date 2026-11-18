@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -135,7 +136,7 @@ class _WordAudioViewState extends State<WordAudioView>
                 ),
                 trailing: IconButton(
                   tooltip: 'Close',
-                  icon: Icon(Icons.close, color: colors.text),
+                  icon: Icon(CupertinoIcons.xmark, color: colors.text),
                   onPressed: () => context.pop(),
                 ),
               ),
@@ -150,7 +151,7 @@ class _WordAudioViewState extends State<WordAudioView>
                         ),
                         selected: voice.id == _voice,
                         trailing: voice.id == _voice
-                            ? Icon(Icons.check, color: colors.text)
+                            ? Icon(CupertinoIcons.checkmark, color: colors.text)
                             : null,
                         onTap: () => context.pop(voice.id),
                       ),
@@ -223,7 +224,7 @@ class _WordAudioViewState extends State<WordAudioView>
                   ? null
                   : () => _play(false),
               icon: Icon(
-                _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                _playing ? CupertinoIcons.stop_fill : CupertinoIcons.play_fill,
               ),
               label: Text(
                 _playing
@@ -273,7 +274,7 @@ class _WordAudioViewState extends State<WordAudioView>
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: Icon(Icons.chevron_right, color: colors.text),
+              trailing: Icon(CupertinoIcons.chevron_right, color: colors.text),
               onTap: _playing ? null : _chooseVoice,
             )
           else

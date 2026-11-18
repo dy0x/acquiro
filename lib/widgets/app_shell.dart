@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -77,7 +78,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                         shape: Border(top: BorderSide(color: colors.border)),
                         child: ListTile(
                           dense: true,
-                          leading: Icon(Icons.mic_rounded, color: colors.text),
+                          leading: Icon(
+                            CupertinoIcons.mic_fill,
+                            color: colors.text,
+                          ),
                           title: Text(
                             status.label,
                             style: TextStyle(color: colors.text),
@@ -92,7 +96,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                             onPressed: busy
                                 ? null
                                 : ref.read(transcriptionProvider.notifier).stop,
-                            icon: const Icon(Icons.stop_rounded),
+                            icon: const Icon(CupertinoIcons.stop_fill),
                           ),
                         ),
                       ),

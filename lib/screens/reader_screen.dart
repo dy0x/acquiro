@@ -1,6 +1,7 @@
 import '../widgets/passage_selector_status.dart';
 import '../widgets/study_tabs.dart';
 import '../widgets/search_match_scope.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,7 @@ import '../widgets/reader_guidance.dart';
 import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
 import '../widgets/reader_chrome_slide.dart';
+import '../widgets/glass_icon_button.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
@@ -292,14 +294,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                  const Icon(CupertinoIcons.chevron_down, size: 18),
                 ],
               ),
             ),
             actions: [
               IconButton(
                 tooltip: 'Settings',
-                icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+                icon: Icon(
+                  CupertinoIcons.slider_horizontal_3,
+                  size: 20,
+                  color: colors.muted,
+                ),
                 onPressed: () => showSettingsSheet(context),
               ),
               const SizedBox(width: 4),
@@ -611,52 +617,21 @@ class _ChapterNav extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _NavBtn(
-          icon: Icons.chevron_left_rounded,
+        GlassIconButton(
+          icon: CupertinoIcons.chevron_left,
+          symbol: 'chevron.left',
           label: 'Previous chapter',
-          onTap: onPrev,
+          onPressed: onPrev,
           colors: colors,
         ),
-        _NavBtn(
-          icon: Icons.chevron_right_rounded,
+        GlassIconButton(
+          icon: CupertinoIcons.chevron_right,
+          symbol: 'chevron.right',
           label: 'Next chapter',
-          onTap: onNext,
+          onPressed: onNext,
           colors: colors,
         ),
       ],
-    );
-  }
-}
-
-class _NavBtn extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final AppColors colors;
-
-  const _NavBtn({
-    required this.icon,
-    required this.label,
-    this.onTap,
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: colors.surface,
-      elevation: 2,
-      shadowColor: colors.border,
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: label,
-        onPressed: onTap,
-        iconSize: 30,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        color: colors.text,
-        disabledColor: colors.verseNumber,
-        icon: Icon(icon),
-      ),
     );
   }
 }

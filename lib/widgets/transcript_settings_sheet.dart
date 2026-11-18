@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -218,7 +219,7 @@ class _Toggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
-    return SwitchListTile(
+    return SwitchListTile.adaptive(
       title: Text(label, style: TextStyle(color: colors.text)),
       value: ref.watch(provider),
       activeTrackColor: colors.text,
@@ -244,7 +245,7 @@ class _SizeControl extends ConsumerWidget {
         children: [
           IconButton(
             tooltip: 'Decrease $label',
-            icon: Icon(Icons.remove, color: colors.text),
+            icon: Icon(CupertinoIcons.minus, color: colors.text),
             onPressed: size <= 14
                 ? null
                 : () => ref.read(provider.notifier).state = size - 2,
@@ -252,7 +253,7 @@ class _SizeControl extends ConsumerWidget {
           Text('${size.toInt()}', style: TextStyle(color: colors.text)),
           IconButton(
             tooltip: 'Increase $label',
-            icon: Icon(Icons.add, color: colors.text),
+            icon: Icon(CupertinoIcons.plus, color: colors.text),
             onPressed: size >= 32
                 ? null
                 : () => ref.read(provider.notifier).state = size + 2,

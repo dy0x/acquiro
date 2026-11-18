@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,7 +36,7 @@ class ReaderGuidance extends ConsumerWidget {
             IconButton(
               tooltip: 'Dismiss reading hint',
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              icon: Icon(Icons.close, size: 18, color: colors.muted),
+              icon: Icon(CupertinoIcons.xmark, size: 18, color: colors.muted),
               onPressed: () =>
                   ref.read(readerGuidanceDismissedProvider.notifier).state =
                       true,

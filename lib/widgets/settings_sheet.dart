@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -98,7 +99,7 @@ class _SettingsSheet extends ConsumerWidget {
           _SectionLabel(label: 'Reading', colors: colors),
           _ReadingModeRow(readingMode: readingMode, colors: colors, ref: ref),
           if (target == TargetLanguage.chineseCUV)
-            SwitchListTile(
+            SwitchListTile.adaptive(
               title: Text('Pinyin', style: TextStyle(color: colors.text)),
               subtitle: Text(
                 'Show pronunciation above Chinese characters',
@@ -111,7 +112,7 @@ class _SettingsSheet extends ConsumerWidget {
                   ref.read(showPinyinProvider.notifier).state = value,
             ),
           if (target == TargetLanguage.chineseCUV)
-            SwitchListTile(
+            SwitchListTile.adaptive(
               title: Text(
                 'Tone colouring',
                 style: TextStyle(color: colors.text),
@@ -281,7 +282,7 @@ class _SettingsSheet extends ConsumerWidget {
                 minimumSize: const Size(44, 44),
                 textStyle: const TextStyle(fontSize: 12),
               ),
-              icon: const Icon(Icons.help_outline, size: 16),
+              icon: const Icon(CupertinoIcons.question_circle, size: 16),
               label: const Text('How to read'),
               onPressed: () => showDialog<void>(
                 context: context,
@@ -385,7 +386,10 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
                   label: 'Reorder ${version.displayName}',
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Icon(Icons.drag_handle, color: colors.muted),
+                    child: Icon(
+                      CupertinoIcons.line_horizontal_3,
+                      color: colors.muted,
+                    ),
                   ),
                 ),
               ),
@@ -577,7 +581,7 @@ class _FontSizeRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _StepBtn(
-              icon: Icons.remove,
+              icon: CupertinoIcons.minus,
               label: 'Decrease $label',
               enabled: fontSize > 14,
               colors: colors,
@@ -598,7 +602,7 @@ class _FontSizeRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             _StepBtn(
-              icon: Icons.add,
+              icon: CupertinoIcons.plus,
               label: 'Increase $label',
               enabled: fontSize < 32,
               colors: colors,

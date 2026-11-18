@@ -11,6 +11,7 @@ import 'package:acquiro/services/transcription_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/tappable_chinese_text.dart';
 import 'package:acquiro/widgets/transcript_settings_sheet.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -373,7 +374,7 @@ void main() {
     expect(passage.bookAbbr, isEmpty);
     expect(find.text('Return to live · 1 new'), findsOneWidget);
     expect(service.stops, 0);
-    await tester.tap(find.byIcon(Icons.close_rounded).first);
+    await tester.tap(find.byIcon(CupertinoIcons.xmark).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Return to live · 1 new'));
     await tester.pumpAndSettle();
