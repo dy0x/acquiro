@@ -121,7 +121,7 @@ void main() {
     container.read(savedVersesProvider.notifier).toggle(first);
     await tester.pumpAndSettle();
     expect(find.text('原文'), findsOneWidget);
-await tester.tap(find.byIcon(CupertinoIcons.minus_circle));
+    await tester.tap(find.byIcon(CupertinoIcons.minus_circle));
     await tester.pumpAndSettle();
     expect(find.text('原文'), findsNothing);
     await tester.tap(find.text('Undo'));

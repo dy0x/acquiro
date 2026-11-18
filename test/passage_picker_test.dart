@@ -4,6 +4,7 @@ import 'package:acquiro/models/language.dart';
 import 'package:acquiro/screens/passage_picker_screen.dart';
 import 'package:acquiro/screens/reader_screen.dart';
 import 'package:acquiro/theme/app_theme.dart';
+import 'package:acquiro/widgets/copybook_cell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -286,6 +287,54 @@ void main() {
     await tester.flingFrom(const Offset(40, 250), const Offset(500, 0), 1500);
     await tester.pumpAndSettle();
     expect(path(), '/bible/book/Lev/27/1');
+  });
+
+  testWidgets('the chapter count on a title page opens that book', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/1Thess/0/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+        GoRoute(
+          path: '/bible/passage',
+          builder: (_, state) => PassagePickerScreen(
+            currentBookAbbr: state.uri.queryParameters['book']!,
+            currentChapter: int.parse(state.uri.queryParameters['chapter']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 帖撒罗尼迦前书 has seven characters, so it stands in two columns.
+    expect(find.byType(CopybookCell), findsNWidgets(7));
+    await tester.tap(find.text('5 chapters'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PassagePickerScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('passage-chapter-1Thess-1')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('closing the picker preserves the reading location', (

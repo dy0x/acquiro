@@ -294,6 +294,23 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
         ).secondaryTitleFor(targetLang);
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
 
+        // Chapter 0 opens the book without marking a chapter.
+        Future<void> openPicker(String abbr, int chapter) async {
+          WordDefinitionOverlay.hide();
+          final selection = await context.push<(String, int)>(
+            '/bible/passage?book=$abbr&chapter=$chapter',
+          );
+          if (!context.mounted || selection == null) return;
+          final (book, picked) = selection;
+          if (book == widget.bookAbbr) {
+            await _goToBookmark(
+              ReaderBookmark(bookAbbr: book, chapter: picked, verse: 1),
+            );
+          } else {
+            context.go('/bible/book/$book/$picked/1');
+          }
+        }
+
         Widget chapterPage(
           String abbr,
           Book book,
@@ -357,67 +374,63 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
         return Scaffold(
           appBar: AppBar(
             title: TextButton(
-              onPressed: () async {
-                WordDefinitionOverlay.hide();
-                final selection = await context.push<(String, int)>(
-                  '/bible/passage?book=${widget.bookAbbr}&chapter=$safeChapter',
-                );
-                if (!context.mounted || selection == null) return;
-                final (book, chapter) = selection;
-                if (book == widget.bookAbbr) {
-                  await _goToBookmark(
-                    ReaderBookmark(bookAbbr: book, chapter: chapter, verse: 1),
-                  );
-                } else {
-                  context.go('/bible/book/$book/$chapter/1');
-                }
-              },
+              onPressed: () =>
+                  openPicker(widget.bookAbbr, onTitlePage ? 0 : safeChapter),
               style: TextButton.styleFrom(foregroundColor: colors.text),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          onTitlePage
-                              ? primaryName
-                              : '$primaryName $safeChapter',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: fontFamily,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (englishName.isNotEmpty &&
-                            englishName != primaryName)
-                          Text(
-                            englishName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: colors.muted,
-                              letterSpacing: 0.2,
+              child: Semantics(
+                label: onTitlePage ? 'Choose passage' : null,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      // On a title page the page itself names the book.
+                      child: AnimatedOpacity(
+                        opacity: onTitlePage ? 0 : 1,
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 200),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              onTitlePage
+                                  ? primaryName
+                                  : '$primaryName $safeChapter',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: fontFamily,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                      ],
+                            if (englishName.isNotEmpty &&
+                                englishName != primaryName)
+                              Text(
+                                englishName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                  color: colors.muted,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    CupertinoIcons.chevron_down,
-                    size: 16,
-                    color: colors.accent,
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    Icon(
+                      CupertinoIcons.chevron_down,
+                      size: 16,
+                      color: colors.accent,
+                    ),
+                  ],
+                ),
               ),
             ),
             actions: [
-              _EnglishToggle(colors: colors),
               IconButton(
                 tooltip: 'Settings',
                 icon: Icon(
@@ -516,6 +529,7 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
                               abbr: widget.bookAbbr,
                               colors: colors,
                               chapterCount: targetBook.chapterCount,
+                              onChapters: () => openPicker(widget.bookAbbr, 0),
                             );
                           }
                           if (_nextBookAbbr != null &&
@@ -524,6 +538,7 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
                             return _AdjacentBookPage(
                               abbr: _nextBookAbbr,
                               colors: colors,
+                              onChapters: () => openPicker(_nextBookAbbr, 0),
                               chapterCount: bible
                                   .bookByAbbr(
                                     _nextBookAbbr,
@@ -751,81 +766,19 @@ class _ChapterNav extends StatelessWidget {
   }
 }
 
-// ── English toggle ────────────────────────────────────────────────────────────
-
-/// Shows or hides English under every verse. English needs verse mode, so
-/// turning it on from paragraph mode switches modes too.
-class _EnglishToggle extends ConsumerWidget {
-  final AppColors colors;
-
-  const _EnglishToggle({required this.colors});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on =
-        ref.watch(readingModeProvider) == ReadingMode.verse &&
-        ref.watch(parallelModeProvider);
-    return Center(
-      child: Semantics(
-        button: true,
-        toggled: on,
-        label: 'Show English',
-        excludeSemantics: true,
-        child: Tooltip(
-          message: on ? 'Hide English' : 'Show English',
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              if (on) {
-                ref.read(parallelModeProvider.notifier).state = false;
-              } else {
-                ref.read(readingModeProvider.notifier).state =
-                    ReadingMode.verse;
-                ref.read(parallelModeProvider.notifier).state = true;
-              }
-            },
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                // Like a selected iOS toolbar item: a soft tinted circle
-                // behind the glyph when on, the bare glyph when off.
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: on ? colors.accentWash : Colors.transparent,
-                  ),
-                  child: Icon(
-                    CupertinoIcons.textformat_abc,
-                    size: 24,
-                    color: on ? colors.accent : colors.muted,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ── Adjacent book transition page ────────────────────────────────────────────
 
 class _AdjacentBookPage extends ConsumerWidget {
   final String abbr;
   final AppColors colors;
   final int? chapterCount;
+  final VoidCallback? onChapters;
 
   const _AdjacentBookPage({
     required this.abbr,
     required this.colors,
     this.chapterCount,
+    this.onChapters,
   });
 
   @override
@@ -833,48 +786,97 @@ class _AdjacentBookPage extends ConsumerWidget {
     final targetLang = ref.watch(targetLanguageProvider);
     final meta = bookMetaForAbbr(abbr);
     final title = meta.titleFor(targetLang);
+    final english = meta.secondaryTitleFor(targetLang);
     final characters = title.runes.map(String.fromCharCode).toList();
     final copybook =
         targetLang == TargetLanguage.chineseCUV &&
         characters.isNotEmpty &&
-        characters.length <= 5;
+        characters.length <= 10;
+    // Up to five characters stand in one column. Longer names (帖撒罗尼迦前书)
+    // split into two, read right to left as in vertical print.
+    final perColumn = characters.length <= 5
+        ? characters.length
+        : (characters.length / 2).ceil();
+    final cell = characters.length <= 5 ? 64.0 : 56.0;
+    final columns = [
+      for (var i = 0; i < characters.length; i += perColumn)
+        characters.sublist(i, (i + perColumn).clamp(0, characters.length)),
+    ];
     return Center(
-      child: Semantics(
-        label: [title, meta.secondaryTitleFor(targetLang)].join(', '),
-        excludeSemantics: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (copybook)
-              for (final character in characters)
-                CopybookCell(character: character, size: 64, colors: colors)
-            else
-              Text(
-                title,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: [title, english].where((t) => t.isNotEmpty).join(', '),
+            excludeSemantics: true,
+            child: copybook
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      for (final (i, column) in columns.indexed) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        Column(
+                          children: [
+                            for (final character in column)
+                              CopybookCell(
+                                character: character,
+                                size: cell,
+                                colors: colors,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  )
+                : Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w300,
+                      color: colors.text,
+                    ),
+                  ),
+          ),
+          if (english.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            ExcludeSemantics(
+              child: Text(
+                english,
                 style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w300,
-                  color: colors.text,
+                  fontSize: 14,
+                  letterSpacing: 0.6,
+                  color: colors.muted,
                 ),
               ),
-            const SizedBox(height: 14),
-            Text(
-              meta.secondaryTitleFor(targetLang),
-              style: TextStyle(
-                fontSize: 14,
-                letterSpacing: 0.6,
-                color: colors.muted,
+            ),
+          ],
+          if (chapterCount != null) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: onChapters,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.accent,
+                disabledForegroundColor: colors.muted,
+                minimumSize: const Size(44, 44),
+                textStyle: const TextStyle(fontSize: 15),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    chapterCount == 1 ? '1 chapter' : '$chapterCount chapters',
+                  ),
+                  if (onChapters != null) ...[
+                    const SizedBox(width: 2),
+                    const Icon(CupertinoIcons.chevron_right, size: 14),
+                  ],
+                ],
               ),
             ),
-            if (chapterCount != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                chapterCount == 1 ? '1 chapter' : '$chapterCount chapters',
-                style: TextStyle(fontSize: 14, color: colors.accent),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

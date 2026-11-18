@@ -169,10 +169,10 @@ void main() {
     expect(find.text('to send out'), findsOneWidget);
     expect(find.text('to develop'), findsOneWidget);
     await tester.ensureVisible(
-      find.text('Another reading · fà', skipOffstage: false),
+      find.text('ANOTHER READING · fà', skipOffstage: false),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Another reading · fà'), findsOneWidget);
+    expect(find.text('ANOTHER READING · fà'), findsOneWidget);
     expect(find.text('hair'), findsOneWidget);
     expect(find.textContaining('Dictionary gloss:'), findsNothing);
   });

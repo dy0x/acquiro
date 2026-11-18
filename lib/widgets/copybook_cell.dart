@@ -48,7 +48,7 @@ class _CopybookPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = Paint()
-      ..color = color.withAlpha(115)
+      ..color = color.withAlpha(92)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
     canvas.drawRect(Offset.zero & size, frame);
