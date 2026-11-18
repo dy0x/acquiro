@@ -18,9 +18,13 @@ import 'screens/verse_picker_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/popup_route_observer.dart';
+import 'widgets/sheet_page.dart';
 import 'widgets/word_audio_view.dart';
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final _router = GoRouter(
+  navigatorKey: _rootNavigatorKey,
   initialLocation: '/bible',
   observers: [PopupRouteObserver()],
   routes: [
@@ -38,10 +42,10 @@ final _router = GoRouter(
               routes: [
                 GoRoute(
                   path: 'passage',
-                  // A modal with a close button rises from the bottom.
-                  pageBuilder: (c, s) => CupertinoPage(
+                  // Over the tab bar, as a rounded sheet like the others.
+                  parentNavigatorKey: _rootNavigatorKey,
+                  pageBuilder: (c, s) => SheetPage(
                     key: s.pageKey,
-                    fullscreenDialog: true,
                     child: PassagePickerScreen(
                       currentBookAbbr: s.uri.queryParameters['book'] ?? 'Gen',
                       currentChapter:
@@ -49,6 +53,7 @@ final _router = GoRouter(
                             s.uri.queryParameters['chapter'] ?? '',
                           ) ??
                           1,
+                      focusBooks: s.uri.queryParameters['focus'] == 'books',
                     ),
                   ),
                 ),

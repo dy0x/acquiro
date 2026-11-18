@@ -328,10 +328,12 @@ ThemeData buildTheme(AppThemeMode mode, [AppAccent accent = AppAccent.ink]) {
         TextStyle(fontSize: 15, color: c.text),
       ),
     ),
+    // Every sheet shares the lookup panel's corners and clips its content.
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surface,
+      clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
     ),
   );

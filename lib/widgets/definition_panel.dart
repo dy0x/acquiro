@@ -841,7 +841,7 @@ class _DictionaryContent extends ConsumerWidget {
         ],
         if (links.isNotEmpty) ...[
           const SizedBox(height: 24),
-          heading('Look up elsewhere'),
+          heading('External sources'),
           const SizedBox(height: 4),
           _LinksContent(selection: selection, embedded: true),
         ],
