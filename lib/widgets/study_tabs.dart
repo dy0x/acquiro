@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/preferences.dart';
@@ -81,7 +82,7 @@ class StudyTabs extends ConsumerWidget {
                       children: [
                         ExcludeSemantics(
                           child: Icon(
-                            Icons.push_pin_rounded,
+                            CupertinoIcons.pin_fill,
                             size: 14,
                             color: active ? colors.background : colors.muted,
                           ),
@@ -117,7 +118,7 @@ class StudyTabs extends ConsumerWidget {
                             tooltip: 'Remove study tab, $label',
                             onPressed: () => onRemove(bookmark),
                             icon: Icon(
-                              Icons.close_rounded,
+                              CupertinoIcons.xmark,
                               size: 16,
                               color: active ? colors.background : colors.muted,
                             ),

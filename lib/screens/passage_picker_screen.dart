@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -92,7 +93,7 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
             actions: [
               IconButton(
                 tooltip: 'Close passage picker',
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(CupertinoIcons.xmark),
                 onPressed: () => context.pop(),
               ),
               const SizedBox(width: 4),
@@ -112,13 +113,16 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                   decoration: InputDecoration(
                     hintText: 'Search books',
                     hintStyle: TextStyle(color: colors.muted),
-                    prefixIcon: Icon(Icons.search_rounded, color: colors.muted),
+                    prefixIcon: Icon(
+                      CupertinoIcons.search,
+                      color: colors.muted,
+                    ),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Clear book search',
                             icon: Icon(
-                              Icons.close_rounded,
+                              CupertinoIcons.xmark,
                               color: colors.muted,
                             ),
                             onPressed: () {
@@ -225,8 +229,8 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                                           ),
                                     trailing: Icon(
                                       expanded
-                                          ? Icons.keyboard_arrow_up_rounded
-                                          : Icons.keyboard_arrow_down_rounded,
+                                          ? CupertinoIcons.chevron_up
+                                          : CupertinoIcons.chevron_down,
                                       color: colors.muted,
                                     ),
                                     onTap: () {

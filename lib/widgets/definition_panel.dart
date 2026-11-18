@@ -144,14 +144,14 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                         ),
                         _PanelNavButton(
                           label: 'Previous word',
-                          icon: Icons.arrow_back_ios_new_rounded,
+                          icon: CupertinoIcons.chevron_back,
                           enabled: state.canSelectPrevious,
                           colors: colors,
                           onTap: controller.selectPrevious,
                         ),
                         _PanelNavButton(
                           label: 'Next word',
-                          icon: Icons.arrow_forward_ios_rounded,
+                          icon: CupertinoIcons.chevron_forward,
                           enabled: state.canSelectNext,
                           colors: colors,
                           onTap: controller.selectNext,
@@ -159,7 +159,7 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                         IconButton(
                           tooltip: 'Close definition',
                           onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(Icons.close_rounded, color: colors.muted),
+                          icon: Icon(CupertinoIcons.xmark, color: colors.muted),
                         ),
                       ],
                     ),
@@ -294,7 +294,7 @@ class _PronounceButtonState extends ConsumerState<_PronounceButton> {
       onPressed: _playing ? null : _play,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       icon: Icon(
-        _playing ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
+        _playing ? CupertinoIcons.waveform : CupertinoIcons.speaker_2,
         size: 20,
         color: widget.colors.muted,
       ),
@@ -691,8 +691,8 @@ class _DictionaryContent extends ConsumerWidget {
                   ),
                   icon: Icon(
                     isSaved
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_outline_rounded,
+                        ? CupertinoIcons.bookmark_fill
+                        : CupertinoIcons.bookmark,
                     size: 18,
                   ),
                   label: Text(
@@ -860,7 +860,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
             suffixIcon: IconButton(
               tooltip: 'Search images',
               onPressed: _search,
-              icon: const Icon(Icons.search),
+              icon: const Icon(CupertinoIcons.search),
             ),
           ),
         ),
@@ -938,7 +938,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                                 errorBuilder: (context, error, stackTrace) =>
                                     Center(
                                       child: Icon(
-                                        Icons.broken_image_outlined,
+                                        CupertinoIcons.photo,
                                         color: colors.muted,
                                       ),
                                     ),
@@ -1010,7 +1010,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                   IconButton(
                     tooltip: 'Close image',
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    icon: Icon(Icons.close_rounded, color: colors.muted),
+                    icon: Icon(CupertinoIcons.xmark, color: colors.muted),
                   ),
                 ],
               ),
@@ -1019,7 +1019,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                   Uri.parse(result.sourceUrl),
                   mode: LaunchMode.externalApplication,
                 ),
-                icon: const Icon(Icons.open_in_new),
+                icon: const Icon(CupertinoIcons.arrow_up_right_square),
                 label: const Text('View source'),
               ),
               Flexible(
@@ -1031,10 +1031,7 @@ class _ImagesContentState extends ConsumerState<_ImagesContent> {
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) => Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Icon(
-                          Icons.broken_image_outlined,
-                          color: colors.muted,
-                        ),
+                        child: Icon(CupertinoIcons.photo, color: colors.muted),
                       ),
                     ),
                   ),
@@ -1437,7 +1434,7 @@ class _LinksContent extends StatelessWidget {
             style: TextStyle(color: colors.muted),
           ),
           trailing: Icon(
-            Icons.open_in_new_rounded,
+            CupertinoIcons.arrow_up_right_square,
             size: 18,
             color: colors.muted,
           ),
@@ -1476,7 +1473,7 @@ class _LockedView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_rounded, size: 30, color: colors.muted),
+            Icon(CupertinoIcons.lock_fill, size: 30, color: colors.muted),
             const SizedBox(height: 14),
             Text(
               title,
@@ -1514,7 +1511,7 @@ class _ComingSoonView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.hourglass_bottom_rounded, size: 30, color: colors.muted),
+            Icon(CupertinoIcons.hourglass, size: 30, color: colors.muted),
             const SizedBox(height: 14),
             Text(
               title,
@@ -1552,7 +1549,11 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, size: 30, color: colors.muted),
+            Icon(
+              CupertinoIcons.exclamationmark_circle,
+              size: 30,
+              color: colors.muted,
+            ),
             const SizedBox(height: 14),
             Text(
               message,

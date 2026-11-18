@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,12 +58,12 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
               context,
               locale: session?.locale ?? selectedLocale ?? 'zh-CN',
             ),
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(CupertinoIcons.slider_horizontal_3),
           ),
           IconButton(
             tooltip: 'Saved transcripts',
             onPressed: () => context.push('/listen/sessions'),
-            icon: const Icon(Icons.history_rounded),
+            icon: const Icon(CupertinoIcons.clock),
           ),
         ],
       ),
@@ -71,7 +72,7 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
           if (state.error != null)
             _Notice(
               text: state.error!,
-              icon: Icons.info_outline,
+              icon: CupertinoIcons.info_circle,
               onRetry: state.busy
                   ? null
                   : () {
@@ -144,8 +145,8 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                             },
                       icon: Icon(
                         state.status == TranscriptionStatus.paused
-                            ? Icons.mic_none_rounded
-                            : Icons.pause_rounded,
+                            ? CupertinoIcons.mic
+                            : CupertinoIcons.pause_fill,
                       ),
                       label: Text(
                         state.status == TranscriptionStatus.paused
@@ -157,7 +158,7 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                     onPressed: state.busy
                         ? null
                         : ref.read(transcriptionProvider.notifier).stop,
-                    icon: const Icon(Icons.stop_rounded),
+                    icon: const Icon(CupertinoIcons.stop_fill),
                     label: const Text('Stop and save'),
                   ),
                 ] else ...[
@@ -189,7 +190,7 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                         : () => ref
                               .read(transcriptionProvider.notifier)
                               .start(selectedLocale),
-                    icon: const Icon(Icons.mic_none_rounded),
+                    icon: const Icon(CupertinoIcons.mic),
                     label: Text(
                       session == null ? 'Start listening' : 'New session',
                     ),
@@ -223,7 +224,7 @@ class _ListenWelcome extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.hearing_rounded, size: 42, color: colors.muted),
+            Icon(CupertinoIcons.ear, size: 42, color: colors.muted),
             const SizedBox(height: 20),
             Text(
               'Follow along in Chinese',
@@ -330,12 +331,12 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
         if (widget.session.interrupted)
           const _Notice(
             text: 'This session was interrupted. Some speech may be missing.',
-            icon: Icons.pause_circle_outline,
+            icon: CupertinoIcons.pause_circle,
           ),
         if (dictionary.hasError)
           const _Notice(
             text: 'Dictionary unavailable. You can still read the transcript.',
-            icon: Icons.info_outline,
+            icon: CupertinoIcons.info_circle,
           ),
         Expanded(
           child: segments.isEmpty
@@ -423,7 +424,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                 setState(() => _following = true);
                 _followLatest();
               },
-              icon: const Icon(Icons.vertical_align_bottom_rounded),
+              icon: const Icon(CupertinoIcons.arrow_down_to_line),
               label: Text(
                 _finalCount > _countAtPause
                     ? 'Return to live · ${_finalCount - _countAtPause} new'
@@ -459,7 +460,7 @@ class TranscriptHistoryScreen extends ConsumerWidget {
             if (state.error != null)
               _Notice(
                 text: 'Unable to load saved transcripts.',
-                icon: Icons.info_outline,
+                icon: CupertinoIcons.info_circle,
                 onRetry: () =>
                     ref.read(transcriptionProvider.notifier).refresh(),
               ),
@@ -483,7 +484,7 @@ class TranscriptHistoryScreen extends ConsumerWidget {
                             '${session.segments.where((s) => s.isFinal).length} passages'
                             '${session.interrupted ? ' · interrupted' : ''}',
                           ),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: const Icon(CupertinoIcons.chevron_right),
                           onTap: () =>
                               context.push('/listen/session/${session.id}'),
                         ),
@@ -570,7 +571,7 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
                       context,
                       locale: session.locale,
                     ),
-                    icon: const Icon(Icons.tune_rounded),
+                    icon: const Icon(CupertinoIcons.slider_horizontal_3),
                   ),
                   IconButton(
                     tooltip: 'Copy transcript',
@@ -584,12 +585,12 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
                         );
                       }
                     },
-                    icon: const Icon(Icons.copy_rounded),
+                    icon: const Icon(CupertinoIcons.doc_on_doc),
                   ),
                   IconButton(
                     tooltip: 'Delete transcript',
                     onPressed: _delete,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(CupertinoIcons.trash),
                   ),
                 ],
         ),

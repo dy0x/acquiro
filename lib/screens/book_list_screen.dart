@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,7 +34,11 @@ class BookListScreen extends ConsumerWidget {
           actions: [
             IconButton(
               tooltip: 'Settings',
-              icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+              icon: Icon(
+                CupertinoIcons.slider_horizontal_3,
+                size: 20,
+                color: colors.muted,
+              ),
               onPressed: () => showSettingsSheet(context),
             ),
             const SizedBox(width: 4),
@@ -162,7 +167,11 @@ class _BookTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.verseNumber, size: 18),
+            Icon(
+              CupertinoIcons.chevron_right,
+              color: colors.verseNumber,
+              size: 18,
+            ),
           ],
         ),
       ),
