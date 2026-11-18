@@ -34,7 +34,7 @@ import '../widgets/reader_chrome_slide.dart';
 import '../widgets/glass_icon_button.dart';
 import '../widgets/copybook_cell.dart';
 
-class ReaderScreen extends ConsumerStatefulWidget {
+class ReaderScreen extends StatelessWidget {
   final String bookAbbr;
   final int chapter;
   final int initialVerse;
@@ -48,11 +48,37 @@ class ReaderScreen extends ConsumerStatefulWidget {
     this.searchQuery,
   });
 
+  // The router reuses this screen across books. Each book's page layout
+  // (its neighbours and title page) is fixed, so a new book gets new state.
   @override
-  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+  Widget build(BuildContext context) => _BookReader(
+    key: ValueKey(bookAbbr),
+    bookAbbr: bookAbbr,
+    chapter: chapter,
+    initialVerse: initialVerse,
+    searchQuery: searchQuery,
+  );
 }
 
-class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+class _BookReader extends ConsumerStatefulWidget {
+  final String bookAbbr;
+  final int chapter;
+  final int initialVerse;
+  final String? searchQuery;
+
+  const _BookReader({
+    super.key,
+    required this.bookAbbr,
+    required this.chapter,
+    required this.initialVerse,
+    this.searchQuery,
+  });
+
+  @override
+  ConsumerState<_BookReader> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<_BookReader> {
   late final PageController _pageController;
   late int _currentChapter;
   late int _scrollTargetChapter;
@@ -86,7 +112,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   @override
-  void didUpdateWidget(covariant ReaderScreen oldWidget) {
+  void didUpdateWidget(covariant _BookReader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bookAbbr != widget.bookAbbr ||
         oldWidget.chapter != widget.chapter ||

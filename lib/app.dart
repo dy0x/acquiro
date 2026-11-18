@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,11 +38,18 @@ final _router = GoRouter(
               routes: [
                 GoRoute(
                   path: 'passage',
-                  builder: (c, s) => PassagePickerScreen(
-                    currentBookAbbr: s.uri.queryParameters['book'] ?? 'Gen',
-                    currentChapter:
-                        int.tryParse(s.uri.queryParameters['chapter'] ?? '') ??
-                        1,
+                  // A modal with a close button rises from the bottom.
+                  pageBuilder: (c, s) => CupertinoPage(
+                    key: s.pageKey,
+                    fullscreenDialog: true,
+                    child: PassagePickerScreen(
+                      currentBookAbbr: s.uri.queryParameters['book'] ?? 'Gen',
+                      currentChapter:
+                          int.tryParse(
+                            s.uri.queryParameters['chapter'] ?? '',
+                          ) ??
+                          1,
+                    ),
                   ),
                 ),
                 GoRoute(

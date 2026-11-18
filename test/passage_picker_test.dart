@@ -205,6 +205,89 @@ void main() {
     expect(find.text('创世记 1'), findsOneWidget);
   });
 
+  testWidgets('swiping back from a title page continues into the '
+      'previous book', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/Num/1/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+
+    await tester.tap(find.byTooltip('Previous chapter'));
+    await tester.pumpAndSettle();
+    expect(find.text('民数记'), findsWidgets);
+    // Swipe across the empty part of the title page, not the controls.
+    await tester.flingFrom(const Offset(40, 250), const Offset(500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(path(), '/bible/book/Lev/27/1');
+    expect(find.text('利未记 27'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous chapter'));
+    await tester.pumpAndSettle();
+    expect(find.text('利未记 26'), findsOneWidget);
+  });
+
+  testWidgets('a title page reached by swiping forward can swipe back', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/Lev/27/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+    await tester.tap(find.byTooltip('Next chapter'));
+    await tester.pumpAndSettle();
+    expect(path(), '/bible/book/Num/0/1');
+    await tester.flingFrom(const Offset(40, 250), const Offset(500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(path(), '/bible/book/Lev/27/1');
+  });
+
   testWidgets('closing the picker preserves the reading location', (
     tester,
   ) async {
