@@ -159,6 +159,52 @@ void main() {
     expect(find.text('约翰福音 1'), findsOneWidget);
   });
 
+  testWidgets('every book has a title page, including Genesis', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/Gen/1/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('创世记 1'), findsOneWidget);
+    expect(find.text('Genesis'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous chapter'));
+    await tester.pumpAndSettle();
+    // The title page stays put and the bar shows the book alone.
+    expect(find.text('创世记'), findsOneWidget);
+    expect(find.text('创世记 1'), findsNothing);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/bible/book/Gen/1/1',
+    );
+
+    await tester.tap(find.byTooltip('Next chapter'));
+    await tester.pumpAndSettle();
+    expect(find.text('创世记 1'), findsOneWidget);
+  });
+
   testWidgets('closing the picker preserves the reading location', (
     tester,
   ) async {

@@ -20,8 +20,8 @@ class ReaderGuidance extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              'Tap any word to look it up. EN shows English, and holding a '
-              'verse number opens more actions.',
+              'Tap any word to look it up. The abc button shows English, '
+              'and holding a verse number opens more actions.',
               style: TextStyle(color: colors.muted, fontSize: 14, height: 1.4),
             ),
           ),
