@@ -287,4 +287,31 @@ void main() {
     expect(container.read(savedVersesProvider), hasLength(1));
     expect(find.text('Saved'), findsOneWidget);
   });
+
+  testWidgets('word header stays visible and the sheet still closes after '
+      'scrolling the meanings', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await openPanel(tester, container, chineseSelection);
+
+    final meanings = find.text('Dictionary meanings');
+    await tester.drag(meanings, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    expect(find.text('独生子').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Close definition').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.fling(
+      find.byType(Scrollable).last,
+      const Offset(0, 900),
+      2500,
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(find.text('独生子'), const Offset(0, 600), 2500);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(definitionPanelControllerProvider).isPanelOpen,
+      isFalse,
+    );
+  });
 }

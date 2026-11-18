@@ -264,8 +264,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            leadingWidth: 60,
-            leading: _EnglishToggle(colors: colors),
             title: TextButton(
               onPressed: () async {
                 WordDefinitionOverlay.hide();
@@ -302,6 +300,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ),
             ),
             actions: [
+              _EnglishToggle(colors: colors),
               IconButton(
                 tooltip: 'Settings',
                 icon: Icon(

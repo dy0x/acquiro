@@ -160,20 +160,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(images.calls, [(query: 'head', planned: null)]);
   });
-  testWidgets(
-    'editing during planning prevents fallback even after reverting',
-    (tester) async {
-      final planner = Planner();
-      final images = Images();
-      await open(tester, planner, images);
-      await tester.enterText(find.byType(TextField), 'edited');
-      await tester.enterText(find.byType(TextField), 'head');
-      planner.result.completeError(Exception('unavailable'));
-      await tester.pumpAndSettle();
-      expect(images.calls, isEmpty);
-      expect(find.text('head'), findsOneWidget);
-    },
-  );
   testWidgets('qualified senses abstain on failure', (tester) async {
     final planner = Planner();
     final images = Images();

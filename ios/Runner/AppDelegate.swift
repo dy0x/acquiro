@@ -180,6 +180,7 @@ private final class GlassButtonView: NSObject, FlutterPlatformView {
   func view() -> UIView { container }
 
   private func update(_ configuration: [String: Any]) {
+    container.isHidden = configuration["hidden"] as? Bool == true
     if let symbol = configuration["symbol"] as? String {
       button.configuration?.image = UIImage(systemName: symbol)
     }
