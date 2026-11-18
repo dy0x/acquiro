@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -117,7 +118,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+            icon: Icon(
+              CupertinoIcons.slider_horizontal_3,
+              size: 20,
+              color: colors.muted,
+            ),
             onPressed: () => showSettingsSheet(context),
           ),
           const SizedBox(width: 4),
@@ -148,12 +153,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ? '搜索经文或英文...'
                       : 'Search scripture...',
                   hintStyle: TextStyle(color: colors.muted),
-                  prefixIcon: Icon(Icons.search, color: colors.muted, size: 20),
+                  prefixIcon: Icon(
+                    CupertinoIcons.search,
+                    color: colors.muted,
+                    size: 20,
+                  ),
                   suffixIcon: _query.isNotEmpty
                       ? GestureDetector(
                           onTap: _clear,
                           child: Icon(
-                            Icons.cancel,
+                            CupertinoIcons.xmark_circle_fill,
                             color: colors.muted,
                             size: 18,
                           ),
@@ -423,7 +432,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.search, size: 48, color: colors.verseNumber),
+          Icon(CupertinoIcons.search, size: 48, color: colors.verseNumber),
           const SizedBox(height: 12),
           Text(message, style: TextStyle(fontSize: 15, color: colors.muted)),
         ],

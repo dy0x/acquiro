@@ -1,7 +1,9 @@
 import '../widgets/passage_selector_status.dart';
 import '../widgets/study_tabs.dart';
 import '../widgets/search_match_scope.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,6 +31,7 @@ import '../widgets/reader_guidance.dart';
 import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
 import '../widgets/reader_chrome_slide.dart';
+import '../widgets/glass_icon_button.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
@@ -292,21 +295,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                  const Icon(CupertinoIcons.chevron_down, size: 18),
                 ],
               ),
             ),
             actions: [
+              _EnglishToggle(colors: colors),
               IconButton(
                 tooltip: 'Settings',
-                icon: Icon(Icons.tune_rounded, size: 20, color: colors.muted),
+                icon: Icon(
+                  CupertinoIcons.slider_horizontal_3,
+                  size: 20,
+                  color: colors.muted,
+                ),
                 onPressed: () => showSettingsSheet(context),
               ),
               const SizedBox(width: 4),
             ],
             bottom: PreferredSize(
               preferredSize: Size.fromHeight(
-                readerBookmarks.isEmpty ? 0.5 : 64.5,
+                readerBookmarks.isEmpty
+                    ? 0.5
+                    : StudyTabs.heightFor(context) + 0.5,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -321,9 +331,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onReorder: (oldIndex, newIndex) => ref
                           .read(readerBookmarksProvider.notifier)
                           .reorder(oldIndex, newIndex),
-                      onRemove: (bookmark) => ref
-                          .read(readerBookmarksProvider.notifier)
-                          .remove(bookmark),
+                      onRemove: (bookmark) {
+                        final tabs = ref.read(readerBookmarksProvider.notifier);
+                        final index = readerBookmarks.indexOf(bookmark);
+                        tabs.remove(bookmark);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: const Text('Pinned tab removed'),
+                              behavior: SnackBarBehavior.floating,
+                              action: SnackBarAction(
+                                label: 'Undo',
+                                onPressed: () => tabs.restore(bookmark, index),
+                              ),
+                            ),
+                          );
+                      },
                     ),
                   Divider(height: 0.5, thickness: 0.5, color: colors.border),
                 ],
@@ -611,16 +635,18 @@ class _ChapterNav extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _NavBtn(
-          icon: Icons.chevron_left_rounded,
+        GlassIconButton(
+          icon: CupertinoIcons.chevron_left,
+          symbol: 'chevron.left',
           label: 'Previous chapter',
-          onTap: onPrev,
+          onPressed: onPrev,
           colors: colors,
         ),
-        _NavBtn(
-          icon: Icons.chevron_right_rounded,
+        GlassIconButton(
+          icon: CupertinoIcons.chevron_right,
+          symbol: 'chevron.right',
           label: 'Next chapter',
-          onTap: onNext,
+          onPressed: onNext,
           colors: colors,
         ),
       ],
@@ -628,34 +654,72 @@ class _ChapterNav extends StatelessWidget {
   }
 }
 
-class _NavBtn extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
+// ── English toggle ────────────────────────────────────────────────────────────
+
+/// Shows or hides English under every verse. English needs verse mode, so
+/// turning it on from paragraph mode switches modes too.
+class _EnglishToggle extends ConsumerWidget {
   final AppColors colors;
 
-  const _NavBtn({
-    required this.icon,
-    required this.label,
-    this.onTap,
-    required this.colors,
-  });
+  const _EnglishToggle({required this.colors});
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: colors.surface,
-      elevation: 2,
-      shadowColor: colors.border,
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: label,
-        onPressed: onTap,
-        iconSize: 30,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        color: colors.text,
-        disabledColor: colors.verseNumber,
-        icon: Icon(icon),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on =
+        ref.watch(readingModeProvider) == ReadingMode.verse &&
+        ref.watch(parallelModeProvider);
+    return Center(
+      child: Semantics(
+        button: true,
+        toggled: on,
+        label: 'Show English',
+        excludeSemantics: true,
+        child: Tooltip(
+          message: on ? 'Hide English' : 'Show English',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              if (on) {
+                ref.read(parallelModeProvider.notifier).state = false;
+              } else {
+                ref.read(readingModeProvider.notifier).state =
+                    ReadingMode.verse;
+                ref.read(parallelModeProvider.notifier).state = true;
+              }
+            },
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: on ? colors.text : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: on ? colors.text : colors.muted,
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Text(
+                    'EN',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: on ? colors.background : colors.muted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

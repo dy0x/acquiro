@@ -66,6 +66,10 @@ class AppColors extends ThemeExtension<AppColors> {
       ? const Color(0xFF342B00)
       : const Color(0xFFFFF4CC);
   final Color border;
+
+  /// Cell fill for inset grouped lists; light mode needs a tint because its
+  /// surface matches the page.
+  Color get groupedFill => surface == background ? divider : surface;
   final Color frequencyBible;
   final Color frequencyCorpus;
 
@@ -216,12 +220,15 @@ ThemeData buildTheme(AppThemeMode mode) {
       onPrimary: c.background,
       secondary: c.muted,
       onSecondary: c.background,
-      error: Colors.red,
+      error: isDark ? const Color(0xFFFF453A) : const Color(0xFFD70015),
       onError: Colors.white,
       surface: c.surface,
       onSurface: c.text,
     ),
     scaffoldBackgroundColor: c.background,
+    // iOS shows a soft press highlight, not a Material ripple.
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: c.text.withAlpha(isDark ? 28 : 18),
     appBarTheme: AppBarTheme(
       backgroundColor: c.background,
       foregroundColor: c.text,
@@ -258,7 +265,7 @@ ThemeData buildTheme(AppThemeMode mode) {
         color: c.text,
       ),
     ),
-    dividerTheme: DividerThemeData(color: c.divider, thickness: 0.5, space: 0),
+    dividerTheme: DividerThemeData(color: c.border, thickness: 0.5, space: 0),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surface,
       surfaceTintColor: Colors.transparent,

@@ -16,10 +16,12 @@ import 'screens/search_screen.dart';
 import 'screens/verse_picker_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
+import 'widgets/popup_route_observer.dart';
 import 'widgets/word_audio_view.dart';
 
 final _router = GoRouter(
   initialLocation: '/bible',
+  observers: [PopupRouteObserver()],
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
@@ -27,6 +29,7 @@ final _router = GoRouter(
       branches: [
         // ── Bible branch ──────────────────────────────────────────────────
         StatefulShellBranch(
+          observers: [PopupRouteObserver()],
           routes: [
             GoRoute(
               path: '/bible',
@@ -97,12 +100,14 @@ final _router = GoRouter(
 
         // ── Search branch ─────────────────────────────────────────────────
         StatefulShellBranch(
+          observers: [PopupRouteObserver()],
           routes: [
             GoRoute(path: '/search', builder: (c, s) => const SearchScreen()),
           ],
         ),
 
         StatefulShellBranch(
+          observers: [PopupRouteObserver()],
           routes: [
             GoRoute(
               path: '/listen',
@@ -124,6 +129,7 @@ final _router = GoRouter(
 
         // ── More branch ───────────────────────────────────────────────────
         StatefulShellBranch(
+          observers: [PopupRouteObserver()],
           routes: [
             GoRoute(
               path: '/more',

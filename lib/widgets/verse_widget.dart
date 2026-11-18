@@ -2,6 +2,7 @@ import 'search_match_scope.dart';
 import '../data/words_of_jesus.dart';
 import 'dart:ui';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,7 +57,6 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     with SingleTickerProviderStateMixin {
   bool _showTranslation = false;
   bool _translationBlurred = true;
-  final _verseNumKey = GlobalKey();
 
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
@@ -112,20 +112,6 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
 
   Future<void> _onVerseNumLongPress() async {
     HapticFeedback.mediumImpact();
-    final ctx = _verseNumKey.currentContext;
-    if (ctx == null) return;
-    final box = ctx.findRenderObject() as RenderBox;
-    final offset = box.localToGlobal(Offset.zero);
-    final screenW = MediaQuery.of(context).size.width;
-    final screenH = MediaQuery.of(context).size.height;
-
-    final position = RelativeRect.fromLTRB(
-      offset.dx,
-      offset.dy + box.size.height + 4,
-      screenW - offset.dx - box.size.width,
-      screenH - offset.dy - box.size.height,
-    );
-
     final verse = widget.targetVerse;
     final savedVerse = SavedVerse(
       bookAbbr: verse.bookAbbr,
@@ -134,37 +120,50 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
       text: verse.text,
     );
     final isSaved = ref.read(savedVersesProvider.notifier).isSaved(savedVerse);
+    final targetLang = ref.read(targetLanguageProvider);
+    final reference =
+        '${bookMetaForAbbr(verse.bookAbbr).titleFor(targetLang)} '
+        '${verse.chapter}:${verse.verse}';
+    final colors = widget.colors;
+    final brightness = Theme.of(context).brightness;
 
-    final result = await showMenu<String>(
+    Widget action(String value, String label, {bool destructive = false}) =>
+        CupertinoActionSheetAction(
+          isDestructiveAction: destructive,
+          onPressed: () => Navigator.of(context).pop(value),
+          child: Text(
+            label,
+            style: destructive ? null : TextStyle(color: colors.text),
+          ),
+        );
+
+    final result = await showCupertinoModalPopup<String>(
       context: context,
-      position: position,
-      elevation: 6,
-      items: [
-        PopupMenuItem(
-          value: 'copy',
-          child: _MenuItem(icon: Icons.copy_outlined, label: 'Copy verse'),
-        ),
-        PopupMenuItem(
-          value: 'share',
-          child: _MenuItem(icon: Icons.share_outlined, label: 'Share'),
-        ),
-        PopupMenuItem(
-          value: 'bookmarkTab',
-          child: _MenuItem(
-            icon: Icons.push_pin_outlined,
-            label: 'Add bookmark',
+      builder: (context) => CupertinoTheme(
+        data: CupertinoThemeData(brightness: brightness),
+        child: CupertinoActionSheet(
+          title: Text(reference),
+          message: Text(
+            verse.text,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontFamily: widget.fontFamily, fontSize: 15),
+          ),
+          actions: [
+            action('copy', 'Copy verse'),
+            action('share', 'Share'),
+            action('bookmarkTab', 'Pin as tab'),
+            isSaved
+                ? action('save', 'Remove from saved', destructive: true)
+                : action('save', 'Save verse'),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Cancel', style: TextStyle(color: colors.text)),
           ),
         ),
-        PopupMenuItem(
-          value: 'save',
-          child: _MenuItem(
-            icon: isSaved
-                ? Icons.bookmark_rounded
-                : Icons.bookmark_outline_rounded,
-            label: isSaved ? 'Remove saved' : 'Save verse',
-          ),
-        ),
-      ],
+      ),
     );
 
     if (!mounted) return;
@@ -206,8 +205,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
             SnackBar(
               content: Text(
                 added
-                    ? 'Bookmark added'
-                    : 'Bookmarks full. Remove one to add another.',
+                    ? 'Pinned as a tab above the text'
+                    : 'You can pin ${ReaderBookmarksNotifier.maxBookmarks} '
+                          'tabs. Remove one to pin another.',
               ),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 2),
@@ -219,7 +219,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(isSaved ? 'Verse removed' : 'Verse saved'),
+              content: Text(
+                isSaved ? 'Removed from saved verses' : 'Verse saved',
+              ),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 2),
             ),
@@ -297,7 +299,6 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                     behavior: HitTestBehavior.opaque,
                     onLongPress: _onVerseNumLongPress,
                     child: SizedBox(
-                      key: _verseNumKey,
                       width: 28,
                       child: Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -329,9 +330,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                 child: Text(
                                   targetLang.shortName,
                                   style: TextStyle(
-                                    fontSize: 9,
-                                    letterSpacing: 0.4,
-                                    color: colors.muted.withAlpha(90),
+                                    fontSize: 11,
+                                    letterSpacing: 0.3,
+                                    color: colors.muted,
                                   ),
                                 ),
                               ),
@@ -386,9 +387,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                 child: Text(
                                   translation.key.shortName,
                                   style: TextStyle(
-                                    fontSize: 9,
-                                    letterSpacing: 0.4,
-                                    color: colors.muted.withAlpha(90),
+                                    fontSize: 11,
+                                    letterSpacing: 0.3,
+                                    color: colors.muted,
                                   ),
                                 ),
                               ),
@@ -544,25 +545,6 @@ class _ParallelTranslationText extends StatelessWidget {
         imageFilter: ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
         child: child,
       ),
-    );
-  }
-}
-
-class _MenuItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _MenuItem({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface;
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 12),
-        Text(label),
-      ],
     );
   }
 }

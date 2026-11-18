@@ -4,6 +4,8 @@
 
 Use `AppColors.of(context)` for semantic widget colors. Use the bundled Noto Sans SC and Noto Serif SC fonts for Chinese text, with the selected family from `fontStyleProvider`. Keep comments for explanations that the code cannot make clear.
 
+The app is iPhone-first. Use Cupertino icons and adaptive or Cupertino controls rather than Material ones. Floating controls over scripture use `GlassIconButton`, which draws a UIKit button so it gets Liquid Glass on iOS 26; the native tab bar gets Liquid Glass from UIKit. Do not set `UIDesignRequiresCompatibility`, because it turns Liquid Glass off.
+
 Use go_router for navigation. Reader deep links use the `/bible/book/` route pattern. Use the `WordDefinitionOverlay` facade for floating definitions or `definition_sheet.dart` for the full-screen sheet.
 
 ## Bible data

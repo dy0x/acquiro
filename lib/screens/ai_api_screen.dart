@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,7 +41,7 @@ class AiApiScreen extends ConsumerWidget {
                 'Could not open secure storage. Restart the app to try again.',
               ),
             ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: Text(
               'AI Powered features',
@@ -100,7 +101,7 @@ class AiApiScreen extends ConsumerWidget {
               ),
               trailing: IconButton(
                 tooltip: 'Check again',
-                icon: Icon(Icons.refresh, color: colors.muted),
+                icon: Icon(CupertinoIcons.arrow_clockwise, color: colors.muted),
                 onPressed: () => ref.invalidate(appleAiAvailabilityProvider),
               ),
             ),
@@ -120,7 +121,7 @@ class AiApiScreen extends ConsumerWidget {
                     : 'Set — tap to change',
                 style: TextStyle(color: colors.muted),
               ),
-              trailing: Icon(Icons.chevron_right, color: colors.muted),
+              trailing: Icon(CupertinoIcons.chevron_right, color: colors.muted),
               onTap: () => _edit(
                 context,
                 title: '${provider.label} API Key',
