@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:acquiro/data/definition_panel_controller.dart';
 import 'package:acquiro/data/preferences.dart';
+import 'package:acquiro/data/saved_verses_provider.dart';
 import 'package:acquiro/models/dictionary_entry.dart';
 import 'package:acquiro/models/language.dart';
 import 'package:acquiro/models/reader_selection.dart';
@@ -165,10 +166,124 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dictionary meanings'), findsOneWidget);
     expect(find.text('to develop'), findsOneWidget);
-    await tester.drag(find.text('to develop'), const Offset(0, -250));
+    await tester.ensureVisible(
+      find.text('Another reading · fà', skipOffstage: false),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Another reading · fà'), findsOneWidget);
     expect(find.text('hair'), findsOneWidget);
     expect(find.textContaining('Dictionary gloss:'), findsNothing);
+  });
+
+  Future<void> openPanel(
+    WidgetTester tester,
+    ProviderContainer container,
+    ReaderSelection selection,
+  ) async {
+    container
+        .read(definitionPanelControllerProvider.notifier)
+        .setSelectionContext(
+          DefinitionSelectionContext(selections: [selection], selectedIndex: 0),
+        );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildTheme(AppThemeMode.light),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDefinitionPanel(context),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+  }
+
+  final chineseSelection = ReaderSelection(
+    entry: const DictionaryEntry(
+      term: '独生子',
+      reading: 'dúshēngzǐ',
+      glosses: ['only son'],
+    ),
+    selectedText: '独生子',
+    language: TargetLanguage.chineseCUV,
+    verseContext: '神爱世人，甚至将他的独生子赐给他们',
+    bookAbbr: 'JHN',
+    chapter: 3,
+    verse: 16,
+    anchorPosition: Offset.zero,
+  );
+
+  testWidgets('without AI the panel offers only offline sections', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await openPanel(tester, container, chineseSelection);
+
+    expect(find.text('Meaning'), findsOneWidget);
+    expect(find.text('Characters'), findsOneWidget);
+    expect(find.text('Images'), findsNothing);
+    expect(find.text('AI'), findsNothing);
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+    expect(find.byTooltip('Play pronunciation'), findsOneWidget);
+    expect(
+      find.textContaining('More → AI API', skipOffstage: false),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('AI tools share one section with their own picker', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [premiumEnabledProvider.overrideWith((ref) => true)],
+    );
+    addTearDown(container.dispose);
+    await openPanel(tester, container, chineseSelection);
+
+    expect(find.text('Images'), findsOneWidget);
+    await tester.tap(find.text('AI'));
+    await tester.pump();
+    expect(
+      container.read(definitionPanelControllerProvider).activeSection,
+      DefinitionPanelSection.explain,
+    );
+    expect(find.text('Examples'), findsOneWidget);
+    await tester.tap(find.text('Examples'));
+    await tester.pump();
+    expect(
+      container.read(definitionPanelControllerProvider).activeSection,
+      DefinitionPanelSection.examples,
+    );
+    expect(
+      find.textContaining('More → AI API', skipOffstage: false),
+      findsNothing,
+    );
+  });
+
+  testWidgets('verse can be saved from its context in the dictionary', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await openPanel(tester, container, chineseSelection);
+
+    final save = find.text('Save verse', skipOffstage: false);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pump();
+    expect(container.read(savedVersesProvider), hasLength(1));
+    expect(find.text('Saved'), findsOneWidget);
   });
 }

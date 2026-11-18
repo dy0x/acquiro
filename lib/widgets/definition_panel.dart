@@ -1,4 +1,5 @@
 import '../services/labeled_ai_sections.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,6 +20,7 @@ import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
 import 'word_frequency_view.dart';
 import 'word_audio_view.dart';
+import '../services/word_audio_service.dart';
 import 'character_components_view.dart';
 
 final definitionImageSearchProvider = Provider<ImageSearchService>(
@@ -64,17 +66,8 @@ class _DefinitionPanelSheet extends ConsumerWidget {
     final state = ref.watch(definitionPanelControllerProvider);
     final controller = ref.read(definitionPanelControllerProvider.notifier);
     final selection = state.selection;
-    final savedVerses = ref.watch(savedVersesProvider);
-    final savedVerse = selection != null && selection.hasBibleReference
-        ? SavedVerse(
-            bookAbbr: selection.bookAbbr,
-            chapter: selection.chapter,
-            verse: selection.verse,
-            text: selection.verseContext ?? '',
-          )
-        : null;
-    final isSaved = savedVerse != null && savedVerses.contains(savedVerse);
     if (selection == null) return const SizedBox.shrink();
+    final sections = _visibleSections(ref, selection);
 
     return DraggableScrollableSheet(
       expand: false,
@@ -83,10 +76,11 @@ class _DefinitionPanelSheet extends ConsumerWidget {
       maxChildSize: 0.92,
       snap: true,
       snapSizes: const [0.58, 0.92],
-      builder: (context, scrollController) => Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      builder: (context, scrollController) => Material(
+        color: colors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: CustomScrollView(
           controller: scrollController,
@@ -122,16 +116,28 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                                   color: colors.text,
                                 ),
                               ),
-                              if (selection.reading.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    selection.reading,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: colors.muted,
-                                    ),
-                                  ),
+                              if (selection.reading.isNotEmpty ||
+                                  selection.language ==
+                                      TargetLanguage.chineseCUV)
+                                Row(
+                                  children: [
+                                    if (selection.reading.isNotEmpty)
+                                      Flexible(
+                                        child: Text(
+                                          selection.reading,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            color: colors.muted,
+                                          ),
+                                        ),
+                                      ),
+                                    if (selection.language ==
+                                        TargetLanguage.chineseCUV)
+                                      _PronounceButton(
+                                        word: selection.selectedText,
+                                        colors: colors,
+                                      ),
+                                  ],
                                 ),
                             ],
                           ),
@@ -150,23 +156,6 @@ class _DefinitionPanelSheet extends ConsumerWidget {
                           colors: colors,
                           onTap: controller.selectNext,
                         ),
-                        if (savedVerse != null)
-                          IconButton(
-                            tooltip: isSaved
-                                ? 'Remove saved verse'
-                                : 'Save verse',
-                            onPressed: () {
-                              ref
-                                  .read(savedVersesProvider.notifier)
-                                  .toggle(savedVerse);
-                            },
-                            icon: Icon(
-                              isSaved
-                                  ? Icons.bookmark_rounded
-                                  : Icons.bookmark_outline_rounded,
-                              color: isSaved ? colors.text : colors.muted,
-                            ),
-                          ),
                         IconButton(
                           tooltip: 'Close definition',
                           onPressed: () => Navigator.of(context).pop(),
@@ -181,24 +170,26 @@ class _DefinitionPanelSheet extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Divider(height: 1, color: colors.divider),
             ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 62,
-                child: ListView(
+            if (sections.length > 1) ...[
+              SliverToBoxAdapter(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
+                    horizontal: 16,
                     vertical: 10,
                   ),
                   scrollDirection: Axis.horizontal,
-                  children: DefinitionPanelSection.values
-                      .map((section) => _ActionChip(section: section))
-                      .toList(),
+                  child: Row(
+                    children: [
+                      for (final section in sections)
+                        _SectionChip(section: section),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Divider(height: 1, color: colors.divider),
-            ),
+              SliverToBoxAdapter(
+                child: Divider(height: 1, color: colors.divider),
+              ),
+            ],
             SliverFillRemaining(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -210,6 +201,30 @@ class _DefinitionPanelSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+const _aiSections = {
+  DefinitionPanelSection.explain,
+  DefinitionPanelSection.examples,
+  DefinitionPanelSection.breakdown,
+  DefinitionPanelSection.translate,
+};
+
+/// Top-level sections for the current word. The AI tools share one entry,
+/// pronunciation lives in the header and external links sit under the
+/// dictionary meanings, so the strip never shows more than four choices.
+List<DefinitionPanelSection> _visibleSections(
+  WidgetRef ref,
+  ReaderSelection selection,
+) {
+  final aiEnabled = ref.watch(premiumEnabledProvider);
+  return [
+    DefinitionPanelSection.dictionary,
+    if (selection.language == TargetLanguage.chineseCUV)
+      DefinitionPanelSection.components,
+    if (aiEnabled) DefinitionPanelSection.images,
+    if (aiEnabled) DefinitionPanelSection.explain,
+  ];
 }
 
 class _PanelNavButton extends StatelessWidget {
@@ -232,116 +247,124 @@ class _PanelNavButton extends StatelessWidget {
     return IconButton(
       tooltip: label,
       onPressed: enabled ? onTap : null,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       icon: Icon(
         icon,
-        size: 16,
+        size: 18,
         color: enabled ? colors.text : colors.verseNumber,
       ),
-      splashRadius: 20,
     );
   }
 }
 
-class _ActionChip extends ConsumerWidget {
+class _PronounceButton extends ConsumerStatefulWidget {
+  final String word;
+  final AppColors colors;
+
+  const _PronounceButton({required this.word, required this.colors});
+
+  @override
+  ConsumerState<_PronounceButton> createState() => _PronounceButtonState();
+}
+
+class _PronounceButtonState extends ConsumerState<_PronounceButton> {
+  final _service = WordAudioService();
+  bool _playing = false;
+
+  Future<void> _play() async {
+    setState(() => _playing = true);
+    try {
+      await _service.speak(widget.word);
+    } catch (_) {
+      // The audio section explains voice problems and links to Settings.
+      if (mounted) {
+        ref
+            .read(definitionPanelControllerProvider.notifier)
+            .setSection(DefinitionPanelSection.audio);
+      }
+    } finally {
+      if (mounted) setState(() => _playing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Play pronunciation',
+      onPressed: _playing ? null : _play,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      icon: Icon(
+        _playing ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
+        size: 20,
+        color: widget.colors.muted,
+      ),
+      disabledColor: widget.colors.muted,
+    );
+  }
+}
+
+class _SectionChip extends ConsumerWidget {
   final DefinitionPanelSection section;
 
-  const _ActionChip({required this.section});
+  const _SectionChip({required this.section});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
-    final state = ref.watch(definitionPanelControllerProvider);
-    final enabled = _isSectionEnabled(ref, section);
-    final selected = state.activeSection == section;
-    final icon = switch (section) {
-      DefinitionPanelSection.dictionary => Icons.menu_book_rounded,
-      DefinitionPanelSection.components => Icons.account_tree_outlined,
-      DefinitionPanelSection.audio => Icons.volume_up_rounded,
-      DefinitionPanelSection.images => Icons.image_rounded,
-      DefinitionPanelSection.examples => Icons.subject_rounded,
-      DefinitionPanelSection.explain => Icons.auto_awesome_rounded,
-      DefinitionPanelSection.breakdown => Icons.psychology_alt_rounded,
-      DefinitionPanelSection.translate => Icons.translate_rounded,
-      DefinitionPanelSection.links => Icons.link_rounded,
-    };
+    final active = ref.watch(
+      definitionPanelControllerProvider.select((state) => state.activeSection),
+    );
+    final isAi = section == DefinitionPanelSection.explain;
+    final selected = isAi ? _aiSections.contains(active) : active == section;
     final label = switch (section) {
-      DefinitionPanelSection.dictionary => 'Dictionary',
-      DefinitionPanelSection.components => 'Components',
-      DefinitionPanelSection.audio => 'Audio',
+      DefinitionPanelSection.dictionary => 'Meaning',
+      DefinitionPanelSection.components => 'Characters',
       DefinitionPanelSection.images => 'Images',
-      DefinitionPanelSection.examples => 'Examples',
-      DefinitionPanelSection.explain => 'Explain',
-      DefinitionPanelSection.breakdown => 'Breakdown',
-      DefinitionPanelSection.translate => 'Translate',
-      DefinitionPanelSection.links => 'Links',
+      DefinitionPanelSection.explain => 'AI',
+      _ => '',
     };
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.only(right: 8),
       child: Semantics(
         button: true,
         selected: selected,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () {
-            ref
-                .read(definitionPanelControllerProvider.notifier)
-                .setSection(section);
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: selected ? colors.text : colors.background,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: selected ? colors.text : colors.border),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 17,
-                  color: selected
-                      ? colors.background
-                      : enabled
-                      ? colors.text
-                      : colors.muted,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? colors.background
-                        : enabled
-                        ? colors.text
-                        : colors.muted,
+        label: isAi ? 'AI tools' : label,
+        excludeSemantics: true,
+        child: Material(
+          color: selected ? colors.text : colors.background,
+          shape: StadiumBorder(
+            side: BorderSide(color: selected ? colors.text : colors.border),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              if (selected) return;
+              ref
+                  .read(definitionPanelControllerProvider.notifier)
+                  .setSection(section);
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? colors.background : colors.text,
+                    ),
                   ),
                 ),
-                if (!enabled) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.lock_rounded,
-                    size: 14,
-                    color: selected ? colors.background : colors.muted,
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
-  }
-
-  bool _isSectionEnabled(WidgetRef ref, DefinitionPanelSection section) {
-    if (section == DefinitionPanelSection.components ||
-        section == DefinitionPanelSection.dictionary ||
-        section == DefinitionPanelSection.links) {
-      return true;
-    }
-    return ref.watch(premiumEnabledProvider);
   }
 }
 
@@ -363,7 +386,7 @@ class _PanelContent extends ConsumerWidget {
       );
     }
 
-    return switch (section) {
+    final content = switch (section) {
       DefinitionPanelSection.components => CharacterComponentsView(
         text: selection.selectedText,
         wordGlosses: selection.dictionaryGlosses,
@@ -407,10 +430,21 @@ class _PanelContent extends ConsumerWidget {
       ),
       DefinitionPanelSection.links => _LinksContent(selection: selection),
     };
+    if (!_aiSections.contains(section)) return content;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AiToolPicker(active: section),
+        const SizedBox(height: 16),
+        Expanded(child: content),
+      ],
+    );
   }
 
   bool _isSectionFree(DefinitionPanelSection section) {
-    return section == DefinitionPanelSection.components ||
+    // Pronunciation uses the on-device voice, so it needs no AI provider.
+    return section == DefinitionPanelSection.audio ||
+        section == DefinitionPanelSection.components ||
         section == DefinitionPanelSection.dictionary ||
         section == DefinitionPanelSection.links;
   }
@@ -427,6 +461,52 @@ class _PanelContent extends ConsumerWidget {
       DefinitionPanelSection.translate => 'Translate',
       DefinitionPanelSection.links => 'Links',
     };
+  }
+}
+
+class _AiToolPicker extends ConsumerWidget {
+  final DefinitionPanelSection active;
+
+  const _AiToolPicker({required this.active});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+    const labels = {
+      DefinitionPanelSection.explain: 'Explain',
+      DefinitionPanelSection.examples: 'Examples',
+      DefinitionPanelSection.breakdown: 'Sentence',
+      DefinitionPanelSection.translate: 'Translate',
+    };
+    return CupertinoSlidingSegmentedControl<DefinitionPanelSection>(
+      groupValue: active,
+      backgroundColor: colors.divider,
+      thumbColor: colors.background,
+      children: {
+        for (final entry in labels.entries)
+          entry.key: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              entry.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: entry.key == active
+                    ? FontWeight.w600
+                    : FontWeight.w500,
+                color: colors.text,
+              ),
+            ),
+          ),
+      },
+      onValueChanged: (section) {
+        if (section == null) return;
+        ref
+            .read(definitionPanelControllerProvider.notifier)
+            .setSection(section);
+      },
+    );
   }
 }
 
@@ -484,14 +564,27 @@ class _VerseContextText extends StatelessWidget {
   }
 }
 
-class _DictionaryContent extends StatelessWidget {
+class _DictionaryContent extends ConsumerWidget {
   final ReaderSelection selection;
 
   const _DictionaryContent({required this.selection});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
+    final savedVerse = selection.hasBibleReference
+        ? SavedVerse(
+            bookAbbr: selection.bookAbbr,
+            chapter: selection.chapter,
+            verse: selection.verse,
+            text: selection.verseContext ?? '',
+          )
+        : null;
+    final isSaved =
+        savedVerse != null &&
+        ref.watch(savedVersesProvider).contains(savedVerse);
+    final links = buildExternalDictionaryLinks(selection);
+    final aiEnabled = ref.watch(premiumEnabledProvider);
     final frequencies = selection.frequencies;
     Widget senses(List<String> glosses) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -577,13 +670,56 @@ class _DictionaryContent extends StatelessWidget {
         ],
         if (selection.verseContext != null &&
             selection.verseContext!.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          heading(
-            selection.isTranscript ? 'Transcript context' : 'Verse context',
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: heading(
+                  selection.isTranscript
+                      ? 'Transcript context'
+                      : 'Verse context',
+                ),
+              ),
+              if (savedVerse != null)
+                TextButton.icon(
+                  onPressed: () =>
+                      ref.read(savedVersesProvider.notifier).toggle(savedVerse),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.text,
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  icon: Icon(
+                    isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_outline_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    isSaved ? 'Saved' : 'Save verse',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           _VerseContextText(selection: selection, colors: colors),
         ],
+        if (links.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          heading('Look up elsewhere'),
+          const SizedBox(height: 4),
+          _LinksContent(selection: selection, embedded: true),
+        ],
+        if (!aiEnabled) ...[
+          const SizedBox(height: 20),
+          Text(
+            'Explanations, example sentences and translations are '
+            'available after you add an AI provider in More → AI API.',
+            style: TextStyle(fontSize: 13, height: 1.45, color: colors.muted),
+          ),
+        ],
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -1271,14 +1407,18 @@ class _InlineMarkdownText extends StatelessWidget {
 
 class _LinksContent extends StatelessWidget {
   final ReaderSelection selection;
+  final bool embedded;
 
-  const _LinksContent({required this.selection});
+  const _LinksContent({required this.selection, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final links = buildExternalDictionaryLinks(selection);
     return ListView.separated(
+      shrinkWrap: embedded,
+      physics: embedded ? const NeverScrollableScrollPhysics() : null,
+      padding: EdgeInsets.zero,
       itemCount: links.length,
       separatorBuilder: (context, index) =>
           Divider(height: 1, color: colors.divider),
