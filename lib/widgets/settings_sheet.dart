@@ -164,7 +164,8 @@ class _SettingsSheet extends ConsumerWidget {
           if (readingMode == ReadingMode.verse)
             _SwitchRow(
               title: 'Show English',
-              subtitle: 'Under every verse. EN in the reader does the same.',
+              subtitle:
+                  'Under every verse. The abc button in the reader does the same.',
               value: parallelMode,
               colors: colors,
               onChanged: (value) =>
@@ -634,6 +635,93 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
 
 // ── Theme picker ──────────────────────────────────────────────────────────────
 
+/// One choice in the Appearance or Accent row. Both rows share this so their
+/// five columns, circles and selected rings line up.
+class _SwatchOption extends StatelessWidget {
+  final String label;
+  final String semanticsLabel;
+  final bool selected;
+  final AppColors colors;
+  final Widget swatch;
+  final VoidCallback onTap;
+
+  const _SwatchOption({
+    required this.label,
+    required this.semanticsLabel,
+    required this.selected,
+    required this.colors,
+    required this.swatch,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: 46,
+              height: 46,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? colors.accent : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.border),
+                ),
+                child: ClipOval(child: swatch),
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: selected ? colors.text : colors.muted,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SwatchRow extends StatelessWidget {
+  final List<Widget> children;
+
+  const _SwatchRow({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final child in children) Expanded(child: child)],
+      ),
+    );
+  }
+}
+
 class _AccentPicker extends ConsumerWidget {
   final AppColors colors;
 
@@ -654,81 +742,32 @@ class _AccentPicker extends ConsumerWidget {
       AppAccent.umber: 'Umber',
       AppAccent.slate: 'Slate',
     };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final accent in AppAccent.values)
-                Semantics(
-                  button: true,
-                  selected: accent == current,
-                  label: '${names[accent]} accent',
-                  excludeSemantics: true,
-                  onTap: () =>
-                      ref.read(appAccentProvider.notifier).state = accent,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () =>
-                        ref.read(appAccentProvider.notifier).state = accent,
-                    child: SizedBox(
-                      width:
-                          52 * MediaQuery.textScalerOf(context).scale(10) / 10,
-                      child: Column(
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            width: 44,
-                            height: 44,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: accent == current
-                                    ? colors.accent
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.accentFor(accent, mode),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            names[accent]!,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: accent == current
-                                  ? colors.text
-                                  : colors.muted,
-                              fontWeight: accent == current
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Colours the passage title, EN, selected words and active '
-            'controls.',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SwatchRow(
+          children: [
+            for (final accent in AppAccent.values)
+              _SwatchOption(
+                label: names[accent]!,
+                semanticsLabel: '${names[accent]} accent',
+                selected: accent == current,
+                colors: colors,
+                swatch: ColoredBox(color: AppColors.accentFor(accent, mode)),
+                onTap: () =>
+                    ref.read(appAccentProvider.notifier).state = accent,
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+          child: Text(
+            'Colours the passage title, the English button, selected words '
+            'and active controls.',
             style: TextStyle(fontSize: 13, color: colors.muted),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -748,73 +787,23 @@ class _ThemePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     const options = [
       (AppThemeMode.system, 'Auto'),
-      (AppThemeMode.light, 'Light'),
+      (AppThemeMode.light, 'White'),
       (AppThemeMode.sepia, 'Sepia'),
       (AppThemeMode.dark, 'Dark'),
-      (AppThemeMode.amoled, 'AMOLED'),
+      (AppThemeMode.amoled, 'Black'),
     ];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 12,
-        runSpacing: 12,
-        children: options.map((opt) {
-          final (mode, label) = opt;
-          final selected = current == mode;
-          return SizedBox(
-            width: 54 * MediaQuery.textScalerOf(context).scale(10) / 10,
-            child: Semantics(
-              button: true,
-              selected: selected,
-              label: label,
-              onTap: () => ref.read(appThemeModeProvider.notifier).state = mode,
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () =>
-                    ref.read(appThemeModeProvider.notifier).state = mode,
-                child: Column(
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: selected ? colors.accent : colors.border,
-                          width: selected ? 2.5 : 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(20),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(child: _ThemeCircleContent(mode: mode)),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: selected ? colors.accent : colors.muted,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return _SwatchRow(
+      children: [
+        for (final (mode, label) in options)
+          _SwatchOption(
+            label: label,
+            semanticsLabel: '$label appearance',
+            selected: current == mode,
+            colors: colors,
+            swatch: _ThemeCircleContent(mode: mode),
+            onTap: () => ref.read(appThemeModeProvider.notifier).state = mode,
+          ),
+      ],
     );
   }
 }
@@ -823,67 +812,70 @@ class _ThemeCircleContent extends StatelessWidget {
   final AppThemeMode mode;
   const _ThemeCircleContent({required this.mode});
 
+  static const _palette = {
+    AppThemeMode.light: (Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
+    AppThemeMode.sepia: (Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
+    AppThemeMode.dark: (Color(0xFF0E0E10), Color(0xFFECECF0)),
+    AppThemeMode.amoled: (Color(0xFF000000), Color(0xFFECECF0)),
+  };
+
   @override
   Widget build(BuildContext context) {
+    Widget glyph(Color colour) => Text(
+      '文',
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        fontFamily: 'NotoSerifSC',
+        fontSize: 17,
+        height: 1,
+        fontWeight: FontWeight.w600,
+        color: colour,
+      ),
+    );
     if (mode == AppThemeMode.system) {
-      // Half light / half dark
-      return Row(
+      final (lightBg, lightFg) = _palette[AppThemeMode.light]!;
+      final (darkBg, darkFg) = _palette[AppThemeMode.dark]!;
+      // The glyph is split down the middle, half on each page colour.
+      return Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            child: Container(
-              color: const Color(0xFFFFFFFF),
-              child: const Center(
-                child: Text(
-                  'A',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1C1C1E),
-                  ),
-                ),
-              ),
-            ),
+          Row(
+            children: [
+              Expanded(child: ColoredBox(color: lightBg)),
+              Expanded(child: ColoredBox(color: darkBg)),
+            ],
           ),
-          Expanded(
-            child: Container(
-              color: const Color(0xFF0E0E10),
-              child: const Center(
-                child: Text(
-                  'A',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFECECF0),
-                  ),
-                ),
-              ),
-            ),
+          ClipRect(
+            clipper: const _HalfClipper(left: true),
+            child: Center(child: glyph(lightFg)),
+          ),
+          ClipRect(
+            clipper: const _HalfClipper(left: false),
+            child: Center(child: glyph(darkFg)),
           ),
         ],
       );
     }
-    const palette = {
-      AppThemeMode.light: (Color(0xFFFFFFFF), Color(0xFF1C1C1E)),
-      AppThemeMode.sepia: (Color(0xFFF5EDD6), Color(0xFF2C1A0E)),
-      AppThemeMode.dark: (Color(0xFF0E0E10), Color(0xFFECECF0)),
-      AppThemeMode.amoled: (Color(0xFF000000), Color(0xFFECECF0)),
-    };
-    final (bg, fg) = palette[mode]!;
-    return Container(
+    final (bg, fg) = _palette[mode]!;
+    return ColoredBox(
       color: bg,
-      child: Center(
-        child: Text(
-          'A',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: fg,
-            fontFamily: 'NotoSansSC',
-          ),
-        ),
-      ),
+      child: Center(child: glyph(fg)),
     );
   }
+}
+
+class _HalfClipper extends CustomClipper<Rect> {
+  final bool left;
+
+  const _HalfClipper({required this.left});
+
+  @override
+  Rect getClip(Size size) => left
+      ? Rect.fromLTWH(0, 0, size.width / 2, size.height)
+      : Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height);
+
+  @override
+  bool shouldReclip(_HalfClipper oldClipper) => oldClipper.left != left;
 }
 
 // ── Font size row ─────────────────────────────────────────────────────────────

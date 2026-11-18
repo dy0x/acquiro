@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// One character in a copybook (田字格) square: a frame with dashed centre
-/// lines and faint diagonals, drawn in the accent colour.
+/// One character in a copybook (田字格) square: a frame with faint dashed
+/// centre lines, drawn in the accent colour.
 class CopybookCell extends StatelessWidget {
   final String character;
   final double size;
@@ -28,7 +28,7 @@ class CopybookCell extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             style: TextStyle(
               fontFamily: 'NotoSerifSC',
-              fontSize: size * 0.66,
+              fontSize: size * 0.7,
               height: 1,
               fontWeight: FontWeight.w600,
               color: colors.text,
@@ -48,18 +48,19 @@ class _CopybookPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = Paint()
-      ..color = color.withAlpha(140)
+      ..color = color.withAlpha(115)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
     canvas.drawRect(Offset.zero & size, frame);
+    // Guides sit well below the strokes so the character reads first.
     final guide = Paint()
-      ..color = color.withAlpha(82)
-      ..strokeWidth = 0.8;
+      ..color = color.withAlpha(46)
+      ..strokeWidth = 0.7;
     void dashed(Offset from, Offset to) {
-      const dash = 3.0;
+      const dash = 2.0;
       final length = (to - from).distance;
       final step = (to - from) / length;
-      for (var d = 0.0; d < length; d += dash * 2) {
+      for (var d = 0.0; d < length; d += dash * 2.5) {
         canvas.drawLine(
           from + step * d,
           from + step * (d + dash).clamp(0, length),
@@ -71,11 +72,6 @@ class _CopybookPainter extends CustomPainter {
     final w = size.width, h = size.height;
     dashed(Offset(w / 2, 0), Offset(w / 2, h));
     dashed(Offset(0, h / 2), Offset(w, h / 2));
-    final diagonal = Paint()
-      ..color = color.withAlpha(38)
-      ..strokeWidth = 0.8;
-    canvas.drawLine(Offset.zero, Offset(w, h), diagonal);
-    canvas.drawLine(Offset(w, 0), Offset(0, h), diagonal);
   }
 
   @override

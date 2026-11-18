@@ -117,6 +117,7 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
     final selection = state.selection;
     if (selection == null) return const SizedBox.shrink();
     final sections = _visibleSections(ref, selection);
+    final frequency = frequencyLine(selection.frequencies);
 
     return DraggableScrollableSheet(
       controller: _sheet,
@@ -191,6 +192,21 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                             ),
                           ],
                         ),
+                        if (frequency.isNotEmpty)
+                          // Full width so both lists always fit.
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, right: 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                frequency,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.muted,
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -304,8 +320,7 @@ class _WordGlyphs extends StatelessWidget {
   }
 }
 
-/// Pinyin (tone-coloured when tone colouring is on), pronunciation and a
-/// one-line frequency summary.
+/// Pinyin (tone-coloured when tone colouring is on) and pronunciation.
 class _WordReading extends ConsumerWidget {
   final ReaderSelection selection;
   final AppColors colors;
@@ -328,7 +343,6 @@ class _WordReading extends ConsumerWidget {
     final tones = syllables == null
         ? null
         : ChineseTones.forReading(reading, count);
-    final frequency = frequencyLine(selection.frequencies);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -358,13 +372,6 @@ class _WordReading extends ConsumerWidget {
               _PronounceButton(word: selection.selectedText, colors: colors),
           ],
         ),
-        if (frequency.isNotEmpty)
-          Text(
-            frequency,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: colors.muted),
-          ),
       ],
     );
   }
