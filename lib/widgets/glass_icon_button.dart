@@ -75,31 +75,30 @@ class _GlassIconButtonState extends State<GlassIconButton> {
   @override
   Widget build(BuildContext context) {
     if (defaultTargetPlatform != TargetPlatform.iOS) return _fallback();
-    final hidden = popupRouteDepth.value > 0;
-    return IgnorePointer(
-      ignoring: hidden,
-      child: ExcludeSemantics(
-        excluding: hidden,
-        child: Semantics(
-          button: true,
-          enabled: widget.onPressed != null,
-          label: widget.label,
-          onTap: widget.onPressed,
-          excludeSemantics: true,
-          child: SizedBox.square(
-            dimension: widget.size,
-            child: UiKitView(
-              viewType: 'acquiro/glass-button',
-              creationParams: _configuration,
-              creationParamsCodec: const StandardMessageCodec(),
-              onPlatformViewCreated: (id) {
-                _channel = MethodChannel('acquiro/glass-button/$id');
-                _channel!.setMethodCallHandler((call) async {
-                  if (call.method == 'tap' && mounted) widget.onPressed?.call();
-                });
-              },
-            ),
-          ),
+    // A popup's backdrop blur cannot sample across a native view, even a
+    // hidden one, so the button leaves the tree while a popup is open.
+    if (popupRouteDepth.value > 0) {
+      _channel = null;
+      return SizedBox.square(dimension: widget.size);
+    }
+    return Semantics(
+      button: true,
+      enabled: widget.onPressed != null,
+      label: widget.label,
+      onTap: widget.onPressed,
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: widget.size,
+        child: UiKitView(
+          viewType: 'acquiro/glass-button',
+          creationParams: _configuration,
+          creationParamsCodec: const StandardMessageCodec(),
+          onPlatformViewCreated: (id) {
+            _channel = MethodChannel('acquiro/glass-button/$id');
+            _channel!.setMethodCallHandler((call) async {
+              if (call.method == 'tap' && mounted) widget.onPressed?.call();
+            });
+          },
         ),
       ),
     );
