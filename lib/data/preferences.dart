@@ -44,6 +44,11 @@ final appThemeModeProvider = StateProvider<AppThemeMode>(
   (ref) => AppThemeMode.system,
 );
 
+/// The colour of tappable and selected things. Ink keeps them monochrome.
+enum AppAccent { ink, plum, teal, umber, slate }
+
+final appAccentProvider = StateProvider<AppAccent>((ref) => AppAccent.teal);
+
 final parallelModeProvider = StateProvider<bool>((ref) => false);
 final showPinyinProvider = StateProvider<bool>((ref) => false);
 final toneColoringProvider = StateProvider<bool>((ref) => false);

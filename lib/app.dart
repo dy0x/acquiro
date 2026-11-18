@@ -190,11 +190,12 @@ class _AcquiroAppState extends ConsumerState<AcquiroApp>
   @override
   Widget build(BuildContext context) {
     final mode = ref.watch(appThemeModeProvider);
+    final accent = ref.watch(appAccentProvider);
     final isSystem = mode == AppThemeMode.system;
     return MaterialApp.router(
       title: 'Acquiro',
-      theme: buildTheme(isSystem ? AppThemeMode.light : mode),
-      darkTheme: buildTheme(AppThemeMode.dark),
+      theme: buildTheme(isSystem ? AppThemeMode.light : mode, accent),
+      darkTheme: buildTheme(AppThemeMode.dark, accent),
       themeMode: isSystem ? ThemeMode.system : ThemeMode.light,
       routerConfig: _router,
       debugShowCheckedModeBanner: false,

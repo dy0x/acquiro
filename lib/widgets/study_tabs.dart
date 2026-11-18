@@ -77,10 +77,10 @@ class StudyTabs extends ConsumerWidget {
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: active ? colors.text : colors.surface,
+                      color: active ? colors.accentWash : colors.surface,
                       borderRadius: BorderRadius.circular(17),
                       border: Border.all(
-                        color: active ? colors.text : colors.border,
+                        color: active ? colors.accentLine : colors.border,
                       ),
                     ),
                     child: Row(
@@ -90,7 +90,7 @@ class StudyTabs extends ConsumerWidget {
                           child: Icon(
                             CupertinoIcons.pin_fill,
                             size: 14,
-                            color: active ? colors.background : colors.muted,
+                            color: active ? colors.accent : colors.muted,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -105,7 +105,7 @@ class StudyTabs extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: active ? colors.background : colors.text,
+                              color: active ? colors.accent : colors.text,
                             ),
                           ),
                         ),
@@ -126,7 +126,7 @@ class StudyTabs extends ConsumerWidget {
                             icon: Icon(
                               CupertinoIcons.xmark,
                               size: 16,
-                              color: active ? colors.background : colors.muted,
+                              color: active ? colors.accent : colors.muted,
                             ),
                           ),
                         ),

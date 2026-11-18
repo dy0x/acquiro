@@ -73,6 +73,12 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color frequencyBible;
   final Color frequencyCorpus;
 
+  /// Tappable and selected things: the passage title, EN, the selected word
+  /// and active controls.
+  final Color accent;
+  Color get accentWash => accent.withAlpha(31);
+  Color get accentLine => accent.withAlpha(128);
+
   const AppColors._({
     required this.background,
     required this.surface,
@@ -84,6 +90,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.border,
     required this.frequencyBible,
     required this.frequencyCorpus,
+    required this.accent,
   });
 
   static const light = AppColors._(
@@ -97,6 +104,7 @@ class AppColors extends ThemeExtension<AppColors> {
     border: _lBorder,
     frequencyBible: _lFreqBible,
     frequencyCorpus: _lFreqCorpus,
+    accent: _lText,
   );
 
   static const sepia = AppColors._(
@@ -110,6 +118,7 @@ class AppColors extends ThemeExtension<AppColors> {
     border: _sBorder,
     frequencyBible: _sFreqBible,
     frequencyCorpus: _sFreqCorpus,
+    accent: _sText,
   );
 
   static const dark = AppColors._(
@@ -123,6 +132,7 @@ class AppColors extends ThemeExtension<AppColors> {
     border: _dBorder,
     frequencyBible: _dFreqBible,
     frequencyCorpus: _dFreqCorpus,
+    accent: _dText,
   );
 
   static const amoled = AppColors._(
@@ -136,6 +146,7 @@ class AppColors extends ThemeExtension<AppColors> {
     border: _aBorder,
     frequencyBible: _aFreqBible,
     frequencyCorpus: _aFreqCorpus,
+    accent: _aText,
   );
 
   Color toneColor(int tone) {
@@ -158,6 +169,41 @@ class AppColors extends ThemeExtension<AppColors> {
     AppThemeMode.system => light, // resolved at runtime via ThemeMode.system
   };
 
+  /// Each accent has a deeper shade for white and sepia pages and a lighter
+  /// one for dark and black, keeping at least 4.5:1 against the page.
+  static Color accentFor(AppAccent accent, AppThemeMode mode) {
+    final page = forMode(mode);
+    final sepia = mode == AppThemeMode.sepia;
+    final dark = mode == AppThemeMode.dark || mode == AppThemeMode.amoled;
+    return switch (accent) {
+      AppAccent.ink => page.text,
+      AppAccent.plum =>
+        dark
+            ? const Color(0xFFD6A2C8)
+            : sepia
+            ? const Color(0xFF74355F)
+            : const Color(0xFF7A3E6E),
+      AppAccent.teal =>
+        dark
+            ? const Color(0xFF7CC6CC)
+            : sepia
+            ? const Color(0xFF155E65)
+            : const Color(0xFF16676F),
+      AppAccent.umber =>
+        dark
+            ? const Color(0xFFE1A57E)
+            : sepia
+            ? const Color(0xFF7C3F20)
+            : const Color(0xFF8A4A28),
+      AppAccent.slate =>
+        dark
+            ? const Color(0xFFAEB8CC)
+            : sepia
+            ? const Color(0xFF454C5C)
+            : const Color(0xFF4A5468),
+    };
+  }
+
   static AppColors of(BuildContext context) =>
       Theme.of(context).extension<AppColors>()!;
 
@@ -173,6 +219,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? border,
     Color? frequencyBible,
     Color? frequencyCorpus,
+    Color? accent,
   }) => AppColors._(
     background: background ?? this.background,
     surface: surface ?? this.surface,
@@ -184,6 +231,7 @@ class AppColors extends ThemeExtension<AppColors> {
     border: border ?? this.border,
     frequencyBible: frequencyBible ?? this.frequencyBible,
     frequencyCorpus: frequencyCorpus ?? this.frequencyCorpus,
+    accent: accent ?? this.accent,
   );
 
   @override
@@ -200,14 +248,17 @@ class AppColors extends ThemeExtension<AppColors> {
       border: Color.lerp(border, other.border, t)!,
       frequencyBible: Color.lerp(frequencyBible, other.frequencyBible, t)!,
       frequencyCorpus: Color.lerp(frequencyCorpus, other.frequencyCorpus, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
     );
   }
 }
 
 // ── ThemeData builder ─────────────────────────────────────────────────────────
 
-ThemeData buildTheme(AppThemeMode mode) {
-  final c = AppColors.forMode(mode);
+ThemeData buildTheme(AppThemeMode mode, [AppAccent accent = AppAccent.ink]) {
+  final c = AppColors.forMode(
+    mode,
+  ).copyWith(accent: AppColors.accentFor(accent, mode));
   final isDark = mode == AppThemeMode.dark || mode == AppThemeMode.amoled;
   final brightness = isDark ? Brightness.dark : Brightness.light;
 
@@ -216,7 +267,7 @@ ThemeData buildTheme(AppThemeMode mode) {
     extensions: [c],
     colorScheme: ColorScheme(
       brightness: brightness,
-      primary: c.text,
+      primary: c.accent,
       onPrimary: c.background,
       secondary: c.muted,
       onSecondary: c.background,
