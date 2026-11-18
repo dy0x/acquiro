@@ -89,7 +89,7 @@ class StudyTabs extends ConsumerWidget {
                         ),
                         const SizedBox(width: 6),
                         Semantics(
-                          label: 'Open study tab, $label',
+                          label: 'Open pinned tab, $label',
                           button: true,
                           selected: active,
                           excludeSemantics: true,
@@ -105,7 +105,7 @@ class StudyTabs extends ConsumerWidget {
                         ),
                         const SizedBox(width: 6),
                         Semantics(
-                          label: 'Remove study tab, $label',
+                          label: 'Remove pinned tab, $label',
                           button: true,
                           excludeSemantics: true,
                           onTap: () => onRemove(bookmark),
@@ -115,7 +115,7 @@ class StudyTabs extends ConsumerWidget {
                               minHeight: 48,
                             ),
                             visualDensity: VisualDensity.standard,
-                            tooltip: 'Remove study tab, $label',
+                            tooltip: 'Remove pinned tab, $label',
                             onPressed: () => onRemove(bookmark),
                             icon: Icon(
                               CupertinoIcons.xmark,

@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('study tab has separate named open and remove actions', (
+  testWidgets('pinned tab has separate named open and remove actions', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -31,8 +31,8 @@ void main() {
         ),
       ),
     );
-    final open = find.bySemanticsLabel(RegExp('Open study tab,'));
-    final remove = find.bySemanticsLabel(RegExp('Remove study tab,'));
+    final open = find.bySemanticsLabel(RegExp('Open pinned tab,'));
+    final remove = find.bySemanticsLabel(RegExp('Remove pinned tab,'));
     expect(open, findsOneWidget);
     expect(remove, findsOneWidget);
     final node = tester.getSemantics(open);
