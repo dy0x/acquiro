@@ -100,7 +100,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ],
           ),
           _Group(
-            label: 'AI FEATURES',
+            label: 'LEARNING TOOLS',
             colors: colors,
             children: [
               _ActionTile(

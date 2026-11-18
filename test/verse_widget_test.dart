@@ -4,6 +4,7 @@ import 'package:acquiro/models/verse.dart';
 import 'package:acquiro/services/segmentation_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/verse_widget.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,4 +141,20 @@ void main() {
       },
     );
   }
+
+  testWidgets('holding the verse number opens a verse action sheet', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp(blurTranslation: false));
+    await tester.longPress(find.text('1'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CupertinoActionSheet), findsOneWidget);
+    expect(find.textContaining(' 1:1'), findsOneWidget);
+    expect(find.text('Pin as tab'), findsOneWidget);
+    expect(find.text('Save verse'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoActionSheet), findsNothing);
+  });
 }

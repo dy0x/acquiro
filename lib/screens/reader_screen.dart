@@ -3,6 +3,7 @@ import '../widgets/study_tabs.dart';
 import '../widgets/search_match_scope.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -263,6 +264,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
         return Scaffold(
           appBar: AppBar(
+            leadingWidth: 60,
+            leading: _EnglishToggle(colors: colors),
             title: TextButton(
               onPressed: () async {
                 WordDefinitionOverlay.hide();
@@ -632,6 +635,77 @@ class _ChapterNav extends StatelessWidget {
           colors: colors,
         ),
       ],
+    );
+  }
+}
+
+// ── English toggle ────────────────────────────────────────────────────────────
+
+/// Shows or hides English under every verse. English needs verse mode, so
+/// turning it on from paragraph mode switches modes too.
+class _EnglishToggle extends ConsumerWidget {
+  final AppColors colors;
+
+  const _EnglishToggle({required this.colors});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on =
+        ref.watch(readingModeProvider) == ReadingMode.verse &&
+        ref.watch(parallelModeProvider);
+    return Center(
+      child: Semantics(
+        button: true,
+        toggled: on,
+        label: 'Show English',
+        excludeSemantics: true,
+        child: Tooltip(
+          message: on ? 'Hide English' : 'Show English',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              if (on) {
+                ref.read(parallelModeProvider.notifier).state = false;
+              } else {
+                ref.read(readingModeProvider.notifier).state =
+                    ReadingMode.verse;
+                ref.read(parallelModeProvider.notifier).state = true;
+              }
+            },
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: on ? colors.text : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: on ? colors.text : colors.muted,
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Text(
+                    'EN',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: on ? colors.background : colors.muted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
