@@ -330,9 +330,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                 child: Text(
                                   targetLang.shortName,
                                   style: TextStyle(
-                                    fontSize: 9,
-                                    letterSpacing: 0.4,
-                                    color: colors.muted.withAlpha(90),
+                                    fontSize: 11,
+                                    letterSpacing: 0.3,
+                                    color: colors.muted,
                                   ),
                                 ),
                               ),
@@ -387,9 +387,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                 child: Text(
                                   translation.key.shortName,
                                   style: TextStyle(
-                                    fontSize: 9,
-                                    letterSpacing: 0.4,
-                                    color: colors.muted.withAlpha(90),
+                                    fontSize: 11,
+                                    letterSpacing: 0.3,
+                                    color: colors.muted,
                                   ),
                                 ),
                               ),

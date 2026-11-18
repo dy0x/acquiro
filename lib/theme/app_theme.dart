@@ -220,7 +220,7 @@ ThemeData buildTheme(AppThemeMode mode) {
       onPrimary: c.background,
       secondary: c.muted,
       onSecondary: c.background,
-      error: Colors.red,
+      error: isDark ? const Color(0xFFFF453A) : const Color(0xFFD70015),
       onError: Colors.white,
       surface: c.surface,
       onSurface: c.text,
@@ -265,7 +265,7 @@ ThemeData buildTheme(AppThemeMode mode) {
         color: c.text,
       ),
     ),
-    dividerTheme: DividerThemeData(color: c.divider, thickness: 0.5, space: 0),
+    dividerTheme: DividerThemeData(color: c.border, thickness: 0.5, space: 0),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surface,
       surfaceTintColor: Colors.transparent,

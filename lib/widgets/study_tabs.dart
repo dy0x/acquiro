@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,11 +28,15 @@ class StudyTabs extends ConsumerWidget {
     required this.onRemove,
   });
 
+  /// Grows with Dynamic Type so labels never clip.
+  static double heightFor(BuildContext context) =>
+      math.max(64, MediaQuery.textScalerOf(context).scale(12) * 1.4 + 34);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final targetLang = ref.watch(targetLanguageProvider);
     return SizedBox(
-      height: 64,
+      height: heightFor(context),
       child: ReorderableListView.builder(
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
         scrollDirection: Axis.horizontal,

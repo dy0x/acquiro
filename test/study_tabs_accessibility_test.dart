@@ -1,3 +1,4 @@
+import 'package:acquiro/data/reader_bookmarks_provider.dart';
 import 'package:acquiro/models/reader_bookmark.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/study_tabs.dart';
@@ -53,4 +54,17 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     semantics.dispose();
   });
+
+  test('a removed pinned tab can be restored in place', () {
+    const a = ReaderBookmark(bookAbbr: 'Gen', chapter: 1, verse: 1);
+    const b = ReaderBookmark(bookAbbr: 'Exo', chapter: 2, verse: 1);
+    const c = ReaderBookmark(bookAbbr: 'Lev', chapter: 3, verse: 1);
+    final tabs = ReaderBookmarksNotifier([a, b, c]);
+    tabs.remove(b);
+    tabs.restore(b, 1);
+    expect(tabs.state, [a, b, c]);
+    tabs.restore(b, 0);
+    expect(tabs.state, [a, b, c]);
+  });
 }
+

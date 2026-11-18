@@ -315,7 +315,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             ],
             bottom: PreferredSize(
               preferredSize: Size.fromHeight(
-                readerBookmarks.isEmpty ? 0.5 : 64.5,
+                readerBookmarks.isEmpty
+                    ? 0.5
+                    : StudyTabs.heightFor(context) + 0.5,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -330,9 +332,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       onReorder: (oldIndex, newIndex) => ref
                           .read(readerBookmarksProvider.notifier)
                           .reorder(oldIndex, newIndex),
-                      onRemove: (bookmark) => ref
-                          .read(readerBookmarksProvider.notifier)
-                          .remove(bookmark),
+                      onRemove: (bookmark) {
+                        final tabs = ref.read(readerBookmarksProvider.notifier);
+                        final index = readerBookmarks.indexOf(bookmark);
+                        tabs.remove(bookmark);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: const Text('Pinned tab removed'),
+                              behavior: SnackBarBehavior.floating,
+                              action: SnackBarAction(
+                                label: 'Undo',
+                                onPressed: () => tabs.restore(bookmark, index),
+                              ),
+                            ),
+                          );
+                      },
                     ),
                   Divider(height: 0.5, thickness: 0.5, color: colors.border),
                 ],

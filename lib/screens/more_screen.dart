@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/preferences.dart';
@@ -120,28 +121,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ],
           ),
           _Group(
-            label: 'SUPPORT',
-            colors: colors,
-            children: [
-              _ActionTile(
-                icon: CupertinoIcons.share,
-                label: 'Share App',
-                colors: colors,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  // TODO: wire up share_plus
-                  _stub(context, 'Share');
-                },
-              ),
-              _ActionTile(
-                icon: CupertinoIcons.star,
-                label: 'Rate on App Store',
-                colors: colors,
-                onTap: () => _stub(context, 'Rate'),
-              ),
-            ],
-          ),
-          _Group(
             label: 'ABOUT',
             colors: colors,
             children: [
@@ -168,23 +147,21 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           ),
           const SizedBox(height: 48),
           Center(
-            child: Text(
-              'Version 1.0.0',
-              style: TextStyle(fontSize: 12, color: colors.verseNumber),
+            child: FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                final info = snapshot.data;
+                return Text(
+                  info == null
+                      ? ''
+                      : 'Version ${info.version} (${info.buildNumber})',
+                  style: TextStyle(fontSize: 13, color: colors.muted),
+                );
+              },
             ),
           ),
           const SizedBox(height: 32),
         ],
-      ),
-    );
-  }
-
-  void _stub(BuildContext context, String action) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$action — coming soon'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
       ),
     );
   }
