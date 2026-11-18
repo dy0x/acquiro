@@ -32,6 +32,7 @@ import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
 import '../widgets/reader_chrome_slide.dart';
 import '../widgets/glass_icon_button.dart';
+import '../widgets/copybook_cell.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final String bookAbbr;
@@ -295,7 +296,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(CupertinoIcons.chevron_down, size: 18),
+                  Icon(
+                    CupertinoIcons.chevron_down,
+                    size: 16,
+                    color: colors.accent,
+                  ),
                 ],
               ),
             ),
@@ -377,6 +382,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             return _AdjacentBookPage(
                               abbr: _prevBookAbbr,
                               colors: colors,
+                              chapterCount: bible
+                                  .bookByAbbr(
+                                    _prevBookAbbr,
+                                    targetLang.bibleLanguage,
+                                  )
+                                  ?.chapterCount,
                             );
                           }
                           if (_nextBookAbbr != null &&
@@ -384,6 +395,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             return _AdjacentBookPage(
                               abbr: _nextBookAbbr,
                               colors: colors,
+                              chapterCount: bible
+                                  .bookByAbbr(
+                                    _nextBookAbbr,
+                                    targetLang.bibleLanguage,
+                                  )
+                                  ?.chapterCount,
                             );
                           }
                           final chapter = index - _pageOffset + 1;
@@ -699,10 +716,10 @@ class _EnglishToggle extends ConsumerWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: on ? colors.text : Colors.transparent,
+                    color: on ? colors.accentWash : Colors.transparent,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: on ? colors.text : colors.muted,
+                      color: on ? colors.accentLine : colors.muted,
                       width: 1.2,
                     ),
                   ),
@@ -712,7 +729,7 @@ class _EnglishToggle extends ConsumerWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.4,
-                      color: on ? colors.background : colors.muted,
+                      color: on ? colors.accent : colors.muted,
                     ),
                   ),
                 ),
@@ -730,31 +747,61 @@ class _EnglishToggle extends ConsumerWidget {
 class _AdjacentBookPage extends ConsumerWidget {
   final String abbr;
   final AppColors colors;
+  final int? chapterCount;
 
-  const _AdjacentBookPage({required this.abbr, required this.colors});
+  const _AdjacentBookPage({
+    required this.abbr,
+    required this.colors,
+    this.chapterCount,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final targetLang = ref.watch(targetLanguageProvider);
     final meta = bookMetaForAbbr(abbr);
+    final title = meta.titleFor(targetLang);
+    final characters = title.runes.map(String.fromCharCode).toList();
+    final copybook =
+        targetLang == TargetLanguage.chineseCUV &&
+        characters.isNotEmpty &&
+        characters.length <= 5;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            meta.titleFor(targetLang),
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w300,
-              color: colors.text,
+      child: Semantics(
+        label: [title, meta.secondaryTitleFor(targetLang)].join(', '),
+        excludeSemantics: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (copybook)
+              for (final character in characters)
+                CopybookCell(character: character, size: 64, colors: colors)
+            else
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w300,
+                  color: colors.text,
+                ),
+              ),
+            const SizedBox(height: 14),
+            Text(
+              meta.secondaryTitleFor(targetLang),
+              style: TextStyle(
+                fontSize: 14,
+                letterSpacing: 0.6,
+                color: colors.muted,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            meta.secondaryTitleFor(targetLang),
-            style: TextStyle(fontSize: 14, color: colors.muted),
-          ),
-        ],
+            if (chapterCount != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                chapterCount == 1 ? '1 chapter' : '$chapterCount chapters',
+                style: TextStyle(fontSize: 14, color: colors.accent),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

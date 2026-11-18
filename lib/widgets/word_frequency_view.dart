@@ -134,3 +134,17 @@ Color _sourceColor(DictionaryFrequency frequency, AppColors colors) {
   if (lower.contains('cuv')) return colors.frequencyBible;
   return colors.muted;
 }
+
+/// One quiet line for the lookup panel, such as "Bible #558 · Daily life
+/// #4,909".
+String frequencyLine(List<DictionaryFrequency> frequencies) => frequencies
+    .map((frequency) {
+      final source = _sourceLabel(frequency);
+      final rank = frequency.rank;
+      final value = rank == null
+          ? frequency.displayValue
+          : '#${rank.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')}';
+      final label = source == 'Daily Life' ? 'Daily life' : source;
+      return '$label $value';
+    })
+    .join(' · ');

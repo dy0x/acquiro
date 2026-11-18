@@ -10,6 +10,7 @@ import 'package:acquiro/models/dictionary_entry.dart';
 import 'package:acquiro/models/language.dart';
 import 'package:acquiro/models/reader_selection.dart';
 import 'package:acquiro/theme/app_theme.dart';
+import 'package:acquiro/widgets/copybook_cell.dart';
 import 'package:acquiro/widgets/definition_panel.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -165,7 +166,7 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    expect(find.text('Dictionary meanings'), findsOneWidget);
+    expect(find.text('to send out'), findsOneWidget);
     expect(find.text('to develop'), findsOneWidget);
     await tester.ensureVisible(
       find.text('Another reading · fà', skipOffstage: false),
@@ -294,10 +295,9 @@ void main() {
     addTearDown(container.dispose);
     await openPanel(tester, container, chineseSelection);
 
-    final meanings = find.text('Dictionary meanings');
-    await tester.drag(meanings, const Offset(0, -700));
+    await tester.drag(find.text('only son'), const Offset(0, -700));
     await tester.pumpAndSettle();
-    expect(find.text('独生子').hitTestable(), findsOneWidget);
+    expect(find.text('独').hitTestable(), findsOneWidget);
     expect(find.byTooltip('Close definition').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -307,11 +307,44 @@ void main() {
       2500,
     );
     await tester.pumpAndSettle();
-    await tester.fling(find.text('独生子'), const Offset(0, 600), 2500);
-    await tester.pumpAndSettle();
+    // Pulling down from the top of the list may already close the sheet;
+    // otherwise the header drag finishes it.
+    if (find.text('独').evaluate().isNotEmpty) {
+      await tester.fling(find.text('独'), const Offset(0, 600), 2500);
+      await tester.pumpAndSettle();
+    }
     expect(
       container.read(definitionPanelControllerProvider).isPanelOpen,
       isFalse,
     );
+  });
+
+  testWidgets('Chinese words sit in copybook squares with a frequency line', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await openPanel(
+      tester,
+      container,
+      chineseSelection.copyWith(
+        entry: const DictionaryEntry(
+          term: '独生子',
+          reading: 'dúshēngzǐ',
+          glosses: ['only son'],
+          frequencies: [
+            DictionaryFrequency(source: 'CUV', rank: 558, displayValue: '558'),
+            DictionaryFrequency(
+              source: 'BLCU',
+              rank: 4909,
+              displayValue: '4909',
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.byType(CopybookCell), findsNWidgets(3));
+    expect(find.text('Bible #558 · Daily life #4,909'), findsOneWidget);
   });
 }

@@ -52,7 +52,7 @@ class AiApiScreen extends ConsumerWidget {
               style: TextStyle(color: colors.muted),
             ),
             activeThumbColor: colors.text,
-            activeTrackColor: colors.highlight,
+            activeTrackColor: colors.accent,
             value: ref.watch(premiumEnabledProvider),
             onChanged: (enabled) {
               ref.read(premiumEnabledProvider.notifier).state = enabled;

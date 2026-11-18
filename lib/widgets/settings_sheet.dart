@@ -121,6 +121,8 @@ class _SettingsSheet extends ConsumerWidget {
           ),
           _SectionLabel(label: 'APPEARANCE', colors: colors),
           _ThemePicker(current: themeMode, colors: colors, ref: ref),
+          _SectionLabel(label: 'ACCENT', colors: colors),
+          _AccentPicker(colors: colors),
           _SectionLabel(label: 'TEXT', colors: colors),
           _FontSizeRow(
             label: '${target.displayName} font size',
@@ -441,7 +443,7 @@ class _SwitchRow extends StatelessWidget {
                   subtitle!,
                   style: TextStyle(color: colors.muted, fontSize: 13),
                 )),
-      activeTrackColor: colors.text,
+      activeTrackColor: colors.accent,
       inactiveThumbColor: colors.muted,
       value: value,
       onChanged: onChanged,
@@ -632,6 +634,105 @@ class _EnglishVersionPickerState extends ConsumerState<_EnglishVersionPicker> {
 
 // ── Theme picker ──────────────────────────────────────────────────────────────
 
+class _AccentPicker extends ConsumerWidget {
+  final AppColors colors;
+
+  const _AccentPicker({required this.colors});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(appAccentProvider);
+    final mode = Theme.of(context).brightness == Brightness.dark
+        ? AppThemeMode.dark
+        : ref.watch(appThemeModeProvider) == AppThemeMode.sepia
+        ? AppThemeMode.sepia
+        : AppThemeMode.light;
+    const names = {
+      AppAccent.ink: 'Ink',
+      AppAccent.plum: 'Plum',
+      AppAccent.teal: 'Teal',
+      AppAccent.umber: 'Umber',
+      AppAccent.slate: 'Slate',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final accent in AppAccent.values)
+                Semantics(
+                  button: true,
+                  selected: accent == current,
+                  label: '${names[accent]} accent',
+                  excludeSemantics: true,
+                  onTap: () =>
+                      ref.read(appAccentProvider.notifier).state = accent,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () =>
+                        ref.read(appAccentProvider.notifier).state = accent,
+                    child: SizedBox(
+                      width:
+                          52 * MediaQuery.textScalerOf(context).scale(10) / 10,
+                      child: Column(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            width: 44,
+                            height: 44,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: accent == current
+                                    ? colors.accent
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.accentFor(accent, mode),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            names[accent]!,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: accent == current
+                                  ? colors.text
+                                  : colors.muted,
+                              fontWeight: accent == current
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Colours the passage title, EN, selected words and active '
+            'controls.',
+            style: TextStyle(fontSize: 13, color: colors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ThemePicker extends StatelessWidget {
   final AppThemeMode current;
   final AppColors colors;
@@ -646,7 +747,7 @@ class _ThemePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const options = [
-      (AppThemeMode.system, 'System'),
+      (AppThemeMode.system, 'Auto'),
       (AppThemeMode.light, 'Light'),
       (AppThemeMode.sepia, 'Sepia'),
       (AppThemeMode.dark, 'Dark'),
@@ -683,7 +784,7 @@ class _ThemePicker extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: selected ? colors.text : colors.border,
+                          color: selected ? colors.accent : colors.border,
                           width: selected ? 2.5 : 1,
                         ),
                         boxShadow: [
@@ -701,7 +802,7 @@ class _ThemePicker extends StatelessWidget {
                       label,
                       style: TextStyle(
                         fontSize: 10,
-                        color: selected ? colors.text : colors.muted,
+                        color: selected ? colors.accent : colors.muted,
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w400,
