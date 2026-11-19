@@ -1,5 +1,7 @@
 # Popup inventory
 
+The ten native rows were converted in slice 6; line numbers below are from before it.
+
 Every popup, menu, alert and dropdown under `lib/`, taken for slice 5 of [liquid-glass-plan.md](liquid-glass-plan.md). Slice 6 converts the native rows with `GlassPresenter` and `NativeMenuButton`; sheets are listed so nothing is missed.
 
 | Site | Kind | Content | Verdict |

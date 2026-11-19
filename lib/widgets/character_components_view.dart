@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/preferences.dart';
 import '../data/dictionary_repository.dart';
 import '../services/character_components.dart';
+import '../services/glass_presenter.dart';
 import '../theme/app_theme.dart';
 
 class CharacterComponentsView extends ConsumerWidget {
@@ -151,40 +152,23 @@ class CharacterComponentsView extends ConsumerWidget {
   void _showComponent(BuildContext context, WidgetRef ref, String component) {
     final dictionary = ref.read(dictionaryRepositoryProvider);
     final entry = dictionary.valueOrNull?.lookup(component);
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(component),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Standalone dictionary entry. Its meaning may not explain its role in this character.',
-              ),
-              const SizedBox(height: 12),
-              Text(
-                dictionary.isLoading
-                    ? 'Dictionary is loading. Please try again.'
-                    : dictionary.hasError
-                    ? 'Dictionary could not be loaded.'
-                    : entry == null
-                    ? 'No dictionary entry available for this component.'
-                    : [
-                        entry.reading,
-                        ...entry.dictionaryGlosses,
-                      ].where((text) => text.isNotEmpty).join('\n'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
+    final meaning = dictionary.isLoading
+        ? 'Dictionary is loading. Please try again.'
+        : dictionary.hasError
+        ? 'Dictionary could not be loaded.'
+        : entry == null
+        ? 'No dictionary entry available for this component.'
+        : [
+            entry.reading,
+            ...entry.dictionaryGlosses,
+          ].where((text) => text.isNotEmpty).join('\n');
+    GlassPresenter.showAlert(
+      context,
+      GlassAlert(
+        title: component,
+        message:
+            'Standalone dictionary entry. Its meaning may not explain its role in this character.\n\n$meaning',
+        actions: const [GlassAction('close', 'Close', style: .cancel)],
       ),
     );
   }

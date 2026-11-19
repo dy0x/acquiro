@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../services/word_audio_service.dart';
 import '../theme/app_theme.dart';
+import 'native_menu_button.dart';
 
 class WordAudioView extends StatefulWidget {
   final String? word;
@@ -281,30 +282,15 @@ class _WordAudioViewState extends State<WordAudioView>
             Row(
               children: [
                 Expanded(
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey(_voice),
-                    initialValue: _voice,
-                    isExpanded: true,
-                    dropdownColor: colors.surface,
-                    style: TextStyle(color: colors.text),
-                    decoration: const InputDecoration(
-                      labelText: 'Mandarin voice',
-                    ),
+                  child: NativeMenuButton<String?>(
+                    label: 'Mandarin voice',
+                    selected: _voice,
+                    enabled: !_playing,
                     items: [
                       for (final voice in _voices)
-                        DropdownMenuItem(
-                          value: voice.id,
-                          child: Text(
-                            voice.label,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
+                        NativeMenuItem(voice.id, voice.label),
                     ],
-                    onChanged: _playing
-                        ? null
-                        : (id) {
-                            if (id != null) _selectVoice(id);
-                          },
+                    onSelected: (id) => _selectVoice(id!),
                   ),
                 ),
                 Tooltip(

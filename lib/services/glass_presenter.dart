@@ -121,8 +121,8 @@ abstract final class GlassPresenter {
       ModalBottomSheetRoute(
         isScrollControlled: false,
         builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: ListView(
+            shrinkWrap: true,
             children: [
               if (alert.title != null || alert.message != null)
                 ListTile(

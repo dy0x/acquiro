@@ -180,6 +180,7 @@ private final class MenuButtonView: NSObject, FlutterPlatformView {
     button.configuration?.title = selected
     button.accessibilityLabel = configuration["label"] as? String
     button.accessibilityValue = selected
+    button.isEnabled = configuration["enabled"] as? Bool ?? true
     button.overrideUserInterfaceStyle = interfaceStyle(configuration["dark"])
     if let tint = tintColor(configuration["tint"]) {
       button.tintColor = tint

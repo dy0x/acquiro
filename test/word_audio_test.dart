@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:acquiro/services/word_audio_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/data/preferences.dart';
+import 'package:acquiro/widgets/native_menu_button.dart';
 import 'package:acquiro/widgets/word_audio_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -96,7 +97,7 @@ void main() {
       await tester.pumpWidget(
         _AudioTestApp(home: const Scaffold(body: WordAudioView())),
       );
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(NativeMenuButton<String?>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Male voice · zh-TW · Male').last);
       await tester.pumpAndSettle();
@@ -119,7 +120,7 @@ void main() {
       'slow': false,
       'voiceId': 'female',
     });
-    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byType(NativeMenuButton<String?>), findsNothing);
     expect(find.byTooltip('Preview voice'), findsNothing);
     await tester.tap(find.text('Voice'));
     await tester.pumpAndSettle();
@@ -161,7 +162,7 @@ void main() {
     tester,
   ) async {
     await showAudio(tester, settings: true);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(NativeMenuButton<String?>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Male voice · zh-TW · Male').last);
     await tester.pumpAndSettle();

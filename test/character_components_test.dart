@@ -77,7 +77,6 @@ void main() {
     expect(find.text('申'), findsOneWidget);
     await tester.tap(find.text('礻 · radical'));
     await tester.pump();
-    expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.textContaining('Standalone dictionary entry'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
