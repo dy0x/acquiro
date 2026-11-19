@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,40 +76,22 @@ class _BookList extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-          SkinGroup(
-            label: 'OLD TESTAMENT',
-            dividerIndent: 20,
-            children: _tiles(context, ot, grouped: true),
-          ),
-          SkinGroup(
-            label: 'NEW TESTAMENT',
-            dividerIndent: 20,
-            children: _tiles(context, nt, grouped: true),
-          ),
-        ] else ...[
-          _SectionHeader(label: 'OLD TESTAMENT', colors: colors),
-          ..._tiles(context, ot),
-          _SectionHeader(label: 'NEW TESTAMENT', colors: colors),
-          ..._tiles(context, nt),
-        ],
+        _SectionHeader(label: 'OLD TESTAMENT', colors: colors),
+        ..._tiles(context, ot),
+        _SectionHeader(label: 'NEW TESTAMENT', colors: colors),
+        ..._tiles(context, nt),
         SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
       ],
     );
   }
 
-  List<Widget> _tiles(
-    BuildContext context,
-    List<Book> books, {
-    bool grouped = false,
-  }) => books
+  List<Widget> _tiles(BuildContext context, List<Book> books) => books
       .map(
         (b) => _BookTile(
           book: b,
           primary: _primaryName(b),
           secondary: _secondaryName(b),
           colors: colors,
-          grouped: grouped,
         ),
       )
       .toList();
@@ -145,15 +126,11 @@ class _BookTile extends StatelessWidget {
   final String secondary;
   final AppColors colors;
 
-  /// Inside a [SkinGroup], which draws the separators itself.
-  final bool grouped;
-
   const _BookTile({
     required this.book,
     required this.primary,
     required this.secondary,
     required this.colors,
-    this.grouped = false,
   });
 
   @override
@@ -163,13 +140,9 @@ class _BookTile extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        decoration: grouped
-            ? null
-            : BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: colors.divider, width: 0.5),
-                ),
-              ),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),
+        ),
         child: Row(
           children: [
             Expanded(

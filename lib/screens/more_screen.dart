@@ -29,126 +29,134 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final savedVerses = ref.watch(savedVersesProvider);
     final aiProvider = ref.watch(aiProviderProvider);
 
-    return SkinPage(
-      title: 'More',
-      actions: [
-        IconButton(
-          tooltip: 'Settings',
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          icon: Icon(
-            CupertinoIcons.slider_horizontal_3,
-            size: 20,
-            color: colors.muted,
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('More'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            icon: Icon(
+              CupertinoIcons.slider_horizontal_3,
+              size: 20,
+              color: colors.muted,
+            ),
+            onPressed: () => showSettingsSheet(context),
           ),
-          onPressed: () => showSettingsSheet(context),
+          const SizedBox(width: 4),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(0.5),
+          child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
         ),
-        const SizedBox(width: 4),
-      ],
-      children: [
-        // App header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  'assets/images/app_icon.png',
-                  width: 60,
-                  height: 60,
-                  semanticLabel: 'Acquiro app icon',
+      ),
+      body: ListView(
+        children: [
+          // App header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/images/app_icon.png',
+                    width: 60,
+                    height: 60,
+                    semanticLabel: 'Acquiro app icon',
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Acquiro',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: colors.text,
+                const SizedBox(width: 16),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Acquiro',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Learn languages with the Bible',
-                    style: TextStyle(fontSize: 13, color: colors.muted),
-                  ),
-                ],
+                    Text(
+                      'Learn languages with the Bible',
+                      style: TextStyle(fontSize: 13, color: colors.muted),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          SkinGroup(
+            label: 'LIBRARY',
+            children: [
+              SkinTile(
+                icon: CupertinoIcons.bookmark_fill,
+                label: 'Saved Verses',
+                subtitle: savedVerses.isEmpty
+                    ? 'None saved yet'
+                    : '${savedVerses.length} saved',
+                onTap: () => _showSavedVerses(context, colors),
               ),
             ],
           ),
-        ),
-
-        SkinGroup(
-          label: 'LIBRARY',
-          children: [
-            SkinTile(
-              icon: CupertinoIcons.bookmark_fill,
-              label: 'Saved Verses',
-              subtitle: savedVerses.isEmpty
-                  ? 'None saved yet'
-                  : '${savedVerses.length} saved',
-              onTap: () => _showSavedVerses(context, colors),
-            ),
-          ],
-        ),
-        SkinGroup(
-          label: 'LEARNING TOOLS',
-          children: [
-            SkinTile(
-              icon: CupertinoIcons.sparkles,
-              label: 'AI API',
-              subtitle: aiProvider.label,
-              onTap: () => context.push('/more/ai-api'),
-            ),
-            SkinTile(
-              icon: CupertinoIcons.speaker_2,
-              label: 'Audio',
-              subtitle: 'Word pronunciation and voice',
-              onTap: () => context.push('/more/audio'),
-            ),
-          ],
-        ),
-        SkinGroup(
-          label: 'ABOUT',
-          children: [
-            SkinTile(
-              icon: CupertinoIcons.rosette,
-              label: 'Acknowledgements',
-              subtitle: 'Data sources & licences',
-              onTap: () => _showAcknowledgements(context, colors),
-            ),
-          ],
-        ),
-        SkinGroup(
-          label: 'LEGAL',
-          children: [
-            SkinTile(
-              icon: CupertinoIcons.hand_raised,
-              label: 'Privacy Policy',
-              onTap: () => context.push('/more/privacy'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 48),
-        Center(
-          child: FutureBuilder<PackageInfo>(
-            future: PackageInfo.fromPlatform(),
-            builder: (context, snapshot) {
-              final info = snapshot.data;
-              return Text(
-                info == null
-                    ? ''
-                    : 'Version ${info.version} (${info.buildNumber})',
-                style: TextStyle(fontSize: 13, color: colors.muted),
-              );
-            },
+          SkinGroup(
+            label: 'LEARNING TOOLS',
+            children: [
+              SkinTile(
+                icon: CupertinoIcons.sparkles,
+                label: 'AI API',
+                subtitle: aiProvider.label,
+                onTap: () => context.push('/more/ai-api'),
+              ),
+              SkinTile(
+                icon: CupertinoIcons.speaker_2,
+                label: 'Audio',
+                subtitle: 'Word pronunciation and voice',
+                onTap: () => context.push('/more/audio'),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 32),
-      ],
+          SkinGroup(
+            label: 'ABOUT',
+            children: [
+              SkinTile(
+                icon: CupertinoIcons.rosette,
+                label: 'Acknowledgements',
+                subtitle: 'Data sources & licences',
+                onTap: () => _showAcknowledgements(context, colors),
+              ),
+            ],
+          ),
+          SkinGroup(
+            label: 'LEGAL',
+            children: [
+              SkinTile(
+                icon: CupertinoIcons.hand_raised,
+                label: 'Privacy Policy',
+                onTap: () => context.push('/more/privacy'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 48),
+          Center(
+            child: FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snapshot) {
+                final info = snapshot.data;
+                return Text(
+                  info == null
+                      ? ''
+                      : 'Version ${info.version} (${info.buildNumber})',
+                  style: TextStyle(fontSize: 13, color: colors.muted),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 32),
+        ],
+      ),
     );
   }
 
