@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'data/preferences.dart';
+import 'debug/bridge_proof_screen.dart';
 import 'data/transcription_provider.dart';
 import 'screens/book_list_screen.dart';
 import 'screens/passage_picker_screen.dart';
@@ -182,6 +183,7 @@ final _router = GoRouter(
                   caseSensitive: false,
                   builder: (c, s) => const PrivacyPolicyScreen(),
                 ),
+                bridgeProofRoute,
               ],
             ),
           ],
