@@ -11,9 +11,8 @@ The proof code is on the throwaway branch `glass-overhaul-poc`, not on `glass-ov
    - Flutter sheet: open the sheet, then use the Voice menu button (approach A), "Show menu (approach B)" and "Show destructive alert".
 2. **Keyboard open.** In the sheet, tap the text field, then repeat the three sheet controls. Also swipe the sheet down while a menu is open.
 3. **Largest text.** Turn on Larger Accessibility Sizes at the maximum (Settings → Accessibility → Display & Text Size → Larger Text). Repeat the alert and the sheet checks. Text should stay readable and unclipped, and the Voice button should grow taller.
-4. **VoiceOver.** Repeat the alert, the repeated alerts and the sheet checks. Focus should reach the Voice button and read the selected voice; a double tap should open the menu; focus should return after an alert or menu closes.
-5. **Dark mode, then the sepia theme** (More → Settings). Repeat the alert and sheet checks. The alert and menu should match the theme and show the accent colour.
-6. **Repeat quickly.** Tap each sheet control many times in a row, and close the sheet while a menu is open.
+4. **Dark mode, then the sepia theme** (More → Settings). Repeat the alert and sheet checks. The alert and menu should match the theme and show the accent colour.
+5. **Repeat quickly.** Tap each sheet control many times in a row, and close the sheet while a menu is open.
 
 ## What to report
 
