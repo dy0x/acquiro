@@ -458,6 +458,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                       fontSize: englishFontSize,
                                       fontFamily: widget.fontFamily,
                                       fontFamilyFallback: const ['Arial'],
+                                      fontFeatures: latinTextFeatures,
                                       height: 1.6,
                                       color: colors.muted,
                                     ),
@@ -507,6 +508,11 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   }
 }
 
+/// English set in the bundled Chinese fonts would otherwise get their
+/// full-width curly quotes, leaving a gap after every apostrophe
+/// ("Jacob’ s"); `pwid` swaps in proportional punctuation.
+const latinTextFeatures = [FontFeature('pwid')];
+
 class _ParallelTranslationText extends StatelessWidget {
   final String query;
   final String text;
@@ -542,6 +548,7 @@ class _ParallelTranslationText extends StatelessWidget {
         color: colors.text,
         fontFamily: fontFamily,
         fontFamilyFallback: const ['Arial'],
+        fontFeatures: latinTextFeatures,
       ),
     );
     if (!blurred) return child;
