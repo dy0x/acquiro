@@ -3,6 +3,7 @@ import 'package:acquiro/models/language.dart';
 import 'package:acquiro/models/verse.dart';
 import 'package:acquiro/services/segmentation_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
+import 'package:acquiro/theme/reader_fonts.dart';
 import 'package:acquiro/widgets/verse_widget.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ void main() {
     bool parallelMode = true,
     int chapter = 1,
     String fontFamily = 'NotoSansSC',
+    ReaderFontStyle fontStyle = ReaderFontStyle.sans,
   }) {
     return ProviderScope(
       overrides: [
@@ -23,6 +25,7 @@ void main() {
           (ref) => EnglishBibleVersion.kjv,
         ),
         blurTranslationProvider.overrideWith((ref) => blurTranslation),
+        fontStyleProvider.overrideWith((ref) => fontStyle),
       ],
       child: MaterialApp(
         theme: buildTheme(AppThemeMode.light),
@@ -91,33 +94,32 @@ void main() {
     expect(find.byType(ImageFiltered), findsNothing);
   });
   for (final parallel in [false, true]) {
-    testWidgets(
-      'English follows the reader font in ${parallel ? 'parallel' : 'revealed'} mode',
-      (tester) async {
-        await tester.pumpWidget(
-          buildTestApp(
-            blurTranslation: false,
-            parallelMode: parallel,
-            fontFamily: 'NotoSerifSC',
-          ),
-        );
-        if (!parallel) {
-          await tester.tap(find.text('起初神创造天地'));
-          await tester.pumpAndSettle();
-        }
-        expect(
-          tester
-              .widget<Text>(
-                find.text(
-                  'In the beginning God created the heaven and the earth.',
-                ),
-              )
-              .style!
-              .fontFamily,
-          'NotoSerifSC',
-        );
-      },
-    );
+    testWidgets('English follows the serif setting in a Latin font in '
+        '${parallel ? 'parallel' : 'revealed'} mode', (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          blurTranslation: false,
+          parallelMode: parallel,
+          fontFamily: 'NotoSerifSC',
+          fontStyle: ReaderFontStyle.serif,
+        ),
+      );
+      if (!parallel) {
+        await tester.tap(find.text('起初神创造天地'));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        tester
+            .widget<Text>(
+              find.text(
+                'In the beginning God created the heaven and the earth.',
+              ),
+            )
+            .style!
+            .fontFamily,
+        latinFontFamily(ReaderFontStyle.serif),
+      );
+    });
     testWidgets(
       'English size changes independently in ${parallel ? 'parallel' : 'revealed'} translation',
       (tester) async {
