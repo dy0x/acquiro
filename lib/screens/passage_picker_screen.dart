@@ -9,6 +9,7 @@ import '../models/book.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
 import '../widgets/passage_selector_status.dart';
+import '../widgets/platform_skin.dart';
 
 /// A local book search and chapter chooser for the reader.
 class PassagePickerScreen extends ConsumerStatefulWidget {
@@ -146,10 +147,13 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
             automaticallyImplyLeading: false,
             title: const Text('Choose passage'),
             actions: [
-              IconButton(
-                tooltip: 'Close passage picker',
-                icon: const Icon(CupertinoIcons.xmark),
-                onPressed: () => context.pop(),
+              Tooltip(
+                message: 'Close passage picker',
+                child: SkinButton(
+                  style: SkinButtonStyle.plain,
+                  onPressed: () => context.pop(),
+                  child: const Icon(CupertinoIcons.xmark),
+                ),
               ),
               const SizedBox(width: 4),
             ],
@@ -174,16 +178,19 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                     ),
                     suffixIcon: _query.isEmpty
                         ? null
-                        : IconButton(
-                            tooltip: 'Clear book search',
-                            icon: Icon(
-                              CupertinoIcons.xmark,
-                              color: colors.muted,
+                        : Tooltip(
+                            message: 'Clear book search',
+                            child: SkinButton(
+                              style: SkinButtonStyle.plain,
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                              child: Icon(
+                                CupertinoIcons.xmark,
+                                color: colors.muted,
+                              ),
                             ),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
                           ),
                     filled: true,
                     fillColor: colors.highlight,

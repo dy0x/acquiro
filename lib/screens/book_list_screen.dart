@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import '../models/language.dart';
 import '../theme/app_theme.dart';
 import '../widgets/passage_selector_status.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/platform_skin.dart';
 
 class BookListScreen extends ConsumerWidget {
   const BookListScreen({super.key});
@@ -32,14 +34,17 @@ class BookListScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(targetLang == TargetLanguage.chineseCUV ? '圣经' : 'Bible'),
           actions: [
-            IconButton(
-              tooltip: 'Settings',
-              icon: Icon(
-                CupertinoIcons.slider_horizontal_3,
-                size: 20,
-                color: colors.muted,
+            Tooltip(
+              message: 'Settings',
+              child: SkinButton(
+                style: SkinButtonStyle.plain,
+                onPressed: () => showSettingsSheet(context),
+                child: Icon(
+                  CupertinoIcons.slider_horizontal_3,
+                  size: 20,
+                  color: colors.muted,
+                ),
               ),
-              onPressed: () => showSettingsSheet(context),
             ),
             const SizedBox(width: 4),
           ],
@@ -77,10 +82,15 @@ class _BookList extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        _SectionHeader(label: 'OLD TESTAMENT', colors: colors),
-        ..._tiles(context, ot),
-        _SectionHeader(label: 'NEW TESTAMENT', colors: colors),
-        ..._tiles(context, nt),
+        if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+          SkinGroup(label: 'OLD TESTAMENT', children: _tiles(context, ot)),
+          SkinGroup(label: 'NEW TESTAMENT', children: _tiles(context, nt)),
+        ] else ...[
+          _SectionHeader(label: 'OLD TESTAMENT', colors: colors),
+          ..._tiles(context, ot),
+          _SectionHeader(label: 'NEW TESTAMENT', colors: colors),
+          ..._tiles(context, nt),
+        ],
         SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
       ],
     );
@@ -139,6 +149,7 @@ class _BookTile extends StatelessWidget {
     return InkWell(
       onTap: () => context.push('/bible/book/${book.abbreviation}'),
       child: Container(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),

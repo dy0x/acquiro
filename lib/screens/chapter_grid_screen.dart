@@ -104,23 +104,27 @@ class _ChapterGrid extends StatelessWidget {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 1,
+            sliver: SliverLayoutBuilder(
+              builder: (context, constraints) => SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: ((constraints.crossAxisExtent + 10) / 54)
+                      .floor()
+                      .clamp(1, 5),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1,
+                ),
+                itemCount: book.chapterCount,
+                itemBuilder: (context, index) {
+                  final num = index + 1;
+                  return _ChapterTile(
+                    number: num,
+                    colors: colors,
+                    onTap: () =>
+                        context.push('/bible/book/${book.abbreviation}/$num'),
+                  );
+                },
               ),
-              itemCount: book.chapterCount,
-              itemBuilder: (context, index) {
-                final num = index + 1;
-                return _ChapterTile(
-                  number: num,
-                  colors: colors,
-                  onTap: () =>
-                      context.push('/bible/book/${book.abbreviation}/$num'),
-                );
-              },
             ),
           ),
         ],
