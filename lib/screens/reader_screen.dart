@@ -34,6 +34,7 @@ import '../widgets/reader_chrome_slide.dart';
 import '../widgets/glass_icon_button.dart';
 import '../widgets/copybook_cell.dart';
 import '../widgets/passage_pill.dart';
+import '../theme/reader_fonts.dart';
 
 class ReaderScreen extends StatelessWidget {
   final String bookAbbr;
@@ -235,9 +236,7 @@ class _ReaderScreenState extends ConsumerState<_BookReader> {
     };
     final colors = AppColors.of(context);
 
-    final fontFamily = fontStyle == ReaderFontStyle.serif
-        ? 'NotoSerifSC'
-        : 'NotoSansSC';
+    final fontFamily = readerFontFamily(targetLang, fontStyle);
 
     return bibleAsync.when(
       skipLoadingOnReload: true,
