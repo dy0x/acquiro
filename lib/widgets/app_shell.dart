@@ -73,33 +73,115 @@ class _AppShellState extends ConsumerState<AppShell> {
                     SafeArea(
                       bottom: inReader,
                       top: false,
-                      child: Material(
-                        color: colors.highlight,
-                        shape: Border(top: BorderSide(color: colors.border)),
-                        child: ListTile(
-                          dense: true,
-                          leading: Icon(
-                            CupertinoIcons.mic_fill,
-                            color: colors.text,
-                          ),
-                          title: Text(
-                            status.label,
-                            style: TextStyle(color: colors.text),
-                          ),
-                          subtitle: Text(
-                            'Return to transcript',
-                            style: TextStyle(color: colors.muted),
-                          ),
-                          onTap: () => context.go('/listen'),
-                          trailing: IconButton(
-                            tooltip: 'Stop and save transcript',
-                            onPressed: busy
-                                ? null
-                                : ref.read(transcriptionProvider.notifier).stop,
-                            icon: const Icon(CupertinoIcons.stop_fill),
-                          ),
-                        ),
-                      ),
+                      child: native
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              child: Container(
+                                decoration: ShapeDecoration(
+                                  color: colors.highlight,
+                                  shape: const StadiumBorder(),
+                                ),
+                                padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: CupertinoButton(
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: const Size(44, 44),
+                                        onPressed: () => context.go('/listen'),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              CupertinoIcons.mic_fill,
+                                              color: colors.text,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    status.label,
+                                                    style: TextStyle(
+                                                      color: colors.text,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    'Return to transcript',
+                                                    style: TextStyle(
+                                                      color: colors.muted,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    Tooltip(
+                                      message: 'Stop and save transcript',
+                                      child: CupertinoButton(
+                                        minimumSize: const Size(44, 44),
+                                        padding: const EdgeInsets.all(10),
+                                        onPressed: busy
+                                            ? null
+                                            : ref
+                                                  .read(
+                                                    transcriptionProvider
+                                                        .notifier,
+                                                  )
+                                                  .stop,
+                                        child: Icon(
+                                          CupertinoIcons.stop_fill,
+                                          color: busy
+                                              ? colors.muted
+                                              : colors.accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : Material(
+                              color: colors.highlight,
+                              shape: Border(
+                                top: BorderSide(color: colors.border),
+                              ),
+                              child: ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  CupertinoIcons.mic_fill,
+                                  color: colors.text,
+                                ),
+                                title: Text(
+                                  status.label,
+                                  style: TextStyle(color: colors.text),
+                                ),
+                                subtitle: Text(
+                                  'Return to transcript',
+                                  style: TextStyle(color: colors.muted),
+                                ),
+                                onTap: () => context.go('/listen'),
+                                trailing: IconButton(
+                                  tooltip: 'Stop and save transcript',
+                                  onPressed: busy
+                                      ? null
+                                      : ref
+                                            .read(
+                                              transcriptionProvider.notifier,
+                                            )
+                                            .stop,
+                                  icon: const Icon(CupertinoIcons.stop_fill),
+                                ),
+                              ),
+                            ),
                     ),
                   if (showTabs)
                     (defaultTargetPlatform == TargetPlatform.iOS

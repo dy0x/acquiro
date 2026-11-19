@@ -14,6 +14,8 @@ import 'package:acquiro/widgets/transcript_settings_sheet.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:acquiro/widgets/platform_skin.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,6 +152,28 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('iOS Listen uses a large title and system listening controls', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    await mount(tester, service);
+    expect(find.byType(SkinPage), findsOneWidget);
+    expect(find.byType(CupertinoSliverNavigationBar), findsOneWidget);
+    expect(find.byTooltip('Transcript settings'), findsOneWidget);
+    expect(find.byTooltip('Saved transcripts'), findsOneWidget);
+    await tester.tap(find.text('Start listening'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pause listening'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resume listening'), findsOneWidget);
+    await tester.tap(find.text('Stop and save'));
+    await tester.pumpAndSettle();
+    expect(service.stops, 1);
+  });
 
   testWidgets(
     'saved transcript retries only on request and preserves recording',
