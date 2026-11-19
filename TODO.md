@@ -1,5 +1,22 @@
 # Acquiro To-Do
 
+## Liquid Glass overhaul
+
+Work happens on the `glass-overhaul` branch, never `master`. Plan: [docs/liquid-glass-plan.md](docs/liquid-glass-plan.md). Decisions: [ADR 0001](docs/adr/0001-flutter-host-with-glass-bridge.md), [ADR 0002](docs/adr/0002-ios-26-minimum.md). Terms: [GLOSSARY.md](GLOSSARY.md). Check each slice off when it is done and verified; device checks remain until the owner has tried them on an iPhone.
+
+- [ ] 1. Dependencies and imports: move off `package:flutter/material.dart` and `cupertino.dart` (95 warnings), check third-party packages, verify screens on iPhone.
+- [ ] 2. iOS 26 floor: raise the deployment target in the Xcode project and Podfile, verify the build on iPhone.
+- [ ] 3. Decision docs: commit GLOSSARY.md, the ADRs and the plan; update PRODUCT.md and `docs/agent-conventions.md`.
+- [ ] 4. **Gate: proof of concept on iPhone.** An anchored menu from a Flutter sheet and a destructive alert from a branch route. Check navigating away, cancelling, an open keyboard, large text, VoiceOver and repeated presentation. If it fails, stop and fall back to Flutter-only styling.
+- [ ] 5. Bridge foundation: inventory popup sites, then a thin presenter with typed requests and results.
+- [ ] 6. Convert menus: the 5 dropdowns, the 2 action sheets, the 3 simple alerts.
+- [ ] 7. Easy real sheets: saved verses, acknowledgements, voice picker as SwiftUI sheets (only if slice 4 passed).
+- [ ] 8. Platform skin (iOS) for the remaining Flutter surfaces, reader last.
+- [ ] 9. **Gate: acceptance matrix.** Four themes by five accents, VoiceOver, large text, reduced transparency, Chinese word taps, offline reading.
+- [ ] 10. Android: flavors, signing, Kotlin plugins, Material 3 skin, Play bundle size.
+- [ ] 11. Cleanup sweep: dead code, leftover Material controls on iOS paths, lints.
+- [ ] 12. Revisit: medium sheets, the Swift migration, word-data conversion.
+
 Reviewed against the working tree on 2026-11-10. Implementation status below does not establish physical iPhone validation.
 
 ## Daily-use milestone
