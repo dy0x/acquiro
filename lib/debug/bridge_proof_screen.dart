@@ -1,13 +1,20 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/preferences.dart';
+import '../data/saved_verses_provider.dart';
+import '../models/book.dart';
+import '../models/saved_verse.dart';
+import '../screens/more_screen.dart';
 import '../services/glass_presenter.dart';
 import '../theme/app_theme.dart';
 import '../widgets/menu_anchor_button.dart';
 import '../widgets/popup_route_observer.dart';
+import 'native_sheet_preview.dart';
 
 // Slice 4 proof of concept (disposable). Delete this file, the presenter
 // files, GlassPresenterPlugin.swift, the route and the More row together.
@@ -39,6 +46,67 @@ void _log(String message) {
 }
 
 const _presenter = GlassPresenter();
+const _nativeSheet = NativeSheetPreview();
+
+// Shown in the native sheet when nothing is saved, so scrolling and detents
+// can still be compared. Not added to the saved verses.
+const _sampleVerses = [
+  SavedVerse(
+    bookAbbr: 'John',
+    chapter: 3,
+    verse: 16,
+    text:
+        'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Gen',
+    chapter: 1,
+    verse: 1,
+    text: 'In the beginning God created the heaven and the earth.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Ps',
+    chapter: 23,
+    verse: 1,
+    text: 'The Lord is my shepherd; I shall not want.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Prov',
+    chapter: 3,
+    verse: 5,
+    text:
+        'Trust in the Lord with all thine heart; and lean not unto thine own understanding.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Isa',
+    chapter: 40,
+    verse: 31,
+    text:
+        'But they that wait upon the Lord shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Matt',
+    chapter: 5,
+    verse: 9,
+    text:
+        'Blessed are the peacemakers: for they shall be called the children of God.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Rom',
+    chapter: 8,
+    verse: 28,
+    text:
+        'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.',
+  ),
+  SavedVerse(
+    bookAbbr: 'Phil',
+    chapter: 4,
+    verse: 13,
+    text: 'I can do all things through Christ which strengtheneth me.',
+  ),
+];
+
+String _verseId(SavedVerse v) => '${v.bookAbbr}-${v.chapter}-${v.verse}';
 
 AlertRequest _deleteAlert(BuildContext context) => AlertRequest(
   title: 'Delete this recording?',
@@ -65,14 +133,72 @@ Future<void> _showDeleteAlert(BuildContext context, String tag) async {
   _log('$tag: alert result: $result');
 }
 
-class BridgeProofScreen extends StatefulWidget {
+class BridgeProofScreen extends ConsumerStatefulWidget {
   const BridgeProofScreen({super.key});
 
   @override
-  State<BridgeProofScreen> createState() => _BridgeProofScreenState();
+  ConsumerState<BridgeProofScreen> createState() => _BridgeProofScreenState();
 }
 
-class _BridgeProofScreenState extends State<BridgeProofScreen> {
+class _BridgeProofScreenState extends ConsumerState<BridgeProofScreen> {
+  Future<void> _showNativeSheet() async {
+    if (!NativeSheetPreview.supported) {
+      _log('f: native sheet not supported on this platform');
+      return;
+    }
+    final saved = ref.read(savedVersesProvider);
+    final sample = saved.isEmpty;
+    final verses = sample ? _sampleVerses : saved;
+    final lang = ref.read(targetLanguageProvider);
+    final byId = {for (final v in verses) _verseId(v): v};
+    String reference(SavedVerse v) {
+      final name = bookMetaForAbbr(v.bookAbbr).titleFor(lang);
+      return '$name ${v.chapter}:${v.verse}${sample ? ' (sample)' : ''}';
+    }
+
+    _log(
+      'f: native sheet request sent with ${verses.length} '
+      '${sample ? 'sample' : 'saved'} verses',
+    );
+    final result = await _nativeSheet.showSavedVerses(
+      title: 'Saved verses',
+      verses: [
+        for (final v in verses)
+          NativeSheetVerse(
+            id: _verseId(v),
+            reference: reference(v),
+            text: v.text,
+          ),
+      ],
+      dark: Theme.of(context).brightness == Brightness.dark,
+      tint: AppColors.of(context).accent.toARGB32(),
+      onDelete: (id) {
+        final v = byId[id];
+        if (v == null) {
+          _log('f: delete "$id" (unknown id)');
+        } else if (sample) {
+          _log('f: delete "$id" (sample, nothing saved changed)');
+        } else {
+          ref.read(savedVersesProvider.notifier).remove(v);
+          _log('f: delete "$id" removed from saved verses');
+        }
+      },
+    );
+    _log('f: native sheet result: $result');
+    if (result is NativeSheetOpened && mounted) {
+      final v = byId[result.id];
+      if (v == null) return;
+      final path = '/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}';
+      _log('f: pushing $path');
+      context.push(path);
+    }
+  }
+
+  void _showFlutterSheet() {
+    _log('f: opening the current Flutter Saved verses sheet');
+    showSavedVersesSheet(context, AppColors.of(context));
+  }
+
   Future<void> _alertThenLeave() async {
     final router = GoRouter.of(context);
     _log('b: alert request sent; leaving this screen in 3 s');
@@ -208,6 +334,24 @@ class _BridgeProofScreenState extends State<BridgeProofScreen> {
                 label: 'Open sheet',
                 colors: colors,
                 onTap: _openSheet,
+              ),
+            ],
+          ),
+          _Group(
+            label: 'NATIVE SHEET PREVIEW',
+            colors: colors,
+            children: [
+              _ProofAction(
+                icon: CupertinoIcons.bookmark,
+                label: 'Show native Saved verses sheet',
+                colors: colors,
+                onTap: _showNativeSheet,
+              ),
+              _ProofAction(
+                icon: CupertinoIcons.rectangle_stack,
+                label: 'Show current Flutter sheet',
+                colors: colors,
+                onTap: _showFlutterSheet,
               ),
             ],
           ),
