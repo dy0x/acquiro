@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../services/native_list_sheet.dart';
 import '../services/word_audio_service.dart';
 import '../theme/app_theme.dart';
 import 'native_menu_button.dart';
@@ -120,6 +121,26 @@ class _WordAudioViewState extends State<WordAudioView>
   }
 
   Future<void> _chooseVoice() async {
+    if (useNativeSheets) {
+      final result = await NativeListSheet.show(
+        context,
+        title: 'Mandarin voice',
+        allowLarge: false,
+        rows: [
+          for (final voice in _voices)
+            NativeListRow(
+              id: voice.id,
+              title: voice.label,
+              checked: voice.id == _voice,
+              tappable: true,
+            ),
+        ],
+      );
+      if (result case NativeListSelected(:final id) when mounted) {
+        await _selectVoice(id);
+      }
+      return;
+    }
     final colors = AppColors.of(context);
     final id = await showModalBottomSheet<String>(
       context: context,

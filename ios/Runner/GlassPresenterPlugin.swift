@@ -1,8 +1,10 @@
 import Flutter
+import SwiftUI
 import UIKit
 
-// Presents UIKit alerts, action sheets and menu buttons for Flutter and
-// returns what was chosen. Flutter decides what is shown and what happens next.
+// Presents UIKit alerts, action sheets, menu buttons and SwiftUI list sheets
+// for Flutter and returns what was chosen. Flutter decides what is shown and
+// what happens next.
 
 private func interfaceStyle(_ dark: Any?) -> UIUserInterfaceStyle {
   dark as? Bool == true ? .dark : .light
@@ -16,6 +18,16 @@ private func tintColor(_ argb: Any?) -> UIColor? {
                  alpha: CGFloat((value >> 24) & 255) / 255)
 }
 
+private func topViewController() -> UIViewController? {
+  var top = UIApplication.shared.connectedScenes
+    .compactMap { $0 as? UIWindowScene }
+    .flatMap(\.windows)
+    .first(where: \.isKeyWindow)?
+    .rootViewController
+  while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+  return top
+}
+
 final class GlassPresenterPlugin: NSObject, FlutterPlugin {
   private var pending: FlutterResult?
   private weak var presented: UIAlertController?
@@ -26,6 +38,9 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
     registrar.addMethodCallDelegate(GlassPresenterPlugin(), channel: channel)
     registrar.register(MenuButtonFactory(messenger: registrar.messenger()),
                        withId: "acquiro/menu-button")
+    let sheetChannel = FlutterMethodChannel(name: "acquiro/native-sheet",
+                                            binaryMessenger: registrar.messenger())
+    sheetChannel.setMethodCallHandler(ListSheetPresenter(channel: sheetChannel).handle)
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -53,13 +68,7 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "busy", message: "Another alert is still open", details: nil))
       return
     }
-    let window = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .flatMap(\.windows)
-      .first(where: \.isKeyWindow)
-    var top = window?.rootViewController
-    while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
-    guard let window, let top else {
+    guard let top = topViewController(), let window = top.view.window else {
       result(FlutterError(code: "present-failed", message: "No window to present from",
                           details: nil))
       return
@@ -198,5 +207,199 @@ private final class MenuButtonView: NSObject, FlutterPlatformView {
       action.state = item["selected"] as? Bool == true ? .on : .off
       return action
     })
+  }
+}
+
+private struct ListRow: Identifiable {
+  let id: String
+  let title: String
+  let subtitle: String?
+  let checked: Bool
+  let deletable: Bool
+  let tappable: Bool
+
+  static func rows(_ value: Any?) -> [ListRow] {
+    (value as? [[String: Any]] ?? []).compactMap { row in
+      guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
+      return ListRow(id: id, title: title, subtitle: row["subtitle"] as? String,
+                     checked: row["checked"] as? Bool == true,
+                     deletable: row["deletable"] as? Bool == true,
+                     tappable: row["tappable"] as? Bool == true)
+    }
+  }
+}
+
+private final class ListSheetModel: ObservableObject {
+  @Published var rows: [ListRow]
+  /// The last swiped-away row, while its Undo button shows.
+  @Published var undoID: String?
+  let title: String
+  let emptyText: String?
+  let subtitleLines: Int?
+  var send: (_ event: String, _ id: String) -> Void = { _, _ in }
+  var choose: (String) -> Void = { _ in }
+  var done: () -> Void = {}
+
+  init(_ args: [String: Any]) {
+    rows = ListRow.rows(args["rows"])
+    title = args["title"] as? String ?? ""
+    emptyText = args["emptyText"] as? String
+    subtitleLines = args["subtitleLines"] as? Int
+  }
+
+  func delete(_ offsets: IndexSet) {
+    for row in offsets.map({ rows[$0] }) {
+      send("delete", row.id)
+      undoID = row.id
+    }
+    rows.remove(atOffsets: offsets)
+  }
+
+  func undo(_ id: String) {
+    undoID = nil
+    send("undo", id)
+  }
+}
+
+private struct ListSheetView: View {
+  @ObservedObject var model: ListSheetModel
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        if model.rows.isEmpty, let empty = model.emptyText {
+          ContentUnavailableView {} description: { Text(empty) }
+        } else {
+          List {
+            ForEach(model.rows) { row in
+              Group {
+                if row.tappable {
+                  Button { model.choose(row.id) } label: { label(row) }
+                } else {
+                  label(row)
+                }
+              }
+              .deleteDisabled(!row.deletable)
+            }
+            .onDelete(perform: model.delete)
+          }
+          .listStyle(.insetGrouped)
+        }
+      }
+      .navigationTitle(model.title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button("Done", action: model.done) }
+      }
+      .overlay(alignment: .bottom) {
+        if let id = model.undoID {
+          Button { model.undo(id) } label: {
+            Label("Removed · Undo", systemImage: "arrow.uturn.backward")
+              .frame(minHeight: 44)
+          }
+          .buttonStyle(.glass)
+          .padding()
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+      }
+      .animation(.default, value: model.undoID)
+      .task(id: model.undoID) {
+        guard model.undoID != nil, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+        model.undoID = nil
+      }
+    }
+  }
+
+  private func label(_ row: ListRow) -> some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(row.title)
+          .font(row.subtitle == nil ? .body : .headline)
+          .foregroundStyle(.primary)
+        if let subtitle = row.subtitle {
+          Text(subtitle)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .lineLimit(model.subtitleLines)
+        }
+      }
+      Spacer(minLength: 0)
+      if row.checked {
+        Image(systemName: "checkmark").foregroundStyle(.tint)
+      }
+    }
+    .frame(minHeight: 44)
+    .contentShape(Rectangle())
+    .accessibilityAddTraits(row.checked ? .isSelected : [])
+  }
+}
+
+/// Presents one SwiftUI list sheet at a time. Swiped-away rows and Undo are
+/// sent to Flutter as `delete` and `undo` events; Flutter pushes `update`.
+private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControllerDelegate {
+  private let channel: FlutterMethodChannel
+  private var pending: FlutterResult?
+  private var model: ListSheetModel?
+  private weak var host: UIViewController?
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "show": show(args, result: result)
+    case "update":
+      model?.rows = ListRow.rows(args["rows"])
+      result(nil)
+    default: result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func show(_ args: [String: Any], result: @escaping FlutterResult) {
+    guard pending == nil else { return result(["error": "busy"]) }
+    guard let top = topViewController() else { return result(["error": "present-failed"]) }
+    let model = ListSheetModel(args)
+    model.send = { [weak self] event, id in self?.channel.invokeMethod(event, arguments: ["id": id]) }
+    model.choose = { [weak self] id in self?.close(["action": "select", "id": id]) }
+    model.done = { [weak self] in self?.close(["action": "dismissed"]) }
+    let host = UIHostingController(rootView: ListSheetView(model: model)
+      .tint(tintColor(args["tint"]).map(Color.init(uiColor:))))
+    host.modalPresentationStyle = .pageSheet
+    host.overrideUserInterfaceStyle = interfaceStyle(args["dark"])
+    host.sheetPresentationController?.detents =
+      args["large"] as? Bool == false ? [.medium()] : [.medium(), .large()]
+    host.sheetPresentationController?.prefersGrabberVisible = true
+    host.presentationController?.delegate = self
+    pending = result
+    self.model = model
+    self.host = host
+    top.present(host, animated: true)
+    // UIKit silently drops a presentation while another one is mid-transition.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak host] in
+      guard let self, let host, self.host === host, host.presentingViewController == nil else {
+        return
+      }
+      self.finish(["error": "present-failed"])
+    }
+  }
+
+  private func close(_ value: [String: Any]) {
+    guard let host else { return finish(value) }
+    host.dismiss(animated: true) { [weak self] in self?.finish(value) }
+  }
+
+  /// Completes the pending call exactly once.
+  private func finish(_ value: [String: Any]) {
+    let result = pending
+    pending = nil
+    model = nil
+    host = nil
+    result?(value)
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    finish(["action": "dismissed"])
   }
 }
