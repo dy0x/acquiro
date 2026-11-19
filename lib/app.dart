@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,9 +18,13 @@ import 'screens/verse_picker_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/popup_route_observer.dart';
+import 'widgets/sheet_page.dart';
 import 'widgets/word_audio_view.dart';
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final _router = GoRouter(
+  navigatorKey: _rootNavigatorKey,
   initialLocation: '/bible',
   observers: [PopupRouteObserver()],
   routes: [
@@ -37,11 +42,19 @@ final _router = GoRouter(
               routes: [
                 GoRoute(
                   path: 'passage',
-                  builder: (c, s) => PassagePickerScreen(
-                    currentBookAbbr: s.uri.queryParameters['book'] ?? 'Gen',
-                    currentChapter:
-                        int.tryParse(s.uri.queryParameters['chapter'] ?? '') ??
-                        1,
+                  // Over the tab bar, as a rounded sheet like the others.
+                  parentNavigatorKey: _rootNavigatorKey,
+                  pageBuilder: (c, s) => SheetPage(
+                    key: s.pageKey,
+                    child: PassagePickerScreen(
+                      currentBookAbbr: s.uri.queryParameters['book'] ?? 'Gen',
+                      currentChapter:
+                          int.tryParse(
+                            s.uri.queryParameters['chapter'] ?? '',
+                          ) ??
+                          1,
+                      focusBooks: s.uri.queryParameters['focus'] == 'books',
+                    ),
                   ),
                 ),
                 GoRoute(
@@ -190,11 +203,12 @@ class _AcquiroAppState extends ConsumerState<AcquiroApp>
   @override
   Widget build(BuildContext context) {
     final mode = ref.watch(appThemeModeProvider);
+    final accent = ref.watch(appAccentProvider);
     final isSystem = mode == AppThemeMode.system;
     return MaterialApp.router(
       title: 'Acquiro',
-      theme: buildTheme(isSystem ? AppThemeMode.light : mode),
-      darkTheme: buildTheme(AppThemeMode.dark),
+      theme: buildTheme(isSystem ? AppThemeMode.light : mode, accent),
+      darkTheme: buildTheme(AppThemeMode.dark, accent),
       themeMode: isSystem ? ThemeMode.system : ThemeMode.light,
       routerConfig: _router,
       debugShowCheckedModeBanner: false,

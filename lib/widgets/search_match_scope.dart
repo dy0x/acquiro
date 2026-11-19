@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/search_text.dart';
 
 class SearchMatchScope extends InheritedWidget {
   final String query;
@@ -23,9 +24,14 @@ class SearchMatchScope extends InheritedWidget {
 List<TextRange> searchMatchRanges(String text, String query, {int offset = 0}) {
   if (query.isEmpty) return [];
   final result = <TextRange>[];
-  final pattern = RegExp(RegExp.escape(query), caseSensitive: false);
-  for (final match in pattern.allMatches(text)) {
-    result.add(TextRange(start: offset + match.start, end: offset + match.end));
+  final haystack = foldSearchText(text);
+  final needle = foldSearchText(query);
+  var index = haystack.indexOf(needle);
+  while (index >= 0) {
+    result.add(
+      TextRange(start: offset + index, end: offset + index + needle.length),
+    );
+    index = haystack.indexOf(needle, index + needle.length);
   }
   return result;
 }

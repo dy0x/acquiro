@@ -39,7 +39,7 @@ class _GlassIconButtonState extends State<GlassIconButton> {
     'label': widget.label,
     'enabled': widget.onPressed != null,
     'dark': Theme.of(context).brightness == Brightness.dark,
-    'tint': widget.colors.text.toARGB32(),
+    'tint': widget.colors.accent.toARGB32(),
   };
 
   @override

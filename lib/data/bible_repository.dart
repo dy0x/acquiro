@@ -10,6 +10,7 @@ import 'kjv_parser.dart';
 import 'vulgate_parser.dart';
 import 'vpl_parser.dart';
 import 'bsb_parser.dart';
+import 'search_text.dart';
 
 enum BibleLanguage {
   chinese,
@@ -101,12 +102,12 @@ class BibleRepository {
   /// Linear scan — fast enough for 31k verses on the main isolate.
   List<Verse> search(String query, BibleLanguage lang) {
     if (query.isEmpty) return [];
-    final q = query.toLowerCase();
+    final q = foldSearchText(query);
     final out = <Verse>[];
     for (final book in books(lang)) {
       for (final chapter in book.chapters) {
         for (final verse in chapter) {
-          if (verse.text.toLowerCase().contains(q)) {
+          if (foldSearchText(verse.text).contains(q)) {
             out.add(verse);
             if (out.length >= 300) return out;
           }

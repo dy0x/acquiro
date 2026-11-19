@@ -77,6 +77,12 @@ void main() async {
               AppThemeMode.values[prefs.getInt('themeMode') ??
                   AppThemeMode.system.index],
         ),
+        appAccentProvider.overrideWith(
+          (ref) => AppAccent.values.firstWhere(
+            (accent) => accent.name == prefs.getString('accent'),
+            orElse: () => AppAccent.teal,
+          ),
+        ),
         targetLanguageProvider.overrideWith(
           (ref) =>
               TargetLanguage.values[prefs.getInt('targetLang') ??
@@ -292,6 +298,8 @@ class PrefsObserver extends ProviderObserver {
     }
     if (provider == appThemeModeProvider) {
       _prefs.setInt('themeMode', (newValue as AppThemeMode).index);
+    } else if (provider == appAccentProvider) {
+      _prefs.setString('accent', (newValue as AppAccent).name);
     } else if (provider == targetLanguageProvider) {
       _prefs.setInt('targetLang', (newValue as TargetLanguage).index);
     } else if (provider == englishBibleVersionsProvider) {

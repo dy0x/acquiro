@@ -23,7 +23,8 @@ void main() {
       selectionFor(TargetLanguage.chineseCUV, '你好'),
     );
 
-    final pleco = links.firstWhere((link) => link.label == 'Pleco');
+    final pleco = links.first;
+    expect(pleco.label, 'Pleco');
     expect(
       pleco.uri.toString(),
       'plecoapi://x-callback-url/s?q=%E4%BD%A0%E5%A5%BD',

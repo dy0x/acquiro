@@ -18,7 +18,9 @@ import '../services/example_sentences.dart';
 import '../services/external_dictionary_links.dart';
 import '../services/image_search_service.dart';
 import '../theme/app_theme.dart';
-import 'word_frequency_view.dart';
+import 'copybook_cell.dart';
+import 'word_frequency_view.dart' show frequencyLine;
+import '../services/chinese_tones.dart';
 import 'word_audio_view.dart';
 import '../services/word_audio_service.dart';
 import 'character_components_view.dart';
@@ -115,6 +117,7 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
     final selection = state.selection;
     if (selection == null) return const SizedBox.shrink();
     final sections = _visibleSections(ref, selection);
+    final frequency = frequencyLine(selection.frequencies);
 
     return DraggableScrollableSheet(
       controller: _sheet,
@@ -156,44 +159,17 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                         ),
                         const SizedBox(height: 16),
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    selection.selectedText,
-                                    style: TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w600,
-                                      color: colors.text,
-                                    ),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _WordGlyphs(
+                                    selection: selection,
+                                    colors: colors,
                                   ),
-                                  if (selection.reading.isNotEmpty ||
-                                      selection.language ==
-                                          TargetLanguage.chineseCUV)
-                                    Row(
-                                      children: [
-                                        if (selection.reading.isNotEmpty)
-                                          Flexible(
-                                            child: Text(
-                                              selection.reading,
-                                              style: TextStyle(
-                                                fontSize: 15,
-                                                color: colors.muted,
-                                              ),
-                                            ),
-                                          ),
-                                        if (selection.language ==
-                                            TargetLanguage.chineseCUV)
-                                          _PronounceButton(
-                                            word: selection.selectedText,
-                                            colors: colors,
-                                          ),
-                                      ],
-                                    ),
-                                ],
+                                ),
                               ),
                             ),
                             _PanelNavButton(
@@ -210,6 +186,7 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                               colors: colors,
                               onTap: controller.selectNext,
                             ),
+                            const SizedBox(width: 10),
                             IconButton(
                               tooltip: 'Close definition',
                               onPressed: () => Navigator.of(context).pop(),
@@ -219,6 +196,41 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                               ),
                             ),
                           ],
+                        ),
+                        // The reading gets its own line so long pinyin
+                        // never wraps beside the characters. Frequency sits
+                        // at the right of that line, under the controls,
+                        // and drops beneath the reading when both won't fit.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              children: [
+                                _WordReading(
+                                  selection: selection,
+                                  colors: colors,
+                                ),
+                                if (frequency.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: Text(
+                                      frequency,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: colors.muted,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -285,6 +297,112 @@ List<DefinitionPanelSection> _visibleSections(
   ];
 }
 
+/// The selected word. Chinese characters sit in copybook (田字格) squares;
+/// other scripts are set as plain text.
+class _WordGlyphs extends StatelessWidget {
+  final ReaderSelection selection;
+  final AppColors colors;
+
+  const _WordGlyphs({required this.selection, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final characters = selection.selectedText.runes
+        .map(String.fromCharCode)
+        .toList();
+    final copybook =
+        selection.language == TargetLanguage.chineseCUV &&
+        characters.isNotEmpty &&
+        characters.length <= 4;
+    if (!copybook) {
+      return Text(
+        selection.selectedText,
+        style: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.w600,
+          color: colors.text,
+        ),
+      );
+    }
+    final size = MediaQuery.textScalerOf(context).scale(40).clamp(40, 64);
+    return Semantics(
+      label: selection.selectedText,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, character) in characters.indexed) ...[
+            if (index > 0) const SizedBox(width: 4),
+            CopybookCell(
+              character: character,
+              size: size.toDouble(),
+              colors: colors,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Pinyin (tone-coloured when tone colouring is on) and pronunciation.
+class _WordReading extends ConsumerWidget {
+  final ReaderSelection selection;
+  final AppColors colors;
+
+  const _WordReading({required this.selection, required this.colors});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chinese = selection.language == TargetLanguage.chineseCUV;
+    final reading = selection.reading;
+    final style = TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w500,
+      color: colors.text,
+    );
+    final count = selection.selectedText.runes.length;
+    final syllables = chinese && ref.watch(toneColoringProvider)
+        ? ChineseTones.syllablesForReading(reading, count)
+        : null;
+    final tones = syllables == null
+        ? null
+        : ChineseTones.forReading(reading, count);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (reading.isNotEmpty)
+              Flexible(
+                child: Text.rich(
+                  syllables == null || tones == null
+                      ? TextSpan(text: reading)
+                      : TextSpan(
+                          children: [
+                            for (final (i, syllable) in syllables.indexed)
+                              TextSpan(
+                                text: syllable,
+                                style: TextStyle(
+                                  color: colors.toneColor(tones[i]),
+                                ),
+                              ),
+                          ],
+                        ),
+                  style: style,
+                ),
+              ),
+            if (chinese)
+              _PronounceButton(word: selection.selectedText, colors: colors),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _PanelNavButton extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -306,6 +424,7 @@ class _PanelNavButton extends StatelessWidget {
       tooltip: label,
       onPressed: enabled ? onTap : null,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      padding: EdgeInsets.zero,
       icon: Icon(
         icon,
         size: 18,
@@ -390,9 +509,11 @@ class _SectionChip extends ConsumerWidget {
         label: isAi ? 'AI tools' : label,
         excludeSemantics: true,
         child: Material(
-          color: selected ? colors.text : colors.background,
+          color: selected ? colors.accentWash : Colors.transparent,
           shape: StadiumBorder(
-            side: BorderSide(color: selected ? colors.text : colors.border),
+            side: BorderSide(
+              color: selected ? colors.accentLine : colors.border,
+            ),
           ),
           child: InkWell(
             customBorder: const StadiumBorder(),
@@ -413,7 +534,7 @@ class _SectionChip extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: selected ? colors.background : colors.text,
+                      color: selected ? colors.accent : colors.text,
                     ),
                   ),
                 ),
@@ -579,9 +700,11 @@ class _VerseContextText extends StatelessWidget {
     final contextText = selection.verseContext ?? '';
     final baseStyle = TextStyle(fontSize: 16, height: 1.6, color: colors.text);
     final selectedStyle = baseStyle.copyWith(
-      color: colors.background,
-      backgroundColor: colors.text,
-      fontWeight: FontWeight.w800,
+      backgroundColor: colors.accentWash,
+      fontWeight: FontWeight.w700,
+      decoration: TextDecoration.underline,
+      decorationColor: colors.accent,
+      decorationThickness: 2,
     );
     var start = selection.verseContextSelectionStart;
     var end = selection.verseContextSelectionEnd;
@@ -643,7 +766,6 @@ class _DictionaryContent extends ConsumerWidget {
         ref.watch(savedVersesProvider).contains(savedVerse);
     final links = buildExternalDictionaryLinks(selection);
     final aiEnabled = ref.watch(premiumEnabledProvider);
-    final frequencies = selection.frequencies;
     Widget senses(List<String> glosses) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -676,38 +798,19 @@ class _DictionaryContent extends ConsumerWidget {
       ],
     );
 
-    Widget heading(String title) => Text(
-      title,
+    // Same label style as Settings sections. A reading keeps its case.
+    Widget heading(String title, {String? detail}) => Text(
+      [title.toUpperCase(), ?detail].join(' · '),
       style: TextStyle(
         fontSize: 12,
-        letterSpacing: 0.3,
-        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        fontWeight: FontWeight.w600,
         color: colors.muted,
       ),
     );
 
     return ListView(
       children: [
-        if (frequencies.isNotEmpty) ...[
-          heading('Word Frequency'),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final frequency in frequencies) ...[
-                Expanded(
-                  child: WordFrequencyView(
-                    frequency: frequency,
-                    colors: colors,
-                  ),
-                ),
-                if (frequency != frequencies.last) const SizedBox(width: 8),
-              ],
-            ],
-          ),
-          const SizedBox(height: 20),
-        ],
-        heading('Dictionary meanings'),
-        const SizedBox(height: 8),
         if (selection.glosses.isEmpty)
           Text(
             'No dictionary meanings available',
@@ -717,12 +820,10 @@ class _DictionaryContent extends ConsumerWidget {
           senses(selection.glosses),
         for (final alternative in selection.entry.alternatives) ...[
           const SizedBox(height: 12),
-          heading(
-            alternative.reading.isEmpty ||
-                    alternative.reading == selection.reading
-                ? 'Another dictionary entry'
-                : 'Another reading · ${alternative.reading}',
-          ),
+          alternative.reading.isEmpty ||
+                  alternative.reading == selection.reading
+              ? heading('Another dictionary entry')
+              : heading('Another reading', detail: alternative.reading),
           const SizedBox(height: 8),
           senses(alternative.glosses),
         ],
@@ -765,7 +866,7 @@ class _DictionaryContent extends ConsumerWidget {
         ],
         if (links.isNotEmpty) ...[
           const SizedBox(height: 24),
-          heading('Look up elsewhere'),
+          heading('External sources'),
           const SizedBox(height: 4),
           _LinksContent(selection: selection, embedded: true),
         ],
@@ -1436,15 +1537,18 @@ class _LinksContent extends StatelessWidget {
         final link = links[index];
         return ListTile(
           contentPadding: EdgeInsets.zero,
+          dense: true,
+          minTileHeight: 48,
           title: Text(
             link.label,
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 15, color: colors.text),
           ),
+          // The site, not the full lookup URL.
           subtitle: Text(
-            link.subtitle ?? link.uri.toString(),
+            link.subtitle ?? link.uri.host.replaceFirst('www.', ''),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.muted),
+            style: TextStyle(fontSize: 12, color: colors.muted),
           ),
           trailing: Icon(
             CupertinoIcons.arrow_up_right_square,

@@ -31,5 +31,16 @@ void main() {
       kjv['Luke']!.firstWhere((v) => v.chapter == 3 && v.verse == 25).text,
       contains('Amos'),
     );
+    // The Project Gutenberg licence after the last verse is not scripture.
+    expect(
+      kjv['Rev']!.last.text,
+      'The grace of our Lord Jesus Christ be with you all. Amen.',
+    );
+    expect(
+      kjv.values
+          .expand((verses) => verses)
+          .where((verse) => verse.text.contains('Gutenberg')),
+      isEmpty,
+    );
   });
 }

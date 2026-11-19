@@ -32,7 +32,7 @@ class _NativeTabBarState extends ConsumerState<NativeTabBar> {
         popupRouteDepth.value > 0,
     'selectedIndex': widget.currentIndex,
     'dark': Theme.of(context).brightness == Brightness.dark,
-    'tint': widget.colors.text.toARGB32(),
+    'tint': widget.colors.accent.toARGB32(),
     'muted': widget.colors.verseNumber.toARGB32(),
   };
 

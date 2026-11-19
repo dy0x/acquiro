@@ -320,7 +320,10 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                     child: isParallel && hasTranslation
                         ? Stack(
                             children: [
-                              Padding(
+                              Container(
+                                // Full width, so the version tag sits at the
+                                // right edge even beside a short line.
+                                width: double.infinity,
                                 padding: const EdgeInsets.only(right: 36),
                                 child: textContent,
                               ),
@@ -357,7 +360,10 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                               : null,
                           child: Stack(
                             children: [
-                              Padding(
+                              Container(
+                                // Full width, so the version tag sits at the
+                                // right edge even beside a short line.
+                                width: double.infinity,
                                 padding: const EdgeInsets.only(right: 36),
                                 child: _ParallelTranslationText(
                                   text:
@@ -452,6 +458,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                       fontSize: englishFontSize,
                                       fontFamily: widget.fontFamily,
                                       fontFamilyFallback: const ['Arial'],
+                                      fontFeatures: latinTextFeatures,
                                       height: 1.6,
                                       color: colors.muted,
                                     ),
@@ -501,6 +508,11 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   }
 }
 
+/// English set in the bundled Chinese fonts would otherwise get their
+/// full-width curly quotes, leaving a gap after every apostrophe
+/// ("Jacob’ s"); `pwid` swaps in proportional punctuation.
+const latinTextFeatures = [FontFeature('pwid')];
+
 class _ParallelTranslationText extends StatelessWidget {
   final String query;
   final String text;
@@ -536,6 +548,7 @@ class _ParallelTranslationText extends StatelessWidget {
         color: colors.text,
         fontFamily: fontFamily,
         fontFamilyFallback: const ['Arial'],
+        fontFeatures: latinTextFeatures,
       ),
     );
     if (!blurred) return child;
