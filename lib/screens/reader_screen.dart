@@ -32,8 +32,10 @@ import '../widgets/verse_widget.dart';
 import '../widgets/verse_scroll_view.dart';
 import '../widgets/reader_chrome_slide.dart';
 import '../widgets/glass_icon_button.dart';
+import '../widgets/copybook_cell.dart';
+import '../widgets/passage_pill.dart';
 
-class ReaderScreen extends ConsumerStatefulWidget {
+class ReaderScreen extends StatelessWidget {
   final String bookAbbr;
   final int chapter;
   final int initialVerse;
@@ -47,11 +49,37 @@ class ReaderScreen extends ConsumerStatefulWidget {
     this.searchQuery,
   });
 
+  // The router reuses this screen across books. Each book's page layout
+  // (its neighbours and title page) is fixed, so a new book gets new state.
   @override
-  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+  Widget build(BuildContext context) => _BookReader(
+    key: ValueKey(bookAbbr),
+    bookAbbr: bookAbbr,
+    chapter: chapter,
+    initialVerse: initialVerse,
+    searchQuery: searchQuery,
+  );
 }
 
-class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+class _BookReader extends ConsumerStatefulWidget {
+  final String bookAbbr;
+  final int chapter;
+  final int initialVerse;
+  final String? searchQuery;
+
+  const _BookReader({
+    super.key,
+    required this.bookAbbr,
+    required this.chapter,
+    required this.initialVerse,
+    this.searchQuery,
+  });
+
+  @override
+  ConsumerState<_BookReader> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<_BookReader> {
   late final PageController _pageController;
   late int _currentChapter;
   late int _scrollTargetChapter;
@@ -63,6 +91,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // Cross-book swiping
   late final String? _prevBookAbbr;
   late final String? _nextBookAbbr;
+  // Pages: [previous book's last chapter], this book's title page
+  // (chapter 0), chapters 1…n, [next book's title page].
   late final int _pageOffset; // 1 if prev book exists, else 0
 
   @override
@@ -79,13 +109,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         : null;
     _pageOffset = _prevBookAbbr != null ? 1 : 0;
 
-    _pageController = PageController(
-      initialPage: widget.chapter - 1 + _pageOffset,
-    );
+    _pageController = PageController(initialPage: widget.chapter + _pageOffset);
   }
 
   @override
-  void didUpdateWidget(covariant ReaderScreen oldWidget) {
+  void didUpdateWidget(covariant _BookReader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bookAbbr != widget.bookAbbr ||
         oldWidget.chapter != widget.chapter ||
@@ -94,7 +122,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _currentChapter = widget.chapter;
       _scrollTargetChapter = widget.chapter;
       _scrollTargetVerse = widget.initialVerse;
-      final targetPage = widget.chapter - 1 + _pageOffset;
+      final targetPage = widget.chapter + _pageOffset;
       if (_pageController.hasClients &&
           _pageController.page?.round() != targetPage) {
         _pageController.jumpToPage(targetPage);
@@ -136,7 +164,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _scrollTargetVerse = bookmark.verse;
     });
 
-    final targetPage = bookmark.chapter - 1 + _pageOffset;
+    final targetPage = bookmark.chapter + _pageOffset;
     if (_pageController.hasClients) {
       await _pageController.animateToPage(
         targetPage,
@@ -250,57 +278,130 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             );
             return;
           }
-          final lastPage = targetBook.chapterCount + _pageOffset;
+          final lastPage = targetBook.chapterCount + _pageOffset + 1;
           if (_nextBookAbbr != null && page == lastPage) {
-            context.go('/bible/book/$_nextBookAbbr/1/1');
+            // Land on the next book's own title page, which looks the same.
+            context.go('/bible/book/$_nextBookAbbr/0/1');
             return;
           }
-          setState(() => _currentChapter = page - _pageOffset + 1);
+          setState(() => _currentChapter = page - _pageOffset);
         }
 
+        final onTitlePage = _currentChapter == 0;
         final safeChapter = _currentChapter.clamp(1, targetBook.chapterCount);
         final primaryName = targetBook.primaryNameFor(targetLang);
+        final englishName = bookMetaForAbbr(
+          widget.bookAbbr,
+        ).secondaryTitleFor(targetLang);
         final hasDictionary = targetLang.hasDictionary && activeSeg != null;
+
+        // Chapter 0 opens the book without marking a chapter.
+        Future<void> openPicker(
+          String abbr,
+          int chapter, {
+          bool books = false,
+        }) async {
+          WordDefinitionOverlay.hide();
+          final selection = await context.push<(String, int)>(
+            '/bible/passage?book=$abbr&chapter=$chapter'
+            '${books ? '&focus=books' : ''}',
+          );
+          if (!context.mounted || selection == null) return;
+          final (book, picked) = selection;
+          if (book == widget.bookAbbr) {
+            await _goToBookmark(
+              ReaderBookmark(bookAbbr: book, chapter: picked, verse: 1),
+            );
+          } else {
+            context.go('/bible/book/$book/$picked/1');
+          }
+        }
+
+        Widget chapterPage(
+          String abbr,
+          Book book,
+          int chapter, {
+          bool current = true,
+        }) {
+          final targetVerses = book.chapter(chapter);
+          final scrollToVerse = current && chapter == _scrollTargetChapter
+              ? _scrollTargetVerse
+              : null;
+          final searchQuery = current ? widget.searchQuery : null;
+
+          if (readingMode == ReadingMode.verse ||
+              (current &&
+                  chapter == widget.chapter &&
+                  (searchQuery?.isNotEmpty ?? false) &&
+                  !targetVerses.any(
+                    (verse) =>
+                        verse.verse == widget.initialVerse &&
+                        searchMatchRanges(verse.text, searchQuery!).isNotEmpty,
+                  ))) {
+            return SearchMatchScope(
+              query: searchQuery ?? '',
+              verse: widget.initialVerse,
+              chapter: widget.chapter,
+              child: _TranslatedVerseListPage(
+                bookAbbr: abbr,
+                chapter: chapter,
+                bible: bible,
+                targetVerses: targetVerses,
+                hasDictionary: hasDictionary,
+                colors: colors,
+                fontSize: fontSize,
+                fontFamily: fontFamily,
+                getSegments: _getSegments,
+                initialVerse: scrollToVerse,
+                parallelMode: parallelMode,
+              ),
+            );
+          } else {
+            return SearchMatchScope(
+              query: current && chapter == widget.chapter
+                  ? searchQuery ?? ''
+                  : '',
+              verse: widget.initialVerse,
+              chapter: widget.chapter,
+              child: ParagraphView(
+                targetVerses: targetVerses,
+                getSegments: _getSegments,
+                hasDictionary: hasDictionary,
+                colors: colors,
+                fontSize: fontSize,
+                fontFamily: fontFamily,
+                language: targetLang,
+                initialVerse: scrollToVerse,
+              ),
+            );
+          }
+        }
 
         return Scaffold(
           appBar: AppBar(
-            title: TextButton(
-              onPressed: () async {
-                WordDefinitionOverlay.hide();
-                final selection = await context.push<(String, int)>(
-                  '/bible/passage?book=${widget.bookAbbr}&chapter=$safeChapter',
-                );
-                if (!context.mounted || selection == null) return;
-                final (book, chapter) = selection;
-                if (book == widget.bookAbbr) {
-                  await _goToBookmark(
-                    ReaderBookmark(bookAbbr: book, chapter: chapter, verse: 1),
-                  );
-                } else {
-                  context.go('/bible/book/$book/$chapter/1');
-                }
-              },
-              style: TextButton.styleFrom(foregroundColor: colors.text),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      '$primaryName $safeChapter',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: fontFamily,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(CupertinoIcons.chevron_down, size: 18),
-                ],
+            centerTitle: false,
+            titleSpacing: 0,
+            // A title page names the book itself, so the bar stays empty.
+            title: IgnorePointer(
+              ignoring: onTitlePage,
+              child: AnimatedOpacity(
+                opacity: onTitlePage ? 0 : 1,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                child: PassagePill(
+                  book: primaryName,
+                  secondary: englishName == primaryName ? '' : englishName,
+                  chapter: '$safeChapter',
+                  fontFamily: fontFamily,
+                  colors: colors,
+                  onBook: () =>
+                      openPicker(widget.bookAbbr, safeChapter, books: true),
+                  onChapter: () => openPicker(widget.bookAbbr, safeChapter),
+                ),
               ),
             ),
             actions: [
-              _EnglishToggle(colors: colors),
               IconButton(
                 tooltip: 'Settings',
                 icon: Icon(
@@ -326,7 +427,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       bookmarks: readerBookmarks,
                       colors: colors,
                       currentBookAbbr: widget.bookAbbr,
-                      currentChapter: safeChapter,
+                      currentChapter: onTitlePage ? 0 : safeChapter,
                       onTap: _goToBookmark,
                       onReorder: (oldIndex, newIndex) => ref
                           .read(readerBookmarksProvider.notifier)
@@ -368,78 +469,60 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         controller: _pageController,
                         itemCount:
-                            targetBook.chapterCount +
                             _pageOffset +
+                            1 +
+                            targetBook.chapterCount +
                             (_nextBookAbbr != null ? 1 : 0),
                         itemBuilder: (context, index) {
-                          // Boundary pages — show adjacent book name while navigating
+                          // The previous book's last chapter, so arriving
+                          // there after the swipe changes nothing on screen.
                           if (_prevBookAbbr != null && index == 0) {
+                            final previous = bible.bookByAbbr(
+                              _prevBookAbbr,
+                              targetLang.bibleLanguage,
+                            );
+                            if (previous == null ||
+                                previous.chapterCount == 0) {
+                              return _AdjacentBookPage(
+                                abbr: _prevBookAbbr,
+                                colors: colors,
+                              );
+                            }
+                            return chapterPage(
+                              _prevBookAbbr,
+                              previous,
+                              previous.chapterCount,
+                              current: false,
+                            );
+                          }
+                          if (index == _pageOffset) {
                             return _AdjacentBookPage(
-                              abbr: _prevBookAbbr,
+                              abbr: widget.bookAbbr,
                               colors: colors,
+                              chapterCount: targetBook.chapterCount,
+                              onChapters: () => openPicker(widget.bookAbbr, 0),
                             );
                           }
                           if (_nextBookAbbr != null &&
-                              index == targetBook.chapterCount + _pageOffset) {
+                              index ==
+                                  _pageOffset + 1 + targetBook.chapterCount) {
                             return _AdjacentBookPage(
                               abbr: _nextBookAbbr,
                               colors: colors,
+                              onChapters: () => openPicker(_nextBookAbbr, 0),
+                              chapterCount: bible
+                                  .bookByAbbr(
+                                    _nextBookAbbr,
+                                    targetLang.bibleLanguage,
+                                  )
+                                  ?.chapterCount,
                             );
                           }
-                          final chapter = index - _pageOffset + 1;
-                          final targetVerses = targetBook.chapter(chapter);
-                          final scrollToVerse = chapter == _scrollTargetChapter
-                              ? _scrollTargetVerse
-                              : null;
-
-                          if (readingMode == ReadingMode.verse ||
-                              (chapter == widget.chapter &&
-                                  (widget.searchQuery?.isNotEmpty ?? false) &&
-                                  !targetVerses.any(
-                                    (verse) =>
-                                        verse.verse == widget.initialVerse &&
-                                        searchMatchRanges(
-                                          verse.text,
-                                          widget.searchQuery!,
-                                        ).isNotEmpty,
-                                  ))) {
-                            return SearchMatchScope(
-                              query: widget.searchQuery ?? '',
-                              verse: widget.initialVerse,
-                              chapter: widget.chapter,
-                              child: _TranslatedVerseListPage(
-                                bookAbbr: widget.bookAbbr,
-                                chapter: chapter,
-                                bible: bible,
-                                targetVerses: targetVerses,
-                                hasDictionary: hasDictionary,
-                                colors: colors,
-                                fontSize: fontSize,
-                                fontFamily: fontFamily,
-                                getSegments: _getSegments,
-                                initialVerse: scrollToVerse,
-                                parallelMode: parallelMode,
-                              ),
-                            );
-                          } else {
-                            return SearchMatchScope(
-                              query: chapter == widget.chapter
-                                  ? widget.searchQuery ?? ''
-                                  : '',
-                              verse: widget.initialVerse,
-                              chapter: widget.chapter,
-                              child: ParagraphView(
-                                targetVerses: targetVerses,
-                                getSegments: _getSegments,
-                                hasDictionary: hasDictionary,
-                                colors: colors,
-                                fontSize: fontSize,
-                                fontFamily: fontFamily,
-                                language: targetLang,
-                                initialVerse: scrollToVerse,
-                              ),
-                            );
-                          }
+                          return chapterPage(
+                            widget.bookAbbr,
+                            targetBook,
+                            index - _pageOffset,
+                          );
                         },
                       ),
                     ),
@@ -456,7 +539,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     chapter: safeChapter,
                     total: targetBook.chapterCount,
                     colors: colors,
-                    onPrev: safeChapter > 1 || _prevBookAbbr != null
+                    onPrev: _currentChapter > 0 || _prevBookAbbr != null
                         ? () async {
                             await _pageController.previousPage(
                               duration: const Duration(milliseconds: 300),
@@ -466,7 +549,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                           }
                         : null,
                     onNext:
-                        safeChapter < targetBook.chapterCount ||
+                        _currentChapter < targetBook.chapterCount ||
                             _nextBookAbbr != null
                         ? () async {
                             await _pageController.nextPage(
@@ -654,106 +737,116 @@ class _ChapterNav extends StatelessWidget {
   }
 }
 
-// ── English toggle ────────────────────────────────────────────────────────────
-
-/// Shows or hides English under every verse. English needs verse mode, so
-/// turning it on from paragraph mode switches modes too.
-class _EnglishToggle extends ConsumerWidget {
-  final AppColors colors;
-
-  const _EnglishToggle({required this.colors});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on =
-        ref.watch(readingModeProvider) == ReadingMode.verse &&
-        ref.watch(parallelModeProvider);
-    return Center(
-      child: Semantics(
-        button: true,
-        toggled: on,
-        label: 'Show English',
-        excludeSemantics: true,
-        child: Tooltip(
-          message: on ? 'Hide English' : 'Show English',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              if (on) {
-                ref.read(parallelModeProvider.notifier).state = false;
-              } else {
-                ref.read(readingModeProvider.notifier).state =
-                    ReadingMode.verse;
-                ref.read(parallelModeProvider.notifier).state = true;
-              }
-            },
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: on ? colors.text : Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: on ? colors.text : colors.muted,
-                      width: 1.2,
-                    ),
-                  ),
-                  child: Text(
-                    'EN',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                      color: on ? colors.background : colors.muted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ── Adjacent book transition page ────────────────────────────────────────────
 
 class _AdjacentBookPage extends ConsumerWidget {
   final String abbr;
   final AppColors colors;
+  final int? chapterCount;
+  final VoidCallback? onChapters;
 
-  const _AdjacentBookPage({required this.abbr, required this.colors});
+  const _AdjacentBookPage({
+    required this.abbr,
+    required this.colors,
+    this.chapterCount,
+    this.onChapters,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final targetLang = ref.watch(targetLanguageProvider);
     final meta = bookMetaForAbbr(abbr);
+    final title = meta.titleFor(targetLang);
+    final english = meta.secondaryTitleFor(targetLang);
+    final characters = title.runes.map(String.fromCharCode).toList();
+    final copybook =
+        targetLang == TargetLanguage.chineseCUV &&
+        characters.isNotEmpty &&
+        characters.length <= 10;
+    // Up to five characters stand in one column. Longer names (帖撒罗尼迦前书)
+    // split into two, read right to left as in vertical print.
+    final perColumn = characters.length <= 5
+        ? characters.length
+        : (characters.length / 2).ceil();
+    final cell = characters.length <= 5 ? 64.0 : 56.0;
+    final columns = [
+      for (var i = 0; i < characters.length; i += perColumn)
+        characters.sublist(i, (i + perColumn).clamp(0, characters.length)),
+    ];
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            meta.titleFor(targetLang),
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w300,
-              color: colors.text,
+          Semantics(
+            label: [title, english].where((t) => t.isNotEmpty).join(', '),
+            excludeSemantics: true,
+            child: copybook
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      for (final (i, column) in columns.indexed) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        Column(
+                          children: [
+                            for (final character in column)
+                              CopybookCell(
+                                character: character,
+                                size: cell,
+                                colors: colors,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  )
+                : Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w300,
+                      color: colors.text,
+                    ),
+                  ),
+          ),
+          if (english.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            ExcludeSemantics(
+              child: Text(
+                english,
+                style: TextStyle(
+                  fontSize: 14,
+                  letterSpacing: 0.6,
+                  color: colors.muted,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            meta.secondaryTitleFor(targetLang),
-            style: TextStyle(fontSize: 14, color: colors.muted),
-          ),
+          ],
+          if (chapterCount != null) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: onChapters,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.accent,
+                disabledForegroundColor: colors.muted,
+                minimumSize: const Size(44, 44),
+                textStyle: const TextStyle(fontSize: 15),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    chapterCount == 1 ? '1 chapter' : '$chapterCount chapters',
+                  ),
+                  if (onChapters != null) ...[
+                    const SizedBox(width: 2),
+                    const Icon(CupertinoIcons.chevron_right, size: 14),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

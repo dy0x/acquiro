@@ -222,7 +222,7 @@ class _Toggle extends ConsumerWidget {
     return SwitchListTile.adaptive(
       title: Text(label, style: TextStyle(color: colors.text)),
       value: ref.watch(provider),
-      activeTrackColor: colors.text,
+      activeTrackColor: colors.accent,
       inactiveThumbColor: colors.muted,
       onChanged: (value) => ref.read(provider.notifier).state = value,
     );

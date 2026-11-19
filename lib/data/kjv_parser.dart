@@ -137,6 +137,8 @@ class KjvParser {
     for (final raw in text.split('\n')) {
       final trimmed = raw.trim();
       if (trimmed.isEmpty) continue;
+      // Project Gutenberg's licence follows the last verse.
+      if (trimmed.startsWith('*** END OF THE PROJECT GUTENBERG')) break;
       if (skipAlternateTitle) {
         skipAlternateTitle = false;
         continue;

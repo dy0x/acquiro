@@ -13,6 +13,7 @@ import '../models/language.dart';
 import '../models/verse.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
+import '../data/search_text.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -389,8 +390,8 @@ class _HighlightedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (query.isEmpty) return Text(text, style: baseStyle);
-    final lower = text.toLowerCase();
-    final lowerQuery = query.toLowerCase();
+    final lower = foldSearchText(text);
+    final lowerQuery = foldSearchText(query);
     final spans = <TextSpan>[];
     int start = 0;
     while (true) {

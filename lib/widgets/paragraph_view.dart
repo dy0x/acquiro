@@ -449,7 +449,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
           style: textStyle,
           annotations: annotations,
           highlightRanges: highlightRanges,
-          highlightColor: colors.highlight,
+          highlightColor: colors.accentWash,
           searchRangeCount: searchRangeCount,
           searchColor: colors.searchHighlight,
           child: RichHighlightText(
@@ -457,7 +457,7 @@ class _ParagraphViewState extends ConsumerState<ParagraphView> {
             textKey: _textKey,
             textAlign: TextAlign.start,
             textScaler: MediaQuery.textScalerOf(context),
-            highlightColor: colors.highlight,
+            highlightColor: colors.accentWash,
             highlightRanges: highlightRanges,
             searchRangeCount: searchRangeCount,
             searchColor: colors.searchHighlight,

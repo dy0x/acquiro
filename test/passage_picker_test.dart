@@ -4,6 +4,7 @@ import 'package:acquiro/models/language.dart';
 import 'package:acquiro/screens/passage_picker_screen.dart';
 import 'package:acquiro/screens/reader_screen.dart';
 import 'package:acquiro/theme/app_theme.dart';
+import 'package:acquiro/widgets/copybook_cell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,7 @@ void main() {
     int chapter = 1,
     AppThemeMode theme = AppThemeMode.light,
     double textScale = 1,
+    bool focusBooks = false,
   }) async {
     final router = GoRouter(
       initialLocation: '/start',
@@ -54,6 +56,7 @@ void main() {
           builder: (_, _) => PassagePickerScreen(
             currentBookAbbr: book,
             currentChapter: chapter,
+            focusBooks: focusBooks,
           ),
         ),
         GoRoute(
@@ -151,12 +154,220 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Next chapter'));
     await tester.pumpAndSettle();
-    expect(find.text('约翰福音 2'), findsOneWidget);
-    await tester.tap(find.text('约翰福音 2'));
+    expectLocation('约翰福音', '2');
+    await tester.tap(find.byKey(const ValueKey('reader-chapter-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('passage-chapter-John-1')));
     await tester.pumpAndSettle();
-    expect(find.text('约翰福音 1'), findsOneWidget);
+    expectLocation('约翰福音', '1');
+  });
+
+  testWidgets('every book has a title page, including Genesis', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/Gen/1/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expectLocation('创世记', '1');
+    expect(find.text('Genesis'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous chapter'));
+    await tester.pumpAndSettle();
+    // The title page stays put and names the book; the bar steps aside.
+    expect(pillOpacity(tester), 0);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/bible/book/Gen/1/1',
+    );
+
+    await tester.tap(find.byTooltip('Next chapter'));
+    await tester.pumpAndSettle();
+    expectLocation('创世记', '1');
+    expect(pillOpacity(tester), 1);
+  });
+
+  testWidgets('swiping back from a title page continues into the '
+      'previous book', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/Num/1/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+
+    await tester.tap(find.byTooltip('Previous chapter'));
+    await tester.pumpAndSettle();
+    expect(find.text('民数记'), findsWidgets);
+    // Swipe across the empty part of the title page, not the controls.
+    await tester.flingFrom(const Offset(40, 250), const Offset(500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(path(), '/bible/book/Lev/27/1');
+    expectLocation('利未记', '27');
+    await tester.tap(find.byTooltip('Previous chapter'));
+    await tester.pumpAndSettle();
+    expectLocation('利未记', '26');
+  });
+
+  testWidgets('a title page reached by swiping forward can swipe back', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/Lev/27/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+    await tester.tap(find.byTooltip('Next chapter'));
+    await tester.pumpAndSettle();
+    expect(path(), '/bible/book/Num/0/1');
+    await tester.flingFrom(const Offset(40, 250), const Offset(500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(path(), '/bible/book/Lev/27/1');
+  });
+
+  testWidgets('the chapter count on a title page opens that book', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/bible/book/1Thess/0/1',
+      routes: [
+        GoRoute(
+          path: '/bible/book/:book/:chapter/:verse',
+          builder: (_, state) => ReaderScreen(
+            bookAbbr: state.pathParameters['book']!,
+            chapter: int.parse(state.pathParameters['chapter']!),
+            initialVerse: int.parse(state.pathParameters['verse']!),
+          ),
+        ),
+        GoRoute(
+          path: '/bible/passage',
+          builder: (_, state) => PassagePickerScreen(
+            currentBookAbbr: state.uri.queryParameters['book']!,
+            currentChapter: int.parse(state.uri.queryParameters['chapter']!),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bibleRepositoryProvider.overrideWith(() => _LoadedBible(bible)),
+          targetLanguageProvider.overrideWith((_) => TargetLanguage.chineseCUV),
+        ],
+        child: MaterialApp.router(
+          theme: buildTheme(AppThemeMode.light),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 帖撒罗尼迦前书 has seven characters, so it stands in two columns.
+    expect(find.byType(CopybookCell), findsNWidgets(7));
+    await tester.tap(find.text('5 chapters'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PassagePickerScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('passage-chapter-1Thess-1')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the book list shows pinyin and finds books by toneless '
+      'pinyin', (tester) async {
+    await openPicker(tester, book: 'Num', chapter: 6, focusBooks: true);
+    // Opened from the book button, no book is expanded.
+    expect(find.byKey(const ValueKey('passage-chapter-Num-6')), findsNothing);
+    expect(find.text('mínshùjì'), findsOneWidget);
+    expect(find.text('Numbers'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'chuang shi');
+    await tester.pumpAndSettle();
+    expect(find.text('chuàngshìjì'), findsOneWidget);
+    expect(find.text('mínshùjì'), findsNothing);
+  });
+
+  testWidgets('opening a book below the open one shows its heading under '
+      'the search field', (tester) async {
+    await openPicker(tester, book: 'Exod', chapter: 1);
+    await tester.tap(find.byKey(const ValueKey('passage-book-Num')));
+    await tester.pumpAndSettle();
+    final listTop = tester.getTopLeft(find.byType(SingleChildScrollView)).dy;
+    final heading = tester.getTopLeft(
+      find.byKey(const ValueKey('passage-book-Num')),
+    );
+    expect(heading.dy, moreOrLessEquals(listTop, epsilon: 1));
+    expect(
+      find.byKey(const ValueKey('passage-chapter-Num-1')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('passage-chapter-Exod-1')), findsNothing);
   });
 
   testWidgets('closing the picker preserves the reading location', (
@@ -225,3 +436,31 @@ void main() {
     });
   }
 }
+
+void expectLocation(String book, String chapter) {
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('reader-book-button')),
+      matching: find.text(book),
+    ),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('reader-chapter-button')),
+      matching: find.text(chapter),
+    ),
+    findsOneWidget,
+  );
+}
+
+double pillOpacity(WidgetTester tester) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .ancestor(
+            of: find.byKey(const ValueKey('reader-book-button')),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    )
+    .opacity;
