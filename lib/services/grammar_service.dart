@@ -15,11 +15,16 @@ class GrammarService {
     required TargetLanguage language,
     String? verseContext,
   }) async {
-    final langLabel = language == TargetLanguage.chineseCUV ? 'Chinese (Classical/Biblical)' : 'Latin (Vulgate)';
+    final langLabel = language == TargetLanguage.chineseCUV
+        ? 'Chinese (Classical/Biblical)'
+        : 'Latin (Vulgate)';
     final glossLine = glosses.take(3).join('; ');
-    final contextLine = verseContext != null ? '\n\nVerse context: "$verseContext"' : '';
+    final contextLine = verseContext != null
+        ? '\n\nVerse context: "$verseContext"'
+        : '';
 
-    final prompt = '''You are a grammar tutor for $langLabel.
+    final prompt =
+        '''You are a grammar tutor for $langLabel.
 Explain the grammar of the word "$word"${reading.isNotEmpty ? ' ($reading)' : ''}, which means "$glossLine".$contextLine
 
 Be concise. Cover: word class, morphological form (case/number/gender for Latin nouns/adjectives; tense/mood/voice/person/number for verbs; tone/character breakdown for Chinese), and a brief note on how it functions in context if a verse was provided. 3-5 sentences max.''';
@@ -42,7 +47,9 @@ Be concise. Cover: word class, morphological form (case/number/gender for Latin 
 
     if (response.statusCode != 200) {
       final body = jsonDecode(response.body);
-      final msg = body['error']?['message'] ?? 'Request failed (${response.statusCode})';
+      final msg =
+          body['error']?['message'] ??
+          'Request failed (${response.statusCode})';
       throw Exception(msg);
     }
 
