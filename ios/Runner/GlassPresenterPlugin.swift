@@ -43,7 +43,7 @@ private func presenterKeyWindow() -> UIWindow? {
 /// A UIButton that reports when its menu opens and closes.
 private final class MenuProbeButton: UIButton {
   var onMenuShown: (() -> Void)?
-  var onMenuEnded: (() -> Void)?
+  var onMenuEnded: ((UIContextMenuInteractionAnimating?) -> Void)?
 
   override func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction,
@@ -60,7 +60,7 @@ private final class MenuProbeButton: UIButton {
     animator: UIContextMenuInteractionAnimating?
   ) {
     super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
-    onMenuEnded?()
+    onMenuEnded?(animator)
   }
 }
 
@@ -70,6 +70,7 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
   private var menuButton: MenuProbeButton?
   private var menuShown = false
   private var menuOpenedVia: String?
+  private var currentAttempt: String?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "acquiro/presenter",
@@ -94,6 +95,7 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
     var value = value
     if let via = menuOpenedVia { value["openedVia"] = via }
     menuOpenedVia = nil
+    currentAttempt = nil
     let callback = pending
     pending = nil
     alert = nil
@@ -179,12 +181,24 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
     if let tint = presenterColor(args["tint"]) { button.tintColor = tint }
     button.menu = presenterMenu(args["items"]) { [weak self] id in self?.finish(["id": id]) }
     button.showsMenuAsPrimaryAction = true
-    button.onMenuShown = { [weak self] in self?.menuShown = true }
-    button.onMenuEnded = { [weak self, weak button] in
-      // A chosen item's handler can run just after the menu starts closing.
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-        guard let self, let button, self.menuButton === button else { return }
-        self.finish(["cancelled": true])
+    button.onMenuShown = { [weak self] in
+      self?.menuShown = true
+      // Credit the attempt that was running, or a tap if none was.
+      self?.menuOpenedVia = self?.currentAttempt ?? "user tap"
+    }
+    button.onMenuEnded = { [weak self, weak button] animator in
+      // A chosen item's handler can run after the close animation ends, so a
+      // cancel is only reported once the animation has finished.
+      let reportCancel = {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+          guard let self, let button, self.menuButton === button else { return }
+          self.finish(["cancelled": true])
+        }
+      }
+      if let animator {
+        animator.addCompletion { reportCancel() }
+      } else {
+        reportCancel()
       }
     }
     window.addSubview(button)
@@ -206,12 +220,12 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
       }
       let (name, run) = attempts[index]
       tried.append(name)
+      currentAttempt = name
       run()
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
         guard let self, self.menuButton === button else { return }
         if self.menuShown {
-          NSLog("[GlassPresenter] menu opened via %@", name)
-          self.menuOpenedVia = name
+          NSLog("[GlassPresenter] menu opened via %@", self.menuOpenedVia ?? name)
         } else {
           attempt(index + 1)
         }
@@ -308,7 +322,7 @@ private final class MenuButtonView: NSObject, FlutterPlatformView {
     button.onMenuShown = { [weak self] in
       self?.channel.invokeMethod("event", arguments: ["type": "menuShown"])
     }
-    button.onMenuEnded = { [weak self] in
+    button.onMenuEnded = { [weak self] _ in
       self?.channel.invokeMethod("event", arguments: ["type": "menuEnded"])
     }
     container.onAttached = { [weak self] size in
