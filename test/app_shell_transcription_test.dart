@@ -6,7 +6,7 @@ import 'package:acquiro/data/definition_panel_controller.dart';
 import 'package:acquiro/data/transcription_provider.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/app_shell.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:acquiro/widgets/native_tab_bar.dart';
 import 'package:acquiro/widgets/reader_chrome_slide.dart';

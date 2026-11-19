@@ -12,8 +12,8 @@ import 'package:acquiro/models/reader_selection.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/copybook_cell.dart';
 import 'package:acquiro/widgets/definition_panel.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,5 +1,4 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,6 +28,7 @@ final _router = GoRouter(
   observers: [PopupRouteObserver()],
   routes: [
     StatefulShellRoute.indexedStack(
+      notifyRootObserver: false,
       builder: (context, state, navigationShell) =>
           AppShell(navigationShell: navigationShell),
       branches: [
@@ -38,10 +38,12 @@ final _router = GoRouter(
           routes: [
             GoRoute(
               path: '/bible',
+              caseSensitive: false,
               builder: (c, s) => const BookListScreen(),
               routes: [
                 GoRoute(
                   path: 'passage',
+                  caseSensitive: false,
                   // Over the tab bar, as a rounded sheet like the others.
                   parentNavigatorKey: _rootNavigatorKey,
                   pageBuilder: (c, s) => SheetPage(
@@ -59,11 +61,13 @@ final _router = GoRouter(
                 ),
                 GoRoute(
                   path: 'book/:abbr',
+                  caseSensitive: false,
                   builder: (c, s) =>
                       ChapterGridScreen(bookAbbr: s.pathParameters['abbr']!),
                   routes: [
                     GoRoute(
                       path: ':chapter',
+                      caseSensitive: false,
                       builder: (c, s) => VersePicker(
                         bookAbbr: s.pathParameters['abbr']!,
                         chapter: int.parse(s.pathParameters['chapter']!),
@@ -71,6 +75,7 @@ final _router = GoRouter(
                       routes: [
                         GoRoute(
                           path: ':verse',
+                          caseSensitive: false,
                           pageBuilder: (c, s) => CustomTransitionPage(
                             key: s.pageKey,
                             child: ReaderScreen(
@@ -115,7 +120,11 @@ final _router = GoRouter(
         StatefulShellBranch(
           observers: [PopupRouteObserver()],
           routes: [
-            GoRoute(path: '/search', builder: (c, s) => const SearchScreen()),
+            GoRoute(
+              path: '/search',
+              caseSensitive: false,
+              builder: (c, s) => const SearchScreen(),
+            ),
           ],
         ),
 
@@ -124,14 +133,17 @@ final _router = GoRouter(
           routes: [
             GoRoute(
               path: '/listen',
+              caseSensitive: false,
               builder: (c, s) => const ListenScreen(),
               routes: [
                 GoRoute(
                   path: 'sessions',
+                  caseSensitive: false,
                   builder: (c, s) => const TranscriptHistoryScreen(),
                 ),
                 GoRoute(
                   path: 'session/:id',
+                  caseSensitive: false,
                   builder: (c, s) =>
                       SavedTranscriptScreen(sessionId: s.pathParameters['id']!),
                 ),
@@ -146,11 +158,17 @@ final _router = GoRouter(
           routes: [
             GoRoute(
               path: '/more',
+              caseSensitive: false,
               builder: (c, s) => const MoreScreen(),
               routes: [
-                GoRoute(path: 'ai-api', builder: (c, s) => const AiApiScreen()),
+                GoRoute(
+                  path: 'ai-api',
+                  caseSensitive: false,
+                  builder: (c, s) => const AiApiScreen(),
+                ),
                 GoRoute(
                   path: 'audio',
+                  caseSensitive: false,
                   builder: (c, s) => Scaffold(
                     appBar: AppBar(title: const Text('Audio')),
                     body: const SingleChildScrollView(
@@ -161,6 +179,7 @@ final _router = GoRouter(
                 ),
                 GoRoute(
                   path: 'privacy',
+                  caseSensitive: false,
                   builder: (c, s) => const PrivacyPolicyScreen(),
                 ),
               ],
@@ -171,6 +190,10 @@ final _router = GoRouter(
     ),
   ],
 );
+
+/// The app's router, exposed so tests can check its route table.
+@visibleForTesting
+GoRouter get appRouter => _router;
 
 class AcquiroApp extends ConsumerStatefulWidget {
   const AcquiroApp({super.key});

@@ -5,7 +5,7 @@ import 'package:acquiro/screens/passage_picker_screen.dart';
 import 'package:acquiro/screens/reader_screen.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/copybook_cell.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
