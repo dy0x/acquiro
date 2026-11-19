@@ -21,7 +21,7 @@ Each slice is its own commit series on the overhaul branch.
 
 1. **Dependencies and imports.** Replace `package:flutter/material.dart` and `cupertino.dart` with `material_ui` and `cupertino_ui` (95 warnings). Check that third-party packages work, add a compatibility bridge if needed, and verify existing screens on iPhone.
 2. **iOS 26 floor.** Raise the deployment target in the Xcode project and Podfile. Verify the build on iPhone.
-3. **Decision docs.** Commit GLOSSARY.md, the ADRs and this plan. Update PRODUCT.md (Android on Play, iOS 26) and `docs/agent-conventions.md`. Describe the floor as accepted until slice 2 has landed.
+3. **Decision docs.** Commit GLOSSARY.md, the ADRs and this plan. Update PRODUCT.md (Android on Play, iOS 26) and `docs/agent-conventions.md`. The floor landed in slice 2.
 4. **Proof of concept (gate).** Disposable, on iPhone. An anchored menu from a Flutter sheet and a destructive alert from a branch route. Check navigating away, cancelling, an open keyboard, large text, VoiceOver and repeated presentation. If it fails, stop and fall back to Flutter-only styling.
 5. **Bridge foundation.** Inventory every popup site first. Then a thin presenter with typed requests and results. Android falls back to Material.
 6. **Convert menus.** In three steps: the 5 dropdowns, the 2 action sheets, the 3 simple alerts. The 2 dialogs with custom content stay Flutter.
