@@ -6,6 +6,55 @@ import '../theme/app_theme.dart';
 
 bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
 
+/// A scrolling page with a collapsing large title on iOS.
+class SkinPage extends StatelessWidget {
+  final String title;
+  final List<Widget> actions;
+  final List<Widget> children;
+
+  const SkinPage({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    if (_isIOS) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        body: CustomScrollView(
+          slivers: [
+            CupertinoSliverNavigationBar(
+              backgroundColor: colors.background.withAlpha(0xFF),
+              border: Border(
+                bottom: BorderSide(color: colors.border, width: 0.5),
+              ),
+              largeTitle: Text(title, style: TextStyle(color: colors.text)),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
+            ),
+            SliverList.list(children: children),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        title: Text(title),
+        actions: actions,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(0.5),
+          child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
+        ),
+      ),
+      body: ListView(children: children),
+    );
+  }
+}
+
 /// The small caps label above a [SkinGroup]. Drawn the same on every platform.
 class SkinSectionLabel extends StatelessWidget {
   final String label;
