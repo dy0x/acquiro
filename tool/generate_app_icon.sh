@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates the iOS app icon (light, dark, tinted) from vector source.
+# Regenerates the iOS app icon (light, dark, tinted) and the dev-flavor icon from vector source.
 # Requires rsvg-convert (librsvg) and ImageMagick: brew install librsvg imagemagick
 set -euo pipefail
 
@@ -9,18 +9,22 @@ out="$root/ios/Runner/Assets.xcassets/AppIcon.appiconset"
 mkdir -p "$src"
 
 # The mark: 文 (writing, language) with a cross in place of its top dot.
-# $1 background (or "none"), $2 glyph colour, $3 cross colour.
+# $1 background (or "none"), $2 glyph colour, $3 cross colour,
+# optional $4 group transform and $5 extra markup drawn on top.
 svg() {
   local bg=""
   [[ "$1" != none ]] && bg="<rect width=\"100\" height=\"100\" fill=\"$1\"/>"
   cat <<EOF
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
   $bg
+  <g transform="${4:-}">
   <rect x="47.3" y="11" width="5.4" height="22" rx="1" fill="$3"/>
   <rect x="42" y="16.5" width="16" height="5" rx="1" fill="$3"/>
   <rect x="17" y="38" width="66" height="6.5" rx="1.5" fill="$2"/>
   <path d="M63 46 C57 64 45 77 20 87" stroke="$2" stroke-width="7" fill="none" stroke-linecap="round"/>
   <path d="M35 47 C42 64 56 78 84 86" stroke="$2" stroke-width="8.5" fill="none" stroke-linecap="round"/>
+  </g>
+  ${5:-}
 </svg>
 EOF
 }
@@ -32,6 +36,12 @@ svg none '#F6F1E7' '#C9A24D' > "$src/dark.svg"
 # Tinted: greyscale on transparent; iOS applies the tint by luminance.
 svg none '#FFFFFF' '#8C8C8C' > "$src/tinted.svg"
 
+# Dev flavor: the dark-palette mark, shrunk above an amber DEV band.
+svg '#0E1A33' '#F6F1E7' '#C9A24D' 'translate(11 -2.6) scale(0.78)' \
+  '<rect y="75" width="100" height="25" fill="#F2B040"/><text x="50" y="94" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="800" font-size="17" letter-spacing="1" fill="#000">DEV</text>' \
+  > "$src/dev.svg"
+
+rsvg-convert "$src/dev.svg" | magick - -alpha remove -alpha off "PNG24:$root/ios/Runner/Assets.xcassets/AppIconDev.appiconset/Dev.png"
 rsvg-convert "$src/light.svg" | magick - -background '#F6F1E7' -alpha remove -alpha off "PNG24:$out/Icon-App-1024x1024@1x.png"
 rsvg-convert "$src/dark.svg" -o "$out/Icon-App-1024x1024@1x-dark.png"
 rsvg-convert "$src/tinted.svg" -o "$out/Icon-App-1024x1024@1x-tinted.png"
