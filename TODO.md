@@ -4,7 +4,7 @@
 
 Work happens on the `glass-overhaul` branch, never `master`. Plan: [docs/liquid-glass-plan.md](docs/liquid-glass-plan.md). Decisions: [ADR 0001](docs/adr/0001-flutter-host-with-glass-bridge.md), [ADR 0002](docs/adr/0002-ios-26-minimum.md). Terms: [GLOSSARY.md](GLOSSARY.md). Check each slice off when it is done and verified; device checks remain until the owner has tried them on an iPhone.
 
-- [ ] 1. Dependencies and imports: move off `package:flutter/material.dart` and `cupertino.dart` (95 warnings), check third-party packages, verify screens on iPhone.
+- [x] 1. Dependencies and imports: moved to `material_ui` and `cupertino_ui` and upgraded go_router 14 to 18 (needed so routes keep their iOS push animation), with `caseSensitive: false` and `notifyRootObserver: false` to keep current behaviour. Analyzer 105 to 9 issues, 266 tests pass, iOS build compiles. **iPhone checks remain**: push animation and swipe-back on each tab, reader deep link, back gesture from nested screens, tab bar and glass buttons hiding under popups.
 - [ ] 2. iOS 26 floor: raise the deployment target in the Xcode project and Podfile, verify the build on iPhone.
 - [ ] 3. Decision docs: commit GLOSSARY.md, the ADRs and the plan; update PRODUCT.md and `docs/agent-conventions.md`.
 - [ ] 4. **Gate: proof of concept on iPhone.** An anchored menu from a Flutter sheet and a destructive alert from a branch route. Check navigating away, cancelling, an open keyboard, large text, VoiceOver and repeated presentation. If it fails, stop and fall back to Flutter-only styling.

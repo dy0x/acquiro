@@ -4,7 +4,7 @@ import 'package:acquiro/services/word_audio_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/data/preferences.dart';
 import 'package:acquiro/widgets/word_audio_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

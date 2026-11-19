@@ -8,7 +8,7 @@ import 'package:acquiro/widgets/verse_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acquiro/main.dart' show PrefsObserver;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acquiro/data/bsb_parser.dart';
 import 'package:acquiro/data/bsb_words_data.dart';
