@@ -9,7 +9,6 @@ import '../models/book.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
 import '../widgets/passage_selector_status.dart';
-import '../theme/reader_fonts.dart';
 
 /// A local book search and chapter chooser for the reader.
 class PassagePickerScreen extends ConsumerStatefulWidget {
@@ -101,7 +100,9 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
     final bibleAsync = ref.watch(bibleRepositoryProvider);
     final language = ref.watch(targetLanguageProvider);
     final colors = AppColors.of(context);
-    final fontFamily = readerFontFamily(language, ref.watch(fontStyleProvider));
+    final fontFamily = ref.watch(fontStyleProvider) == ReaderFontStyle.serif
+        ? 'NotoSerifSC'
+        : 'NotoSansSC';
 
     return bibleAsync.when(
       skipLoadingOnRefresh: false,
