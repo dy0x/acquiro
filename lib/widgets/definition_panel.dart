@@ -198,29 +198,40 @@ class _DefinitionPanelSheetState extends ConsumerState<_DefinitionPanelSheet> {
                           ],
                         ),
                         // The reading gets its own line so long pinyin
-                        // never wraps beside the characters.
+                        // never wraps beside the characters. Frequency sits
+                        // at the right of that line, under the controls,
+                        // and drops beneath the reading when both won't fit.
                         Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: _WordReading(
-                            selection: selection,
-                            colors: colors,
-                          ),
-                        ),
-                        if (frequency.isNotEmpty)
-                          // Full width so both lists always fit.
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2, right: 8),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                frequency,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.muted,
+                          padding: const EdgeInsets.only(top: 2),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              children: [
+                                _WordReading(
+                                  selection: selection,
+                                  colors: colors,
                                 ),
-                              ),
+                                if (frequency.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: Text(
+                                      frequency,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: colors.muted,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -362,6 +373,7 @@ class _WordReading extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             if (reading.isNotEmpty)
               Flexible(

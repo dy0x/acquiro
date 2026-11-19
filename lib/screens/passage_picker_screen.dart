@@ -462,13 +462,18 @@ class _BookRow extends StatelessWidget {
               ),
               if (translation.isNotEmpty) ...[
                 const SizedBox(width: 12),
+                // Right-aligned so the English names and chevrons form
+                // straight columns down the list.
                 Flexible(
-                  child: Text(
-                    translation,
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.muted, fontSize: 15),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      translation,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.muted, fontSize: 15),
+                    ),
                   ),
                 ),
               ],
