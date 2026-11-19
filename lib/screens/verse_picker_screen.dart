@@ -70,24 +70,28 @@ class VersePicker extends ConsumerWidget {
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 1,
+                sliver: SliverLayoutBuilder(
+                  builder: (context, constraints) => SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: ((constraints.crossAxisExtent + 10) / 54)
+                          .floor()
+                          .clamp(1, 5),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 1,
+                    ),
+                    itemCount: verseCount,
+                    itemBuilder: (context, index) {
+                      final num = index + 1;
+                      return _VerseTile(
+                        number: num,
+                        colors: colors,
+                        onTap: () => context.push(
+                          '/bible/book/$bookAbbr/$safeChapter/$num',
+                        ),
+                      );
+                    },
                   ),
-                  itemCount: verseCount,
-                  itemBuilder: (context, index) {
-                    final num = index + 1;
-                    return _VerseTile(
-                      number: num,
-                      colors: colors,
-                      onTap: () => context.push(
-                        '/bible/book/$bookAbbr/$safeChapter/$num',
-                      ),
-                    );
-                  },
                 ),
               ),
             ],

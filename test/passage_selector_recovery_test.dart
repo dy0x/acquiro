@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:acquiro/data/preferences.dart';
 import 'package:acquiro/theme/app_theme.dart';
 
@@ -19,64 +20,70 @@ class _ControlledBible extends BibleNotifier {
 }
 
 void main() {
-  for (final screen in <Widget>[
-    const BookListScreen(),
-    const ChapterGridScreen(bookAbbr: 'Gen'),
-    const VersePicker(bookAbbr: 'Gen', chapter: 1),
-    const ReaderScreen(bookAbbr: 'Gen', chapter: 1),
-  ]) {
-    testWidgets('${screen.runtimeType} retains back navigation during retry', (
-      tester,
-    ) async {
-      var attempts = 0;
-      final pending = Completer<BibleRepository>();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            bibleRepositoryProvider.overrideWith(
-              () => _ControlledBible(() {
-                attempts++;
-                if (attempts == 1)
-                  return Future.error(StateError('private details'));
-                return pending.future;
-              }),
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    for (final screen in <Widget>[
+      const BookListScreen(),
+      const ChapterGridScreen(bookAbbr: 'Gen'),
+      const VersePicker(bookAbbr: 'Gen', chapter: 1),
+      const ReaderScreen(bookAbbr: 'Gen', chapter: 1),
+    ]) {
+      testWidgets(
+        '${screen.runtimeType} retains back navigation during retry on $platform',
+        (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+          var attempts = 0;
+          final pending = Completer<BibleRepository>();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                bibleRepositoryProvider.overrideWith(
+                  () => _ControlledBible(() {
+                    attempts++;
+                    if (attempts == 1) {
+                      return Future.error(StateError('private details'));
+                    }
+                    return pending.future;
+                  }),
+                ),
+              ],
+              child: MaterialApp(
+                theme: buildTheme(AppThemeMode.light),
+                home: Builder(
+                  builder: (context) {
+                    return TextButton(
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+                      child: const Text('Choose passage'),
+                    );
+                  },
+                ),
+              ),
             ),
-          ],
-          child: MaterialApp(
-            theme: buildTheme(AppThemeMode.light),
-            home: Builder(
-              builder: (context) {
-                return TextButton(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => screen)),
-                  child: const Text('Choose passage'),
-                );
-              },
-            ),
-          ),
-        ),
+          );
+          await tester.tap(find.text('Choose passage'));
+          await tester.pumpAndSettle();
+          expect(find.text('Could not load the Bible.'), findsOneWidget);
+          expect(find.textContaining('private details'), findsNothing);
+          expect(find.byType(BackButton), findsOneWidget);
+          expect(attempts, 1);
+          await tester.tap(find.text('Retry'));
+          await tester.pump();
+          await tester.pump();
+          expect(attempts, 2);
+          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          expect(find.byType(BackButton), findsOneWidget);
+          pending.complete(await BibleRepository.load(languages: {}));
+          await tester.pumpAndSettle();
+          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(find.byType(BackButton), findsOneWidget);
+          await tester.tap(find.byType(BackButton));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.text('Choose passage'), findsOneWidget);
+        },
       );
-      await tester.tap(find.text('Choose passage'));
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load the Bible.'), findsOneWidget);
-      expect(find.textContaining('private details'), findsNothing);
-      expect(find.byType(BackButton), findsOneWidget);
-      expect(attempts, 1);
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
-      await tester.pump();
-      expect(attempts, 2);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byType(BackButton), findsOneWidget);
-      pending.complete(await BibleRepository.load(languages: {}));
-      await tester.pumpAndSettle();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byType(BackButton), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Choose passage'), findsOneWidget);
-    });
+    }
   }
 }
