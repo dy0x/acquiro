@@ -233,16 +233,23 @@ class _WordAudioViewState extends State<WordAudioView>
         if (widget.word != null) ...[
           Tooltip(
             message: _playing ? 'Stop audio' : 'Play word',
-            child: SkinButton(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.text,
+                foregroundColor: colors.background,
+                disabledBackgroundColor: colors.divider,
+                disabledForegroundColor: colors.muted,
+                minimumSize: const Size(double.infinity, 48),
+              ),
               onPressed: _playing
                   ? _stop
                   : _checking || _voice == null
                   ? null
                   : () => _play(false),
-              icon: _playing
-                  ? CupertinoIcons.stop_fill
-                  : CupertinoIcons.play_fill,
-              child: Text(
+              icon: Icon(
+                _playing ? CupertinoIcons.stop_fill : CupertinoIcons.play_fill,
+              ),
+              label: Text(
                 _playing
                     ? 'Stop audio'
                     : _checking
@@ -277,21 +284,21 @@ class _WordAudioViewState extends State<WordAudioView>
         if (_voices.isNotEmpty) ...[
           const SizedBox(height: 12),
           if (widget.word != null)
-            SkinGroup(
-              label: 'AUDIO',
-              children: [
-                SkinTile(
-                  icon: CupertinoIcons.speaker_2,
-                  label: 'Voice',
-                  subtitle:
-                      _voices
-                          .where((voice) => voice.id == _voice)
-                          .firstOrNull
-                          ?.label ??
-                      'Choose a voice',
-                  onTap: _playing ? null : _chooseVoice,
-                ),
-              ],
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Voice', style: TextStyle(color: colors.muted)),
+              subtitle: Text(
+                _voices
+                        .where((voice) => voice.id == _voice)
+                        .firstOrNull
+                        ?.label ??
+                    'Choose a voice',
+                style: TextStyle(color: colors.text),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Icon(CupertinoIcons.chevron_right, color: colors.text),
+              onTap: _playing ? null : _chooseVoice,
             )
           else
             Row(

@@ -214,4 +214,120 @@ void main() {
       });
     }
   }
+
+  testWidgets('a switch row reads its label and its switch as one node', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      AppThemeMode.light,
+      SkinGroup(
+        label: 'READING AIDS',
+        children: [
+          SkinTile(
+            icon: CupertinoIcons.textformat,
+            label: 'Pinyin',
+            trailing: Switch.adaptive(value: false, onChanged: (_) {}),
+            onTap: () {},
+          ),
+        ],
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byType(SkinTile)).label,
+      contains('Pinyin'),
+    );
+    handle.dispose();
+  });
+
+  for (final mode in AppThemeMode.values) {
+    testWidgets(
+      'a SkinGroup on a sheet differs from the sheet in ${mode.name}',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(mode, AppAccent.plum),
+            home: Builder(
+              builder: (context) => Scaffold(
+                backgroundColor: AppColors.of(context).surface,
+                body: const SkinGroup(
+                  label: 'TEXT',
+                  onSheet: true,
+                  children: [Text('One'), Text('Two')],
+                ),
+              ),
+            ),
+          ),
+        );
+        final colors = AppColors.of(tester.element(find.byType(SkinGroup)));
+        final card = tester.widget<Material>(
+          find.descendant(
+            of: find.byType(SkinGroup),
+            matching: find.byType(Material),
+          ),
+        );
+        expect(card.color, isNot(colors.surface));
+        expect(card.color, colors.divider);
+      },
+    );
+  }
+
+  for (final platform in platforms) {
+    testWidgets('SkinIconButton on ${platform.name} taps (44 pt on iOS)', (
+      tester,
+    ) async {
+      _onPlatform(platform);
+      var taps = 0;
+      await _pump(
+        tester,
+        AppThemeMode.light,
+        SkinIconButton(
+          icon: CupertinoIcons.xmark,
+          tooltip: 'Close',
+          onPressed: () => taps++,
+        ),
+      );
+      expect(
+        find.byType(CupertinoButton),
+        platform == TargetPlatform.iOS ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.byType(IconButton),
+        platform == TargetPlatform.iOS ? findsNothing : findsOneWidget,
+      );
+      if (platform == TargetPlatform.iOS) {
+        final size = tester.getSize(find.byTooltip('Close'));
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
+      }
+      await tester.tap(find.byTooltip('Close'));
+      expect(taps, 1);
+    });
+
+    testWidgets('SkinPage.fill gives its body the space on ${platform.name}', (
+      tester,
+    ) async {
+      _onPlatform(platform);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(AppThemeMode.light, AppAccent.plum),
+          home: const SkinPage.fill(
+            title: 'Listen',
+            body: Column(
+              children: [
+                Expanded(child: Center(child: Text('Transcript'))),
+                Text('Controls'),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final controls = tester.getBottomLeft(find.text('Controls')).dy;
+      final view =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(controls, closeTo(view, 2));
+    });
+  }
 }

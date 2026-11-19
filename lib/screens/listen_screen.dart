@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -52,162 +51,147 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
               .id;
     final session = state.session;
 
-    return LayoutBuilder(
-      builder: (context, constraints) => SkinPage(
-        title: 'Listen',
-        actions: [
-          IconButton(
-            tooltip: 'Transcript settings',
-            onPressed: () => showTranscriptSettingsSheet(
-              context,
-              locale: session?.locale ?? selectedLocale ?? 'zh-CN',
-            ),
-            icon: const Icon(CupertinoIcons.slider_horizontal_3),
+    return SkinPage.fill(
+      title: 'Listen',
+      actions: [
+        IconButton(
+          tooltip: 'Transcript settings',
+          onPressed: () => showTranscriptSettingsSheet(
+            context,
+            locale: session?.locale ?? selectedLocale ?? 'zh-CN',
           ),
-          IconButton(
-            tooltip: 'Saved transcripts',
-            onPressed: () => context.push('/listen/sessions'),
-            icon: const Icon(CupertinoIcons.clock),
-          ),
-        ],
+          icon: const Icon(CupertinoIcons.slider_horizontal_3),
+        ),
+        IconButton(
+          tooltip: 'Saved transcripts',
+          onPressed: () => context.push('/listen/sessions'),
+          icon: const Icon(CupertinoIcons.clock),
+        ),
+      ],
+      body: Column(
         children: [
-          SizedBox(
-            height:
-                (constraints.maxHeight -
-                        MediaQuery.paddingOf(context).top -
-                        (defaultTargetPlatform == TargetPlatform.iOS
-                            ? 96
-                            : kToolbarHeight))
-                    .clamp(0.0, double.infinity),
+          if (state.error != null)
+            _Notice(
+              text: state.error!,
+              icon: CupertinoIcons.info_circle,
+              onRetry: state.busy
+                  ? null
+                  : () {
+                      final controller = ref.read(
+                        transcriptionProvider.notifier,
+                      );
+                      if (state.capabilities == null) {
+                        controller.initialize();
+                      } else {
+                        controller.refresh();
+                      }
+                    },
+            ),
+          Expanded(
+            child: state.loading
+                ? const Center(child: SkinSpinner())
+                : session != null
+                ? TranscriptView(
+                    key: ValueKey(session.id),
+                    session: session,
+                    live: state.status.isActive,
+                  )
+                : _ListenWelcome(
+                    reason: state.capabilities?.supported != true
+                        ? state.capabilities?.reason
+                        : locales.isEmpty
+                        ? 'Mandarin transcription is not available on this device.'
+                        : null,
+                  ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: colors.border)),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (state.error != null)
-                  _Notice(
-                    text: state.error!,
-                    icon: CupertinoIcons.info_circle,
-                    onRetry: state.busy
+                if (state.status.isActive) ...[
+                  Text(
+                    state.status.label,
+                    style: TextStyle(color: colors.muted, fontSize: 13),
+                  ),
+                  if (state.status == TranscriptionStatus.preparing) ...[
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: state.progress == 0 ? null : state.progress,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'The Chinese model may need to download before your first session.',
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  if (state.status == TranscriptionStatus.recording ||
+                      state.status == TranscriptionStatus.paused)
+                    SkinButton(
+                      style: SkinButtonStyle.tinted,
+                      onPressed: state.busy
+                          ? null
+                          : () {
+                              final controller = ref.read(
+                                transcriptionProvider.notifier,
+                              );
+                              if (state.status == TranscriptionStatus.paused) {
+                                controller.resume();
+                              } else {
+                                controller.pause();
+                              }
+                            },
+                      icon: state.status == TranscriptionStatus.paused
+                          ? CupertinoIcons.mic
+                          : CupertinoIcons.pause_fill,
+                      child: Text(
+                        state.status == TranscriptionStatus.paused
+                            ? 'Resume listening'
+                            : 'Pause listening',
+                      ),
+                    ),
+                  SkinButton(
+                    onPressed: state.busy
                         ? null
-                        : () {
-                            final controller = ref.read(
-                              transcriptionProvider.notifier,
-                            );
-                            if (state.capabilities == null) {
-                              controller.initialize();
-                            } else {
-                              controller.refresh();
-                            }
-                          },
+                        : ref.read(transcriptionProvider.notifier).stop,
+                    icon: CupertinoIcons.stop_fill,
+                    child: const Text('Stop and save'),
                   ),
-                Expanded(
-                  child: state.loading
-                      ? const Center(child: SkinSpinner())
-                      : session != null
-                      ? TranscriptView(
-                          key: ValueKey(session.id),
-                          session: session,
-                          live: state.status.isActive,
-                        )
-                      : _ListenWelcome(
-                          reason: state.capabilities?.supported != true
-                              ? state.capabilities?.reason
-                              : locales.isEmpty
-                              ? 'Mandarin transcription is not available on this device.'
-                              : null,
-                        ),
-                ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  decoration: BoxDecoration(
-                    border: Border(top: BorderSide(color: colors.border)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (state.status.isActive) ...[
-                        Text(
-                          state.status.label,
-                          style: TextStyle(color: colors.muted, fontSize: 13),
-                        ),
-                        if (state.status == TranscriptionStatus.preparing) ...[
-                          const SizedBox(height: 8),
-                          LinearProgressIndicator(
-                            value: state.progress == 0 ? null : state.progress,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'The Chinese model may need to download before your first session.',
-                            style: TextStyle(color: colors.muted, fontSize: 12),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        if (state.status == TranscriptionStatus.recording ||
-                            state.status == TranscriptionStatus.paused)
-                          SkinButton(
-                            style: SkinButtonStyle.tinted,
-                            onPressed: state.busy
-                                ? null
-                                : () {
-                                    final controller = ref.read(
-                                      transcriptionProvider.notifier,
-                                    );
-                                    if (state.status ==
-                                        TranscriptionStatus.paused) {
-                                      controller.resume();
-                                    } else {
-                                      controller.pause();
-                                    }
-                                  },
-                            icon: state.status == TranscriptionStatus.paused
-                                ? CupertinoIcons.mic
-                                : CupertinoIcons.pause_fill,
-                            child: Text(
-                              state.status == TranscriptionStatus.paused
-                                  ? 'Resume listening'
-                                  : 'Pause listening',
-                            ),
-                          ),
-                        SkinButton(
-                          onPressed: state.busy
-                              ? null
-                              : ref.read(transcriptionProvider.notifier).stop,
-                          icon: CupertinoIcons.stop_fill,
-                          child: const Text('Stop and save'),
-                        ),
-                      ] else ...[
-                        if (selectedLocale != null)
-                          NativeMenuButton(
-                            label: 'Spoken Chinese',
-                            selected: selectedLocale,
-                            enabled: !state.busy,
-                            items: [
-                              for (final locale in locales)
-                                NativeMenuItem(locale.id, locale.name),
-                            ],
-                            onSelected: (locale) =>
-                                setState(() => _locale = locale),
-                          ),
-                        const SizedBox(height: 12),
-                        SkinButton(
-                          onPressed: selectedLocale == null || state.busy
-                              ? null
-                              : () => ref
-                                    .read(transcriptionProvider.notifier)
-                                    .start(selectedLocale),
-                          icon: CupertinoIcons.mic,
-                          child: Text(
-                            session == null ? 'Start listening' : 'New session',
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Transcription stays on your iPhone. Audio is not saved.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: colors.muted, fontSize: 12),
-                        ),
+                ] else ...[
+                  if (selectedLocale != null)
+                    NativeMenuButton(
+                      label: 'Spoken Chinese',
+                      selected: selectedLocale,
+                      enabled: !state.busy,
+                      items: [
+                        for (final locale in locales)
+                          NativeMenuItem(locale.id, locale.name),
                       ],
-                    ],
+                      onSelected: (locale) => setState(() => _locale = locale),
+                    ),
+                  const SizedBox(height: 12),
+                  SkinButton(
+                    onPressed: selectedLocale == null || state.busy
+                        ? null
+                        : () => ref
+                              .read(transcriptionProvider.notifier)
+                              .start(selectedLocale),
+                    icon: CupertinoIcons.mic,
+                    child: Text(
+                      session == null ? 'Start listening' : 'New session',
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Transcription stays on your iPhone. Audio is not saved.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colors.muted, fontSize: 12),
+                  ),
+                ],
               ],
             ),
           ),

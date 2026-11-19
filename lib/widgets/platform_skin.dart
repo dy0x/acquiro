@@ -11,13 +11,25 @@ class SkinPage extends StatelessWidget {
   final String title;
   final List<Widget> actions;
   final List<Widget> children;
+  final Widget? _fill;
 
   const SkinPage({
     super.key,
     required this.title,
     this.actions = const [],
     required this.children,
-  });
+  }) : _fill = null;
+
+  /// A page whose [body] fills the space under the bar and scrolls on its
+  /// own, such as a column with an expanding transcript. The page itself does
+  /// not scroll, so the large title stays expanded.
+  const SkinPage.fill({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    required Widget body,
+  }) : children = const [],
+       _fill = body;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +38,7 @@ class SkinPage extends StatelessWidget {
       return Scaffold(
         backgroundColor: colors.background,
         body: CustomScrollView(
+          physics: _fill == null ? null : const NeverScrollableScrollPhysics(),
           slivers: [
             CupertinoSliverNavigationBar(
               backgroundColor: colors.background.withAlpha(0xFF),
@@ -35,7 +48,10 @@ class SkinPage extends StatelessWidget {
               largeTitle: Text(title, style: TextStyle(color: colors.text)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
             ),
-            SliverList.list(children: children),
+            if (_fill case final fill?)
+              SliverFillRemaining(hasScrollBody: true, child: fill)
+            else
+              SliverList.list(children: children),
           ],
         ),
       );
@@ -50,7 +66,7 @@ class SkinPage extends StatelessWidget {
           child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
         ),
       ),
-      body: ListView(children: children),
+      body: _fill ?? ListView(children: children),
     );
   }
 }
@@ -79,12 +95,25 @@ class SkinSectionLabel extends StatelessWidget {
 }
 
 /// An inset grouped list section: a label over a rounded card of rows split
-/// by hairline separators. Drawn the same on every platform.
+/// by hairline separators. Drawn the same on every platform. Set [onSheet]
+/// inside a bottom sheet: sheets are painted `surface`, which is also the card
+/// fill on a page, so the card steps to the divider tone to stay visible.
 class SkinGroup extends StatelessWidget {
   final String label;
   final List<Widget> children;
+  final bool onSheet;
 
-  const SkinGroup({super.key, required this.label, required this.children});
+  /// Where the hairlines start; 50 clears a [SkinTile] icon, a row without one
+  /// uses its own left padding.
+  final double dividerIndent;
+
+  const SkinGroup({
+    super.key,
+    required this.label,
+    required this.children,
+    this.onSheet = false,
+    this.dividerIndent = 50,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +125,7 @@ class SkinGroup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Material(
-            color: colors.groupedFill,
+            color: onSheet ? colors.divider : colors.groupedFill,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -108,8 +137,10 @@ class SkinGroup extends StatelessWidget {
                     Divider(
                       height: 0.5,
                       thickness: 0.5,
-                      indent: 50,
-                      color: colors.border,
+                      indent: dividerIndent,
+                      color: onSheet
+                          ? colors.muted.withAlpha(77)
+                          : colors.border,
                     ),
                   child,
                 ],
@@ -155,34 +186,37 @@ class SkinTile extends StatelessWidget {
                 size: 18,
                 color: colors.verseNumber,
               ));
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: colors.muted),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(fontSize: 16, color: colors.text),
-                    ),
-                    if (subtitle != null)
+    // One node, so a screen reader reads the label with its switch.
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: colors.muted),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle!,
-                        style: TextStyle(fontSize: 12, color: colors.muted),
+                        label,
+                        style: TextStyle(fontSize: 16, color: colors.text),
                       ),
-                  ],
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: TextStyle(fontSize: 12, color: colors.muted),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              ?trailing,
-            ],
+                ?trailing,
+              ],
+            ),
           ),
         ),
       ),
@@ -201,12 +235,17 @@ class SkinButton extends StatelessWidget {
   final Widget child;
   final IconData? icon;
 
+  /// Overrides the label colour of a [SkinButtonStyle.plain] button, for back
+  /// buttons that read as ink rather than accent.
+  final Color? foreground;
+
   const SkinButton({
     super.key,
     this.style = SkinButtonStyle.filled,
     required this.onPressed,
     required this.child,
     this.icon,
+    this.foreground,
   });
 
   @override
@@ -216,15 +255,15 @@ class SkinButton extends StatelessWidget {
 
   Widget _cupertino(BuildContext context) {
     final colors = AppColors.of(context);
-    final (fill, foreground) = switch (style) {
+    final (fill, labelColor) = switch (style) {
       SkinButtonStyle.filled => (colors.accent, colors.background),
       SkinButtonStyle.tinted => (colors.accentWash, colors.accent),
-      SkinButtonStyle.plain => (null, colors.accent),
+      SkinButtonStyle.plain => (null, foreground ?? colors.accent),
     };
     return CupertinoButton(
       onPressed: onPressed,
       color: fill,
-      foregroundColor: foreground,
+      foregroundColor: labelColor,
       minimumSize: const Size(44, 44),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       // CupertinoButton only takes a radius; one this large draws a capsule.
@@ -240,6 +279,9 @@ class SkinButton extends StatelessWidget {
 
   Widget _material() {
     final icon = this.icon == null ? null : Icon(this.icon, size: 18);
+    final textStyle = foreground == null
+        ? null
+        : TextButton.styleFrom(foregroundColor: foreground);
     return switch (style) {
       SkinButtonStyle.filled =>
         icon == null
@@ -255,9 +297,59 @@ class SkinButton extends StatelessWidget {
               ),
       SkinButtonStyle.plain =>
         icon == null
-            ? TextButton(onPressed: onPressed, child: child)
-            : TextButton.icon(onPressed: onPressed, icon: icon, label: child),
+            ? TextButton(onPressed: onPressed, style: textStyle, child: child)
+            : TextButton.icon(
+                onPressed: onPressed,
+                style: textStyle,
+                icon: icon,
+                label: child,
+              ),
     };
+  }
+}
+
+/// An icon-only button with a 44 pt target. On iOS it is a [CupertinoButton]
+/// with system press feedback; elsewhere an [IconButton]. A null [onPressed]
+/// disables it. [color] defaults to the reading theme's text colour on iOS and
+/// to the Material default elsewhere.
+class SkinIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Color? color;
+  final double size;
+
+  const SkinIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.color,
+    this.size = 22,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isIOS) {
+      return IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, size: size, color: color),
+      );
+    }
+    return Tooltip(
+      message: tooltip,
+      child: CupertinoButton(
+        minimumSize: const Size(44, 44),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        child: Icon(
+          icon,
+          size: size,
+          color: color ?? AppColors.of(context).text,
+        ),
+      ),
+    );
   }
 }
 

@@ -34,14 +34,20 @@ class AiApiScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 20),
           children: [
             if (ref.watch(credentialsClearedProvider))
-              const Text(
-                'Previously saved API keys were removed. Enter them again to use cloud AI.',
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Text(
+                  'Previously saved API keys were removed. Enter them again to use cloud AI.',
+                ),
               ),
             if (ref.watch(credentialStorageErrorProvider))
-              Semantics(
-                liveRegion: true,
-                child: const Text(
-                  'Could not open secure storage. Restart the app to try again.',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    'Could not open secure storage. Restart the app to try again.',
+                  ),
                 ),
               ),
             SkinGroup(
@@ -94,12 +100,10 @@ class AiApiScreen extends ConsumerWidget {
                       loading: () => 'Checking availability…',
                       error: (_, _) => 'Could not check Apple AI.',
                     ),
-                    trailing: IconButton(
+                    trailing: SkinIconButton(
+                      icon: CupertinoIcons.arrow_clockwise,
+                      color: colors.muted,
                       tooltip: 'Check again',
-                      icon: Icon(
-                        CupertinoIcons.arrow_clockwise,
-                        color: colors.muted,
-                      ),
                       onPressed: () =>
                           ref.invalidate(appleAiAvailabilityProvider),
                     ),
@@ -117,10 +121,6 @@ class AiApiScreen extends ConsumerWidget {
                             .isEmpty
                         ? 'Not set — tap to add'
                         : 'Set — tap to change',
-                    trailing: Icon(
-                      CupertinoIcons.chevron_right,
-                      color: colors.muted,
-                    ),
                     onTap: () => _edit(
                       context,
                       title: '${provider.label} API Key',

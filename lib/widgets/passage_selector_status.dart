@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'platform_skin.dart';
+
 /// Keeps the current selector route and its back button available during reloads.
 class PassageSelectorStatus extends StatelessWidget {
   final String title;
@@ -24,15 +26,15 @@ class PassageSelectorStatus extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (message == null)
-                const CircularProgressIndicator(
-                  strokeWidth: 1.5,
-                  semanticsLabel: 'Loading passage',
+                Semantics(
+                  label: 'Loading passage',
+                  child: const SkinSpinner(size: 28),
                 )
               else
                 Text(message!, textAlign: TextAlign.center),
               if (onRetry != null) ...[
                 const SizedBox(height: 16),
-                FilledButton(onPressed: onRetry, child: const Text('Retry')),
+                SkinButton(onPressed: onRetry, child: const Text('Retry')),
               ],
             ],
           ),

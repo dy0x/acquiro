@@ -7,8 +7,6 @@ import 'package:acquiro/widgets/native_menu_button.dart';
 import 'package:acquiro/widgets/word_audio_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart';
-import 'package:acquiro/widgets/platform_skin.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
@@ -63,18 +61,6 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
-
-  testWidgets('iOS word playback uses a system skin button', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    await showAudio(tester);
-    final button = find.widgetWithText(SkinButton, 'Play word');
-    expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
-    await tester.tap(button);
-    await tester.pumpAndSettle();
-    expect(calls.last.method, 'speak');
-    expect(calls.last.arguments['text'], '你好');
-  });
 
   testWidgets('new lookup reloads a voice selected elsewhere', (tester) async {
     await showAudio(tester);

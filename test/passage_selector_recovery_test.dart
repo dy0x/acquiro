@@ -10,6 +10,7 @@ import 'package:acquiro/screens/verse_picker_screen.dart';
 import 'package:acquiro/screens/reader_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:acquiro/widgets/platform_skin.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ControlledBible extends BibleNotifier {
@@ -72,11 +73,11 @@ void main() {
           await tester.pump();
           await tester.pump();
           expect(attempts, 2);
-          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          expect(find.byType(SkinSpinner), findsOneWidget);
           expect(find.byType(BackButton), findsOneWidget);
           pending.complete(await BibleRepository.load(languages: {}));
           await tester.pumpAndSettle();
-          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(find.byType(SkinSpinner), findsNothing);
           expect(find.byType(BackButton), findsOneWidget);
           await tester.tap(find.byType(BackButton));
           await tester.pump();
