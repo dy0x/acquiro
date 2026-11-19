@@ -7,6 +7,7 @@ import '../models/ai_configuration.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/native_menu_button.dart';
+import '../widgets/platform_skin.dart';
 import '../services/credential_store.dart';
 
 class AiApiScreen extends ConsumerWidget {
@@ -28,157 +29,181 @@ class AiApiScreen extends ConsumerWidget {
     final models = {...presets, model};
     return Scaffold(
       appBar: AppBar(title: const Text('AI API')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (ref.watch(credentialsClearedProvider))
-            const Text(
-              'Previously saved API keys were removed. Enter them again to use cloud AI.',
-            ),
-          if (ref.watch(credentialStorageErrorProvider))
-            Semantics(
-              liveRegion: true,
-              child: const Text(
-                'Could not open secure storage. Restart the app to try again.',
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 20),
+          children: [
+            if (ref.watch(credentialsClearedProvider))
+              const Text(
+                'Previously saved API keys were removed. Enter them again to use cloud AI.',
               ),
-            ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              'AI Powered features',
-              style: TextStyle(color: colors.text),
-            ),
-            subtitle: Text(
-              'Enable explanations and language learning tools.',
-              style: TextStyle(color: colors.muted),
-            ),
-            activeThumbColor: colors.text,
-            activeTrackColor: colors.accent,
-            value: ref.watch(premiumEnabledProvider),
-            onChanged: (enabled) {
-              ref.read(premiumEnabledProvider.notifier).state = enabled;
-            },
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'AI provider',
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          NativeMenuButton(
-            label: 'Provider',
-            selected: provider,
-            items: [
-              for (final option in AiProvider.values)
-                NativeMenuItem(option, option.label),
-            ],
-            onSelected: (value) =>
-                ref.read(aiProviderProvider.notifier).state = value,
-          ),
-          const SizedBox(height: 16),
-          if (provider == AiProvider.apple) ...[
-            Text(
-              'Runs offline without an API key or per-request charges. Language explanations may be less reliable than cloud models.',
-              style: TextStyle(color: colors.muted, height: 1.5),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                appleAvailability.when(
-                  data: (value) => value,
-                  loading: () => 'Checking availability…',
-                  error: (_, _) => 'Could not check Apple AI.',
+            if (ref.watch(credentialStorageErrorProvider))
+              Semantics(
+                liveRegion: true,
+                child: const Text(
+                  'Could not open secure storage. Restart the app to try again.',
                 ),
-                style: TextStyle(color: colors.text),
               ),
-              trailing: IconButton(
-                tooltip: 'Check again',
-                icon: Icon(CupertinoIcons.arrow_clockwise, color: colors.muted),
-                onPressed: () => ref.invalidate(appleAiAvailabilityProvider),
-              ),
+            SkinGroup(
+              label: 'AI SETTINGS',
+              children: [
+                SkinTile(
+                  icon: CupertinoIcons.sparkles,
+                  label: 'AI Powered features',
+                  subtitle: 'Enable explanations and language learning tools.',
+                  onTap: () => ref.read(premiumEnabledProvider.notifier).state =
+                      !ref.read(premiumEnabledProvider),
+                  trailing: Switch.adaptive(
+                    activeThumbColor: colors.text,
+                    activeTrackColor: colors.accent,
+                    value: ref.watch(premiumEnabledProvider),
+                    onChanged: (enabled) {
+                      ref.read(premiumEnabledProvider.notifier).state = enabled;
+                    },
+                  ),
+                ),
+                SkinTile(
+                  icon: CupertinoIcons.sparkles,
+                  label: 'AI provider',
+                  trailing: SizedBox(
+                    width: MediaQuery.sizeOf(context).width * 0.4,
+                    child: NativeMenuButton(
+                      label: 'Provider',
+                      selected: provider,
+                      items: [
+                        for (final option in AiProvider.values)
+                          NativeMenuItem(option, option.label),
+                      ],
+                      onSelected: (value) =>
+                          ref.read(aiProviderProvider.notifier).state = value,
+                    ),
+                  ),
+                ),
+                if (provider == AiProvider.apple) ...[
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      'Runs offline without an API key or per-request charges. Language explanations may be less reliable than cloud models.',
+                      style: TextStyle(color: colors.muted, height: 1.5),
+                    ),
+                  ),
+                  SkinTile(
+                    icon: CupertinoIcons.info,
+                    label: appleAvailability.when(
+                      data: (value) => value,
+                      loading: () => 'Checking availability…',
+                      error: (_, _) => 'Could not check Apple AI.',
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Check again',
+                      icon: Icon(
+                        CupertinoIcons.arrow_clockwise,
+                        color: colors.muted,
+                      ),
+                      onPressed: () =>
+                          ref.invalidate(appleAiAvailabilityProvider),
+                    ),
+                  ),
+                ] else ...[
+                  SkinTile(
+                    icon: CupertinoIcons.lock,
+                    label: provider == AiProvider.openAi
+                        ? 'OpenAI API Key'
+                        : 'DeepSeek API Key',
+                    subtitle:
+                        (provider == AiProvider.openAi
+                                ? openAiKey
+                                : deepSeekKey)
+                            .isEmpty
+                        ? 'Not set — tap to add'
+                        : 'Set — tap to change',
+                    trailing: Icon(
+                      CupertinoIcons.chevron_right,
+                      color: colors.muted,
+                    ),
+                    onTap: () => _edit(
+                      context,
+                      title: '${provider.label} API Key',
+                      current: provider == AiProvider.openAi
+                          ? openAiKey
+                          : deepSeekKey,
+                      secret: true,
+                      description:
+                          'Used only with ${provider == AiProvider.openAi ? 'api.openai.com' : 'api.deepseek.com'}. API usage is billed by the provider.',
+                      save: (value) async {
+                        await ref
+                            .read(credentialStoreProvider)
+                            .save(
+                              provider == AiProvider.openAi
+                                  ? 'openAiApiKey'
+                                  : 'deepSeekApiKey',
+                              value,
+                            );
+                        if (provider == AiProvider.openAi) {
+                          ref.read(openAiApiKeyProvider.notifier).state = value;
+                        } else {
+                          ref.read(deepSeekApiKeyProvider.notifier).state =
+                              value;
+                        }
+                      },
+                    ),
+                  ),
+                  SkinTile(
+                    icon: CupertinoIcons.gear,
+                    label: 'Model',
+                    trailing: SizedBox(
+                      width: MediaQuery.sizeOf(context).width * 0.4,
+                      child: NativeMenuButton(
+                        label: 'Model',
+                        selected: model,
+                        items: [
+                          for (final name in models) NativeMenuItem(name, name),
+                        ],
+                        onSelected: (value) {
+                          if (provider == AiProvider.openAi) {
+                            ref.read(openAiModelProvider.notifier).state =
+                                value;
+                          } else {
+                            ref.read(deepSeekModelProvider.notifier).state =
+                                value;
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  SkinButton(
+                    style: SkinButtonStyle.plain,
+                    onPressed: () => _edit(
+                      context,
+                      title: 'Custom model',
+                      current: model,
+                      description:
+                          'Enter a model ID supported by ${provider.label}.',
+                      save: (value) async {
+                        if (value.isEmpty) return;
+                        if (provider == AiProvider.openAi) {
+                          ref.read(openAiModelProvider.notifier).state = value;
+                        } else {
+                          ref.read(deepSeekModelProvider.notifier).state =
+                              value;
+                        }
+                      },
+                    ),
+                    child: const Text('Enter another model ID'),
+                  ),
+                  if (provider == AiProvider.deepSeek)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'Flash is the lower-cost choice. deepseek-flash is the current name for the successor to deepseek-v4-flash.',
+                        style: TextStyle(color: colors.muted, height: 1.5),
+                      ),
+                    ),
+                ],
+              ],
             ),
-          ] else ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                provider == AiProvider.openAi
-                    ? 'OpenAI API Key'
-                    : 'DeepSeek API Key',
-                style: TextStyle(color: colors.text),
-              ),
-              subtitle: Text(
-                (provider == AiProvider.openAi ? openAiKey : deepSeekKey)
-                        .isEmpty
-                    ? 'Not set — tap to add'
-                    : 'Set — tap to change',
-                style: TextStyle(color: colors.muted),
-              ),
-              trailing: Icon(CupertinoIcons.chevron_right, color: colors.muted),
-              onTap: () => _edit(
-                context,
-                title: '${provider.label} API Key',
-                current: provider == AiProvider.openAi
-                    ? openAiKey
-                    : deepSeekKey,
-                secret: true,
-                description:
-                    'Used only with ${provider == AiProvider.openAi ? 'api.openai.com' : 'api.deepseek.com'}. API usage is billed by the provider.',
-                save: (value) async {
-                  await ref
-                      .read(credentialStoreProvider)
-                      .save(
-                        provider == AiProvider.openAi
-                            ? 'openAiApiKey'
-                            : 'deepSeekApiKey',
-                        value,
-                      );
-                  if (provider == AiProvider.openAi) {
-                    ref.read(openAiApiKeyProvider.notifier).state = value;
-                  } else {
-                    ref.read(deepSeekApiKeyProvider.notifier).state = value;
-                  }
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text('Model', style: TextStyle(color: colors.muted)),
-            const SizedBox(height: 8),
-            NativeMenuButton(
-              label: 'Model',
-              selected: model,
-              items: [for (final name in models) NativeMenuItem(name, name)],
-              onSelected: (value) {
-                if (provider == AiProvider.openAi) {
-                  ref.read(openAiModelProvider.notifier).state = value;
-                } else {
-                  ref.read(deepSeekModelProvider.notifier).state = value;
-                }
-              },
-            ),
-            TextButton(
-              onPressed: () => _edit(
-                context,
-                title: 'Custom model',
-                current: model,
-                description: 'Enter a model ID supported by ${provider.label}.',
-                save: (value) async {
-                  if (value.isEmpty) return;
-                  if (provider == AiProvider.openAi) {
-                    ref.read(openAiModelProvider.notifier).state = value;
-                  } else {
-                    ref.read(deepSeekModelProvider.notifier).state = value;
-                  }
-                },
-              ),
-              child: const Text('Enter another model ID'),
-            ),
-            if (provider == AiProvider.deepSeek)
-              Text(
-                'Flash is the lower-cost choice. deepseek-flash is the current name for the successor to deepseek-v4-flash.',
-                style: TextStyle(color: colors.muted, height: 1.5),
-              ),
           ],
-        ],
+        ),
       ),
     );
   }

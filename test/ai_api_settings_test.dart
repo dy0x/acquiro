@@ -5,6 +5,7 @@ import 'package:acquiro/screens/ai_api_screen.dart';
 import 'package:acquiro/services/ai_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/native_menu_button.dart';
+import 'package:acquiro/widgets/platform_skin.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Available'), findsOneWidget);
     expect(container.read(premiumEnabledProvider), isFalse);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(container.read(premiumEnabledProvider), isTrue);
     expect(find.text('AI Powered features'), findsOneWidget);
@@ -75,6 +76,19 @@ void main() {
     await tester.tap(find.text('deepseek-v4-pro').last);
     await tester.pumpAndSettle();
     expect(container.read(deepSeekModelProvider), 'deepseek-v4-pro');
+    for (final row in find.byType(SkinTile).evaluate()) {
+      expect(
+        tester.getSize(find.byWidget(row.widget)).height,
+        greaterThanOrEqualTo(44),
+      );
+    }
+    await tester.ensureVisible(find.text('Enter another model ID'));
+    await tester.tap(find.text('Enter another model ID'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'custom-model');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(container.read(deepSeekModelProvider), 'custom-model');
     expect(tester.takeException(), isNull);
   });
 }
