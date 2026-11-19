@@ -1,5 +1,4 @@
 import '../models/verse.dart';
-import 'bible_repository.dart';
 
 class SearchResultGroup {
   final String bookAbbr;
@@ -27,21 +26,6 @@ class SearchResultGroup {
       englishVerse: englishVerse ?? this.englishVerse,
     );
   }
-}
-
-List<SearchResultGroup> buildSearchResultGroups({
-  required BibleRepository bible,
-  required String query,
-  required BibleLanguage targetLanguage,
-  required BibleLanguage englishLanguage,
-}) {
-  if (query.isEmpty) return const [];
-  final targetResults = bible.search(query, targetLanguage);
-  final englishResults = bible.search(query, englishLanguage);
-  return groupSearchResults(
-    targetResults: targetResults,
-    englishResults: englishResults,
-  );
 }
 
 List<SearchResultGroup> groupSearchResults({
