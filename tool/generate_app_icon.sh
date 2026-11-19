@@ -36,12 +36,17 @@ svg none '#F6F1E7' '#C9A24D' > "$src/dark.svg"
 # Tinted: greyscale on transparent; iOS applies the tint by luminance.
 svg none '#FFFFFF' '#8C8C8C' > "$src/tinted.svg"
 
-# Dev flavor: the dark-palette mark, shrunk above an amber DEV band.
-svg '#0E1A33' '#F6F1E7' '#C9A24D' 'translate(11 -2.6) scale(0.78)' \
-  '<rect y="75" width="100" height="25" fill="#F2B040"/><text x="50" y="94" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="800" font-size="17" letter-spacing="1" fill="#000">DEV</text>' \
-  > "$src/dev.svg"
+# Dev flavor: the mark shrunk above a DEV band, in all three appearances.
+dev_t='translate(11 -2.6) scale(0.78)'
+band() { echo "<rect y=\"75\" width=\"100\" height=\"25\" fill=\"$1\"/><text x=\"50\" y=\"94\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-weight=\"800\" font-size=\"17\" letter-spacing=\"1\" fill=\"$2\">DEV</text>"; }
+svg '#F6F1E7' '#13213F' '#A97A26' "$dev_t" "$(band '#F2B040' '#000')" > "$src/dev.svg"
+svg none '#F6F1E7' '#C9A24D' "$dev_t" "$(band '#F2B040' '#000')" > "$src/dev-dark.svg"
+svg none '#FFFFFF' '#8C8C8C' "$dev_t" "$(band '#BFBFBF' '#000')" > "$src/dev-tinted.svg"
 
-rsvg-convert "$src/dev.svg" | magick - -alpha remove -alpha off "PNG24:$root/ios/Runner/Assets.xcassets/AppIconDev.appiconset/Dev.png"
+dev_out="$root/ios/Runner/Assets.xcassets/AppIconDev.appiconset"
+rsvg-convert "$src/dev.svg" | magick - -background '#F6F1E7' -alpha remove -alpha off "PNG24:$dev_out/Dev.png"
+rsvg-convert "$src/dev-dark.svg" -o "$dev_out/Dev-dark.png"
+rsvg-convert "$src/dev-tinted.svg" -o "$dev_out/Dev-tinted.png"
 rsvg-convert "$src/light.svg" | magick - -background '#F6F1E7' -alpha remove -alpha off "PNG24:$out/Icon-App-1024x1024@1x.png"
 rsvg-convert "$src/dark.svg" -o "$out/Icon-App-1024x1024@1x-dark.png"
 rsvg-convert "$src/tinted.svg" -o "$out/Icon-App-1024x1024@1x-tinted.png"
