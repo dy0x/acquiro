@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/bible_repository.dart';
 import '../data/preferences.dart';
+import '../data/search_history_provider.dart';
 import '../data/search_results.dart';
 import '../models/book.dart';
 import '../models/language.dart';
@@ -26,6 +28,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
   Timer? _debounce;
+  Timer? _dwell;
   List<SearchResultGroup> _results = [];
   String _query = '';
   bool _loading = false;
@@ -35,6 +38,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _dwell?.cancel();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -85,18 +89,43 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _loading = false;
       _notice = notice;
     });
+    if (_results.isNotEmpty) {
+      _dwell = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted && searchToken == _searchToken) _record(query);
+      });
+    }
   }
+
+  void _record(String query) =>
+      ref.read(searchHistoryProvider.notifier).add(query);
 
   void _onChanged(String query) {
     _searchToken++;
+    _dwell?.cancel();
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), () {
       _runSearch(query);
     });
   }
 
+  void _onSubmitted(String query) {
+    _debounce?.cancel();
+    _dwell?.cancel();
+    _record(query);
+    _runSearch(query);
+  }
+
+  void _searchFromHistory(String query) {
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    _onSubmitted(query);
+  }
+
   void _clear() {
     _debounce?.cancel();
+    _dwell?.cancel();
     _searchToken++;
     _controller.clear();
     setState(() {
@@ -112,6 +141,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final colors = AppColors.of(context);
     final targetLang = ref.watch(targetLanguageProvider);
     final englishVersion = ref.watch(englishBibleVersionProvider);
+    final history = ref.watch(searchHistoryProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -148,6 +178,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 controller: _controller,
                 focusNode: _focusNode,
                 onChanged: _onChanged,
+                onSubmitted: _onSubmitted,
+                textInputAction: TextInputAction.search,
                 style: TextStyle(fontSize: 16, color: colors.text),
                 decoration: InputDecoration(
                   hintText: targetLang == TargetLanguage.chineseCUV
@@ -179,7 +211,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           if (_notice != null) _SearchNotice(message: _notice!, colors: colors),
           Expanded(
             child: _query.isEmpty
-                ? _EmptyState(colors: colors, targetLang: targetLang)
+                ? history.isEmpty
+                      ? _EmptyState(colors: colors, targetLang: targetLang)
+                      : RecentSearches(
+                          history: history,
+                          colors: colors,
+                          targetLang: targetLang,
+                          onSelect: _searchFromHistory,
+                        )
                 : _loading
                 ? Center(
                     child: CircularProgressIndicator(
@@ -195,6 +234,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     colors: colors,
                     targetLang: targetLang,
                     englishVersion: englishVersion,
+                    onResultTap: () => _record(_query),
                   ),
           ),
         ],
@@ -232,6 +272,7 @@ class SearchResultsList extends StatelessWidget {
   final AppColors colors;
   final TargetLanguage targetLang;
   final EnglishBibleVersion englishVersion;
+  final VoidCallback? onResultTap;
 
   const SearchResultsList({
     super.key,
@@ -240,6 +281,7 @@ class SearchResultsList extends StatelessWidget {
     required this.colors,
     required this.targetLang,
     required this.englishVersion,
+    this.onResultTap,
   });
 
   String _ref(SearchResultGroup result) {
@@ -268,13 +310,16 @@ class SearchResultsList extends StatelessWidget {
 
         final result = results[index];
         return InkWell(
-          onTap: () => context.push(
-            Uri(
-              path:
-                  '/bible/book/${result.bookAbbr}/${result.chapter}/${result.verse}',
-              queryParameters: {'search': query},
-            ).toString(),
-          ),
+          onTap: () {
+            onResultTap?.call();
+            context.push(
+              Uri(
+                path:
+                    '/bible/book/${result.bookAbbr}/${result.chapter}/${result.verse}',
+                queryParameters: {'search': query},
+              ).toString(),
+            );
+          },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
@@ -414,6 +459,281 @@ class _HighlightedText extends StatelessWidget {
       start = index + query.length;
     }
     return Text.rich(TextSpan(children: spans));
+  }
+}
+
+class RecentSearches extends ConsumerStatefulWidget {
+  final List<String> history;
+  final AppColors colors;
+  final TargetLanguage targetLang;
+  final ValueChanged<String> onSelect;
+
+  const RecentSearches({
+    super.key,
+    required this.history,
+    required this.colors,
+    required this.targetLang,
+    required this.onSelect,
+  });
+
+  static const collapsedCount = 8;
+
+  @override
+  ConsumerState<RecentSearches> createState() => _RecentSearchesState();
+}
+
+class _RecentSearchesState extends ConsumerState<RecentSearches> {
+  bool _expanded = false;
+
+  SearchHistoryNotifier get _history =>
+      ref.read(searchHistoryProvider.notifier);
+
+  Future<void> _confirmClear() async {
+    final colors = widget.colors;
+    final confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (dialogContext) => CupertinoTheme(
+        data: CupertinoThemeData(brightness: Theme.of(context).brightness),
+        child: CupertinoAlertDialog(
+          title: const Text('Clear all recent searches?'),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text('Cancel', style: TextStyle(color: colors.text)),
+            ),
+            CupertinoDialogAction(
+              isDestructiveAction: true,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true && mounted) _history.clear();
+  }
+
+  Future<void> _confirmRemove(String query) async {
+    final colors = widget.colors;
+    final remove = await showCupertinoModalPopup<bool>(
+      context: context,
+      builder: (sheetContext) => CupertinoTheme(
+        data: CupertinoThemeData(brightness: Theme.of(context).brightness),
+        child: CupertinoActionSheet(
+          actions: [
+            CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              onPressed: () => Navigator.of(sheetContext).pop(true),
+              child: Text(
+                'Remove "$query"',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontFamilyFallback: ['NotoSansSC']),
+              ),
+            ),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(sheetContext).pop(false),
+            child: Text('Cancel', style: TextStyle(color: colors.text)),
+          ),
+        ),
+      ),
+    );
+    if (remove == true && mounted) _history.remove(query);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final history = widget.history;
+    final overflow = history.length > RecentSearches.collapsedCount;
+    final visible = overflow && !_expanded
+        ? history.take(RecentSearches.collapsedCount)
+        : history;
+    final maxChipWidth = MediaQuery.sizeOf(context).width * 0.6;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.targetLang == TargetLanguage.chineseCUV
+                    ? '最近搜索'
+                    : 'Recent searches',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: colors.muted,
+                ),
+              ),
+            ),
+            Semantics(
+              container: true,
+              button: true,
+              label: 'Clear all recent searches',
+              onTap: _confirmClear,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _confirmClear,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    CupertinoIcons.trash,
+                    size: 18,
+                    color: colors.muted,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        AnimatedSize(
+          duration: duration,
+          curve: Curves.easeOut,
+          alignment: Alignment.topLeft,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final query in visible)
+                _HistoryChip(
+                  query: query,
+                  colors: colors,
+                  maxWidth: maxChipWidth,
+                  onTap: () => widget.onSelect(query),
+                  onRemove: () => _confirmRemove(query),
+                ),
+              if (overflow)
+                _ExpandButton(
+                  expanded: _expanded,
+                  colors: colors,
+                  duration: duration,
+                  onTap: () => setState(() => _expanded = !_expanded),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HistoryChip extends StatelessWidget {
+  final String query;
+  final AppColors colors;
+  final double maxWidth;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  const _HistoryChip({
+    required this.query,
+    required this.colors,
+    required this.maxWidth,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: query,
+      hint: 'Search again',
+      onTap: onTap,
+      onLongPress: onRemove,
+      excludeSemantics: true,
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Remove from recent searches'):
+            onRemove,
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onLongPress: onRemove,
+        child: Container(
+          constraints: BoxConstraints(minHeight: 36, maxWidth: maxWidth),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: colors.groupedFill,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: colors.border, width: 0.5),
+          ),
+          child: Text(
+            query,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              color: colors.text,
+              fontFamilyFallback: const ['NotoSansSC'],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpandButton extends StatelessWidget {
+  final bool expanded;
+  final AppColors colors;
+  final Duration duration;
+  final VoidCallback onTap;
+
+  const _ExpandButton({
+    required this.expanded,
+    required this.colors,
+    required this.duration,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: expanded
+          ? 'Show fewer recent searches'
+          : 'Show all recent searches',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: colors.groupedFill,
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.border, width: 0.5),
+          ),
+          child: AnimatedRotation(
+            turns: expanded ? 0.5 : 0,
+            duration: duration,
+            curve: Curves.easeOut,
+            child: Icon(
+              CupertinoIcons.chevron_down,
+              size: 16,
+              color: colors.muted,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
