@@ -67,7 +67,11 @@ class AiApiScreen extends ConsumerWidget {
           DropdownButtonFormField<AiProvider>(
             initialValue: provider,
             dropdownColor: colors.surface,
-            style: TextStyle(color: colors.text, fontSize: 15),
+            style: TextStyle(
+              color: colors.text,
+              fontFamily: 'NotoSansSC',
+              fontSize: 15,
+            ),
             decoration: const InputDecoration(labelText: 'Provider'),
             items: [
               for (final option in AiProvider.values)
@@ -149,7 +153,11 @@ class AiApiScreen extends ConsumerWidget {
               key: ValueKey('${provider.name}:$model'),
               initialValue: model,
               dropdownColor: colors.surface,
-              style: TextStyle(color: colors.text, fontSize: 15),
+              style: TextStyle(
+                color: colors.text,
+                fontFamily: 'NotoSansSC',
+                fontSize: 15,
+              ),
               decoration: const InputDecoration(labelText: 'Model'),
               items: [
                 for (final name in models)

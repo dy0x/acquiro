@@ -24,7 +24,6 @@ import '../services/chinese_tones.dart';
 import 'word_audio_view.dart';
 import '../services/word_audio_service.dart';
 import 'character_components_view.dart';
-import '../theme/reader_fonts.dart';
 
 final definitionImageSearchProvider = Provider<ImageSearchService>(
   (ref) => imageSearchService,
@@ -1276,10 +1275,7 @@ class _StructuredAiView extends ConsumerWidget {
           AiTask.examples => _buildExamples(
             context,
             text,
-            readerFontFamily(
-              ref.watch(targetLanguageProvider),
-              ref.watch(fontStyleProvider),
-            ),
+            ref.watch(fontStyleProvider),
           ),
           AiTask.explain => _buildExplain(context, text),
           AiTask.breakdown => _buildBreakdown(context, text),
@@ -1292,7 +1288,7 @@ class _StructuredAiView extends ConsumerWidget {
   List<Widget> _buildExamples(
     BuildContext context,
     String text,
-    String fontFamily,
+    ReaderFontStyle fontStyle,
   ) {
     final colors = AppColors.of(context);
     final examples = parseExampleSentences(text, selectedWord: selectedWord);
@@ -1315,7 +1311,9 @@ class _StructuredAiView extends ConsumerWidget {
                 example.source,
                 style: TextStyle(
                   color: colors.text,
-                  fontFamily: fontFamily,
+                  fontFamily: fontStyle == ReaderFontStyle.serif
+                      ? 'NotoSerifSC'
+                      : 'NotoSansSC',
                   fontSize: 18,
                   height: 1.5,
                 ),

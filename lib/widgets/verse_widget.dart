@@ -20,7 +20,6 @@ import '../models/verse.dart';
 import '../models/language.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
-import '../theme/reader_fonts.dart';
 import 'tappable_chinese_text.dart';
 
 class VerseWidget extends ConsumerStatefulWidget {
@@ -254,8 +253,6 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final targetLang = ref.watch(targetLanguageProvider);
     final blurTranslation = ref.watch(blurTranslationProvider);
     final englishFontSize = ref.watch(englishFontSizeProvider);
-    final fontStyle = ref.watch(fontStyleProvider);
-    final translationFont = latinFontFamily(fontStyle);
 
     final scaledFontSize = widget.fontSize * targetLang.fontSizeScale;
 
@@ -382,8 +379,7 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                   ),
                                   query: searchQuery,
                                   fontSize: englishFontSize,
-                                  fontFamily: translationFont,
-                                  fallback: latinFontFallback(fontStyle),
+                                  fontFamily: widget.fontFamily,
                                   colors: colors,
                                   blurred:
                                       blurTranslation &&
@@ -460,10 +456,9 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
                                         '${translations.length > 1 ? '${translation.key.shortName} · ' : ''}${translation.value?.text ?? 'Verse unavailable.'}',
                                     style: TextStyle(
                                       fontSize: englishFontSize,
-                                      fontFamily: translationFont,
-                                      fontFamilyFallback: latinFontFallback(
-                                        fontStyle,
-                                      ),
+                                      fontFamily: widget.fontFamily,
+                                      fontFamilyFallback: const ['Arial'],
+                                      fontFeatures: latinTextFeatures,
                                       height: 1.6,
                                       color: colors.muted,
                                     ),
@@ -513,12 +508,16 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
   }
 }
 
+/// English set in the bundled Chinese fonts would otherwise get their
+/// full-width curly quotes, leaving a gap after every apostrophe
+/// ("Jacob’ s"); `pwid` swaps in proportional punctuation.
+const latinTextFeatures = [FontFeature('pwid')];
+
 class _ParallelTranslationText extends StatelessWidget {
   final String query;
   final String text;
   final double fontSize;
   final String fontFamily;
-  final List<String> fallback;
   final AppColors colors;
   final bool blurred;
   final List<TextRange> speechRanges;
@@ -528,7 +527,6 @@ class _ParallelTranslationText extends StatelessWidget {
     required this.text,
     required this.fontSize,
     required this.fontFamily,
-    required this.fallback,
     required this.colors,
     required this.blurred,
     required this.speechRanges,
@@ -549,7 +547,8 @@ class _ParallelTranslationText extends StatelessWidget {
         height: 1.6,
         color: colors.text,
         fontFamily: fontFamily,
-        fontFamilyFallback: fallback,
+        fontFamilyFallback: const ['Arial'],
+        fontFeatures: latinTextFeatures,
       ),
     );
     if (!blurred) return child;
