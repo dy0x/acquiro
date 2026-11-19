@@ -198,7 +198,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     return ["sequence": 0, "state": "idle", "session": NSNull(), "error": storeError?.localizedDescription as Any? ?? NSNull()]
   }
 
-  @available(iOS 26.0, *) @MainActor private func liveService() throws -> LiveTranscriptionService {
+  @MainActor private func liveService() throws -> LiveTranscriptionService {
     if let service = service as? LiveTranscriptionService { return service }
     let created = LiveTranscriptionService(store: try requireStore()) { [weak self] event in self?.sink?(event) }
     service = created
@@ -206,7 +206,6 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   }
 }
 
-@available(iOS 26.0, *)
 @MainActor final class LiveTranscriptionService {
   private let store: TranscriptStore
   private let emit: ([String: Any]) -> Void
@@ -538,7 +537,6 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   }
 }
 
-@available(iOS 26.0, *)
 @MainActor
 private enum TranscriptTranslation {
   static var sessions: [String: TranslationSession] = [:]
@@ -603,7 +601,6 @@ private enum TranscriptTranslation {
   }
 }
 
-@available(iOS 26.0, *)
 private struct TranscriptTranslationSetup: View {
   let source: Locale.Language
   let target: Locale.Language

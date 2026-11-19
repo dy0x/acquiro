@@ -2,7 +2,7 @@
 
 ## Build requirements
 
-Build with Xcode 26 or newer and an SDK containing SpeechAnalyzer and SpeechTranscriber. The application deployment target remains iOS 15; Listen checks iOS 26 and hardware availability at runtime. The Flutter toolchain and CocoaPods must be installed on the Mac.
+Build with Xcode 26 or newer and an SDK containing SpeechAnalyzer and SpeechTranscriber. The application deployment target is iOS 26 ([ADR 0002](adr/0002-ios-26-minimum.md)); Listen still checks hardware and Apple Intelligence availability at runtime. The Flutter toolchain and CocoaPods must be installed on the Mac.
 
 From the repository, run `flutter pub get`, then `flutter build ios --no-codesign` to check native compilation. Open `ios/Runner.xcworkspace` in Xcode, select the dev scheme and a supported physical iPhone running iOS 26 or later, configure signing, and build/run. Run RunnerTests in Xcode to check transcript storage, interrupted-session recovery, path validation, and deletion.
 
