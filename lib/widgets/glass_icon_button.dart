@@ -6,8 +6,7 @@ import '../theme/app_theme.dart';
 import 'popup_route_observer.dart';
 
 /// A floating round control. On iOS it is a UIKit button so it picks up
-/// Liquid Glass (iOS 26) or a system material (earlier versions); elsewhere
-/// it falls back to a flat Flutter button.
+/// Liquid Glass; elsewhere it falls back to a flat Flutter button.
 class GlassIconButton extends StatefulWidget {
   final IconData icon;
   final String symbol;
