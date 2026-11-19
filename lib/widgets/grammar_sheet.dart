@@ -8,6 +8,7 @@ import '../models/ai_configuration.dart';
 import '../models/reader_selection.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
+import 'platform_skin.dart';
 
 Future<void> showGrammarSheet({
   required BuildContext context,
@@ -169,10 +170,7 @@ class _GrammarSheetState extends State<_GrammarSheet> {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colors.muted,
-                  ),
+                  child: const SkinSpinner(size: 36),
                 ),
               )
             else if (_error != null)
@@ -188,7 +186,8 @@ class _GrammarSheetState extends State<_GrammarSheet> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  TextButton(
+                  SkinButton(
+                    style: SkinButtonStyle.plain,
                     onPressed: () {
                       setState(() {
                         _error = null;

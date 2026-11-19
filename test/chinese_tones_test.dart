@@ -10,6 +10,7 @@ import 'package:acquiro/widgets/tappable_chinese_text.dart';
 import 'package:acquiro/widgets/paragraph_view.dart';
 import 'package:acquiro/widgets/chinese_pinyin_text.dart';
 import 'package:acquiro/widgets/settings_sheet.dart';
+import 'package:acquiro/widgets/platform_skin.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acquiro/services/chinese_tones.dart';
 import 'package:acquiro/models/dictionary_entry.dart';
@@ -340,14 +341,21 @@ void main() {
     );
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    final pinyinToggle = find.widgetWithText(SwitchListTile, 'Pinyin');
-    final toneToggle = find.widgetWithText(SwitchListTile, 'Tone colouring');
+    final pinyinToggle = find.widgetWithText(SkinTile, 'Pinyin');
+    final toneToggle = find.widgetWithText(SkinTile, 'Tone colouring');
     await tester.scrollUntilVisible(
       pinyinToggle,
       100,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(tester.widget<SwitchListTile>(pinyinToggle).value, isFalse);
+    expect(
+      tester
+          .widget<Switch>(
+            find.descendant(of: pinyinToggle, matching: find.byType(Switch)),
+          )
+          .value,
+      isFalse,
+    );
     await tester.pumpAndSettle();
     await tester.tap(pinyinToggle);
     await tester.pumpAndSettle();
@@ -359,7 +367,14 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(toneToggle).value, isFalse);
+    expect(
+      tester
+          .widget<Switch>(
+            find.descendant(of: toneToggle, matching: find.byType(Switch)),
+          )
+          .value,
+      isFalse,
+    );
     await tester.tap(toneToggle);
     await tester.pumpAndSettle();
     expect(container.read(toneColoringProvider), isTrue);

@@ -52,9 +52,19 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Plum').hitTestable(),
+      80,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Plum'));
     await tester.pump();
     expect(container.read(appAccentProvider), AppAccent.plum);
+    await tester.scrollUntilVisible(
+      find.text('Auto'),
+      -80,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Auto'), findsOneWidget);
   });
 }
