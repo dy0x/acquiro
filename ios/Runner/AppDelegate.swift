@@ -147,13 +147,7 @@ private final class GlassButtonView: NSObject, FlutterPlatformView {
                                    binaryMessenger: messenger)
     super.init()
     container.backgroundColor = .clear
-    var config: UIButton.Configuration
-    if #available(iOS 26.0, *) {
-      config = .glass()
-    } else {
-      config = .gray()
-      config.background.visualEffect = UIBlurEffect(style: .systemThinMaterial)
-    }
+    var config = UIButton.Configuration.glass()
     config.cornerStyle = .capsule
     config.preferredSymbolConfigurationForImage =
       UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)

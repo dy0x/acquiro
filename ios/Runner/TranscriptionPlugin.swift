@@ -105,10 +105,6 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     let translation = FlutterMethodChannel(name: "acquiro/translation", binaryMessenger: registrar.messenger())
     translation.setMethodCallHandler { call, result in
       Task { @MainActor in
-        guard #available(iOS 26.0, *) else {
-          result(FlutterError(code: "unavailable", message: "On-device translation requires iOS 26 or later.", details: nil))
-          return
-        }
         await TranscriptTranslation.handle(call, result: result, presenter: registrar.viewController)
       }
     }
@@ -142,30 +138,24 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         let args = call.arguments as? [String: Any] ?? [:]
         switch call.method {
         case "capabilities":
-          if #available(iOS 26.0, *) {
-            let locales = await SpeechTranscriber.supportedLocales
-            result(["supported": SpeechTranscriber.isAvailable,
-              "reason": SpeechTranscriber.isAvailable ? NSNull() : "On-device transcription is unavailable on this device." as Any,
-              "locales": locales.filter { $0.language.languageCode?.identifier == "zh" }
-                .map { ["id": $0.identifier, "name": Locale.current.localizedString(forIdentifier: $0.identifier) ?? $0.identifier] },
-              "microphoneGranted": AVAudioSession.sharedInstance().recordPermission == .granted])
-          } else {
-            result(["supported": false, "reason": "Live transcription requires iOS 26 or later.",
-              "locales": [], "microphoneGranted": false])
-          }
+          let locales = await SpeechTranscriber.supportedLocales
+          result(["supported": SpeechTranscriber.isAvailable,
+            "reason": SpeechTranscriber.isAvailable ? NSNull() : "On-device transcription is unavailable on this device." as Any,
+            "locales": locales.filter { $0.language.languageCode?.identifier == "zh" }
+              .map { ["id": $0.identifier, "name": Locale.current.localizedString(forIdentifier: $0.identifier) ?? $0.identifier] },
+            "microphoneGranted": AVAudioSession.sharedInstance().recordPermission == .granted])
         case "getSnapshot": result(self.snapshot())
         case "listSessions": result(try self.requireStore().list().map(\.map))
         case "readSession": result(try self.requireStore().read(try self.argument("id", args))?.map)
         case "deleteSession":
           let id = try self.argument("id", args)
-          if #available(iOS 26.0, *), let active = self.service as? LiveTranscriptionService,
+          if let active = self.service as? LiveTranscriptionService,
             active.session?.id == id, active.isBusy {
             throw TranscriptionFailure("Stop recording before deleting this session.")
           }
           try self.requireStore().delete(id)
           result(nil)
         case "prepareLocale", "startSession", "pauseSession", "resumeSession", "stopSession":
-          guard #available(iOS 26.0, *) else { throw TranscriptionFailure("Live transcription requires iOS 26 or later.") }
           let service = try self.liveService()
           if call.method == "prepareLocale" {
             try await service.prepare(localeID: self.argument("locale", args))
@@ -204,7 +194,7 @@ final class TranscriptionPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   }
 
   @MainActor private func snapshot() -> [String: Any] {
-    if #available(iOS 26.0, *), let service = service as? LiveTranscriptionService { return service.snapshot }
+    if let service = service as? LiveTranscriptionService { return service.snapshot }
     return ["sequence": 0, "state": "idle", "session": NSNull(), "error": storeError?.localizedDescription as Any? ?? NSNull()]
   }
 
