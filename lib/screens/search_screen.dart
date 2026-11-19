@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +17,7 @@ import '../models/verse.dart';
 import '../services/glass_presenter.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/platform_skin.dart';
 import '../data/search_text.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -193,13 +195,29 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     size: 20,
                   ),
                   suffixIcon: _query.isNotEmpty
-                      ? GestureDetector(
-                          onTap: _clear,
-                          child: Icon(
-                            CupertinoIcons.xmark_circle_fill,
-                            color: colors.muted,
-                            size: 18,
-                          ),
+                      ? SizedBox.square(
+                          dimension: 44,
+                          child: defaultTargetPlatform == TargetPlatform.iOS
+                              ? CupertinoButton(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(44, 44),
+                                  onPressed: _clear,
+                                  child: Icon(
+                                    CupertinoIcons.xmark_circle_fill,
+                                    semanticLabel: 'Clear search',
+                                    color: colors.muted,
+                                    size: 18,
+                                  ),
+                                )
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: _clear,
+                                  icon: Icon(
+                                    CupertinoIcons.xmark_circle_fill,
+                                    color: colors.muted,
+                                    size: 18,
+                                  ),
+                                ),
                         )
                       : null,
                   border: InputBorder.none,
@@ -221,12 +239,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           onSelect: _searchFromHistory,
                         )
                 : _loading
-                ? Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.5,
-                      color: colors.text,
-                    ),
-                  )
+                ? const Center(child: SkinSpinner())
                 : _results.isEmpty
                 ? _NoResults(query: _query, colors: colors)
                 : SearchResultsList(
@@ -322,6 +335,7 @@ class SearchResultsList extends StatelessWidget {
             );
           },
           child: Container(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
               border: Border(
@@ -638,7 +652,11 @@ class _HistoryChip extends StatelessWidget {
         onTap: onTap,
         onLongPress: onRemove,
         child: Container(
-          constraints: BoxConstraints(minHeight: 36, maxWidth: maxWidth),
+          constraints: BoxConstraints(
+            minWidth: 44,
+            minHeight: 44,
+            maxWidth: maxWidth,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: colors.groupedFill,
@@ -689,8 +707,8 @@ class _ExpandButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          width: 36,
-          height: 36,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: colors.groupedFill,
             shape: BoxShape.circle,
