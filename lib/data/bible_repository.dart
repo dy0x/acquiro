@@ -201,7 +201,3 @@ class BibleNotifier extends AsyncNotifier<BibleRepository> {
     );
   }
 }
-
-final languageProvider = StateProvider<BibleLanguage>(
-  (ref) => BibleLanguage.chinese,
-);

@@ -24,9 +24,9 @@ Every popup, menu, alert and dropdown under `lib/`, taken for slice 5 of [liquid
 | `lib/screens/more_screen.dart:194` | Bottom sheet (acknowledgements) | Custom content | Native list sheet (iOS), Flutter on Android |
 | `lib/widgets/settings_sheet.dart:11` | Bottom sheet (settings) | Custom content | Stays Flutter: medium sheet |
 | `lib/widgets/transcript_settings_sheet.dart:14` | Bottom sheet (transcript settings) | Custom content | Stays Flutter: medium sheet |
-| `lib/widgets/grammar_sheet.dart:24` | Bottom sheet (grammar) | Custom content | Stays Flutter: AI content |
+| ~~`lib/widgets/grammar_sheet.dart:24`~~ | Bottom sheet (grammar) | Custom content | Deleted in slice 11: nothing opened it |
 | `lib/widgets/definition_panel.dart:48` | Bottom sheet (definition panel) | Custom content | Stays Flutter: definition panel (ADR 0001) |
 | `lib/widgets/definition_sheet.dart:11` | Bottom sheet (full definition) | Custom content | Stays Flutter: definition panel (ADR 0001) |
 | `lib/app.dart:49` | `SheetPage` route (passage picker) | Custom content | Stays Flutter: picker with its own route |
 
-Totals: 5 native menu buttons, 2 native action sheets, 3 native alerts, 3 native list sheets (slice 7), 3 dialogs staying Flutter, 6 sheets staying Flutter. The plan expected 2 dialogs with custom content; the code has 3, because the image viewer was not counted. No `showMenu`, `PopupMenuButton`, `DropdownMenu` or `CupertinoContextMenu` sites exist.
+Totals: 5 native menu buttons, 2 native action sheets, 3 native alerts, 3 native list sheets (slice 7), 3 dialogs staying Flutter, 6 sheets staying Flutter (5 since slice 11 deleted the unused grammar sheet). The plan expected 2 dialogs with custom content; the code has 3, because the image viewer was not counted. No `showMenu`, `PopupMenuButton`, `DropdownMenu` or `CupertinoContextMenu` sites exist.
