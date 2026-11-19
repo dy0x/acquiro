@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../services/native_list_sheet.dart';
 import '../services/word_audio_service.dart';
 import '../theme/app_theme.dart';
+import 'platform_skin.dart';
 import 'native_menu_button.dart';
 
 class WordAudioView extends StatefulWidget {
@@ -232,23 +233,16 @@ class _WordAudioViewState extends State<WordAudioView>
         if (widget.word != null) ...[
           Tooltip(
             message: _playing ? 'Stop audio' : 'Play word',
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.text,
-                foregroundColor: colors.background,
-                disabledBackgroundColor: colors.divider,
-                disabledForegroundColor: colors.muted,
-                minimumSize: const Size(double.infinity, 48),
-              ),
+            child: SkinButton(
               onPressed: _playing
                   ? _stop
                   : _checking || _voice == null
                   ? null
                   : () => _play(false),
-              icon: Icon(
-                _playing ? CupertinoIcons.stop_fill : CupertinoIcons.play_fill,
-              ),
-              label: Text(
+              icon: _playing
+                  ? CupertinoIcons.stop_fill
+                  : CupertinoIcons.play_fill,
+              child: Text(
                 _playing
                     ? 'Stop audio'
                     : _checking
@@ -283,21 +277,21 @@ class _WordAudioViewState extends State<WordAudioView>
         if (_voices.isNotEmpty) ...[
           const SizedBox(height: 12),
           if (widget.word != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Voice', style: TextStyle(color: colors.muted)),
-              subtitle: Text(
-                _voices
-                        .where((voice) => voice.id == _voice)
-                        .firstOrNull
-                        ?.label ??
-                    'Choose a voice',
-                style: TextStyle(color: colors.text),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: Icon(CupertinoIcons.chevron_right, color: colors.text),
-              onTap: _playing ? null : _chooseVoice,
+            SkinGroup(
+              label: 'AUDIO',
+              children: [
+                SkinTile(
+                  icon: CupertinoIcons.speaker_2,
+                  label: 'Voice',
+                  subtitle:
+                      _voices
+                          .where((voice) => voice.id == _voice)
+                          .firstOrNull
+                          ?.label ??
+                      'Choose a voice',
+                  onTap: _playing ? null : _chooseVoice,
+                ),
+              ],
             )
           else
             Row(
@@ -316,7 +310,8 @@ class _WordAudioViewState extends State<WordAudioView>
                 ),
                 Tooltip(
                   message: _playing ? 'Stop audio' : 'Preview voice',
-                  child: TextButton(
+                  child: SkinButton(
+                    style: SkinButtonStyle.plain,
                     onPressed: _playing
                         ? _stop
                         : _checking || _voice == null

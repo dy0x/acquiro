@@ -6,6 +6,7 @@ import '../data/preferences.dart';
 import '../data/transcript_translation_provider.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import 'platform_skin.dart';
 import 'native_menu_button.dart';
 
 void showTranscriptSettingsSheet(
@@ -114,54 +115,62 @@ class _TranscriptSettingsSheetState
                 style: TextStyle(fontSize: 20, color: colors.text),
               ),
               const SizedBox(height: 16),
-              _SizeControl(
-                label: 'Chinese font size',
-                provider: transcriptFontSizeProvider,
-              ),
-              _SizeControl(
-                label: 'English font size',
-                provider: transcriptEnglishFontSizeProvider,
-              ),
-              _Toggle(
-                label: 'Tone colouring',
-                provider: transcriptToneColoringProvider,
-              ),
-              _Toggle(label: 'Pinyin', provider: transcriptShowPinyinProvider),
-              _Toggle(
-                label: 'English translation',
-                provider: transcriptShowTranslationProvider,
-              ),
-              ListTile(
-                title: Text(
-                  'Translation quality',
-                  style: TextStyle(color: colors.text),
-                ),
-                subtitle: Text(
-                  'Fluent uses Apple Intelligence on iOS 26.4+ when available; otherwise uses Fast.',
-                  style: TextStyle(color: colors.muted),
-                ),
-                trailing: SizedBox(
-                  // Fits "Fluent" and the chevron at any text size.
-                  width: MediaQuery.textScalerOf(context).scale(64) + 56,
-                  child: NativeMenuButton(
-                    label: 'Translation quality',
-                    selected: ref.watch(transcriptTranslationModeProvider),
-                    items: const [
-                      NativeMenuItem(TranscriptTranslationMode.fast, 'Fast'),
-                      NativeMenuItem(
-                        TranscriptTranslationMode.fluent,
-                        'Fluent',
-                      ),
-                    ],
-                    onSelected: (mode) =>
-                        ref
-                                .read(
-                                  transcriptTranslationModeProvider.notifier,
-                                )
-                                .state =
-                            mode,
+              SkinGroup(
+                label: 'TEXT',
+                children: [
+                  _SizeControl(
+                    label: 'Chinese font size',
+                    provider: transcriptFontSizeProvider,
                   ),
-                ),
+                  _SizeControl(
+                    label: 'English font size',
+                    provider: transcriptEnglishFontSizeProvider,
+                  ),
+                  _Toggle(
+                    label: 'Tone colouring',
+                    provider: transcriptToneColoringProvider,
+                  ),
+                  _Toggle(
+                    label: 'Pinyin',
+                    provider: transcriptShowPinyinProvider,
+                  ),
+                  _Toggle(
+                    label: 'English translation',
+                    provider: transcriptShowTranslationProvider,
+                  ),
+                  SkinTile(
+                    icon: CupertinoIcons.globe,
+                    label: 'Translation quality',
+                    subtitle:
+                        'Fluent uses Apple Intelligence on iOS 26.4+ when available; otherwise uses Fast.',
+                    trailing: SizedBox(
+                      // Fits "Fluent" and the chevron at any text size.
+                      width: MediaQuery.textScalerOf(context).scale(64) + 56,
+                      child: NativeMenuButton(
+                        label: 'Translation quality',
+                        selected: ref.watch(transcriptTranslationModeProvider),
+                        items: const [
+                          NativeMenuItem(
+                            TranscriptTranslationMode.fast,
+                            'Fast',
+                          ),
+                          NativeMenuItem(
+                            TranscriptTranslationMode.fluent,
+                            'Fluent',
+                          ),
+                        ],
+                        onSelected: (mode) =>
+                            ref
+                                    .read(
+                                      transcriptTranslationModeProvider
+                                          .notifier,
+                                    )
+                                    .state =
+                                mode,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -191,7 +200,8 @@ class _TranscriptSettingsSheetState
                 ),
               ),
               if (!_ready || _error != null)
-                TextButton(
+                SkinButton(
+                  style: SkinButtonStyle.plain,
                   onPressed: _preparing || _checking
                       ? null
                       : _prepareTranslation,
@@ -219,12 +229,21 @@ class _Toggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
-    return SwitchListTile.adaptive(
-      title: Text(label, style: TextStyle(color: colors.text)),
-      value: ref.watch(provider),
-      activeTrackColor: colors.accent,
-      inactiveThumbColor: colors.muted,
-      onChanged: (value) => ref.read(provider.notifier).state = value,
+    final value = ref.watch(provider);
+    void change(bool value) => ref.read(provider.notifier).state = value;
+    return SkinTile(
+      icon: CupertinoIcons.textformat,
+      label: label,
+      onTap: () => change(!value),
+      trailing: SizedBox(
+        height: 44,
+        child: Switch.adaptive(
+          value: value,
+          activeTrackColor: colors.accent,
+          inactiveThumbColor: colors.muted,
+          onChanged: change,
+        ),
+      ),
     );
   }
 }
@@ -238,13 +257,15 @@ class _SizeControl extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColors.of(context);
     final size = ref.watch(provider);
-    return ListTile(
-      title: Text(label, style: TextStyle(color: colors.text)),
+    return SkinTile(
+      icon: CupertinoIcons.textformat_size,
+      label: label,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
             tooltip: 'Decrease $label',
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(CupertinoIcons.minus, color: colors.text),
             onPressed: size <= 14
                 ? null
@@ -253,6 +274,7 @@ class _SizeControl extends ConsumerWidget {
           Text('${size.toInt()}', style: TextStyle(color: colors.text)),
           IconButton(
             tooltip: 'Increase $label',
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(CupertinoIcons.plus, color: colors.text),
             onPressed: size >= 32
                 ? null
