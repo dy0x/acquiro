@@ -8,6 +8,8 @@ The app is iPhone-first, with iOS 26 as the minimum ([ADR 0002](adr/0002-ios-26-
 
 Flutter stays the host and Liquid Glass comes through a Bridge ([ADR 0001](adr/0001-flutter-host-with-glass-bridge.md)). Use the terms in [GLOSSARY.md](../GLOSSARY.md): a Glass surface is drawn by iOS, a Flutter surface by Flutter. Flutter keeps routes, reading state and Bible logic; the bridge only presents controls and returns typed results. Do not fake glass with `BackdropFilter`. The slice order and open gates are in [liquid-glass-plan.md](liquid-glass-plan.md) and the top of `TODO.md`.
 
+Flutter surfaces on iOS share `lib/widgets/platform_skin.dart`: `SkinPage` (large title, opaque so Flutter draws no blur), `SkinGroup` and `SkinTile` (inset grouped rows; set `onSheet` inside a bottom sheet so the card stays visible), `SkinButton`, `SkinIconButton` and `SkinSpinner`. Each draws a stock Cupertino control on iOS and the Material one elsewhere. Reach for these before a Material `ListTile`, `TextButton` or `CircularProgressIndicator`.
+
 Use go_router for navigation. Reader deep links use the `/bible/book/` route pattern. Use the `WordDefinitionOverlay` facade for floating definitions or `definition_sheet.dart` for the full-screen sheet.
 
 ## Bible data
