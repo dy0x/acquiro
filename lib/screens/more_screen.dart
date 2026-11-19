@@ -145,6 +145,18 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ],
           ),
+          _Group(
+            label: 'DEVELOPER',
+            colors: colors,
+            children: [
+              _ActionTile(
+                icon: CupertinoIcons.hammer,
+                label: 'Bridge proof (temporary)',
+                colors: colors,
+                onTap: () => context.push('/more/bridge-proof'),
+              ),
+            ],
+          ),
           const SizedBox(height: 48),
           Center(
             child: FutureBuilder<PackageInfo>(
