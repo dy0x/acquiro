@@ -147,13 +147,11 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
             automaticallyImplyLeading: false,
             title: const Text('Choose passage'),
             actions: [
-              Tooltip(
-                message: 'Close passage picker',
-                child: SkinButton(
-                  style: SkinButtonStyle.plain,
-                  onPressed: () => context.pop(),
-                  child: const Icon(CupertinoIcons.xmark),
-                ),
+              SkinIconButton(
+                icon: CupertinoIcons.xmark,
+                size: 24,
+                tooltip: 'Close passage picker',
+                onPressed: () => context.pop(),
               ),
               const SizedBox(width: 4),
             ],
@@ -178,19 +176,14 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                     ),
                     suffixIcon: _query.isEmpty
                         ? null
-                        : Tooltip(
-                            message: 'Clear book search',
-                            child: SkinButton(
-                              style: SkinButtonStyle.plain,
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              child: Icon(
-                                CupertinoIcons.xmark,
-                                color: colors.muted,
-                              ),
-                            ),
+                        : SkinIconButton(
+                            icon: CupertinoIcons.xmark,
+                            color: colors.muted,
+                            tooltip: 'Clear book search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
                           ),
                     filled: true,
                     fillColor: colors.highlight,

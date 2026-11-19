@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -195,29 +194,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     size: 20,
                   ),
                   suffixIcon: _query.isNotEmpty
-                      ? SizedBox.square(
-                          dimension: 44,
-                          child: defaultTargetPlatform == TargetPlatform.iOS
-                              ? CupertinoButton(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(44, 44),
-                                  onPressed: _clear,
-                                  child: Icon(
-                                    CupertinoIcons.xmark_circle_fill,
-                                    semanticLabel: 'Clear search',
-                                    color: colors.muted,
-                                    size: 18,
-                                  ),
-                                )
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: _clear,
-                                  icon: Icon(
-                                    CupertinoIcons.xmark_circle_fill,
-                                    color: colors.muted,
-                                    size: 18,
-                                  ),
-                                ),
+                      ? SkinIconButton(
+                          icon: CupertinoIcons.xmark_circle_fill,
+                          size: 18,
+                          color: colors.muted,
+                          tooltip: 'Clear search',
+                          onPressed: _clear,
                         )
                       : null,
                   border: InputBorder.none,
@@ -658,6 +640,7 @@ class _HistoryChip extends StatelessWidget {
             maxWidth: maxWidth,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: colors.groupedFill,
             borderRadius: BorderRadius.circular(999),

@@ -117,6 +117,7 @@ class _TranscriptSettingsSheetState
               const SizedBox(height: 16),
               SkinGroup(
                 label: 'TEXT',
+                onSheet: true,
                 children: [
                   _SizeControl(
                     label: 'Chinese font size',

@@ -166,6 +166,7 @@ class _SettingsSheet extends ConsumerWidget {
               target == TargetLanguage.chineseCUV)
             SkinGroup(
               label: 'READING AIDS',
+              onSheet: true,
               children: [
                 if (readingMode == ReadingMode.verse)
                   _SwitchRow(
@@ -303,6 +304,7 @@ class _LanguagesPage extends ConsumerWidget {
               const SizedBox(width: 4),
               SkinButton(
                 style: SkinButtonStyle.plain,
+                foreground: colors.text,
                 onPressed: onBack,
                 icon: CupertinoIcons.chevron_back,
                 child: const Text('Settings', style: TextStyle(fontSize: 16)),
@@ -404,6 +406,7 @@ class _NavigationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkinGroup(
       label: 'LANGUAGES',
+      onSheet: true,
       children: [
         SkinTile(
           icon: CupertinoIcons.globe,
