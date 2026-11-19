@@ -11,9 +11,11 @@ import '../data/transcription_provider.dart';
 import '../data/transcript_translation_provider.dart';
 import '../models/language.dart';
 import '../models/transcript.dart';
+import '../services/glass_presenter.dart';
 import '../services/segmentation_service.dart';
 import '../services/transcript_chunks.dart';
 import '../theme/app_theme.dart';
+import '../widgets/native_menu_button.dart';
 import '../widgets/tappable_chinese_text.dart';
 import '../widgets/transcript_settings_sheet.dart';
 
@@ -163,25 +165,15 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                   ),
                 ] else ...[
                   if (selectedLocale != null)
-                    DropdownButtonFormField<String>(
-                      key: ValueKey(selectedLocale),
-                      initialValue: selectedLocale,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Spoken Chinese',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: locales
-                          .map(
-                            (locale) => DropdownMenuItem(
-                              value: locale.id,
-                              child: Text(locale.name),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: state.busy
-                          ? null
-                          : (locale) => setState(() => _locale = locale),
+                    NativeMenuButton(
+                      label: 'Spoken Chinese',
+                      selected: selectedLocale,
+                      enabled: !state.busy,
+                      items: [
+                        for (final locale in locales)
+                          NativeMenuItem(locale.id, locale.name),
+                      ],
+                      onSelected: (locale) => setState(() => _locale = locale),
                     ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
@@ -518,26 +510,18 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete transcript?'),
-        content: const Text(
-          'This saved transcript will be permanently removed.',
-        ),
+    final result = await GlassPresenter.showAlert(
+      context,
+      const GlassAlert(
+        title: 'Delete transcript?',
+        message: 'This saved transcript will be permanently removed.',
         actions: [
-          TextButton(
-            onPressed: () => context.pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => context.pop(true),
-            child: const Text('Delete'),
-          ),
+          GlassAction('cancel', 'Cancel', style: .cancel),
+          GlassAction('delete', 'Delete', style: .destructive),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (result is! GlassChosen || result.id != 'delete' || !mounted) return;
     try {
       await ref
           .read(transcriptionProvider.notifier)

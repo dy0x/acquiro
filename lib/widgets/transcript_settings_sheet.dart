@@ -6,6 +6,7 @@ import '../data/preferences.dart';
 import '../data/transcript_translation_provider.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import 'native_menu_button.dart';
 
 void showTranscriptSettingsSheet(
   BuildContext context, {
@@ -139,28 +140,27 @@ class _TranscriptSettingsSheetState
                   'Fluent uses Apple Intelligence on iOS 26.4+ when available; otherwise uses Fast.',
                   style: TextStyle(color: colors.muted),
                 ),
-                trailing: DropdownButton<TranscriptTranslationMode>(
-                  value: ref.watch(transcriptTranslationModeProvider),
-                  dropdownColor: colors.surface,
-                  style: TextStyle(color: colors.text),
-                  items: const [
-                    DropdownMenuItem(
-                      value: TranscriptTranslationMode.fast,
-                      child: Text('Fast'),
-                    ),
-                    DropdownMenuItem(
-                      value: TranscriptTranslationMode.fluent,
-                      child: Text('Fluent'),
-                    ),
-                  ],
-                  onChanged: (mode) {
-                    if (mode != null) {
-                      ref
-                              .read(transcriptTranslationModeProvider.notifier)
-                              .state =
-                          mode;
-                    }
-                  },
+                trailing: SizedBox(
+                  // Fits "Fluent" and the chevron at any text size.
+                  width: MediaQuery.textScalerOf(context).scale(64) + 56,
+                  child: NativeMenuButton(
+                    label: 'Translation quality',
+                    selected: ref.watch(transcriptTranslationModeProvider),
+                    items: const [
+                      NativeMenuItem(TranscriptTranslationMode.fast, 'Fast'),
+                      NativeMenuItem(
+                        TranscriptTranslationMode.fluent,
+                        'Fluent',
+                      ),
+                    ],
+                    onSelected: (mode) =>
+                        ref
+                                .read(
+                                  transcriptTranslationModeProvider.notifier,
+                                )
+                                .state =
+                            mode,
+                  ),
                 ),
               ),
               Padding(

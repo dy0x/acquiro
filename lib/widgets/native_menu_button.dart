@@ -34,6 +34,7 @@ class NativeMenuButton<T> extends StatefulWidget {
   final List<NativeMenuItem<T>> items;
   final T selected;
   final ValueChanged<T> onSelected;
+  final bool enabled;
 
   /// What the button chooses, for accessibility, such as "Voice".
   final String label;
@@ -44,6 +45,7 @@ class NativeMenuButton<T> extends StatefulWidget {
     required this.selected,
     required this.onSelected,
     required this.label,
+    this.enabled = true,
   });
 
   @override
@@ -55,6 +57,7 @@ class _NativeMenuButtonState<T> extends State<NativeMenuButton<T>> {
 
   Map<String, Object> get _configuration => {
     'label': widget.label,
+    'enabled': widget.enabled,
     'items': [
       for (final (i, item) in widget.items.indexed)
         item.toMap(id: '$i', selected: item.value == widget.selected),
@@ -92,9 +95,11 @@ class _NativeMenuButtonState<T> extends State<NativeMenuButton<T>> {
             for (final item in widget.items)
               DropdownMenuItem(value: item.value, child: Text(item.label)),
           ],
-          onChanged: (value) {
-            if (value != null) widget.onSelected(value);
-          },
+          onChanged: widget.enabled
+              ? (value) {
+                  if (value != null) widget.onSelected(value);
+                }
+              : null,
         ),
       );
     }
