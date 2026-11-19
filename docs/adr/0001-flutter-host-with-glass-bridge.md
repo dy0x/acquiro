@@ -19,6 +19,6 @@ Revisit after an Android build exists on a real device.
 
 ## Consequences
 
-Glass surfaces drawn as platform views must hide while Flutter popups are open (`popupRouteDepth`), because a popup's backdrop blur cannot sample across a native view. Each new such Glass surface adds to that work. Menus, action sheets and alerts are presented by UIKit and are expected to avoid this, but that is unproven until the proof of concept runs.
+Glass surfaces drawn as platform views must hide while Flutter popups are open (`popupRouteDepth`), because a popup's backdrop blur cannot sample across a native view. Each new such Glass surface adds to that work. Alerts and action sheets are presented by UIKit above Flutter and worked from branch routes and from a Flutter sheet on an iPhone. A `UIMenu` cannot be opened from code with public API: three attempts failed, so an anchored menu must be a platform-view menu button (a `UIButton` with a `UIMenu`), which did render and work inside a Flutter sheet.
 
 Every real SwiftUI sheet needs a defined way to receive its data and return changes, and Android keeps the Flutter version, so each one is maintained twice.
