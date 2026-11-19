@@ -21,13 +21,17 @@ class BibleParser {
       final rawVerseText = match.group(4)!;
       final compactText = rawVerseText.replaceAll(' ', '');
 
-      result.putIfAbsent(abbr, () => []).add(Verse(
-        bookAbbr: abbr,
-        chapter: chapter,
-        verse: verseNum,
-        rawText: rawVerseText,
-        text: compactText,
-      ));
+      result
+          .putIfAbsent(abbr, () => [])
+          .add(
+            Verse(
+              bookAbbr: abbr,
+              chapter: chapter,
+              verse: verseNum,
+              rawText: rawVerseText,
+              text: compactText,
+            ),
+          );
     }
 
     return result;

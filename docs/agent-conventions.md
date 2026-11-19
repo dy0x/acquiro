@@ -16,4 +16,4 @@ The app bundles its Bible texts and dictionaries. Keep the reader and bundled lo
 
 ## State and persistence
 
-Riverpod manages application state. Preferences load from `SharedPreferences` in `main.dart` and persist through the preference observer. Saved verse references and original text persist through the preference observer, independently of the reading language. Study tabs use separate reader bookmark state.
+Riverpod manages application state. Preferences load from `SharedPreferences` in `main.dart` and persist through the preference observer. Saved verse references and original text persist through the preference observer, independently of the reading language. Study tabs use separate reader bookmark state. Search history (`searchHistoryProvider`) is global across languages, capped at 20, and is recorded on submit, on result tap, or after a query with results stays on screen for 1.5 seconds.
