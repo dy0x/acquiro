@@ -10,6 +10,7 @@ import '../data/saved_verses_provider.dart';
 import '../models/book.dart';
 import '../models/language.dart';
 import '../models/saved_verse.dart';
+import '../services/native_list_sheet.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
 
@@ -167,6 +168,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
   void _showSavedVerses(BuildContext context, AppColors colors) {
+    if (useNativeSheets) {
+      _showNativeSavedVerses();
+      return;
+    }
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -190,7 +195,74 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  void _showAcknowledgements(BuildContext context, AppColors colors) {
+  Future<void> _showNativeSavedVerses() async {
+    final notifier = ref.read(savedVersesProvider.notifier);
+    final removed = <String, (SavedVerse, int)>{};
+    String idOf(SavedVerse v) => '${v.bookAbbr} ${v.chapter}:${v.verse}';
+    SavedVerse? find(String id) =>
+        ref.read(savedVersesProvider).where((v) => idOf(v) == id).firstOrNull;
+    List<NativeListRow> rows(List<SavedVerse> verses) => [
+      for (final v in verses)
+        NativeListRow(
+          id: idOf(v),
+          title: _savedVerseRef(v, ref.read(targetLanguageProvider)),
+          subtitle: v.text,
+          tappable: true,
+          deletable: true,
+        ),
+    ];
+    final sync = ref.listenManual(
+      savedVersesProvider,
+      (_, verses) => NativeListSheet.update(rows(verses)),
+    );
+    final result = await NativeListSheet.show(
+      context,
+      title: 'Saved verses',
+      rows: rows(ref.read(savedVersesProvider)),
+      emptyText: 'No saved verses yet. Hold a verse, then choose Save verse.',
+      subtitleLines: 3,
+      onDelete: (id) {
+        final v = find(id);
+        if (v != null) removed[id] = (v, notifier.remove(v));
+      },
+      onUndo: (id) {
+        if (removed.remove(id) case (final v, final index)) {
+          notifier.restore(v, index);
+        }
+      },
+    );
+    sync.close();
+    if (result case NativeListSelected(:final id) when mounted) {
+      final v = find(id);
+      if (v != null) {
+        context.push('/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}');
+      }
+    }
+  }
+
+  Future<void> _showAcknowledgements(
+    BuildContext context,
+    AppColors colors,
+  ) async {
+    if (useNativeSheets) {
+      final result = await NativeListSheet.show(
+        context,
+        title: 'Acknowledgements',
+        rows: [
+          for (final (title, body, _) in _acknowledgements)
+            NativeListRow(id: title, title: title, subtitle: body),
+          const NativeListRow(
+            id: 'license',
+            title: 'Make Me a Hanzi license',
+            tappable: true,
+          ),
+        ],
+      );
+      if (result is NativeListSelected && context.mounted) {
+        _showHanziLicense(context);
+      }
+      return;
+    }
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -213,6 +285,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
 // ── Saved verse tile ──────────────────────────────────────────────────────────
 
+String _savedVerseRef(SavedVerse saved, TargetLanguage lang) =>
+    '${bookMetaForAbbr(saved.bookAbbr).titleFor(lang)} '
+    '${saved.chapter}:${saved.verse}';
+
 class _SavedVerseTile extends StatelessWidget {
   final SavedVerse saved;
   final AppColors colors;
@@ -228,11 +304,7 @@ class _SavedVerseTile extends StatelessWidget {
     required this.onRemove,
   });
 
-  String get _ref {
-    final meta = bookMetaForAbbr(saved.bookAbbr);
-    final name = meta.titleFor(targetLang);
-    return '$name ${saved.chapter}:${saved.verse}';
-  }
+  String get _ref => _savedVerseRef(saved, targetLang);
 
   @override
   Widget build(BuildContext context) {
@@ -429,6 +501,78 @@ class _ActionTile extends StatelessWidget {
 
 // ── Acknowledgements sheet ────────────────────────────────────────────────────
 
+const _acknowledgements = [
+  (
+    '和合本圣经 (CUV 1919)',
+    'Chinese Union Version — 中文和合本\nPublic domain. First published 1919.',
+    CupertinoIcons.book,
+  ),
+  (
+    'King James Version (KJV)',
+    'The Authorised Version, 1611.\nPublic domain.',
+    CupertinoIcons.book,
+  ),
+  (
+    'Berean Standard Bible (BSB)',
+    'Public domain. Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.',
+    CupertinoIcons.book,
+  ),
+  (
+    'American Standard Version (ASV)',
+    'Public domain 1901 text from eBible.org verse-per-line distribution.',
+    CupertinoIcons.book,
+  ),
+  (
+    'Douay-Rheims (DRA)',
+    'Public domain Challoner 1899 edition from eBible.org verse-per-line distribution.',
+    CupertinoIcons.book,
+  ),
+  (
+    'Ancient Greek Bible Texts',
+    'Brenton Septuagint and Robinson-Pierpont Byzantine NT via eBible.org public-domain distributions.',
+    CupertinoIcons.book,
+  ),
+  (
+    'STEP Bible Greek Dictionary',
+    'Primary Greek definitions: STEP Bible TBESG, based on work at Tyndale House, Cambridge. CC BY 4.0. www.stepbible.org. Converted to plain text and indexed by unambiguous headwords; Kaikki word forms connect inflections to headwords.',
+    CupertinoIcons.globe,
+  ),
+  (
+    'Kaikki Ancient Greek Dictionary',
+    'Fallback definitions and word forms from Kaikki/Wiktionary. CC BY-SA 4.0. Compacted into offline OT and NT indices. Sources: kaikki.org and en.wiktionary.org. Adapted dictionary data retains CC BY-SA 4.0 licensing.',
+    CupertinoIcons.globe,
+  ),
+  (
+    'CC-CEDICT',
+    'Chinese–English dictionary maintained by MDBG.\nLicensed under CC BY-SA 4.0.',
+    CupertinoIcons.globe,
+  ),
+  (
+    'Make Me a Hanzi',
+    'Chinese character component data. Licensed under LGPL 3.0 or later.\nhttps://github.com/skishore/makemeahanzi',
+    CupertinoIcons.globe,
+  ),
+  (
+    'NotoSansSC & NotoSerifSC',
+    'Google Noto Fonts — CJK Simplified Chinese.\nLicensed under the SIL Open Font Licence 1.1.',
+    CupertinoIcons.textformat,
+  ),
+];
+
+Future<void> _showHanziLicense(BuildContext context) async {
+  final notices = await Future.wait(
+    ['SOURCE.txt', 'COPYING', 'LGPL', 'GPL'].map(
+      (file) => rootBundle.loadString('assets/data/character_components/$file'),
+    ),
+  );
+  if (!context.mounted) return;
+  showLicensePage(
+    context: context,
+    applicationName: 'Make Me a Hanzi',
+    applicationLegalese: notices.join('\n\n'),
+  );
+}
+
 class _AcknowledgementsSheet extends StatelessWidget {
   final ScrollController scrollController;
   final AppColors colors;
@@ -440,64 +584,6 @@ class _AcknowledgementsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = [
-      (
-        '和合本圣经 (CUV 1919)',
-        'Chinese Union Version — 中文和合本\nPublic domain. First published 1919.',
-        CupertinoIcons.book,
-      ),
-      (
-        'King James Version (KJV)',
-        'The Authorised Version, 1611.\nPublic domain.',
-        CupertinoIcons.book,
-      ),
-      (
-        'Berean Standard Bible (BSB)',
-        'Public domain. Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.',
-        CupertinoIcons.book,
-      ),
-      (
-        'American Standard Version (ASV)',
-        'Public domain 1901 text from eBible.org verse-per-line distribution.',
-        CupertinoIcons.book,
-      ),
-      (
-        'Douay-Rheims (DRA)',
-        'Public domain Challoner 1899 edition from eBible.org verse-per-line distribution.',
-        CupertinoIcons.book,
-      ),
-      (
-        'Ancient Greek Bible Texts',
-        'Brenton Septuagint and Robinson-Pierpont Byzantine NT via eBible.org public-domain distributions.',
-        CupertinoIcons.book,
-      ),
-      (
-        'STEP Bible Greek Dictionary',
-        'Primary Greek definitions: STEP Bible TBESG, based on work at Tyndale House, Cambridge. CC BY 4.0. www.stepbible.org. Converted to plain text and indexed by unambiguous headwords; Kaikki word forms connect inflections to headwords.',
-        CupertinoIcons.globe,
-      ),
-      (
-        'Kaikki Ancient Greek Dictionary',
-        'Fallback definitions and word forms from Kaikki/Wiktionary. CC BY-SA 4.0. Compacted into offline OT and NT indices. Sources: kaikki.org and en.wiktionary.org. Adapted dictionary data retains CC BY-SA 4.0 licensing.',
-        CupertinoIcons.globe,
-      ),
-      (
-        'CC-CEDICT',
-        'Chinese–English dictionary maintained by MDBG.\nLicensed under CC BY-SA 4.0.',
-        CupertinoIcons.globe,
-      ),
-      (
-        'Make Me a Hanzi',
-        'Chinese character component data. Licensed under LGPL 3.0 or later.\nhttps://github.com/skishore/makemeahanzi',
-        CupertinoIcons.globe,
-      ),
-      (
-        'NotoSansSC & NotoSerifSC',
-        'Google Noto Fonts — CJK Simplified Chinese.\nLicensed under the SIL Open Font Licence 1.1.',
-        CupertinoIcons.textformat,
-      ),
-    ];
-
     return Container(
       color: colors.surface,
       child: ListView(
@@ -538,7 +624,7 @@ class _AcknowledgementsSheet extends StatelessWidget {
             ),
           ),
           Divider(height: 0.5, thickness: 0.5, color: colors.border),
-          ...items.map((item) {
+          ..._acknowledgements.map((item) {
             final (title, body, icon) = item;
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -584,21 +670,7 @@ class _AcknowledgementsSheet extends StatelessWidget {
             );
           }),
           TextButton(
-            onPressed: () async {
-              final notices = await Future.wait(
-                ['SOURCE.txt', 'COPYING', 'LGPL', 'GPL'].map(
-                  (file) => rootBundle.loadString(
-                    'assets/data/character_components/$file',
-                  ),
-                ),
-              );
-              if (!context.mounted) return;
-              showLicensePage(
-                context: context,
-                applicationName: 'Make Me a Hanzi',
-                applicationLegalese: notices.join('\n\n'),
-              );
-            },
+            onPressed: () => _showHanziLicense(context),
             child: const Text('Make Me a Hanzi license'),
           ),
         ],
