@@ -574,8 +574,9 @@ class _RecentSearchesState extends ConsumerState<RecentSearches> {
           curve: Curves.easeOut,
           alignment: Alignment.topLeft,
           child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            // The chips carry their own touch padding, so the gaps come from it.
+            spacing: 0,
+            runSpacing: 0,
             children: [
               for (final query in visible)
                 _HistoryChip(
@@ -633,28 +634,27 @@ class _HistoryChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         onLongPress: onRemove,
-        child: Container(
-          constraints: BoxConstraints(
-            minWidth: 44,
-            minHeight: 44,
-            maxWidth: maxWidth,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.groupedFill,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: colors.border, width: 0.5),
-          ),
-          child: Text(
-            query,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              color: colors.text,
-              fontFamilyFallback: const ['NotoSansSC'],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Container(
+            constraints: BoxConstraints(minWidth: 32, maxWidth: maxWidth),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: colors.groupedFill,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: colors.border, width: 0.5),
+            ),
+            child: Text(
+              query,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: colors.text,
+                fontFamilyFallback: const ['NotoSansSC'],
+              ),
             ),
           ),
         ),
@@ -689,22 +689,25 @@ class _ExpandButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: colors.groupedFill,
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.border, width: 0.5),
-          ),
-          child: AnimatedRotation(
-            turns: expanded ? 0.5 : 0,
-            duration: duration,
-            curve: Curves.easeOut,
-            child: Icon(
-              CupertinoIcons.chevron_down,
-              size: 16,
-              color: colors.muted,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colors.groupedFill,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.border, width: 0.5),
+            ),
+            child: AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: duration,
+              curve: Curves.easeOut,
+              child: Icon(
+                CupertinoIcons.chevron_down,
+                size: 16,
+                color: colors.muted,
+              ),
             ),
           ),
         ),

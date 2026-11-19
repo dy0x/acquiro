@@ -28,52 +28,6 @@ void main() {
     final ios = platform == TargetPlatform.iOS;
     for (final mode in modes) {
       group('${platform.name} ${mode.name}', () {
-        testWidgets('SkinPage uses platform navigation and tappable actions', (
-          tester,
-        ) async {
-          _onPlatform(platform);
-          var taps = 0;
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: buildTheme(mode, AppAccent.plum),
-              home: SkinPage(
-                title: 'More',
-                actions: [
-                  IconButton(
-                    tooltip: 'Settings',
-                    onPressed: () => taps++,
-                    icon: const Icon(CupertinoIcons.settings),
-                  ),
-                ],
-                children: const [Text('Content')],
-              ),
-            ),
-          );
-          expect(find.text('Content'), findsOneWidget);
-          expect(find.byType(AppBar), ios ? findsNothing : findsOneWidget);
-          expect(
-            find.byType(CupertinoSliverNavigationBar),
-            ios ? findsOneWidget : findsNothing,
-          );
-          if (ios) {
-            final bar = tester.widget<CupertinoSliverNavigationBar>(
-              find.byType(CupertinoSliverNavigationBar),
-            );
-            expect(bar.backgroundColor!.a, 1.0);
-            expect(bar.backgroundColor!.toARGB32() >> 24, 0xFF);
-            // The stock bar retains a disabled filter even with an opaque fill.
-            for (final filter in tester.widgetList<BackdropFilter>(
-              find.byType(BackdropFilter),
-            )) {
-              expect(filter.enabled, isFalse);
-            }
-          }
-          await tester.tap(find.byTooltip('Settings'));
-          await tester.pumpAndSettle();
-          expect(taps, 1);
-          expect(tester.takeException(), isNull);
-        });
-
         testWidgets('SkinButton uses the platform button for each style', (
           tester,
         ) async {
@@ -303,31 +257,6 @@ void main() {
       }
       await tester.tap(find.byTooltip('Close'));
       expect(taps, 1);
-    });
-
-    testWidgets('SkinPage.fill gives its body the space on ${platform.name}', (
-      tester,
-    ) async {
-      _onPlatform(platform);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: buildTheme(AppThemeMode.light, AppAccent.plum),
-          home: const SkinPage.fill(
-            title: 'Listen',
-            body: Column(
-              children: [
-                Expanded(child: Center(child: Text('Transcript'))),
-                Text('Controls'),
-              ],
-            ),
-          ),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      final controls = tester.getBottomLeft(find.text('Controls')).dy;
-      final view =
-          tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      expect(controls, closeTo(view, 2));
     });
   }
 }

@@ -51,23 +51,25 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
               .id;
     final session = state.session;
 
-    return SkinPage.fill(
-      title: 'Listen',
-      actions: [
-        IconButton(
-          tooltip: 'Transcript settings',
-          onPressed: () => showTranscriptSettingsSheet(
-            context,
-            locale: session?.locale ?? selectedLocale ?? 'zh-CN',
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Listen'),
+        actions: [
+          IconButton(
+            tooltip: 'Transcript settings',
+            onPressed: () => showTranscriptSettingsSheet(
+              context,
+              locale: session?.locale ?? selectedLocale ?? 'zh-CN',
+            ),
+            icon: const Icon(CupertinoIcons.slider_horizontal_3),
           ),
-          icon: const Icon(CupertinoIcons.slider_horizontal_3),
-        ),
-        IconButton(
-          tooltip: 'Saved transcripts',
-          onPressed: () => context.push('/listen/sessions'),
-          icon: const Icon(CupertinoIcons.clock),
-        ),
-      ],
+          IconButton(
+            tooltip: 'Saved transcripts',
+            onPressed: () => context.push('/listen/sessions'),
+            icon: const Icon(CupertinoIcons.clock),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (state.error != null)
@@ -130,7 +132,7 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                   ],
                   const SizedBox(height: 10),
                   if (state.status == TranscriptionStatus.recording ||
-                      state.status == TranscriptionStatus.paused)
+                      state.status == TranscriptionStatus.paused) ...[
                     SkinButton(
                       style: SkinButtonStyle.tinted,
                       onPressed: state.busy
@@ -154,6 +156,8 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                             : 'Pause listening',
                       ),
                     ),
+                    const SizedBox(height: 12),
+                  ],
                   SkinButton(
                     onPressed: state.busy
                         ? null

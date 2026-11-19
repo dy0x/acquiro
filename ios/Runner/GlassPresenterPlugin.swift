@@ -365,7 +365,10 @@ private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControll
     model.choose = { [weak self] id in self?.close(["action": "select", "id": id]) }
     model.done = { [weak self] in self?.close(["action": "dismissed"]) }
     let host = UIHostingController(rootView: ListSheetView(model: model)
-      .tint(tintColor(args["tint"]).map(Color.init(uiColor:))))
+      .tint(tintColor(args["tint"]).map(Color.init(uiColor:)))
+      // The sheet's own chrome follows the presenting window, not the hosting
+      // controller's override, so a dark app theme on a light phone needs this.
+      .preferredColorScheme(args["dark"] as? Bool == true ? .dark : .light))
     host.modalPresentationStyle = .pageSheet
     host.overrideUserInterfaceStyle = interfaceStyle(args["dark"])
     host.sheetPresentationController?.detents =

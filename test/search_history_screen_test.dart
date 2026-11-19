@@ -77,6 +77,23 @@ void main() {
         expect(size.width, greaterThanOrEqualTo(44));
         expect(size.height, greaterThanOrEqualTo(44));
       }
+      for (final label in ['q0', 'Show all recent searches']) {
+        final pill = find.descendant(
+          of: find.bySemanticsLabel(label),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container && widget.decoration is BoxDecoration,
+          ),
+        );
+        expect(tester.getSize(pill).height, lessThanOrEqualTo(34));
+      }
+      final target = tester.getRect(find.bySemanticsLabel('q0'));
+      await tester.tapAt(Offset(target.center.dx, target.top + 1));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'q0',
+      );
       await tester.enterText(find.byType(TextField), '神');
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
