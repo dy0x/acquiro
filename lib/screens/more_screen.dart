@@ -76,7 +76,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       ),
                     ),
                     Text(
-                      'Learn languages through the Bible',
+                      'Learn languages with the Bible',
                       style: TextStyle(fontSize: 13, color: colors.muted),
                     ),
                   ],
