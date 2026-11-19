@@ -12,6 +12,7 @@ import '../models/language.dart';
 import '../models/saved_verse.dart';
 import '../services/native_list_sheet.dart';
 import '../theme/app_theme.dart';
+import '../widgets/platform_skin.dart';
 import '../widgets/settings_sheet.dart';
 
 class MoreScreen extends ConsumerStatefulWidget {
@@ -86,62 +87,53 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             ),
           ),
 
-          _Group(
+          SkinGroup(
             label: 'LIBRARY',
-            colors: colors,
             children: [
-              _ActionTile(
+              SkinTile(
                 icon: CupertinoIcons.bookmark_fill,
                 label: 'Saved Verses',
                 subtitle: savedVerses.isEmpty
                     ? 'None saved yet'
                     : '${savedVerses.length} saved',
-                colors: colors,
                 onTap: () => _showSavedVerses(context, colors),
               ),
             ],
           ),
-          _Group(
+          SkinGroup(
             label: 'LEARNING TOOLS',
-            colors: colors,
             children: [
-              _ActionTile(
+              SkinTile(
                 icon: CupertinoIcons.sparkles,
                 label: 'AI API',
                 subtitle: aiProvider.label,
-                colors: colors,
                 onTap: () => context.push('/more/ai-api'),
               ),
-              _ActionTile(
+              SkinTile(
                 icon: CupertinoIcons.speaker_2,
                 label: 'Audio',
                 subtitle: 'Word pronunciation and voice',
-                colors: colors,
                 onTap: () => context.push('/more/audio'),
               ),
             ],
           ),
-          _Group(
+          SkinGroup(
             label: 'ABOUT',
-            colors: colors,
             children: [
-              _ActionTile(
+              SkinTile(
                 icon: CupertinoIcons.rosette,
                 label: 'Acknowledgements',
                 subtitle: 'Data sources & licences',
-                colors: colors,
                 onTap: () => _showAcknowledgements(context, colors),
               ),
             ],
           ),
-          _Group(
+          SkinGroup(
             label: 'LEGAL',
-            colors: colors,
             children: [
-              _ActionTile(
+              SkinTile(
                 icon: CupertinoIcons.hand_raised,
                 label: 'Privacy Policy',
-                colors: colors,
                 onTap: () => context.push('/more/privacy'),
               ),
             ],
@@ -363,134 +355,6 @@ class _SavedVerseTile extends StatelessWidget {
                 onPressed: onRemove,
                 icon: Icon(CupertinoIcons.minus_circle, color: colors.muted),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Section label ─────────────────────────────────────────────────────────────
-
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  final AppColors colors;
-
-  const _SectionLabel({required this.label, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 24, 32, 7),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-          color: colors.muted,
-        ),
-      ),
-    );
-  }
-}
-
-class _Group extends StatelessWidget {
-  final String label;
-  final AppColors colors;
-  final List<Widget> children;
-
-  const _Group({
-    required this.label,
-    required this.colors,
-    required this.children,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionLabel(label: label, colors: colors),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Material(
-            color: colors.groupedFill,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                for (final (index, child) in children.indexed) ...[
-                  if (index > 0)
-                    Divider(
-                      height: 0.5,
-                      thickness: 0.5,
-                      indent: 50,
-                      color: colors.border,
-                    ),
-                  child,
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? subtitle;
-  final AppColors colors;
-  final VoidCallback? onTap;
-
-  const _ActionTile({
-    required this.icon,
-    required this.label,
-    this.subtitle,
-    required this.colors,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: colors.muted),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(fontSize: 16, color: colors.text),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        style: TextStyle(fontSize: 12, color: colors.muted),
-                      ),
-                  ],
-                ),
-              ),
-              if (onTap != null)
-                Icon(
-                  CupertinoIcons.chevron_right,
-                  size: 18,
-                  color: colors.verseNumber,
-                ),
             ],
           ),
         ),
