@@ -10,6 +10,7 @@ import 'app.dart';
 import 'services/credential_store.dart';
 import 'data/preferences.dart';
 import 'data/saved_verses_provider.dart';
+import 'data/search_history_provider.dart';
 import 'models/saved_verse.dart';
 import 'data/reader_bookmarks_provider.dart';
 import 'models/language.dart';
@@ -153,6 +154,9 @@ void main() async {
         savedVersesProvider.overrideWith(
           () => SavedVersesNotifier(loadSavedVerses(prefs)),
         ),
+        searchHistoryProvider.overrideWith(
+          () => SearchHistoryNotifier(loadSearchHistory(prefs)),
+        ),
         readerBookmarksProvider.overrideWith(
           (ref) => ReaderBookmarksNotifier(_loadReaderBookmarks(prefs)),
         ),
@@ -232,6 +236,9 @@ List<SavedVerse> loadSavedVerses(SharedPreferences prefs) {
   }
 }
 
+List<String> loadSearchHistory(SharedPreferences prefs) =>
+    prefs.getStringList('searchHistory') ?? const [];
+
 class PrefsObserver extends ProviderObserver {
   final SharedPreferences _prefs;
 
@@ -253,6 +260,10 @@ class PrefsObserver extends ProviderObserver {
               .toList(),
         ),
       );
+      return;
+    }
+    if (provider == searchHistoryProvider) {
+      _prefs.setStringList('searchHistory', newValue as List<String>);
       return;
     }
     if (provider == aiProviderProvider) {
