@@ -96,7 +96,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     ? 'None saved yet'
                     : '${savedVerses.length} saved',
                 colors: colors,
-                onTap: () => _showSavedVerses(context, colors),
+                onTap: () => showSavedVersesSheet(context, colors),
               ),
             ],
           ),
@@ -178,30 +178,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
-  void _showSavedVerses(BuildContext context, AppColors colors) {
-    showModalBottomSheet(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => DraggableScrollableSheet(
-        initialChildSize: 0.55,
-        minChildSize: 0.3,
-        maxChildSize: 0.85,
-        expand: false,
-        snap: true,
-        snapSizes: const [0.55, 0.85],
-        builder: (sheetContext, controller) => _SavedVersesSheet(
-          scrollController: controller,
-          colors: colors,
-          onTap: (v) {
-            Navigator.of(sheetContext, rootNavigator: true).pop();
-            context.push('/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}');
-          },
-        ),
-      ),
-    );
-  }
-
   void _showAcknowledgements(BuildContext context, AppColors colors) {
     showModalBottomSheet(
       context: context,
@@ -221,6 +197,31 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       ),
     );
   }
+}
+
+/// Public so the native sheet preview can open it for comparison.
+void showSavedVersesSheet(BuildContext context, AppColors colors) {
+  showModalBottomSheet(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => DraggableScrollableSheet(
+      initialChildSize: 0.55,
+      minChildSize: 0.3,
+      maxChildSize: 0.85,
+      expand: false,
+      snap: true,
+      snapSizes: const [0.55, 0.85],
+      builder: (sheetContext, controller) => _SavedVersesSheet(
+        scrollController: controller,
+        colors: colors,
+        onTap: (v) {
+          Navigator.of(sheetContext, rootNavigator: true).pop();
+          context.push('/bible/book/${v.bookAbbr}/${v.chapter}/${v.verse}');
+        },
+      ),
+    ),
+  );
 }
 
 // ── Saved verse tile ──────────────────────────────────────────────────────────

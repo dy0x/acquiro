@@ -30,6 +30,9 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AcquiroGlassPresenter") {
       GlassPresenterPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AcquiroNativeSheet") {
+      NativeSheetPlugin.register(with: registrar)
+    }
   }
 }
 
