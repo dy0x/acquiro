@@ -74,7 +74,6 @@ final class AppleAiPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  @available(iOS 26.0, *)
   private func unavailableReason() -> String? {
     switch SystemLanguageModel.default.availability {
     case .available:
