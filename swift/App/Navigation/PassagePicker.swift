@@ -116,7 +116,7 @@ struct PassagePicker: View {
         .id(book)
         if isOpen {
             ChapterChooser(book: book, library: library, selected: isCurrent ? request.chapter : nil) { chapter in
-                model.open(chapter)
+                model.open(chapter, verse: 1)
                 dismiss()
             }
             .listRowBackground(colors.background)

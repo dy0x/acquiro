@@ -85,7 +85,7 @@ struct VerseRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Verse \(verse.reference.number)")
-        .accessibilityValue(verse.text)
+        .accessibilityValue((parallel || revealed) && english != nil ? "\(verse.text). English: \(english?.text ?? "")" : verse.text)
         .accessibilityAddTraits(parallel ? [] : .isButton)
         .accessibilityHint(parallel ? "" : revealed ? "Hides the English" : "Shows the English")
     }
