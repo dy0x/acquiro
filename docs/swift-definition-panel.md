@@ -15,7 +15,7 @@ Effort labels used below. S is a small diff that one PR covers in a few hours. M
 | Flow | What happens | In Swift today |
 | --- | --- | --- |
 | Tap a word | Opens the panel straight away. A tap off any word falls through to the verse's own tap (reveals the English). | Yes |
-| Long press a word | Haptic, the word highlights, and a floating card appears (`WordDefinitionOverlay`, at most 320 by 220 points): the word in tone colours, the reading, one frequency pill per source, numbered meanings. Dragging while held moves to other words and updates the card. Letting go hides it. Tapping the card, or swiping it up, opens the full panel. | No |
+| Long press a word | Haptic, the word highlights, and a floating card appears (`WordDefinitionOverlay`, at most 320 by 220 points): the word in tone colours, the reading, one frequency pill per source, numbered meanings. Dragging while held moves to other words and updates the card. Letting go hides it. Tapping the card, or swiping it up, opens the full panel. | Partly (slice 40). Hold, slide and release as Flutter; the card takes no taps or swipes, so tap the word for the panel. |
 | Previous and next | Steps through every word with a dictionary entry in the chapter, crossing verses. | Yes |
 | Close | The close button, or dragging the sheet down. | Yes |
 | Sheet size | A draggable sheet with snap points at 42%, 58% and 92% of the screen. The header is a drag handle. | Partly. Two native detents (45% and large), reader stays live behind the resting detent. |

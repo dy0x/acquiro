@@ -9,11 +9,28 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 The phone has the build from commit `618beef` (everything in "Verified by the owner" and below, installed as Acquiro Dev; the TestFlight app is untouched).
 
 ### Queued fixes from the owner's round 1 (not built yet unless a slice says so)
-- Hold a word for the small dictionary popup: slice 40.
+- Hold a word for the small dictionary popup: slice 40 (below).
 - More accent colours, standard and pastel, and a better picker: slice 42 (below).
 - External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco).
 - Verses a version leaves out (Matthew 17:21 and others in the BSB) show the KJV text, tagged KJV, instead of "BSB verse unavailable."
 - AI Powered on by default and Examples retry: slice 41 (below).
+
+### Hold a word: small dictionary popup (slice 40, branch `swift-rewrite/40-hold-peek`)
+Nobody has seen the card or tried the gesture; the gesture choices below are reasoned from the code, not tested.
+- [ ] Hold a Chinese word for about a third of a second: one medium haptic, the word gets the same mark a tap draws, and a card appears just above the finger with the word, its pinyin, the frequency pills (e.g. "Bible #19", "Daily life #1,896") and numbered meanings. It fades and grows in quickly; it does not slide in from somewhere else. A short entry gives a short card (it hugs its content, up to 220 pt).
+- [ ] Keep holding and slide along the line, then down onto the next line and into the next verse: the card and the mark follow each word, with a light tick per new word and no second heavy haptic. The page does not scroll or change chapter while sliding.
+- [ ] Slide onto punctuation or a gap mid-hold: the card and the mark both hide; slide back onto a word and they return. (Flutter kept the card up here.)
+- [ ] Hold still on a word, then release, with Show English off and again with it on: the card and the mark vanish at once, the sheet does not open, and the English does not toggle. No word stays marked.
+- [ ] Hold punctuation, a gap, the blank end of a short verse, or a character with no dictionary entry, then release: no card, no haptic, and the release behaves as an ordinary tap there did before (with Show English off, it reveals the English). Dragging from there scrolls the page as normal.
+- [ ] After each kind of hold above, scroll the chapter and swipe to the next chapter: both still work.
+- [ ] Hold a word in the top lines: the card goes below the finger. Hold near the bottom, the left edge and the right edge: the card stays fully on screen, 12 pt from the sides, clear of the navigation bar, the tab bar and the chapter buttons.
+- [ ] With the definition sheet open at its resting height, hold a word in the reader: the card appears, stays above the sheet (shorter if it has to), and the sheet keeps its own word; after release the sheet's word is marked again.
+- [ ] Each theme (System light and dark, Sepia, Dark, Black): the card reads as a raised surface with a soft shadow; on Black it is visibly lighter than the page.
+- [ ] Largest text size (Settings → Accessibility → Larger Text, maximum): the card stays at most 220 pt tall and long meanings fade out at the bottom rather than overflowing. Note whether the header leaves enough room for meanings.
+- [ ] Tone colours on: the word in the card is tone-coloured; off: plain. Pinyin on and off in the reader: the card shows the reading either way.
+- [ ] Hold the verse number, or anywhere in the column under it beside the Chinese text: Copy Verse, Share…, Save Verse (or Remove) still appear, with the reference preview. Holding the English line also gives the menu. Holding the Chinese text never does.
+- [ ] Tap a word: the sheet opens as before. Tap off a word: the English toggles as before. Tap a word straight after a hold: it opens the sheet (the hold only swallows its own release).
+- [ ] Scroll quickly through a chapter and swipe between chapters, starting on Chinese text: both work as before and never show a card.
 
 ### Accent colours and picker (slice 42, branch `swift-rewrite/42-accent-palette`)
 Reader settings → Accent now has Classic (the old five), Standard and Pastel groups and a live preview. Contrast is checked by tests; nothing here has been seen on a screen.

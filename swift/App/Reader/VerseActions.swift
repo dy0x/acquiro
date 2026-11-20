@@ -4,22 +4,32 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// The verse menu: hold a verse to save or remove it, copy it or share it, as Flutter's
-    /// verse sheet does. The same actions are VoiceOver custom actions on the verse.
-    func verseActions(_ verse: Verse) -> some View { modifier(VerseActions(verse: ReaderVerse(verse))) }
+    /// The verse menu: hold here to save or remove the verse, copy it or share it, as
+    /// Flutter's verse sheet does. The reader puts it on the verse number's column and the
+    /// English line, not the Chinese text, where holding a word shows its definition.
+    func verseMenu(_ verse: Verse) -> some View { modifier(VerseActions(verse: ReaderVerse(verse), part: .menu)) }
+
+    /// Save and Copy as VoiceOver custom actions, for the whole verse row.
+    func verseAccessibilityActions(_ verse: Verse) -> some View {
+        modifier(VerseActions(verse: ReaderVerse(verse), part: .accessibility))
+    }
 }
 
 private struct VerseActions: ViewModifier {
+    enum Part { case menu, accessibility }
+
     let verse: ReaderVerse
+    let part: Part
     @Environment(AppModel.self) private var model
     /// Optional so a verse shown outside the reader still works, without confirmations.
     @Environment(ReaderNotice.self) private var notice: ReaderNotice?
     @Environment(\.readerColors) private var colors
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
         let isSaved = model.savedVerses.isSaved(verse.reference)
-        content
-            .contextMenu {
+        switch part {
+        case .menu:
+            content.contextMenu {
                 Button("Copy Verse", systemImage: "doc.on.doc", action: copy)
                 ShareLink(item: verse.clipboardText) { Label("Share…", systemImage: "square.and.arrow.up") }
                 Divider()
@@ -31,10 +41,12 @@ private struct VerseActions: ViewModifier {
             } preview: {
                 preview
             }
-            .accessibilityActions {
+        case .accessibility:
+            content.accessibilityActions {
                 Button(isSaved ? "Remove from saved verses" : "Save verse", action: toggleSaved)
                 Button("Copy verse", action: copy)
             }
+        }
     }
 
     /// The reference and the verse in the system font, cut to 120 characters, as the

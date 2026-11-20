@@ -58,8 +58,10 @@ public struct WordDefinition: Equatable, Sendable {
     public let reading: String
     public let glosses: [String]
     public let alternatives: [Alternative]
-    /// One quiet line such as "Bible #19 · Daily life #1,896"; empty without frequency data.
-    public let frequency: String
+    /// One label per frequency source, such as "Bible #19" and "Daily life #1,896".
+    public let frequencies: [String]
+    /// The labels as one quiet line, "Bible #19 · Daily life #1,896"; empty without data.
+    public var frequency: String { frequencies.joined(separator: " · ") }
 
     /// `inBible` is true for words tapped in a Bible verse, where 圣经 leads with its
     /// scriptural sense (ReaderSelection.glosses in Flutter).
@@ -78,7 +80,7 @@ public struct WordDefinition: Equatable, Sendable {
                     ? "ANOTHER DICTIONARY ENTRY" : "ANOTHER READING · \(sense.reading)",
                 glosses: sense.glosses)
         }
-        frequency = entry.frequencies.map(Self.frequencyLabel).joined(separator: " · ")
+        frequencies = entry.frequencies.map(Self.frequencyLabel)
     }
 
     private static func frequencyLabel(_ frequency: DictionaryFrequency) -> String {
