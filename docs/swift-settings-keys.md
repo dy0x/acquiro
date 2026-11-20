@@ -31,5 +31,8 @@ ReadingPosition holds a BibleKit `BookID` and a chapter within that book's canon
 range (`BookID.canonicalChapterCount`), and is stored under its Flutter abbreviation.
 It stores a chapter, not a verse, and does not implement bookmark tabs. A missing or
 invalid position is nil; `Bible.openingChapter(for:)` then opens Genesis 1. The reader
-saves the position on every chapter change. System theme has no fixed palette: the app
+saves the position on every chapter change, and only the position (`savePosition`).
+`save` writes only the keys whose stored value differs, so a key exists only once the
+user has changed that setting. The migration counts an existing key as the user's own
+choice; `saveEveryField` is for the migration's import alone. System theme has no fixed palette: the app
 resolves light/dark appearance before requesting colours.

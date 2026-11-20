@@ -52,6 +52,8 @@ targets:
         product: DictionaryKit
       - package: AcquiroCore
         product: SettingsKit
+      - package: AcquiroCore
+        product: MigrationKit
     info:
       path: App/Info.plist
       properties:

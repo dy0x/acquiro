@@ -51,7 +51,7 @@ public enum ReaderField: String, CaseIterable, Codable, Sendable {
     public func load() throws -> (settings: ReaderSettings, initialized: Set<ReaderField>) {
         (store.load(), Set(ReaderField.allCases.filter { defaults.object(forKey: $0.rawValue) != nil }))
     }
-    public func save(_ settings: ReaderSettings) throws { store.save(settings) }
+    public func save(_ settings: ReaderSettings) throws { store.saveEveryField(settings) }
 }
 
 @MainActor public final class InMemoryReaderSettingsDestination: ReaderSettingsDestination {

@@ -1,6 +1,6 @@
 # Slice 15 migration runner
 
-`MigrationKit` carries out [swift-migration.md](swift-migration.md). It depends on BibleKit, SettingsKit, LibraryKit and CredentialsKit, has no UI, and the app does not call it yet.
+`MigrationKit` carries out [swift-migration.md](swift-migration.md). It depends on BibleKit, SettingsKit, LibraryKit and CredentialsKit and has no UI. The app runs it at every launch (see "In the app" below).
 
 ## Entry point
 
@@ -33,6 +33,24 @@ Flutter keys, transcript files and Keychain items are never written or deleted.
 
 Because `notNeeded` is checked at every launch, any file in Application Support/Transcripts marks the install as a Flutter one. The Swift Listen store (Milestone 3) must keep its own sessions in a different folder and must not write into Application Support/Transcripts, or a fresh Swift install would start a legacy import that applies Flutter's defaults. The archive and report hold no credential values, and `logSummary` holds counts and reason codes only.
 
-## Known gap for the device rehearsal
+## In the app
 
-The Gate 1 Swift build saves all nine reader keys whenever the chapter changes. A Dev container that has already run that build therefore counts every reader field as set by Swift, so Flutter's reader settings arrive as collisions and are not applied. The rehearsal needs a container that has not run a Swift build, or an owner decision on the rule.
+`AppModel.loadIfNeeded` runs in this order: parse the Bibles, run `MigrationRunner.live(bible:)` with the Chinese Bible, read the reader settings, then show the reader. At init the model reads the settings only when `mayStillImportReaderSettings()` is false, to theme the loading screen; otherwise it starts from defaults. Nothing writes reader settings before the run, because the settings button appears only once the reader is ready. A failed run does not hold the reader back; its status shows in settings.
+
+The app writes only what the user changes. A chapter change saves the reading position alone (`SettingsStore.savePosition`), and `save` writes only the keys whose stored value differs. Only the migration's reader destination writes all nine keys (`saveEveryField`), so imported fields count as set. Earlier Swift builds saved every reader key on each chapter change, so a Dev container that ran one sees Flutter's reader settings as collisions. The rehearsal starts by uninstalling Acquiro Dev for that reason.
+
+## Status screen
+
+Reader settings → "Data from the old app" shows `MigrationStatusSummary`, which turns the report into plain words in the package:
+
+- the overall state (nothing to import, complete, partly imported, will try again, failed with a reason) and the last run time
+- one row per store with its step status and non-zero counts: imported, set to the old app's default, skipped, kept for later, set aside, and collisions ("kept this app's newer value"), with each reason code in words
+- "Kept for later": saved verses and study tabs whose verse is not in the Chinese Bible (`unavailableCoordinate`), and an imported reading language or English versions this app cannot show yet. Other unresolved records count as set aside.
+- each API key as found, not found, phone locked (will retry), could not be read (with the OSStatus, will retry), or needs attention. Values are never shown.
+- transcript counts (found, could not be read, not stopped, other files), with a note that Listen arrives later
+
+"Try Again" calls `run()` and rereads the reader settings. When a store has failed or the credentials step needs attention, "Mark as Resolved" calls `resolve(_:)` after a confirmation that says the old app's data is never deleted.
+
+### Rehearsal key check (temporary)
+
+The Advanced section has "Check rehearsal keys (fake test keys only)". `RehearsalKeyCheck` compares each legacy Keychain item with the fake strings from the rehearsal protocol using CredentialsKit's Bool comparison, and shows matches, does not match, not found, phone locked or could not read, with the OSStatus from the attribute-only diagnostic query. It never shows or logs the value, its length or a hash. Remove it, with its tests and the Advanced section, once the Dev rehearsal has passed.
