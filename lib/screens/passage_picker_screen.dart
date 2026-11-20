@@ -560,7 +560,7 @@ class _ExpandableState extends State<_Expandable>
     if (_controller.isDismissed) return const SizedBox(width: double.infinity);
     return SizeTransition(
       sizeFactor: _size,
-      axisAlignment: -1,
+      alignment: AlignmentDirectional.topStart,
       child: FadeTransition(opacity: _size, child: widget.child),
     );
   }
