@@ -1,5 +1,7 @@
 # Liquid Glass overhaul plan
 
+> The Swift rewrite ([ADR 0003](adr/0003-native-swift-rewrite.md)) supersedes this plan for new work. It stays as the record of the Flutter app's overhaul.
+
 Decisions are in [ADR 0001](adr/0001-flutter-host-with-glass-bridge.md) and [ADR 0002](adr/0002-ios-26-minimum.md); terms are in [GLOSSARY.md](../GLOSSARY.md).
 
 ## Settled
