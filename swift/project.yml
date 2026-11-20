@@ -67,6 +67,8 @@ targets:
         product: AboutKit
       - package: AcquiroCore
         product: SearchKit
+      - package: AcquiroCore
+        product: WordAudioKit
     info:
       path: App/Info.plist
       properties:
