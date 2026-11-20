@@ -72,12 +72,14 @@ private struct FormSection: Identifiable {
 private final class FormSheetModel: ObservableObject {
   @Published var sections: [FormSection]
   let title: String
+  let palette: SheetPalette
   var send: (_ event: String, _ arguments: [String: Any]) -> Void = { _, _ in }
   var done: () -> Void = {}
 
   init(_ args: [String: Any]) {
     sections = FormSection.sections(args["sections"])
     title = args["title"] as? String ?? ""
+    palette = SheetPalette(args)
   }
 
   /// Shows the new value straight away, then tells Flutter.
@@ -125,7 +127,7 @@ private struct FormRowView: View {
           Spacer(minLength: 8)
           Text("\(value)")
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(model.palette.muted)
             .accessibilityHidden(true)
         }
       }
@@ -136,7 +138,7 @@ private struct FormRowView: View {
       HStack(spacing: 10) {
         if busy { ProgressView() }
         Text(row.title)
-          .foregroundStyle(error ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+          .foregroundStyle(error ? AnyShapeStyle(.red) : AnyShapeStyle(model.palette.muted))
           .frame(maxWidth: .infinity, alignment: .leading)
       }
       .frame(minHeight: 44)
@@ -154,10 +156,11 @@ private struct FormRowView: View {
     Label {
       VStack(alignment: .leading, spacing: 2) {
         Text(row.title)
+          .foregroundStyle(model.palette.text)
         if let subtitle = row.subtitle {
           Text(subtitle)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(model.palette.muted)
         }
       }
     } icon: {
@@ -188,17 +191,21 @@ private struct FormSheetView: View {
       Form {
         ForEach(model.sections) { section in
           Section {
-            ForEach(section.rows) { FormRowView(row: $0, model: model) }
+            ForEach(section.rows) { row in
+              FormRowView(row: row, model: model).listRowBackground(model.palette.card)
+            }
           } header: {
-            if let header = section.header { Text(header) }
+            if let header = section.header { Text(header).foregroundStyle(model.palette.muted) }
           } footer: {
-            if let footer = section.footer { Text(footer) }
+            if let footer = section.footer { Text(footer).foregroundStyle(model.palette.muted) }
           }
         }
       }
+      .sheetBackground(model.palette)
       .navigationTitle(model.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        ToolbarItem(placement: .principal) { SheetTitle(model.title, palette: model.palette) }
         ToolbarItem(placement: .confirmationAction) { Button("Done", action: model.done) }
       }
     }
@@ -238,7 +245,8 @@ final class FormSheetPresenter: NSObject, UIAdaptivePresentationControllerDelega
     }
     model.done = { [weak self] in self?.close() }
     let host = ThemedSheetHost(rootView: FormSheetView(model: model)
-      .tint(tintColor(args["tint"]).map(Color.init(uiColor:))), dark: args["dark"])
+      .tint(argbColor(args["tint"]).map(Color.init(uiColor:))), dark: args["dark"],
+      palette: model.palette)
     host.sheetPresentationController?.detents =
       args["large"] as? Bool == false ? [.medium()] : [.medium(), .large()]
     host.sheetPresentationController?.prefersGrabberVisible = true

@@ -164,6 +164,10 @@ void main() {
     expect(args['title'], 'Settings');
     expect(args['dark'], isTrue);
     expect(args['tint'], AppColors.of(context).accent.toARGB32());
+    expect(args['background'], AppColors.dark.surface.toARGB32());
+    expect(args['card'], AppColors.dark.divider.toARGB32());
+    expect(args['text'], AppColors.dark.text.toARGB32());
+    expect(args['muted'], AppColors.dark.muted.toARGB32());
     expect(args['large'], isTrue);
     expect((args['sections'] as List).single, _sections.single.toMap());
 

@@ -97,6 +97,7 @@ abstract final class NativeListSheet {
         'subtitleLines': ?subtitleLines,
         'large': allowLarge,
         ...GlassTheme.of(context).toMap(),
+        ...GlassSheetColors.of(context).toMap(),
       });
       return NativeListResult.fromMap(map);
     } on PlatformException catch (e) {

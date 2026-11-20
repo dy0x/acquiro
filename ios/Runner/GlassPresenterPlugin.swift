@@ -10,7 +10,7 @@ func interfaceStyle(_ dark: Any?) -> UIUserInterfaceStyle {
   dark as? Bool == true ? .dark : .light
 }
 
-func tintColor(_ argb: Any?) -> UIColor? {
+func argbColor(_ argb: Any?) -> UIColor? {
   guard let value = (argb as? NSNumber)?.uint32Value else { return nil }
   return UIColor(red: CGFloat((value >> 16) & 255) / 255,
                  green: CGFloat((value >> 8) & 255) / 255,
@@ -28,20 +28,50 @@ func topViewController() -> UIViewController? {
   return top
 }
 
-/// Hosts a SwiftUI sheet in the app theme rather than the phone's appearance.
+/// The solid colours of a list or form sheet (`GlassSheetColors` in Dart),
+/// so it matches a Flutter sheet in the app theme. Glass over a dark app is
+/// too grey for muted text to stay readable.
+struct SheetPalette {
+  let background: UIColor
+  let card: Color
+  let text: Color
+  let muted: Color
+
+  init(_ args: [String: Any]) {
+    background = argbColor(args["background"]) ?? .systemBackground
+    card = Color(uiColor: argbColor(args["card"]) ?? .secondarySystemBackground)
+    text = Color(uiColor: argbColor(args["text"]) ?? .label)
+    muted = Color(uiColor: argbColor(args["muted"]) ?? .secondaryLabel)
+  }
+}
+
+extension View {
+  /// Shows the sheet's solid background through a List or Form instead of
+  /// the system grouped background.
+  func sheetBackground(_ palette: SheetPalette) -> some View {
+    scrollContentBackground(.hidden)
+      .presentationBackground(Color(uiColor: palette.background))
+  }
+}
+
+/// Hosts a SwiftUI sheet in the app theme rather than the phone's appearance,
+/// painted in the solid sheet background.
 ///
-/// The sheet's glass background and grabber belong to its presentation, whose
-/// views sit in the window beside this controller's view, so they take their
-/// style from the window, not from this controller's override. While the sheet
-/// is shown the window is held in the app theme too. Flutter and the other
-/// Glass surfaces set their own style, so they do not change.
+/// The grabber and the dimming behind the sheet belong to its presentation,
+/// whose views sit in the window beside this controller's view, so they take
+/// their style from the window, not from this controller's override. While the
+/// sheet is shown the window is held in the app theme too, or a light phone
+/// draws a dark grabber on a Dark sheet. Flutter and the other Glass surfaces
+/// set their own style, so they do not change.
 final class ThemedSheetHost<Content: View>: UIHostingController<Content> {
   private var releaseWindow: (() -> Void)?
 
-  init(rootView: Content, dark: Any?) {
+  init(rootView: Content, dark: Any?, palette: SheetPalette) {
     super.init(rootView: rootView)
     overrideUserInterfaceStyle = interfaceStyle(dark)
     modalPresentationStyle = .pageSheet
+    // `presentationBackground` only reaches sheets SwiftUI presents itself.
+    view.backgroundColor = palette.background
   }
 
   required init?(coder: NSCoder) {
@@ -168,7 +198,7 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
       })
     }
     controller.overrideUserInterfaceStyle = interfaceStyle(args["dark"])
-    if let tint = tintColor(args["tint"]) { controller.view.tintColor = tint }
+    if let tint = argbColor(args["tint"]) { controller.view.tintColor = tint }
     if let popover = controller.popoverPresentationController {
       popover.sourceView = window
       popover.sourceRect = CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 0, height: 0)
@@ -268,7 +298,7 @@ private final class MenuButtonView: NSObject, FlutterPlatformView {
     button.accessibilityValue = selected
     button.isEnabled = configuration["enabled"] as? Bool ?? true
     button.overrideUserInterfaceStyle = interfaceStyle(configuration["dark"])
-    if let tint = tintColor(configuration["tint"]) {
+    if let tint = argbColor(configuration["tint"]) {
       button.tintColor = tint
       button.configuration?.baseForegroundColor = tint
     }
@@ -311,6 +341,7 @@ private final class ListSheetModel: ObservableObject {
   /// The last swiped-away row, while its Undo button shows.
   @Published var undoID: String?
   let title: String
+  let palette: SheetPalette
   let emptyText: String?
   let subtitleLines: Int?
   var send: (_ event: String, _ id: String) -> Void = { _, _ in }
@@ -320,6 +351,7 @@ private final class ListSheetModel: ObservableObject {
   init(_ args: [String: Any]) {
     rows = ListRow.rows(args["rows"])
     title = args["title"] as? String ?? ""
+    palette = SheetPalette(args)
     emptyText = args["emptyText"] as? String
     subtitleLines = args["subtitleLines"] as? Int
   }
@@ -345,7 +377,9 @@ private struct ListSheetView: View {
     NavigationStack {
       Group {
         if model.rows.isEmpty, let empty = model.emptyText {
-          ContentUnavailableView {} description: { Text(empty) }
+          ContentUnavailableView {} description: {
+            Text(empty).foregroundStyle(model.palette.muted)
+          }
         } else {
           List {
             ForEach(model.rows) { row in
@@ -357,15 +391,18 @@ private struct ListSheetView: View {
                 }
               }
               .deleteDisabled(!row.deletable)
+              .listRowBackground(model.palette.card)
             }
             .onDelete(perform: model.delete)
           }
           .listStyle(.insetGrouped)
         }
       }
+      .sheetBackground(model.palette)
       .navigationTitle(model.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        ToolbarItem(placement: .principal) { SheetTitle(model.title, palette: model.palette) }
         ToolbarItem(placement: .confirmationAction) { Button("Done", action: model.done) }
       }
       .overlay(alignment: .bottom) {
@@ -392,11 +429,11 @@ private struct ListSheetView: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(row.title)
           .font(row.subtitle == nil ? .body : .headline)
-          .foregroundStyle(.primary)
+          .foregroundStyle(model.palette.text)
         if let subtitle = row.subtitle {
           Text(subtitle)
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(model.palette.muted)
             .lineLimit(model.subtitleLines)
         }
       }
@@ -408,6 +445,25 @@ private struct ListSheetView: View {
     .frame(minHeight: 44)
     .contentShape(Rectangle())
     .accessibilityAddTraits(row.checked ? .isSelected : [])
+  }
+}
+
+/// An inline sheet title in the palette's text colour; the navigation bar
+/// would otherwise draw it in the system label colour.
+struct SheetTitle: View {
+  let title: String
+  let palette: SheetPalette
+
+  init(_ title: String, palette: SheetPalette) {
+    self.title = title
+    self.palette = palette
+  }
+
+  var body: some View {
+    Text(title)
+      .font(.headline)
+      .foregroundStyle(palette.text)
+      .accessibilityAddTraits(.isHeader)
   }
 }
 
@@ -443,7 +499,8 @@ private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControll
     model.choose = { [weak self] id in self?.close(["action": "select", "id": id]) }
     model.done = { [weak self] in self?.close(["action": "dismissed"]) }
     let host = ThemedSheetHost(rootView: ListSheetView(model: model)
-      .tint(tintColor(args["tint"]).map(Color.init(uiColor:))), dark: args["dark"])
+      .tint(argbColor(args["tint"]).map(Color.init(uiColor:))), dark: args["dark"],
+      palette: model.palette)
     host.sheetPresentationController?.detents =
       args["large"] as? Bool == false ? [.medium()] : [.medium(), .large()]
     host.sheetPresentationController?.prefersGrabberVisible = true
