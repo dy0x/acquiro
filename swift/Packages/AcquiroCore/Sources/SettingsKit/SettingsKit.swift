@@ -1,5 +1,6 @@
 import Foundation
 import CoreFoundation
+import BibleKit
 
 public enum ReadingMode: String, CaseIterable, Sendable { case verse, paragraph }
 public enum ReadingTheme: String, CaseIterable, Sendable {
@@ -26,84 +27,41 @@ public struct TextSize: Equatable, Sendable {
     }
 }
 
-/// Temporary boundary type. Reader slice must adapt this to BibleKit's reference
-/// type and remove this local canonical chapter table when BibleKit is available.
+/// The chapter the reader was last on. It holds a canonical book and a chapter within that
+/// book's canonical range, so a stored value never points outside the Bible.
 public struct ReadingPosition: Equatable, Sendable {
-    public let bookAbbr: String
+    public let book: BookID
     public let chapter: Int
-    public init?(bookAbbr: String, chapter: Int) {
-        guard let maximum = Self.chapters[bookAbbr], (1...maximum).contains(chapter) else { return nil }
-        self.bookAbbr = bookAbbr
+    public var bookAbbr: String { book.rawValue }
+
+    public init?(book: BookID, chapter: Int) {
+        guard (1...book.canonicalChapterCount).contains(chapter) else { return nil }
+        self.book = book
         self.chapter = chapter
     }
-    private static let chapters: [String: Int] = [
-        "Gen": 50,
-        "Exod": 40,
-        "Lev": 27,
-        "Num": 36,
-        "Deut": 34,
-        "Josh": 24,
-        "Judg": 21,
-        "Ruth": 4,
-        "1Sam": 31,
-        "2Sam": 24,
-        "1Kgs": 22,
-        "2Kgs": 25,
-        "1Chr": 29,
-        "2Chr": 36,
-        "Ezra": 10,
-        "Neh": 13,
-        "Esth": 10,
-        "Job": 42,
-        "Ps": 150,
-        "Prov": 31,
-        "Eccl": 12,
-        "Song": 8,
-        "Isa": 66,
-        "Jer": 52,
-        "Lam": 5,
-        "Ezek": 48,
-        "Dan": 12,
-        "Hos": 14,
-        "Joel": 3,
-        "Amos": 9,
-        "Obad": 1,
-        "Jonah": 4,
-        "Mic": 7,
-        "Nah": 3,
-        "Hab": 3,
-        "Zeph": 3,
-        "Hag": 2,
-        "Zech": 14,
-        "Mal": 4,
-        "Matt": 28,
-        "Mark": 16,
-        "Luke": 24,
-        "John": 21,
-        "Acts": 28,
-        "Rom": 16,
-        "1Cor": 16,
-        "2Cor": 13,
-        "Gal": 6,
-        "Eph": 6,
-        "Phil": 4,
-        "Col": 4,
-        "1Thess": 5,
-        "2Thess": 3,
-        "1Tim": 6,
-        "2Tim": 4,
-        "Titus": 3,
-        "Phlm": 1,
-        "Heb": 13,
-        "Jas": 5,
-        "1Pet": 5,
-        "2Pet": 3,
-        "1John": 5,
-        "2John": 1,
-        "3John": 1,
-        "Jude": 1,
-        "Rev": 22,
-    ]
+
+    /// Storage form: the Flutter abbreviation (`Gen`, `1Sam`) and a chapter number.
+    public init?(bookAbbr: String, chapter: Int) {
+        guard let book = BookID(rawValue: bookAbbr) else { return nil }
+        self.init(book: book, chapter: chapter)
+    }
+
+    public init(_ reference: ChapterReference) {
+        book = reference.book
+        chapter = reference.number
+    }
+}
+
+extension Bible {
+    /// Where the reader opens: the stored chapter, or Genesis 1 when nothing is stored
+    /// (Genesis 1 is also the Flutter passage picker's fallback).
+    public func openingChapter(for position: ReadingPosition?) -> ChapterReference {
+        if let position, let reference = chapterReference(book: position.book, number: position.chapter) {
+            return reference
+        }
+        // A Bible cannot load without Genesis, so this reference always exists.
+        return chapterReference(book: .gen, number: 1)!
+    }
 }
 
 public struct ReaderSettings: Equatable, Sendable {
