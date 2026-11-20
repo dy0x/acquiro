@@ -54,7 +54,7 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
             #expect(text.contains("GNU LESSER GENERAL PUBLIC LICENSE"))
             #expect(text.contains("Version 3, 29 June 2007"))
             #expect(text.contains("permanent authorization for you to choose that version for the"))
-        case .publicDomain, .ccBySA4:
+        case .publicDomain, .publicDomainUS, .ccBySA4:
             Issue.record("\(licence) does not ship its text")
         }
     }

@@ -204,14 +204,19 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     #expect(session.history.isEmpty)
 }
 
-@MainActor @Test func aNewEnglishVersionRunsTheQueryAgainOnTheNewIndex() async {
-    let (session, _) = await readySession()
+@MainActor @Test func aNewEnglishVersionRunsTheQueryAgainOnTheNewIndexWithoutRecordingIt() async {
+    let (session, sleeper) = await readySession()
     session.search("only begotten Son")
     await until { await MainActor.run { session.results != nil } }
     #expect(session.results?.isEmpty == true)
+    session.clearHistory()
     await session.prepare { bundledKJVIndex }
     await until { await MainActor.run { session.results?.isEmpty == false } }
     #expect(session.results?.results.allSatisfy { $0.english?.version == .kjv } == true)
+    // No dwell wait follows the re-run, so the query does not join the history again.
+    await session.work?.value
+    #expect(sleeper.pending.isEmpty)
+    #expect(session.history.isEmpty)
 }
 
 @MainActor @Test func anIndexBuildThatFinishesAfterANewerOneIsDropped() async {

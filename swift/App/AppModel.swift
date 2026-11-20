@@ -194,12 +194,22 @@ enum BibleRoute: Hashable {
 
     /// Parses `version` in the background, then rebuilds the search index with it, once.
     /// A newer choice cancels an older load, so a slow parse never replaces a newer text.
-    /// If the text cannot be read, search covers the Chinese alone.
+    /// If the text cannot be read, the previous text stays, and the picker goes back to it
+    /// (the saved choice is left, so the next launch tries again). At launch, with no
+    /// previous text, search covers the Chinese alone.
     private func loadEnglish(_ version: EnglishVersion, chinese: Bible) {
         englishLoad?.cancel()
         englishLoad = Task { [weak self] in
-            let bible = try? await Library.loadEnglish(version)
+            let loaded = try? await Library.loadEnglish(version)
             guard !Task.isCancelled, let self else { return }
+            guard let bible = loaded else {
+                if let shown = english.flatMap({ EnglishVersion($0.version) }) {
+                    englishVersion = shown
+                } else {
+                    await search.prepare { SearchIndex(reading: chinese, english: nil) }
+                }
+                return
+            }
             english = bible
             // The Search tab shows a short wait if it is opened before the first index is ready.
             await search.prepare { SearchIndex(reading: chinese, english: bible) }
