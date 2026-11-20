@@ -24,7 +24,7 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
     public private(set) var records: [LibraryRecord]
     public let source: StoredValue
     public let diagnostics: [StoredDiagnostic]
-    private let malformedJSON: Bool
+    let malformedJSON: Bool
 
     private init(kind: Kind, source: StoredValue, diagnostics: [StoredDiagnostic]) {
         self.kind = kind; self.source = source; self.diagnostics = diagnostics; records = []
@@ -46,12 +46,10 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
         var result: [LibraryRecord] = [], issues: [StoredDiagnostic] = [], seen = Set<LibraryReference>()
         for (index, raw) in values.enumerated() {
             var reference: LibraryReference?, text: String?, reason: UnresolvedReason?
-            if case .object(let fields) = raw,
-               let book = fields["bookAbbr"]?.string,
-               let chapter = fields["chapter"]?.integer, let verse = fields["verse"]?.integer,
-               kind == .studyTabs || fields["text"]?.string != nil {
+            if let parsed = Self.reference(in: raw, kind: kind), case .object(let fields) = raw {
+                let (book, chapter, verse) = (parsed.bookAbbr, parsed.chapter, parsed.verse)
                 text = fields["text"]?.string
-                reference = LibraryReference(bookAbbr: book, chapter: chapter, verse: verse)
+                reference = parsed
                 if let bookID = BookID(rawValue: book) {
                     if chapter <= 0 || verse <= 0 || chapter > bookID.canonicalChapterCount { reason = .invalidCoordinate }
                     else if let bible {
@@ -68,6 +66,14 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
             result.append(.init(sourceIndex: index, raw: raw, reference: reference, originalText: text, reason: reason))
         }
         records = result; diagnostics = issues
+    }
+    /// The entry's reference when it is a well-formed record of `kind`: saved verses also
+    /// need their text. Anything else loads as an unresolved record.
+    static func reference(in raw: StoredValue, kind: Kind) -> LibraryReference? {
+        guard case .object(let fields) = raw, let book = fields["bookAbbr"]?.string,
+              let chapter = fields["chapter"]?.integer, let verse = fields["verse"]?.integer,
+              kind == .studyTabs || fields["text"]?.string != nil else { return nil }
+        return LibraryReference(bookAbbr: book, chapter: chapter, verse: verse)
     }
     /// Reorder by stable IDs; invalid permutations leave the collection unchanged.
     public mutating func reorder(ids: [String]) {

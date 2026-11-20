@@ -169,3 +169,55 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(loaded == collection)
     #expect(try StoredValue(NSNumber(value: UInt64.max)) == .unsignedInteger(UInt64.max))
 }
+@Test func savedVerseRowsAndRemoval() throws {
+    let json = #"[{"bookAbbr":"John","chapter":3,"verse":16,"text":"神爱世人"},null,{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"copy"},{"bookAbbr":"Foreign","chapter":1,"verse":1,"text":"x"}]"#
+    var saved = ReferenceCollection(json: json, kind: .savedVerses)
+    saved.reorder(ids: ["Gen:1:1", "unresolved:1", "Foreign:1:1", "John:3:16"])
+    let rows = saved.savedVerseRows
+    #expect(rows.map(\.title) == ["创世记 1:1", "Foreign 1:1", "约翰福音 3:16"])
+    #expect(rows.map(\.text) == ["起初", "x", "神爱世人"])
+    #expect(rows[0].location == .init(book: .gen, chapter: 1, verse: 1))
+    #expect(rows[1].location == nil && rows[1].note == "Unknown book")
+
+    // The duplicate John 3:16 goes too, the unreadable entry stays, and order holds.
+    let (removed, removal) = try #require(saved.removing(id: "John:3:16"))
+    #expect(removed.records.map(\.id) == ["Gen:1:1", "unresolved:0", "Foreign:1:1"])
+    #expect(removed.diagnostics.isEmpty)
+    let reloaded = try JSONDecoder().decode(ReferenceCollection.self, from: JSONEncoder().encode(removed))
+    #expect(reloaded.records.map(\.id) == removed.records.map(\.id))
+    #expect(saved.removing(id: "Exod:1:1") == nil)
+
+    // Undo puts both copies back in their places and the verse back in its list place.
+    let restored = removed.restoring(removal)
+    #expect(restored.source == saved.source)
+    #expect(restored.records.map(\.id) == saved.records.map(\.id))
+}
+
+@Test func removalNeverDropsUnresolvedEntries() throws {
+    // Text-less twins of John 3:16 load as unresolved (saved verses need their text), so
+    // removing John 3:16 must keep them, along with the unresolved entry before it.
+    let json = #"[7,{"bookAbbr":"John","chapter":3,"verse":16},{"bookAbbr":"John","chapter":3,"verse":16,"text":"神爱世人"},{"bookAbbr":"John","chapter":3,"verse":16},{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"}]"#
+    var saved = ReferenceCollection(json: json, kind: .savedVerses)
+    saved.reorder(ids: ["Gen:1:1", "unresolved:3", "John:3:16", "unresolved:0", "unresolved:1"])
+    let (removed, removal) = try #require(saved.removing(id: "John:3:16"))
+    #expect(removed.records.map(\.id) == ["Gen:1:1", "unresolved:2", "unresolved:0", "unresolved:1"])
+    guard case .array(let values) = removed.source else { Issue.record("not an array"); return }
+    #expect(values.count == 4)
+    let restored = removed.restoring(removal)
+    #expect(restored.source == saved.source)
+    #expect(restored.records.map(\.id) == saved.records.map(\.id))
+}
+
+@Test func undoKeepsVersesSavedSinceTheRemoval() throws {
+    let json = #"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"神爱世人"}]"#
+    let saved = ReferenceCollection(json: json, kind: .savedVerses)
+    let (removed, removal) = try #require(saved.removing(id: "Gen:1:1"))
+    // Another verse is saved before the undo.
+    guard case .array(var values) = removed.source else { Issue.record("not an array"); return }
+    values.append(.object(["bookAbbr": .string("Ps"), "chapter": .signedInteger(23), "verse": .signedInteger(1), "text": .string("耶和华是我的牧者")]))
+    let current = ReferenceCollection(source: .array(values), kind: .savedVerses)
+    let restored = current.restoring(removal)
+    #expect(restored.records.map(\.id) == ["Gen:1:1", "John:3:16", "Ps:23:1"])
+    // Undo after the verse was saved again changes nothing.
+    #expect(saved.restoring(removal) == saved)
+}

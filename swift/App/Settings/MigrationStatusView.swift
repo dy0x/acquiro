@@ -3,8 +3,8 @@ import SettingsKit
 import SwiftUI
 
 /// "Data from the old app": what the import from the Flutter app brought across, what it
-/// kept for later and what needs the owner. Pushed inside the reader settings sheet, so it
-/// takes the sheet's theme. The words come from `MigrationStatusSummary`.
+/// kept for later and what needs the owner. Pushed from the reader settings sheet and from
+/// More, and themed like either. The words come from `MigrationStatusSummary`.
 struct MigrationStatusView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -130,6 +130,18 @@ struct MigrationStatusView: View {
         case .done: colors.accent
         case .attention: .orange
         case .neutral, .waiting: .secondary
+        }
+    }
+}
+
+/// The row that opens the status screen: its name and the import's state in a few words.
+struct MigrationStatusLabel: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        LabeledContent("Data from the old app") {
+            Text(model.migration.headline)
+                .foregroundStyle(model.migration.tone == .attention ? Color.orange : .secondary)
         }
     }
 }

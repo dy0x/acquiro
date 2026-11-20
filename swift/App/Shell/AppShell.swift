@@ -1,20 +1,24 @@
 import SettingsKit
 import SwiftUI
 
-/// The top-level sections. Search, Listen and More join as later milestones land:
-/// add a case here and a `Tab` in `AppShell`.
+/// The top-level sections, in tab bar order. Search and Listen join as later milestones
+/// land: add a case here and a `Tab` in `AppShell`. `AppModel.tab` holds the selection.
 enum AppTab: Hashable {
     case bible
+    case more
 }
 
 struct AppShell: View {
     @Environment(AppModel.self) private var model
-    @State private var tab = AppTab.bible
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var model = model
+        TabView(selection: $model.tab) {
             Tab("Bible", systemImage: "book", value: AppTab.bible) {
                 BibleTab()
+            }
+            Tab("More", systemImage: "ellipsis", value: AppTab.more) {
+                MoreTab()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
