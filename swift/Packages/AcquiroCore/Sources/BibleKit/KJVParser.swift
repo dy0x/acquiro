@@ -2,8 +2,8 @@ import Foundation
 
 /// Parses the Project Gutenberg King James Version (`assets/data/kjv.txt`).
 ///
-/// This is a line-for-line port of the Flutter `KjvParser` (`lib/data/kjv_parser.dart`) and
-/// keeps its behaviour, including its quirks, so both apps show identical verses:
+/// This is a port of the Flutter `KjvParser` (`lib/data/kjv_parser.dart`) that keeps its
+/// behaviour, so both apps show the same verses, with one exception noted below:
 ///
 /// - The file is hard-wrapped prose. A verse starts at a `chapter:verse` marker anywhere in a
 ///   line, not only at the start, and runs to the next marker. Wrapped lines and paragraph
@@ -16,9 +16,9 @@ import Foundation
 /// - `rawText` equals `text`: the file has no markup to strip.
 /// - A marker with no text after it produces no verse.
 ///
-/// Quirk kept on purpose: the `***` line and the `The New Testament of the King James Bible`
-/// heading after Malachi are not titles, so both are appended to Malachi 4:6. Fixing it
-/// belongs in a change that updates the Flutter parser too.
+/// One deliberate difference from the Dart parser: the `***` rule and the `The New Testament of
+/// the King James Bible` heading after Malachi are skipped. Dart treats them as verse text and
+/// appends both to Malachi 4:6. Every other verse is identical to Dart's.
 public struct KJVParser: BibleParser {
     public init() {}
 
@@ -127,6 +127,7 @@ private struct KJVScanner {
                 skipAlternateTitle = true
                 continue
             }
+            if Self.isSectionBreak(line) { continue }
             if let title = title(of: line) {
                 flush()
                 book = title
@@ -139,6 +140,15 @@ private struct KJVScanner {
         flush()
         return result
     }
+
+    /// The `***` rule and the testament headings between books are not verse text.
+    private static func isSectionBreak(_ line: ArraySlice<UInt16>) -> Bool {
+        sectionBreaks.contains(where: { Array(line) == $0 })
+    }
+
+    private static let sectionBreaks = ["***", "The Old Testament of the King James Version of the Bible",
+                                        "The Old Testament of the King James Bible",
+                                        "The New Testament of the King James Bible"].map { Array($0.utf16) }
 
     /// A line is a title when it equals one, or when the text before its first colon does.
     private func title(of line: ArraySlice<UInt16>) -> BookID? {

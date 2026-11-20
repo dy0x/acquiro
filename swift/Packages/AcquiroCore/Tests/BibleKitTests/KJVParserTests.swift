@@ -24,6 +24,16 @@ private struct DartTruth: Decodable {
     }
 }
 
+/// The one verse where Swift deliberately differs from Dart. The Dart parser appends the `***`
+/// rule and the New Testament heading to Malachi 4:6; `KJVParser` skips them.
+private let dartMalachiSuffix = " *** The New Testament of the King James Bible"
+
+private func swiftText(forDart text: String, _ book: String, _ chapter: Int, _ verse: Int) -> String {
+    guard book == "Mal", chapter == 4, verse == 6 else { return text }
+    #expect(text.hasSuffix(dartMalachiSuffix))
+    return String(text.dropLast(dartMalachiSuffix.count))
+}
+
 private func loadKJV() throws -> Bible {
     try Bible(contentsOf: assets.appendingPathComponent("kjv.txt"), version: .kjv, parser: KJVParser())
 }
@@ -43,12 +53,17 @@ private func loadKJV() throws -> Bible {
     #expect(truth.total == 31_102)
     #expect(truth.verseCounts.reduce(0, +) == truth.total)
 
-    // Every one of the 31,102 verses, not only the sample.
+    // Every one of the 31,102 verses, not only the sample. The digest is of the Dart text, so
+    // Mal 4:6 is hashed with the Dart text, and Swift's differs from it by exactly the suffix.
+    let malachi = try #require(truth.sample.first { $0.book == "Mal" && $0.chapter == 4 && $0.verse == 6 })
     var canonical = ""
     for book in bible.books {
         for chapter in book.chapters {
             for verse in chapter.verses {
-                canonical += "\(book.id.rawValue)\t\(chapter.reference.number)\t\(verse.reference.number)\t\(verse.text)\n"
+                let isMalachi46 = book.id == .mal && chapter.reference.number == 4 && verse.reference.number == 6
+                if isMalachi46 { #expect(verse.text == swiftText(forDart: malachi.text, "Mal", 4, 6)) }
+                let dartText = isMalachi46 ? malachi.text : verse.text
+                canonical += "\(book.id.rawValue)\t\(chapter.reference.number)\t\(verse.reference.number)\t\(dartText)\n"
                 #expect(verse.rawText == verse.text)
             }
         }
@@ -66,8 +81,9 @@ private func loadKJV() throws -> Bible {
         let book = try #require(BookID(rawValue: entry.book))
         let reference = try #require(bible.verseReference(book: book, chapter: entry.chapter, number: entry.verse),
                                      "\(entry.book) \(entry.chapter):\(entry.verse)")
-        #expect(bible.verse(reference)?.text == entry.text, "\(entry.book) \(entry.chapter):\(entry.verse)")
-        #expect(bible.verse(reference)?.rawText == entry.text)
+        let expected = swiftText(forDart: entry.text, entry.book, entry.chapter, entry.verse)
+        #expect(bible.verse(reference)?.text == expected, "\(entry.book) \(entry.chapter):\(entry.verse)")
+        #expect(bible.verse(reference)?.rawText == expected)
     }
 }
 
@@ -90,18 +106,15 @@ private func loadKJV() throws -> Bible {
     // The file has no italics or bracket markup; its only markup is parentheses, kept as written.
     #expect(try text(.gen, 10, 14) == "And Pathrusim, and Casluhim, (out of whom came Philistim,) and Caphtorim.")
     #expect(try text(.esth, 1, 1).hasSuffix("provinces:)"))
-    // Dart quirk kept on purpose: the `***` rule and the New Testament heading after Malachi are
-    // not titles, so the Flutter parser appends them to Malachi 4:6.
-    #expect(try text(.mal, 4, 6) == "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible")
-    for book in bible.books {
-        for verse in book.chapters.flatMap(\.verses) {
-            #expect(!verse.text.contains("Gutenberg"))
-            #expect(!verse.text.contains("\n"))
-        }
-    }
+    // The one deliberate difference from Dart: the `***` rule and the New Testament heading after
+    // Malachi are not appended to Malachi 4:6 (Dart's text ends "... with a curse. *** The New
+    // Testament of the King James Bible").
+    #expect(try text(.mal, 4, 6) == "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse.")
+    #expect(try text(.matt, 1, 1) == "The book of the generation of Jesus Christ, the son of David, the son of Abraham.")
 }
 
-/// Expected values were produced by running the Dart `KjvParser` on this exact input.
+/// Expected values were produced by running the Dart `KjvParser` on this exact input, except the
+/// `***` line and the testament heading, which Dart appends to the verse and `KJVParser` skips.
 @Test func kjvParserFollowsDartOnEdgeCases() throws {
     let input = "\u{FEFF}Table of contents 1:1 ignored before any title\r\n"
         + "The Book of Ruth\r\n\r\n"
@@ -113,6 +126,7 @@ private func loadKJV() throws -> Bible {
         + "1:1 Samuel one.\r\n"
         + "Ezra: Called Something\r\n2:3\r\ntext after bare marker\r\n***\r\nThe Book of Joel\r\n"
         + "3:1 Last verse before licence.\r\n"
+        + "3:2 Last verse before the heading\r\n  ***  \r\n\r\nThe New Testament of the King James Bible\r\n"
         + "*** END OF THE PROJECT GUTENBERG EBOOK X ***\r\n"
         + "The Book of Amos\r\n1:1 never read.\r\n"
     let parsed = try KJVParser().parse(Data(input.utf8))
@@ -124,8 +138,9 @@ private func loadKJV() throws -> Bible {
         "Ruth 1:5 and a ref 99:99x and 7:",
         "Ruth 10:11 tail stray continuation\u{00A0}line",
         "1Sam 1:1 Samuel one.",
-        "Ezra 2:3 text after bare marker *** The Book of Joel",
+        "Ezra 2:3 text after bare marker The Book of Joel",
         "Ezra 3:1 Last verse before licence.",
+        "Ezra 3:2 Last verse before the heading",
     ])
     #expect(parsed.allSatisfy { $0.rawText == $0.text })
     #expect(try KJVParser().parse(Data("The Book of Ruth\n1:1\n".utf8)).isEmpty)

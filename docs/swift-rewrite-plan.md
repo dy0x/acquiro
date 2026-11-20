@@ -79,7 +79,7 @@ English versions. The owner needs only the CUV and the KJV; the Swift app has th
 
 | Slice | Content | Status |
 | --- | --- | --- |
-| 26 kjv-parser | `KJVParser` in `BibleKit`, `BibleVersion.kjv`, and tests against the Flutter parser's output. Package only; licence notes in [licenses/kjv-text.md](licenses/kjv-text.md). | This PR |
+| 26 kjv-parser | `KJVParser` in `BibleKit`, `BibleVersion.kjv`, and tests against the Flutter parser's output (identical except Mal 4:6, which drops a stray heading). Package only; licence notes in [licenses/kjv-text.md](licenses/kjv-text.md). | This PR |
 | English versions UI (proposed) | Bundle `kjv.txt`, add the KJV to Acknowledgements, an English version picker in settings (KJV default, as in Flutter) and parallel reading and search with the chosen version. The BSB stays available unless the owner drops it. | Proposed |
 
 Later groups (proposed, slices and order to be confirmed): group C, AI tools in the panel (parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate). Other languages, Listen and the rest of More stay as listed above.

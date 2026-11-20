@@ -7,7 +7,9 @@ under the Project Gutenberg License, which is kept in the file after the last ve
 
 The text is the Authorized Version of 1611 in its standard modern spelling. The Flutter app
 lists it as "The Authorised Version, 1611. Public domain." (`lib/screens/more_screen.dart`). The
-Swift app reads the same file and does not change it; `KJVParser` only extracts verses.
+Swift app reads the same file and does not change it; `KJVParser` only extracts verses. It
+differs from the Flutter parser in one place: it skips the `***` rule and the testament heading
+after Malachi, which the Flutter parser appends to Malachi 4:6.
 
 ## The text is not GPL
 
@@ -19,14 +21,17 @@ the Swift app yet. Slice 26 adds the text parser only.
 
 ## Before the Swift app ships the KJV
 
-- Acknowledgements: add the KJV (Project Gutenberg #10, public domain in the United States) to
-  `AboutKit.Acknowledgement.all` when the file is bundled. Its test requires an entry for every
-  bundled text.
+- Acknowledgements: add the KJV (Project Gutenberg #10) to `AboutKit.Acknowledgement.all` when
+  the file is bundled, and word it "Public domain in the United States", not just "Public
+  domain". Its test requires an entry for every bundled text.
 - Project Gutenberg's trademark rules apply to the name "Project Gutenberg", not to the text.
   The licence in the file says the mark may not be used if you charge for an eBook. Credit the
   source without using the mark as the app's branding.
-- The Crown's rights in the Authorized Version in the United Kingdom are noted in
-  `assets/legal/kjv-speech-notice.txt`. They matter if the app is distributed in the UK.
+- In the United Kingdom the Authorized Version is under Crown prerogative (letters patent),
+  administered by Cambridge University Press; the speech notice
+  (`assets/legal/kjv-speech-notice.txt`) also says the Crown holds those rights. The App Store
+  ships to the UK by default, so the owner needs to decide, before release, whether to limit
+  the KJV's availability there or seek permission.
 - If the Swift app later adds red-letter words of Jesus for the KJV, the GPL consequences in
   [kjv-speech.md](kjv-speech.md) apply to the Swift app too: the corresponding source must ship
   with each binary, and the app's own licence needs an assessment. That is the owner's decision.
