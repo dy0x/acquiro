@@ -6,7 +6,7 @@
 
 `MigrationRunner.live(bible:)` reads the app's own persistent domain, writes the Swift stores in `.standard`, keeps checkpoints under `migration.state.v1` and the archive in Application Support/Migration/archive-v1.json. `run()` returns a `MigrationReport`. Once the state is `complete`, `run()` only reads the stored report. `notNeeded` is returned but never saved, so every launch reads the domain once more: before first unlock the domain can read as empty, and a fresh Swift install never gains `flutter.` keys. `resolve(_:)` lets the owner accept a failed, retrying or `needsAttention` store so it no longer blocks completion.
 
-A checkpoint or archive whose `version` is newer than this build's is not used or overwritten; the state is `failed(stateUnreadable)` or `failed(archiveUnreadable)`.
+A checkpoint or archive whose `version` is newer than this build's is not used or overwritten; the state is `failed(stateUnreadable)` or `failed(archiveUnreadable)`. A checkpoint from an older build still decodes: missing fields take their defaults, and a failure reason this build does not know becomes `unrecognized`, which is retried at the next run like any failed step.
 
 ## Order of work
 
@@ -23,7 +23,13 @@ A checkpoint or archive whose `version` is newer than this build's is not used o
 - Credentials: status per account only, never copied or adopted. `locked` is retried at every launch with no limit, and the state is `pendingRetry`. `entitlementOrAccessError` and `other` are retried on the next three launches (`credentialAttempts` in the state counts them). After that the step is `needsAttention`, is no longer retried, and the state is `partial` until `resolve(.credentials)`. No status ever becomes `notFound`, and the legacy item is never deleted or re-created.
 - Transcripts: counted in place (readable, malformed, unfinished, unreadable, other files). Files are memory-mapped for validation and never opened for writing. An entry that cannot be read is counted as unreadable. Only a directory that cannot be listed makes the step retry at the next launch. The inventory still runs on the caller's actor, because `run()` is synchronous.
 
-Flutter keys, transcript files and Keychain items are never written or deleted. The archive and report hold no credential values, and `logSummary` holds counts and reason codes only.
+The credential attempt counter is updated before the step's checkpoint. The credentials step adds nothing to the archive, so no archive save can fail between the Keychain read and the count. If the checkpoint save fails, the counter is not saved either, so the launch is not counted.
+
+Flutter keys, transcript files and Keychain items are never written or deleted.
+
+## Constraint on the future Listen store
+
+Because `notNeeded` is checked at every launch, any file in Application Support/Transcripts marks the install as a Flutter one. The Swift Listen store (Milestone 3) must keep its own sessions in a different folder and must not write into Application Support/Transcripts, or a fresh Swift install would start a legacy import that applies Flutter's defaults. The archive and report hold no credential values, and `logSummary` holds counts and reason codes only.
 
 ## Known gap for the device rehearsal
 

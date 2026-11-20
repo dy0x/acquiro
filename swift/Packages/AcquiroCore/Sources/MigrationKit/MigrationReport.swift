@@ -9,6 +9,12 @@ public enum MigrationStep: String, Codable, CaseIterable, Sendable {
 public enum MigrationFailureReason: String, Codable, Error, Sendable {
     case stateUnreadable, stateUnwritable, sourceUnreadable, archiveUnreadable, archiveUnwritable
     case destinationUnreadable, writeFailed, readbackMismatch
+    /// A reason saved by another build. A failed step is retried at the next run either way.
+    case unrecognized
+
+    public init(from decoder: any Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unrecognized
+    }
 }
 
 /// Every legacy item lands in one bucket. Counts never include values.
@@ -125,3 +131,35 @@ public struct MigrationReport: Codable, Equatable, Sendable {
 /// Checkpoints persist as the report itself under `MigrationRunner.stateKey`.
 public typealias UserDefaultsMigrationStateStore = UserDefaultsCodableStore<MigrationReport>
 public typealias InMemoryMigrationStateStore = InMemoryCodableStore<MigrationReport>
+
+/// Older checkpoints lack later fields; missing keys take their defaults instead of throwing,
+/// which would otherwise leave a permanent `failed(stateUnreadable)`.
+extension MigrationReport {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let empty = MigrationReport()
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? empty.version
+        state = try c.decodeIfPresent(MigrationOverallState.self, forKey: .state)
+        firstRunAt = try c.decodeIfPresent(Date.self, forKey: .firstRunAt)
+        lastRunAt = try c.decodeIfPresent(Date.self, forKey: .lastRunAt)
+        completedAt = try c.decodeIfPresent(Date.self, forKey: .completedAt)
+        steps = try c.decodeIfPresent([StepReport].self, forKey: .steps) ?? empty.steps
+        credentials = try c.decodeIfPresent([CredentialReport].self, forKey: .credentials) ?? []
+        credentialAttempts = try c.decodeIfPresent(Int.self, forKey: .credentialAttempts) ?? 0
+        obsoletePlaintextCredentialKeys = try c.decodeIfPresent([String].self, forKey: .obsoletePlaintextCredentialKeys) ?? []
+        unreadableLegacyKeys = try c.decodeIfPresent([String].self, forKey: .unreadableLegacyKeys) ?? []
+        otherLegacyKeyCount = try c.decodeIfPresent(Int.self, forKey: .otherLegacyKeyCount) ?? 0
+        transcripts = try c.decodeIfPresent(TranscriptInventory.self, forKey: .transcripts)
+    }
+}
+
+extension TranscriptInventory {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        readable = try c.decodeIfPresent(Int.self, forKey: .readable) ?? 0
+        malformed = try c.decodeIfPresent(Int.self, forKey: .malformed) ?? 0
+        unfinished = try c.decodeIfPresent(Int.self, forKey: .unfinished) ?? 0
+        otherFiles = try c.decodeIfPresent(Int.self, forKey: .otherFiles) ?? 0
+        unreadable = try c.decodeIfPresent(Int.self, forKey: .unreadable) ?? 0
+    }
+}

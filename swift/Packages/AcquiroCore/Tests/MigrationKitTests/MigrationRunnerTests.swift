@@ -69,6 +69,26 @@ import CredentialsKit
         #expect(try harness.tabs.load()?.records.map(\.id) == ["John:3:16", "Gen:1:1"])
     }
 
+    @Test func olderStateShapeStillDecodesAndResumes() throws {
+        // The shape head f496d60 saved: no credentialAttempts, no transcript unreadable count,
+        // and a failure reason this build no longer has.
+        let old = #"""
+        {"version":1,"state":{"partial":{}},"firstRunAt":0,"lastRunAt":0,"credentials":[],
+         "obsoletePlaintextCredentialKeys":[],"unreadableLegacyKeys":[],"otherLegacyKeyCount":0,
+         "transcripts":{"readable":1,"malformed":0,"unfinished":0,"otherFiles":0},
+         "steps":[{"step":"transcripts","status":{"failed":{"_0":"transcriptsUnreadable"}},
+                   "counts":{"imported":0,"defaulted":0,"skipped":0,"quarantined":0,"collisions":0},"reasons":{}}]}
+        """#
+        let report = try JSONDecoder().decode(MigrationReport.self, from: Data(old.utf8))
+        #expect(report.credentialAttempts == 0 && report.transcripts?.unreadable == 0)
+        #expect(report.step(.transcripts).status == .failed(.unrecognized))
+
+        let harness = try Harness(domain: ["flutter.themeMode": 1])
+        harness.state = InMemoryMigrationStateStore(report)
+        let resumed = harness.run()
+        #expect(resumed.state == .complete && resumed.step(.transcripts).status == .complete)
+    }
+
     @Test func newerArchiveOrStateIsNeverOverwritten() throws {
         let harness = Harness(SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList))
         var future = MigrationArchive(snapshot: LegacyPreferencesSnapshot(domain: nil), createdAt: .distantPast)
