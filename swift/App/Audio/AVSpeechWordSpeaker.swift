@@ -8,7 +8,7 @@ import WordAudioKit
 /// the request checks, the messages) live in `WordAudioKit` and are tested there. What is left
 /// here only calls AVFoundation, and only a phone can prove it works.
 ///
-/// Nothing uses it yet; the definition sheet adopts it in the audio UI slice.
+/// `AppModel` creates the one instance and hands it to `WordAudioPlayer`.
 @Observable @MainActor final class AVSpeechWordSpeaker: NSObject, WordSpeaker, AVSpeechSynthesizerDelegate {
     /// Read again at launch, when the app comes to the front and before every request, because a
     /// voice downloaded in Settings only shows up after the reader returns. Observable, so a

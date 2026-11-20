@@ -5,6 +5,7 @@ import MigrationKit
 import Observation
 import SearchKit
 import SettingsKit
+import WordAudioKit
 
 /// The Chinese Bible and the reader's page order, parsed once at launch. The English text
 /// is loaded on its own, after the reader opens and again whenever its version changes.
@@ -94,6 +95,9 @@ enum BibleRoute: Hashable {
     let savedVerses: SavedVersesModel
     /// The Search tab: its field, results and recent searches.
     let search: SearchSession
+    /// Word audio: the one speaker and the chosen Mandarin voice, shared by the definition
+    /// sheet's pronounce button and More → Audio.
+    let wordAudio: WordAudioPlayer
 
     /// What the "Data from the old app" screen shows. Set at every launch.
     private(set) var migration = MigrationStatusSummary(report: nil, extended: nil)
@@ -116,11 +120,14 @@ enum BibleRoute: Hashable {
          extendedSettings: any CodableStore<ExtendedSettings> = UserDefaultsExtendedSettingsStore(key: SwiftStoreKeys.extendedSettings),
          savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
          searchHistory: any CodableStore<SearchHistory> = UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory),
+         speaker: any WordSpeaker = AVSpeechWordSpeaker(),
          migration: @escaping @MainActor (Bible?) -> MigrationRunner = MigrationRunner.live(bible:)) {
         self.store = store
         self.savedVerses = SavedVersesModel(store: savedVerses)
         search = SearchSession(history: searchHistory)
         self.extendedSettings = extendedSettings
+        // Read again after the import, which may bring the old app's voice across.
+        wordAudio = WordAudioPlayer(speaker: speaker, store: extendedSettings)
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
         // could still change them, start from defaults; `loadIfNeeded` reads them after it.
@@ -145,6 +152,7 @@ enum BibleRoute: Hashable {
             migrationRunner = runner
             showMigration(runner.run())
             settings = store.load()
+            wordAudio.reloadSavedVoice()
             englishVersion = storedEnglishVersion()
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
@@ -167,6 +175,7 @@ enum BibleRoute: Hashable {
         guard let migrationRunner else { return }
         showMigration(migrationRunner.run())
         settings = store.load()
+        wordAudio.reloadSavedVoice()
         if case .ready(let library) = phase {
             savedVerses.load(checkingAgainst: library.chinese)
             let version = storedEnglishVersion()
