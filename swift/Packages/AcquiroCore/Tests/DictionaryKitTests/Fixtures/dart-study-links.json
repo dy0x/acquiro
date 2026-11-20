@@ -1,0 +1,1094 @@
+[
+  {
+    "word": "你好",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E4%BD%A0%E5%A5%BD",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%E5%A5%BD",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E4%BD%A0%E5%A5%BD",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%E5%A5%BD",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "圣经",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E5%9C%A3%E7%BB%8F",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E5%9C%A3%E7%BB%8F",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E5%9C%A3%E7%BB%8F",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E5%9C%A3%E7%BB%8F",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "神",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E7%A5%9E",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E7%A5%9E",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E7%A5%9E",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E7%A5%9E",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "約翰福音",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E7%B4%84%E7%BF%B0%E7%A6%8F%E9%9F%B3",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E7%B4%84%E7%BF%B0%E7%A6%8F%E9%9F%B3",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E7%B4%84%E7%BF%B0%E7%A6%8F%E9%9F%B3",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E7%B4%84%E7%BF%B0%E7%A6%8F%E9%9F%B3",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "你 好",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E4%BD%A0%20%E5%A5%BD",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%20%E5%A5%BD",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E4%BD%A0%20%E5%A5%BD",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%20%E5%A5%BD",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "hello world",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=hello%20world",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=hello%20world",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/hello%20world",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=hello%20world",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "a'b",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=a'b",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a'b",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/a'b",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a'b",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "(x)",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=(x)",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=(x)",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/(x)",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=(x)",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "!~*'()",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=!~*'()",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=!~*'()",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/!~*'()",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=!~*'()",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "-_.",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=-_.",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=-_.",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/-_.",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=-_.",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "ABCxyz0189",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=ABCxyz0189",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=ABCxyz0189",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/ABCxyz0189",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=ABCxyz0189",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "a+b",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=a%2Bb",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a%2Bb",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/a%2Bb",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a%2Bb",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "a&b=c#d?e/f",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=a%26b%3Dc%23d%3Fe%2Ff",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a%26b%3Dc%23d%3Fe%2Ff",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/a%26b%3Dc%23d%3Fe%2Ff",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a%26b%3Dc%23d%3Fe%2Ff",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "100%",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=100%25",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=100%25",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/100%25",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=100%25",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "%E4%BD%A0",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%25E4%25BD%25A0",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%25E4%25BD%25A0",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%25E4%25BD%25A0",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%25E4%25BD%25A0",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "你好，世界！",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E4%B8%96%E7%95%8C%EF%BC%81",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E4%B8%96%E7%95%8C%EF%BC%81",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E4%BD%A0%E5%A5%BD%EF%BC%8C%E4%B8%96%E7%95%8C%EF%BC%81",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E4%B8%96%E7%95%8C%EF%BC%81",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "、。；：「」",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E3%80%81%E3%80%82%EF%BC%9B%EF%BC%9A%E3%80%8C%E3%80%8D",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E3%80%81%E3%80%82%EF%BC%9B%EF%BC%9A%E3%80%8C%E3%80%8D",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E3%80%81%E3%80%82%EF%BC%9B%EF%BC%9A%E3%80%8C%E3%80%8D",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E3%80%81%E3%80%82%EF%BC%9B%EF%BC%9A%E3%80%8C%E3%80%8D",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "𠮷",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%F0%A0%AE%B7",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%F0%A0%AE%B7",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%F0%A0%AE%B7",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%F0%A0%AE%B7",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "𪚥",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%F0%AA%9A%A5",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%F0%AA%9A%A5",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%F0%AA%9A%A5",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%F0%AA%9A%A5",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "😀",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%F0%9F%98%80",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%F0%9F%98%80",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%F0%9F%98%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%F0%9F%98%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "龘",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E9%BE%98",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E9%BE%98",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E9%BE%98",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E9%BE%98",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "é",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%C3%A9",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%C3%A9",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%C3%A9",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%C3%A9",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "é",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=e%CC%81",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=e%CC%81",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/e%CC%81",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=e%CC%81",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "\"",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%22",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%22",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%22",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%22",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "<>",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%3C%3E",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%3C%3E",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%3C%3E",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%3C%3E",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "[]{}|\\^`",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%5B%5D%7B%7D%7C%5C%5E%60",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%5B%5D%7B%7D%7C%5C%5E%60",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%5B%5D%7B%7D%7C%5C%5E%60",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%5B%5D%7B%7D%7C%5C%5E%60",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "@:;,$",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%40%3A%3B%2C%24",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%40%3A%3B%2C%24",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%40%3A%3B%2C%24",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%40%3A%3B%2C%24",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "a\tb\nc",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=a%09b%0Ac",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a%09b%0Ac",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/a%09b%0Ac",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=a%09b%0Ac",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "‘quote’",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E2%80%98quote%E2%80%99",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E2%80%98quote%E2%80%99",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E2%80%98quote%E2%80%99",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E2%80%98quote%E2%80%99",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": " ",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%C2%A0",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%C2%A0",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%C2%A0",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%C2%A0",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "​",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E2%80%8B",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E2%80%8B",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E2%80%8B",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E2%80%8B",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "　",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E3%80%80",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E3%80%80",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E3%80%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E3%80%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "~",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=~",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=~",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/~",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=~",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "*",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=*",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=*",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/*",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=*",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "ａｂｃ",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%EF%BD%81%EF%BD%82%EF%BD%83",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EF%BD%81%EF%BD%82%EF%BD%83",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%EF%BD%81%EF%BD%82%EF%BD%83",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EF%BD%81%EF%BD%82%EF%BD%83",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "㐀",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E3%90%80",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E3%90%80",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E3%90%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E3%90%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "豈",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%EF%A4%80",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EF%A4%80",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%EF%A4%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EF%A4%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "⺀",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E2%BA%80",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E2%BA%80",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E2%BA%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E2%BA%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "﷽",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%EF%B7%BD",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EF%B7%BD",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%EF%B7%BD",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EF%B7%BD",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "你好 ",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%E4%BD%A0%E5%A5%BD%20",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%E5%A5%BD%20",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%E4%BD%A0%E5%A5%BD%20",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%E4%BD%A0%E5%A5%BD%20",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "ǖ",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%C7%96",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%C7%96",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%C7%96",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%C7%96",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  },
+  {
+    "word": "",
+    "links": [
+      {
+        "label": "Pleco",
+        "uri": "plecoapi://x-callback-url/s?q=%EE%80%80",
+        "fallback": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EE%80%80",
+        "subtitle": "Open in Pleco",
+        "host": "x-callback-url"
+      },
+      {
+        "label": "Wiktionary",
+        "uri": "https://en.wiktionary.org/wiki/%EE%80%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "en.wiktionary.org"
+      },
+      {
+        "label": "MDBG",
+        "uri": "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=%EE%80%80",
+        "fallback": null,
+        "subtitle": null,
+        "host": "www.mdbg.net"
+      }
+    ]
+  }
+]
