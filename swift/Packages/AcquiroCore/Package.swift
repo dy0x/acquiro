@@ -18,6 +18,7 @@ let package = Package(
         .library(name: "MigrationKit", targets: ["MigrationKit"]),
         .library(name: "SearchKit", targets: ["SearchKit"]),
         .library(name: "WordAudioKit", targets: ["WordAudioKit"]),
+        .library(name: "AIKit", targets: ["AIKit"]),
     ],
     targets: [
         .target(name: "ComponentsKit"),
@@ -40,6 +41,8 @@ let package = Package(
         .testTarget(name: "AboutKitTests", dependencies: ["AboutKit"]),
         .target(name: "WordAudioKit", dependencies: ["SettingsKit"]),
         .testTarget(name: "WordAudioKitTests", dependencies: ["WordAudioKit", "SettingsKit"]),
+        .target(name: "AIKit"),
+        .testTarget(name: "AIKitTests", dependencies: ["AIKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit", "BibleKit"], resources: [.copy("Fixtures")]),
     ]
 )

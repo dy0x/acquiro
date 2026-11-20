@@ -84,6 +84,12 @@ Group B: word study, offline. Gate 4: the build is installed and the checks are 
 | 33 word-audio-ui | The pronounce button and More → Audio. | #45 |
 | 34 gate-4 | Install and the group B device checks. | this PR |
 
+Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md](swift-definition-panel.md) section 3.2.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 35 ai-text-parsers | `AIKit`: labeled sections, sentence breakdown and example pair parsers, and inline bold segments, tested against the Dart output. No provider or network code. | This PR |
+
 Not built from the word panel: the long-press floating card (the 45% sheet replaces it, owner-approved default), slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
 
 Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Other languages (Greek, Latin), Listen and the rest of More stay as listed above.
