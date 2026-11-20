@@ -24,6 +24,7 @@ private struct DefinitionSheetPresenter: ViewModifier {
                 .presentationBackgroundInteraction(.enabled(upThrough: DefinitionSheet.resting))
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
+                .sheetAppearance()
         }
     }
 }

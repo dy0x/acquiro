@@ -15,16 +15,17 @@ The Swift app replaces the Flutter app at 1:1 functionality, with a similar look
 
 Goal: an installable app for judging the native reading experience.
 
-| Slice | Content |
-| --- | --- |
-| 01 foundation | Xcode project, `AcquiroCore` package, verify script, signed install, docs. |
-| 02 bible-data | Book metadata, CUV and BSB parsing, references, integrity tests against the Flutter app's data. |
-| 03 dictionary | CC-CEDICT lookup with longest-match segmentation, overrides, frequency, pinyin and tones. |
-| 04 settings-store | Reading position, preferences, theme and font data model, persistence. |
-| 05 reader-shell | Book and chapter navigation, the reader with Chinese and English, remembered position. |
-| 06 word-lookup | Tap to look up, definition sheet, pinyin and tone colours. |
-| 07 reader-settings | System and reading themes, fonts, text size, accessibility. |
-| 08 gate-1 | Build, install, checklist. Left open for the owner. |
+| Slice | Content | PR |
+| --- | --- | --- |
+| 01 foundation | Xcode project, `AcquiroCore` package, verify script, signed install, docs. | #12 |
+| 02 bible-data | Book metadata, CUV and BSB parsing, references, integrity tests against the Flutter app's data. | #14 |
+| 03 dictionary | CC-CEDICT lookup, offline index built at build time, overrides, frequency, pinyin and tones. | #15 |
+| 04 settings-store | Reading position, preferences, theme and font data model, persistence. | #13 |
+| 05 identity | The Swift app uses the Acquiro Dev identity; verify guards the production ID. | #16 |
+| 06 reader-shell | Book and chapter navigation, the reader with Chinese and English, remembered position. | #17 |
+| 07 word-lookup | Tap to look up, definition sheet, pinyin and tone colours. | #19 |
+| 08 reader-settings | System and reading themes, accent, fonts, text size, accessibility. | #18 |
+| 09 gate-1 | Build, install, checklist ([swift-gate-1.md](swift-gate-1.md)). Left open for the owner. | this PR |
 
 Included in Milestone 1: offline Chinese reading, book and chapter navigation, remembered position, English alongside Chinese, tap-to-lookup definitions, pinyin and tone colours, a System theme and the existing reading themes, the system font by default plus reader font choice (including Chinese fonts), text size and Dynamic Type.
 

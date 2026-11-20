@@ -76,9 +76,12 @@ enum BibleRoute: Hashable {
         do {
             let library = try await Library.loadBundled()
             phase = .ready(library)
-            // Reopen where the reader left off, with the book list one step back.
-            page = .chapter(library.chinese.openingChapter(for: settings.readingPosition))
-            path = [.reader]
+            // Reopen where the reader left off, with the book list one step back. A clean
+            // install starts on the book list; choosing a chapter sets the page.
+            if let chapter = library.chinese.resumeChapter(for: settings.readingPosition) {
+                page = .chapter(chapter)
+                path = [.reader]
+            }
         } catch {
             phase = .failed
         }
