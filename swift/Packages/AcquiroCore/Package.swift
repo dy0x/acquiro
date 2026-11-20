@@ -8,11 +8,14 @@ let package = Package(
     name: "AcquiroCore",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
+        .library(name: "CredentialsKit", targets: ["CredentialsKit"]),
         .library(name: "BibleKit", targets: ["BibleKit"]),
         .library(name: "DictionaryKit", targets: ["DictionaryKit"]),
         .library(name: "SettingsKit", targets: ["SettingsKit"]),
     ],
     targets: [
+        .target(name: "CredentialsKit"),
+        .testTarget(name: "CredentialsKitTests", dependencies: ["CredentialsKit"]),
         .target(name: "BibleKit"),
         .systemLibrary(name: "CSQLite"),
         .target(name: "DictionaryKit", dependencies: ["CSQLite"], exclude: ["README.md"]),
