@@ -16,9 +16,9 @@ let package = Package(
         .target(name: "BibleKit"),
         .systemLibrary(name: "CSQLite"),
         .target(name: "DictionaryKit", dependencies: ["CSQLite"], exclude: ["README.md"]),
-        .target(name: "SettingsKit"),
+        .target(name: "SettingsKit", dependencies: ["BibleKit"]),
         .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"]),
         .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"], resources: [.copy("Fixtures")]),
-        .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit"]),
+        .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit", "BibleKit"]),
     ]
 )

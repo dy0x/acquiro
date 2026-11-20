@@ -2,20 +2,13 @@ import SwiftUI
 
 @main
 struct AcquiroApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
-            FoundationPlaceholderView()
+            AppShell()
+                .environment(model)
+                .task { await model.loadIfNeeded() }
         }
-    }
-}
-
-/// Shown until the reader slices land. Proves signing, install and the shared package link.
-struct FoundationPlaceholderView: View {
-    var body: some View {
-        ContentUnavailableView(
-            "Acquiro Dev",
-            systemImage: "book.closed",
-            description: Text("Foundation build. The reader arrives in the next slices.")
-        )
     }
 }
