@@ -1,0 +1,150 @@
+/// The 66-book canon in the same order and spelling as the Flutter reference.
+public enum BookID: String, CaseIterable, Sendable {
+    case gen = "Gen"
+    case exod = "Exod"
+    case lev = "Lev"
+    case num = "Num"
+    case deut = "Deut"
+    case josh = "Josh"
+    case judg = "Judg"
+    case ruth = "Ruth"
+    case book1Sam = "1Sam"
+    case book2Sam = "2Sam"
+    case book1Kgs = "1Kgs"
+    case book2Kgs = "2Kgs"
+    case book1Chr = "1Chr"
+    case book2Chr = "2Chr"
+    case ezra = "Ezra"
+    case neh = "Neh"
+    case esth = "Esth"
+    case job = "Job"
+    case ps = "Ps"
+    case prov = "Prov"
+    case eccl = "Eccl"
+    case song = "Song"
+    case isa = "Isa"
+    case jer = "Jer"
+    case lam = "Lam"
+    case ezek = "Ezek"
+    case dan = "Dan"
+    case hos = "Hos"
+    case joel = "Joel"
+    case amos = "Amos"
+    case obad = "Obad"
+    case jonah = "Jonah"
+    case mic = "Mic"
+    case nah = "Nah"
+    case hab = "Hab"
+    case zeph = "Zeph"
+    case hag = "Hag"
+    case zech = "Zech"
+    case mal = "Mal"
+    case matt = "Matt"
+    case mark = "Mark"
+    case luke = "Luke"
+    case john = "John"
+    case acts = "Acts"
+    case rom = "Rom"
+    case book1Cor = "1Cor"
+    case book2Cor = "2Cor"
+    case gal = "Gal"
+    case eph = "Eph"
+    case phil = "Phil"
+    case col = "Col"
+    case book1Thess = "1Thess"
+    case book2Thess = "2Thess"
+    case book1Tim = "1Tim"
+    case book2Tim = "2Tim"
+    case titus = "Titus"
+    case phlm = "Phlm"
+    case heb = "Heb"
+    case jas = "Jas"
+    case book1Pet = "1Pet"
+    case book2Pet = "2Pet"
+    case book1John = "1John"
+    case book2John = "2John"
+    case book3John = "3John"
+    case jude = "Jude"
+    case rev = "Rev"
+
+    public var metadata: BookMetadata { Self.metadataTable[Self.allCases.firstIndex(of: self)!] }
+    private static let metadataTable: [BookMetadata] = [
+        BookMetadata(vplCode: "GEN", chineseName: "创世记", englishName: "Genesis", latinName: "Genesis", greekName: "Γένεσις", group: .oldTestament),
+        BookMetadata(vplCode: "EXO", chineseName: "出埃及记", englishName: "Exodus", latinName: "Exodus", greekName: "Ἔξοδος", group: .oldTestament),
+        BookMetadata(vplCode: "LEV", chineseName: "利未记", englishName: "Leviticus", latinName: "Leviticus", greekName: "Λευιτικόν", group: .oldTestament),
+        BookMetadata(vplCode: "NUM", chineseName: "民数记", englishName: "Numbers", latinName: "Numeri", greekName: "Ἀριθμοί", group: .oldTestament),
+        BookMetadata(vplCode: "DEU", chineseName: "申命记", englishName: "Deuteronomy", latinName: "Deuteronomium", greekName: "Δευτερονόμιον", group: .oldTestament),
+        BookMetadata(vplCode: "JOS", chineseName: "约书亚记", englishName: "Joshua", latinName: "Iosue", greekName: "Ἰησοῦς", group: .oldTestament),
+        BookMetadata(vplCode: "JDG", chineseName: "士师记", englishName: "Judges", latinName: "Iudicum", greekName: "Κριταί", group: .oldTestament),
+        BookMetadata(vplCode: "RUT", chineseName: "路得记", englishName: "Ruth", latinName: "Ruth", greekName: "Ῥούθ", group: .oldTestament),
+        BookMetadata(vplCode: "1SA", chineseName: "撒母耳记上", englishName: "1 Samuel", latinName: "I Samuelis", greekName: "Αʹ Βασιλειῶν", group: .oldTestament),
+        BookMetadata(vplCode: "2SA", chineseName: "撒母耳记下", englishName: "2 Samuel", latinName: "II Samuelis", greekName: "Βʹ Βασιλειῶν", group: .oldTestament),
+        BookMetadata(vplCode: "1KI", chineseName: "列王纪上", englishName: "1 Kings", latinName: "I Regum", greekName: "Γʹ Βασιλειῶν", group: .oldTestament),
+        BookMetadata(vplCode: "2KI", chineseName: "列王纪下", englishName: "2 Kings", latinName: "II Regum", greekName: "Δʹ Βασιλειῶν", group: .oldTestament),
+        BookMetadata(vplCode: "1CH", chineseName: "历代志上", englishName: "1 Chronicles", latinName: "I Paralipomenon", greekName: "Αʹ Παραλειπομένων", group: .oldTestament),
+        BookMetadata(vplCode: "2CH", chineseName: "历代志下", englishName: "2 Chronicles", latinName: "II Paralipomenon", greekName: "Βʹ Παραλειπομένων", group: .oldTestament),
+        BookMetadata(vplCode: "EZR", chineseName: "以斯拉记", englishName: "Ezra", latinName: "Esdrae", greekName: "Ἔσδρας", group: .oldTestament),
+        BookMetadata(vplCode: "NEH", chineseName: "尼希米记", englishName: "Nehemiah", latinName: "Nehemiae", greekName: "Νεεμίας", group: .oldTestament),
+        BookMetadata(vplCode: "EST", chineseName: "以斯帖记", englishName: "Esther", latinName: "Esther", greekName: "Ἐσθήρ", group: .oldTestament),
+        BookMetadata(vplCode: "JOB", chineseName: "约伯记", englishName: "Job", latinName: "Iob", greekName: "Ἰώβ", group: .oldTestament),
+        BookMetadata(vplCode: "PSA", chineseName: "诗篇", englishName: "Psalms", latinName: "Psalmi", greekName: "Ψαλμοί", group: .oldTestament),
+        BookMetadata(vplCode: "PRO", chineseName: "箴言", englishName: "Proverbs", latinName: "Proverbia", greekName: "Παροιμίαι", group: .oldTestament),
+        BookMetadata(vplCode: "ECC", chineseName: "传道书", englishName: "Ecclesiastes", latinName: "Ecclesiastes", greekName: "Ἐκκλησιαστής", group: .oldTestament),
+        BookMetadata(vplCode: "SNG", chineseName: "雅歌", englishName: "Song of Solomon", latinName: "Canticum Canticorum", greekName: "ᾎσμα ᾈσμάτων", group: .oldTestament),
+        BookMetadata(vplCode: "ISA", chineseName: "以赛亚书", englishName: "Isaiah", latinName: "Isaias", greekName: "Ἠσαΐας", group: .oldTestament),
+        BookMetadata(vplCode: "JER", chineseName: "耶利米书", englishName: "Jeremiah", latinName: "Ieremias", greekName: "Ἱερεμίας", group: .oldTestament),
+        BookMetadata(vplCode: "LAM", chineseName: "耶利米哀歌", englishName: "Lamentations", latinName: "Lamentationes", greekName: "Θρῆνοι", group: .oldTestament),
+        BookMetadata(vplCode: "EZK", chineseName: "以西结书", englishName: "Ezekiel", latinName: "Ezechiel", greekName: "Ἰεζεκιήλ", group: .oldTestament),
+        BookMetadata(vplCode: "DAN", chineseName: "但以理书", englishName: "Daniel", latinName: "Daniel", greekName: "Δανιήλ", group: .oldTestament),
+        BookMetadata(vplCode: "HOS", chineseName: "何西阿书", englishName: "Hosea", latinName: "Osee", greekName: "Ὡσηέ", group: .oldTestament),
+        BookMetadata(vplCode: "JOL", chineseName: "约珥书", englishName: "Joel", latinName: "Ioel", greekName: "Ἰωήλ", group: .oldTestament),
+        BookMetadata(vplCode: "AMO", chineseName: "阿摩司书", englishName: "Amos", latinName: "Amos", greekName: "Ἀμώς", group: .oldTestament),
+        BookMetadata(vplCode: "OBA", chineseName: "俄巴底亚书", englishName: "Obadiah", latinName: "Abdias", greekName: "Ἀβδιού", group: .oldTestament),
+        BookMetadata(vplCode: "JON", chineseName: "约拿书", englishName: "Jonah", latinName: "Ionas", greekName: "Ἰωνᾶς", group: .oldTestament),
+        BookMetadata(vplCode: "MIC", chineseName: "弥迦书", englishName: "Micah", latinName: "Michaeas", greekName: "Μιχαίας", group: .oldTestament),
+        BookMetadata(vplCode: "NAM", chineseName: "那鸿书", englishName: "Nahum", latinName: "Nahum", greekName: "Ναούμ", group: .oldTestament),
+        BookMetadata(vplCode: "HAB", chineseName: "哈巴谷书", englishName: "Habakkuk", latinName: "Habacuc", greekName: "Ἀμβακούμ", group: .oldTestament),
+        BookMetadata(vplCode: "ZEP", chineseName: "西番雅书", englishName: "Zephaniah", latinName: "Sophonias", greekName: "Σοφονίας", group: .oldTestament),
+        BookMetadata(vplCode: "HAG", chineseName: "哈该书", englishName: "Haggai", latinName: "Aggaeus", greekName: "Ἀγγαῖος", group: .oldTestament),
+        BookMetadata(vplCode: "ZEC", chineseName: "撒迦利亚书", englishName: "Zechariah", latinName: "Zacharias", greekName: "Ζαχαρίας", group: .oldTestament),
+        BookMetadata(vplCode: "MAL", chineseName: "玛拉基书", englishName: "Malachi", latinName: "Malachias", greekName: "Μαλαχίας", group: .oldTestament),
+        BookMetadata(vplCode: "MAT", chineseName: "马太福音", englishName: "Matthew", latinName: "Matthaeus", greekName: "Κατὰ Ματθαῖον", group: .newTestament),
+        BookMetadata(vplCode: "MRK", chineseName: "马可福音", englishName: "Mark", latinName: "Marcus", greekName: "Κατὰ Μᾶρκον", group: .newTestament),
+        BookMetadata(vplCode: "LUK", chineseName: "路加福音", englishName: "Luke", latinName: "Lucas", greekName: "Κατὰ Λουκᾶν", group: .newTestament),
+        BookMetadata(vplCode: "JHN", chineseName: "约翰福音", englishName: "John", latinName: "Ioannes", greekName: "Κατὰ Ἰωάννην", group: .newTestament),
+        BookMetadata(vplCode: "ACT", chineseName: "使徒行传", englishName: "Acts", latinName: "Actus", greekName: "Πράξεις", group: .newTestament),
+        BookMetadata(vplCode: "ROM", chineseName: "罗马书", englishName: "Romans", latinName: "Romani", greekName: "Πρὸς Ῥωμαίους", group: .newTestament),
+        BookMetadata(vplCode: "1CO", chineseName: "哥林多前书", englishName: "1 Corinthians", latinName: "I Corinthii", greekName: "Αʹ Κορινθίους", group: .newTestament),
+        BookMetadata(vplCode: "2CO", chineseName: "哥林多后书", englishName: "2 Corinthians", latinName: "II Corinthii", greekName: "Βʹ Κορινθίους", group: .newTestament),
+        BookMetadata(vplCode: "GAL", chineseName: "加拉太书", englishName: "Galatians", latinName: "Galatae", greekName: "Πρὸς Γαλάτας", group: .newTestament),
+        BookMetadata(vplCode: "EPH", chineseName: "以弗所书", englishName: "Ephesians", latinName: "Ephesii", greekName: "Πρὸς Ἐφεσίους", group: .newTestament),
+        BookMetadata(vplCode: "PHP", chineseName: "腓立比书", englishName: "Philippians", latinName: "Philippenses", greekName: "Πρὸς Φιλιππησίους", group: .newTestament),
+        BookMetadata(vplCode: "COL", chineseName: "歌罗西书", englishName: "Colossians", latinName: "Colossenses", greekName: "Πρὸς Κολοσσαεῖς", group: .newTestament),
+        BookMetadata(vplCode: "1TH", chineseName: "帖撒罗尼迦前书", englishName: "1 Thessalonians", latinName: "I Thessalonicenses", greekName: "Αʹ Θεσσαλονικεῖς", group: .newTestament),
+        BookMetadata(vplCode: "2TH", chineseName: "帖撒罗尼迦后书", englishName: "2 Thessalonians", latinName: "II Thessalonicenses", greekName: "Βʹ Θεσσαλονικεῖς", group: .newTestament),
+        BookMetadata(vplCode: "1TI", chineseName: "提摩太前书", englishName: "1 Timothy", latinName: "I Timotheum", greekName: "Αʹ Τιμόθεον", group: .newTestament),
+        BookMetadata(vplCode: "2TI", chineseName: "提摩太后书", englishName: "2 Timothy", latinName: "II Timotheum", greekName: "Βʹ Τιμόθεον", group: .newTestament),
+        BookMetadata(vplCode: "TIT", chineseName: "提多书", englishName: "Titus", latinName: "Titum", greekName: "Πρὸς Τίτον", group: .newTestament),
+        BookMetadata(vplCode: "PHM", chineseName: "腓利门书", englishName: "Philemon", latinName: "Philemonem", greekName: "Πρὸς Φιλήμονα", group: .newTestament),
+        BookMetadata(vplCode: "HEB", chineseName: "希伯来书", englishName: "Hebrews", latinName: "Hebraeos", greekName: "Πρὸς Ἑβραίους", group: .newTestament),
+        BookMetadata(vplCode: "JAS", chineseName: "雅各书", englishName: "James", latinName: "Iacobi", greekName: "Ἰακώβου", group: .newTestament),
+        BookMetadata(vplCode: "1PE", chineseName: "彼得前书", englishName: "1 Peter", latinName: "I Petri", greekName: "Αʹ Πέτρου", group: .newTestament),
+        BookMetadata(vplCode: "2PE", chineseName: "彼得后书", englishName: "2 Peter", latinName: "II Petri", greekName: "Βʹ Πέτρου", group: .newTestament),
+        BookMetadata(vplCode: "1JN", chineseName: "约翰一书", englishName: "1 John", latinName: "I Ioannis", greekName: "Αʹ Ἰωάννου", group: .newTestament),
+        BookMetadata(vplCode: "2JN", chineseName: "约翰二书", englishName: "2 John", latinName: "II Ioannis", greekName: "Βʹ Ἰωάννου", group: .newTestament),
+        BookMetadata(vplCode: "3JN", chineseName: "约翰三书", englishName: "3 John", latinName: "III Ioannis", greekName: "Γʹ Ἰωάννου", group: .newTestament),
+        BookMetadata(vplCode: "JUD", chineseName: "犹大书", englishName: "Jude", latinName: "Iudae", greekName: "Ἰούδα", group: .newTestament),
+        BookMetadata(vplCode: "REV", chineseName: "启示录", englishName: "Revelation", latinName: "Apocalypsis", greekName: "Ἀποκάλυψις", group: .newTestament),
+    ]
+}
+
+public enum CanonGroup: Sendable { case oldTestament, newTestament }
+
+public struct BookMetadata: Sendable {
+    public let vplCode: String
+    public let chineseName: String
+    public let englishName: String
+    public let latinName: String
+    public let greekName: String
+    public let group: CanonGroup
+}
