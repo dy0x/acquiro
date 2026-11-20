@@ -8,6 +8,15 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 The phone has the build from commit `2abf6cd` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). Nothing below has been tried on it.
 
+### Apple on-device AI (slice 37, branch `37-apple-ai`)
+Not reachable from the app until the AI settings and panel slices are in; check these then.
+- [ ] With Apple Intelligence on: Explain on a Chinese word gives an English explanation with Meaning, Grammar and Context lines, with no network (try airplane mode).
+- [ ] Mandarin support on the owner's phone: if every request fails while Apple Intelligence is on, the model may not support zh-Hans there. Note the phone's language and region settings.
+- [ ] The availability row reads each of the plugin's texts where it can be produced: "Available · Runs on this device"; "Enable Apple Intelligence in your device settings." with it turned off; "Apple AI is still preparing. Try again after the model downloads." right after turning it on. "This device does not support Apple on-device AI." needs an older iPhone.
+- [ ] Cancelling while it generates: step to the next word, close the sheet, or start another tool mid-answer. The old answer never appears under the new word, and the new request answers.
+- [ ] Send the app to the background mid-answer and come back: the request shows the failure message with Retry, and Retry works.
+- [ ] Heat and battery over five to ten requests in a row: note whether the phone gets warm and how long each answer takes. Instruments' AppleAI "Generation" signpost marks each one.
+
 ### Word audio (slice 30, branch `33-word-audio-ui`)
 - [ ] With a Mandarin voice installed: the speaker button beside the pinyin speaks the word, animates while it plays, and goes still when it ends. Try a one-character word, a long word and 圣经.
 - [ ] Tap the button twice quickly: the second tap stops the word. Tap a third time: it plays again from the start.
