@@ -1,0 +1,80 @@
+import Foundation
+import Testing
+@testable import DictionaryKit
+
+private let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+private final class Fixture: Sendable {
+    let directory: URL
+    let url: URL
+    init() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        url = directory.appendingPathComponent("dictionary.sqlite")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["python3", root.appendingPathComponent("swift/scripts/build-dictionary.py").path, url.path]
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { throw DictionaryError.invalidIndex }
+    }
+    deinit { try? FileManager.default.removeItem(at: directory) }
+}
+// Swift's once-only global initialization builds one real temporary index per test run.
+private let fixture = Result { try Fixture() }
+private func dictionary() throws -> ChineseDictionary {
+    try ChineseDictionary(indexURL: fixture.get().url)
+}
+
+@Test func dartRealDataParity() async throws {
+    // Captured by running DictionaryLoader.buildIndex in Dart against sorted bundled banks.
+    let data = try Data(contentsOf: Bundle.module.url(forResource: "dart-ground-truth", withExtension: "json", subdirectory: "Fixtures")!)
+    let expected = try JSONDecoder().decode([String: DictionaryEntry?].self, from: data)
+    let dict = try dictionary()
+    for (term, entry) in expected {
+        #expect(try await dict.lookup(#require(ChineseWord(term))) == entry, "Dart parity: \(term)")
+    }
+    #expect(ChineseWord("") == nil)
+    #expect(ChineseWord("你好，") == nil)
+    #expect(try await dict.lookup(#require(ChineseWord("龘龘龘"))) == nil)
+}
+
+@Test func genesisTapSelection() async throws {
+    let dict = try dictionary()
+    let text = "起初，神创造天地。"
+    let expected = ["起初", "起初", "起初", "神", "创造", "创造", "天地", "天地", "天地"]
+    for (offset, term) in expected.enumerated() {
+        #expect(try await dict.longestMatch(in: text, at: offset)?.entry.term == term)
+    }
+    #expect(try await dict.longestMatch(in: text, at: -1) == nil)
+    #expect(try await dict.longestMatch(in: text, at: text.utf16.count) == nil)
+    #expect(try await dict.longestMatch(in: "，", at: 0) == nil)
+    #expect(try await dict.longestMatch(in: "🙂你好", at: 1) == nil)
+    #expect(try await dict.longestMatch(in: "🙂你好", at: 3)?.entry.term == "你好")
+}
+
+@Test func pinyinReferenceCases() throws {
+    for (reading, tones) in [("xiāngbǎimù", [1,3,4]), ("yàbólán", [4,2,2]), ("nǐhao", [3,5]), ("nǚ’ér", [3,2]), ("shàngdì", [4,4]), ("ma1 ma2 ma3 ma4 ma5", [1,2,3,4,5]), ("de0", [5]), ("yuēdìng", [1,4])] {
+        #expect(ChinesePinyin.syllables(for: reading, characterCount: tones.count)?.map(\.tone) == tones)
+    }
+    for (reading, parts) in [("bìnǚ", ["bì","nǚ"]), ("érnǚ", ["ér","nǚ"]), ("lǚè", ["lǚ","è"]), ("fāng’àn", ["fāng","àn"]), ("ni3 hao3", ["nǐ","hǎo"]), ("liu2 shui3 nv3", ["liú","shuǐ","nǚ"])] {
+        #expect(ChinesePinyin.syllables(for: reading, characterCount: parts.count)?.map(\.text) == parts)
+    }
+    #expect(ChinesePinyin.syllables(for: "hello", characterCount: 2) == nil)
+    #expect(ChinesePinyin.syllables(for: "nǐhǎo", characterCount: 1) == nil)
+    let annotations = ChinesePinyin.annotations(in: "𠀀好，", reading: "hēhǎo", offset: 3)
+    #expect(annotations.map(\.range) == [3..<5, 5..<6])
+    #expect(annotations.map(\.syllable.text) == ["hē", "hǎo"])
+}
+
+@Test func measureHostLookup() async throws {
+    _ = try fixture.get()
+    let clock = ContinuousClock()
+    let start = clock.now
+    let dict = try dictionary()
+    let opened = clock.now
+    let query = try #require(ChineseWord("神"))
+    let cold = clock.now
+    _ = try await dict.lookup(query)
+    let first = clock.now
+    for _ in 0..<1000 { _ = try await dict.lookup(query) }
+    print("DICTIONARY BENCH open=\(start.duration(to: opened)), first=\(cold.duration(to: first)), 1000 lookups=\(first.duration(to: clock.now))")
+}

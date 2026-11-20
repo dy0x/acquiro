@@ -19,6 +19,12 @@ targets:
     platform: iOS
     sources:
       - App
+      - path: build/dictionary.sqlite
+        buildPhase: resources
+    preBuildScripts:
+      - name: Generate offline dictionary
+        script: python3 "$SRCROOT/scripts/build-dictionary.py"
+        basedOnDependencyAnalysis: false
     dependencies:
       - package: AcquiroCore
         product: BibleKit
