@@ -44,16 +44,22 @@ import SettingsKit
 
     private let store: any CodableStore<SearchHistory>
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let run: @Sendable (String, SearchIndex) async -> SearchResults
     private var index: SearchIndex?
     private var isPreparing = false
     /// The current query's wait, search and dwell, as one task. Cancelling it is what makes
     /// an older query stale: each step checks for cancellation after it resumes.
     private(set) var work: Task<Void, Never>?
 
+    /// `sleep` and `run` are for tests; `run` searches off the main thread by default.
     public init(history: any CodableStore<SearchHistory>,
-                sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+                sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+                run: @escaping @Sendable (String, SearchIndex) async -> SearchResults = { query, index in
+                    await Task.detached(priority: .userInitiated) { Search.run(query, in: index) }.value
+                }) {
         store = history
         self.sleep = sleep
+        self.run = run
     }
 
     /// Builds the index off the main thread, once. A query typed meanwhile runs when it is ready.
@@ -109,13 +115,13 @@ import SettingsKit
 
     private func start(_ query: String, after delay: Duration?, dwell: Bool) {
         work?.cancel()
-        let sleep = sleep
+        let (sleep, run) = (sleep, run)
         work = Task { [weak self] in
             if let delay {
                 do { try await sleep(delay) } catch { return }
             }
             guard !Task.isCancelled, let index = self?.index else { return }
-            let found = await Task.detached(priority: .userInitiated) { Search.run(query, in: index) }.value
+            let found = await run(query, index)
             guard !Task.isCancelled, let self else { return }
             results = found
             guard dwell, !found.isEmpty else { return }

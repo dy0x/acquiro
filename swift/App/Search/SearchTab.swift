@@ -15,16 +15,15 @@ struct SearchTab: View {
         let search = model.search
         NavigationStack {
             Group {
-                switch search.phase {
-                case .recent:
-                    RecentSearches()
-                case .preparing:
-                    ProgressView("Preparing search")
-                        .foregroundStyle(colors.muted)
-                case .noResults(let query):
-                    ContentUnavailableView.search(text: query)
-                case .results(let results):
-                    SearchResultsList(results: results)
+                // Without the Bible there is no index to build, so it would never stop preparing.
+                if case .failed = model.phase {
+                    ContentUnavailableView {
+                        Label("Search is unavailable", systemImage: "book.closed")
+                    } description: {
+                        Text("The Bible text bundled with the app could not be read.")
+                    }
+                } else {
+                    phaseContent(search.phase)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -34,6 +33,20 @@ struct SearchTab: View {
         }
         .searchable(text: Binding(get: { search.text }, set: { search.edit($0) }), prompt: "搜索经文或英文…")
         .onSubmit(of: .search) { search.submit() }
+    }
+
+    @ViewBuilder private func phaseContent(_ phase: SearchSession.Phase) -> some View {
+        switch phase {
+        case .recent:
+            RecentSearches()
+        case .preparing:
+            ProgressView("Preparing search")
+                .foregroundStyle(colors.muted)
+        case .noResults(let query):
+            ContentUnavailableView.search(text: query)
+        case .results(let results):
+            SearchResultsList(results: results)
+        }
     }
 }
 

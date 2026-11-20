@@ -46,6 +46,20 @@ private final class ManualSleeper: Sendable {
     }
 }
 
+/// Stands in for the background search: each search waits until the test releases it.
+private final class SearchGate: Sendable {
+    private let waiting = Mutex<[String: CheckedContinuation<Void, Never>]>([:])
+
+    func isWaiting(_ query: String) -> Bool { waiting.withLock { $0[query] != nil } }
+
+    func run(_ query: String, in index: SearchIndex) async -> SearchResults {
+        await withCheckedContinuation { continuation in waiting.withLock { $0[query] = continuation } }
+        return Search.run(query, in: index)
+    }
+
+    func release(_ query: String) { waiting.withLock { $0.removeValue(forKey: query) }?.resume() }
+}
+
 private final class UnreadableStore: CodableStore {
     private(set) var saves = 0
     func load() throws -> SearchHistory? { throw CocoaError(.coderReadCorrupt) }
@@ -95,6 +109,26 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     #expect(session.phase == .recent)
     await sleeper.wake(expecting: SearchSession.debounce)
     await until { await MainActor.run { session.results != nil } }
+    #expect(session.results?.query == "light")
+}
+
+@MainActor @Test func aSearchThatFinishesAfterANewerOneIsDiscarded() async {
+    let sleeper = ManualSleeper()
+    let gate = SearchGate()
+    let session = SearchSession(history: InMemorySearchHistoryStore(), sleep: { try await sleeper.sleep($0) },
+                                run: { await gate.run($0, in: $1) })
+    await session.prepare { bundledIndex }
+    session.edit("God")
+    let older = session.work
+    await sleeper.wake(expecting: SearchSession.debounce)
+    await until { gate.isWaiting("God") }
+    session.edit("light")
+    await sleeper.wake(expecting: SearchSession.debounce)
+    await until { gate.isWaiting("light") }
+    gate.release("light")
+    await until { await MainActor.run { session.results != nil } }
+    gate.release("God")
+    await older?.value
     #expect(session.results?.query == "light")
 }
 
