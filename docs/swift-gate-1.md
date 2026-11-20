@@ -8,7 +8,7 @@ Nobody has seen this app on a screen before this gate. Everything below that con
 
 - Chinese (CUV) and English (BSB) text parse completely and match the Flutter parser's output verse for verse, 31,031 and 31,086 verses.
 - Dictionary lookups match the Flutter app's results for the checked words, verses and tap selections. The index holds 197,925 terms.
-- Settings round trip, recover from bad values, and every accent meets 4.5:1 contrast on every fixed theme.
+- Settings round trip, recover from bad values, and every accent and tone colour meets 4.5:1 contrast on every fixed theme.
 - Paging order across book boundaries, book search and the default opening chapter.
 - The app compiles for iOS with Swift 6 strict concurrency and no warnings, with the Bible texts, dictionary index and four Noto fonts in the bundle.
 
@@ -23,7 +23,7 @@ Search, saved verses, other languages and English versions, audio, Listen, AI, e
 ## iPhone checklist
 
 Reading and navigation
-- [ ] First launch opens Genesis 1 and Chinese text appears without a long wait. Note how long the loading screen shows.
+- [ ] A clean install opens the book list without a long wait. Note how long the loading screen shows. After reading, quit and relaunch: the app returns to the saved chapter.
 - [ ] Swipe left and right between chapters, including from Genesis 50 into Exodus (a title page) and back.
 - [ ] Book list, chapter grid, passage picker (type a book name in English, Chinese or pinyin) all open the right passage and land on verse 1.
 - [ ] Quit and relaunch: you return to the chapter you left.
@@ -51,9 +51,6 @@ Appearance
 - [ ] Text sizes: Chinese and English steppers change the reader live. Check the largest sizes.
 - [ ] Settings → Display & Brightness → Text Size, including the largest accessibility sizes, does not break the reader, grids or picker. Bold Text is respected.
 
-## Questions for the owner
+## Still open
 
-- Should the word highlight cover only the word, or also the punctuation after it, as Flutter does?
-- Should tone colours 2 and 3 be deepened? They reach 4.3:1 contrast on Sepia, below the 4.5:1 target for small pinyin.
-- A clean install opens Genesis 1 here; Flutter opens the book list. Keep this?
 - The full OFL licence text for the Noto fonts still needs shipping from an acknowledgements screen before any release ([docs/licenses/noto-fonts.md](licenses/noto-fonts.md)).
