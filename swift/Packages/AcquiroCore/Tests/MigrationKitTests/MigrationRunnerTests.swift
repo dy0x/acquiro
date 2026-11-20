@@ -101,6 +101,7 @@ import CredentialsKit
         newer.version = MigrationReport.currentVersion + 1
         harness.state = InMemoryMigrationStateStore(newer)
         #expect(harness.run().state == .failed(.stateUnreadable))
+        #expect(harness.runner().resolve(.credentials) == nil)
         #expect(try harness.state.load() == newer)
     }
 

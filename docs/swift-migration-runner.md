@@ -23,6 +23,8 @@ A checkpoint or archive whose `version` is newer than this build's is not used o
 - Credentials: status per account only, never copied or adopted. `locked` is retried at every launch with no limit, and the state is `pendingRetry`. `entitlementOrAccessError` and `other` are retried on the next three launches (`credentialAttempts` in the state counts them). After that the step is `needsAttention`, is no longer retried, and the state is `partial` until `resolve(.credentials)`. No status ever becomes `notFound`, and the legacy item is never deleted or re-created.
 - Transcripts: counted in place (readable, malformed, unfinished, unreadable, other files). Files are memory-mapped for validation and never opened for writing. An entry that cannot be read is counted as unreadable. Only a directory that cannot be listed makes the step retry at the next launch. The inventory still runs on the caller's actor, because `run()` is synchronous.
 
+Transcript counts can be wrong if the step runs before first unlock. The directory lists, but the files cannot be read yet, so they are counted as unreadable and the step completes without being revisited. This is accepted: the inventory only reports counts, and no transcript is written, moved or lost. `resolve(_:)` also does nothing when the stored checkpoint is from a newer build.
+
 The credential attempt counter is updated before the step's checkpoint. The credentials step adds nothing to the archive, so no archive save can fail between the Keychain read and the count. If the checkpoint save fails, the counter is not saved either, so the launch is not counted.
 
 Flutter keys, transcript files and Keychain items are never written or deleted.

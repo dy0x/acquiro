@@ -106,7 +106,8 @@ import CredentialsKit
 
     /// The owner accepts a failed or retrying store, so it no longer blocks completion.
     @discardableResult public func resolve(_ step: MigrationStep) -> MigrationReport? {
-        guard var report = currentReport() else { return nil }
+        // A checkpoint from a newer build would lose fields this build does not know.
+        guard var report = currentReport(), report.version <= MigrationReport.currentVersion else { return nil }
         var entry = report.step(step)
         switch entry.status {
         case .failed(let reason): entry.status = .resolved(reason)
