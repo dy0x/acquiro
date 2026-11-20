@@ -75,6 +75,13 @@ Group B (proposed): word study, offline.
 | 30 word-audio-ui | Pronounce button, voice picker and More → Audio. | Proposed |
 | 31 gate-4 | iPhone gate for group B. Left open for the owner. | Proposed |
 
+English versions. The owner needs only the CUV and the KJV; the Swift app has the BSB and no KJV. Slice numbers here follow the order work was started and may be renumbered when group B is scheduled.
+
+| Slice | Content | Status |
+| --- | --- | --- |
+| 26 kjv-parser | `KJVParser` in `BibleKit`, `BibleVersion.kjv`, and tests against the Flutter parser's output (identical except Mal 4:6, which drops a stray heading). Package only; licence notes in [licenses/kjv-text.md](licenses/kjv-text.md). | This PR |
+| English versions UI (proposed) | Bundle `kjv.txt`, add the KJV to Acknowledgements, an English version picker in settings (KJV default, as in Flutter) and parallel reading and search with the chosen version. The BSB stays available unless the owner drops it. | Proposed |
+
 Later groups (proposed, slices and order to be confirmed): group C, AI tools in the panel (parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate). Other languages, Listen and the rest of More stay as listed above.
 
 ### Before any release

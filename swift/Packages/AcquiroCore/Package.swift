@@ -30,7 +30,7 @@ let package = Package(
         .testTarget(name: "SearchKitTests", dependencies: ["SearchKit", "BibleKit", "LibraryKit", "SettingsKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "MigrationKitTests", dependencies: ["MigrationKit", "BibleKit", "SettingsKit", "LibraryKit", "CredentialsKit"]),
         .testTarget(name: "LibraryKitTests", dependencies: ["LibraryKit", "SettingsKit", "BibleKit"]),
-        .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"]),
+        .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"], resources: [.copy("Fixtures")]),
         .target(name: "AboutKit"),
         .testTarget(name: "AboutKitTests", dependencies: ["AboutKit"]),
