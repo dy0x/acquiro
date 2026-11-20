@@ -12,8 +12,9 @@ class VulgateParser {
       final chapter = int.tryParse(parts[1].trim());
       final verse = int.tryParse(parts[2].trim());
       final text = parts.sublist(3).join('\t').trim();
-      if (abbr.isEmpty || chapter == null || verse == null || text.isEmpty)
+      if (abbr.isEmpty || chapter == null || verse == null || text.isEmpty) {
         continue;
+      }
       result
           .putIfAbsent(abbr, () => [])
           .add(

@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:acquiro/data/reader_bookmarks_provider.dart';
 import 'package:acquiro/models/reader_bookmark.dart';
 import 'package:acquiro/theme/app_theme.dart';
@@ -37,10 +39,13 @@ void main() {
     expect(open, findsOneWidget);
     expect(remove, findsOneWidget);
     final node = tester.getSemantics(open);
-    expect(node.getSemanticsData().hasFlag(SemanticsFlag.isSelected), isTrue);
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
-      node.id,
-      SemanticsAction.tap,
+    expect(node.getSemanticsData().flagsCollection.isSelected, Tristate.isTrue);
+    tester.binding.performSemanticsAction(
+      SemanticsActionEvent(
+        type: SemanticsAction.tap,
+        viewId: tester.view.viewId,
+        nodeId: node.id,
+      ),
     );
     await tester.pump();
     expect(opened, 1);
