@@ -6,9 +6,9 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-The phone has the build from commit `2abf6cd` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). Nothing below has been tried on it.
+The phone has the build from commit `43a5d4d` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). Nothing below has been tried on it.
 
-### Definition sheet: AI section (slice 39, branch `swift-rewrite/39-ai-panel-ui`, not installed yet)
+### Definition sheet: AI section (slice 39, branch `swift-rewrite/39-ai-panel-ui`)
 Nobody has seen this section, and no answer has been asked for from it. Use throwaway keys only.
 - [ ] AI Powered features off: the picker shows Meaning and Characters only, and Meaning ends with "Explanations, example sentences and translations are available after you add an AI provider in More → AI API."
 - [ ] Turn it on: AI joins the picker, the note in Meaning goes. Choosing AI starts on Explain and asks straight away (a spinner, then the answer).
@@ -33,7 +33,7 @@ Reachable from the AI section (slice 39) once it is installed.
 - [ ] Send the app to the background mid-answer and come back: the request shows the failure message with Retry, and Retry works.
 - [ ] Heat and battery over five to ten requests in a row: note whether the phone gets warm and how long each answer takes. Instruments' AppleAI "Generation" signpost marks each one.
 
-### More → AI API (slice 38, branch `38-ai-settings-ui`, not installed yet)
+### More → AI API (slice 38, branch `38-ai-settings-ui`)
 - [ ] The AI API row sits first under Learning tools, above Audio, with the chosen provider beneath it.
 - [ ] Turn AI Powered features on and off; quit and reopen: the switch is kept.
 - [ ] Choose each provider and, for OpenAI and DeepSeek, a model from the menu and one through "Enter another model ID"; quit and reopen: the choices are kept. An empty model ID is not saved.
