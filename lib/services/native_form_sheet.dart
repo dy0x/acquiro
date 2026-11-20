@@ -240,6 +240,7 @@ abstract final class NativeFormSheet {
         'sections': [for (final section in sections) section.toMap()],
         'large': allowLarge,
         ...GlassTheme.of(context).toMap(),
+        ...GlassSheetColors.of(context).toMap(),
       });
       return NativeFormResult.fromMap(map);
     } on PlatformException catch (e) {

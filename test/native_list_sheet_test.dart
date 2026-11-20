@@ -96,6 +96,11 @@ void main() {
     await tester.pump();
     expect(calls.single.method, 'show');
     expect(rowIds(), ['GEN 1:1']);
+    final args = calls.single.arguments as Map;
+    expect(args['background'], AppColors.light.surface.toARGB32());
+    expect(args['card'], AppColors.light.divider.toARGB32());
+    expect(args['text'], AppColors.light.text.toARGB32());
+    expect(args['muted'], AppColors.light.muted.toARGB32());
     expect(find.byType(BottomSheet), findsNothing);
 
     await event('delete', 'GEN 1:1');
