@@ -60,6 +60,23 @@ Group A: search, saved verses and More.
 | 20 search-ui | The Search tab: search tab role, results with highlighted matches, recent searches, and the match highlighted in the opened verse. | This PR |
 | 21 more-tab | The More tab: app version, Saved Verses list (open, swipe to remove, undo), Reader settings and Data from the old app, Acknowledgements with the full OFL text, Privacy Policy. | This PR |
 
+Proposed groups for the rest of the word definition panel, from [swift-definition-panel.md](swift-definition-panel.md). All slices below are proposed; numbers after 24 are not reserved and the owner has not agreed the order.
+
+Group B (proposed): word study, offline.
+
+| Slice | Content | Status |
+| --- | --- | --- |
+| 24 definition-panel-research | Inventory of the Flutter word panel and a grouping of what is left. Documentation only. | This PR |
+| 25 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data, with licence notices. Package only. | Proposed |
+| 26 word-audio-core | `WordAudioKit`: Mandarin voice selection and a speaker protocol. Package, plus a small `AVSpeechSynthesizer` adapter. | Proposed |
+| 27 study-links | External dictionary links (Pleco, Wiktionary, MDBG) and the `plecoapi` query scheme. | Proposed |
+| 28 panel-sections | Section strip, Save verse and External sources in the definition sheet. | Proposed |
+| 29 characters-ui | The Characters section. | Proposed |
+| 30 word-audio-ui | Pronounce button, voice picker and More → Audio. | Proposed |
+| 31 gate-4 | iPhone gate for group B. Left open for the owner. | Proposed |
+
+Later groups (proposed, slices and order to be confirmed): group C, AI tools in the panel (parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate). Other languages, Listen and the rest of More stay as listed above.
+
 ### Before any release
 
 The Privacy Policy shown in More (`assets/legal/privacy_policy.txt`) is the Flutter app's, and it is false for the Swift app: saved verses are kept between launches, API keys will be stored in the Keychain, and the Listen, AI and network features it describes are not built yet. Rewrite it before any release build.
