@@ -7,7 +7,16 @@ public actor CharacterComponentsStore {
     private let load: @Sendable () throws -> CharacterComponents
     private var loading: Task<CharacterComponents, any Error>?
 
-    public init(url: URL) { load = { try CharacterComponents(contentsOf: url) } }
+    /// Reads the dictionary at `url` and lays `overrides` over it. The file is read as is;
+    /// the corrections are the app's own data, applied in memory.
+    public init(url: URL, overrides: [CharacterOverrides.Entry]) {
+        load = { try CharacterComponents(contentsOf: url).applying(overrides) }
+    }
+
+    /// The app's store: the file at `url` with ``CharacterOverrides/all`` laid over it. A
+    /// separate initializer, not a default argument, so `CharacterComponentsStore.init(url:)`
+    /// still works as a function reference.
+    public init(url: URL) { self.init(url: url, overrides: CharacterOverrides.all) }
 
     /// The seam tests use to count loads.
     init(load: @escaping @Sendable () throws -> CharacterComponents) { self.load = load }

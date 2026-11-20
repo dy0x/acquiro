@@ -101,11 +101,20 @@ struct CharactersSection: View {
     @ViewBuilder private func chip(_ chip: CharacterBreakdown.Chip, font: CTFont) -> some View {
         switch chip.part {
         case .unknown:
-            Text(Part.unknownText)
-                .font(typeface.font(size: chipSize + 2))
-                .foregroundStyle(colors.muted)
-                .frame(minHeight: 44)
-                .accessibilityLabel("Unknown component")
+            // The same chip as a known part, in the muted colour, so the row is even. It has no
+            // entry to open: a tap only says why it is empty.
+            Button {
+                alert = ComponentAlert(title: Part.unknownText, message: ComponentsText.unknownPartAlert)
+            } label: {
+                Text(chip.label)
+                    .font(typeface.font(size: chipSize))
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(colors.muted)
+            .accessibilityLabel("Unknown component")
+            .accessibilityHint("Explains that this part is not in the dictionary's data")
         case .component(let scalar):
             let glyph = GlyphCoverage.display(scalar, in: font)
             Button {
