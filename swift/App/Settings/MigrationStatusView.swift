@@ -46,7 +46,7 @@ struct MigrationStatusView: View {
                 } header: {
                     Text("Kept for later")
                 } footer: {
-                    Text("These are saved but this app cannot use them yet. They are kept for when it supports more languages and versions.")
+                    Text("References not in this app's Chinese Bible, and settings it cannot use yet. They are still kept.")
                 }
                 .listRowBackground(grouped?.row)
             }
@@ -95,7 +95,7 @@ struct MigrationStatusView: View {
                     Button("Check rehearsal keys (fake test keys only)") { model.checkRehearsalKeys() }
                     ForEach(model.rehearsalChecks ?? [], id: \.accountTitle) { check in
                         LabeledContent(check.accountTitle) {
-                            Text(verbatim: "\(check.resultText), OSStatus \(check.status)")
+                            Text(verbatim: "\(check.resultText), OSStatus \(check.status.map(String.init) ?? "none")")
                         }
                     }
                 }
@@ -111,6 +111,7 @@ struct MigrationStatusView: View {
         .scrollContentBackground(grouped == nil ? .automatic : .hidden)
         .background { grouped?.background.ignoresSafeArea() }
         .navigationTitle("Data from the old app")
+        .onAppear { model.migrationStatusOpened() }
         .toolbarTitleDisplayMode(.inline)
         .alert(confirmTitle, isPresented: Binding { confirming != nil } set: { if !$0 { confirming = nil } }, presenting: confirming) { step in
             Button("Mark as Resolved") { model.resolveMigration(step) }

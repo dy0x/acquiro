@@ -8,6 +8,7 @@ extension View {
 
 private struct ReaderSettingsButton: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Environment(\.readerColors) private var colors
     @State private var isPresented = false
 
     func body(content: Content) -> some View {
@@ -16,7 +17,14 @@ private struct ReaderSettingsButton: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { model.lookup.dismiss { isPresented = true } } label: {
                         Label("Reader settings", systemImage: "slider.horizontal.3")
+                            // A dot while the import from the old app needs a look.
+                            .overlay(alignment: .topTrailing) {
+                                if model.showsMigrationBadge {
+                                    Circle().fill(colors.accent).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                                }
+                            }
                     }
+                    .accessibilityLabel(model.showsMigrationBadge ? "Reader settings, needs attention" : "Reader settings")
                 }
             }
             .sheet(isPresented: $isPresented) { ReaderSettingsSheet() }

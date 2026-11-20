@@ -71,6 +71,12 @@ enum BibleRoute: Hashable {
     private let extendedSettings: any CodableStore<ExtendedSettings>
     private let makeMigration: @MainActor (Bible?) -> MigrationRunner
     private var migrationRunner: MigrationRunner?
+    private var isLoading = false
+    /// Set once the status screen has been opened this launch, which clears the dot.
+    private var migrationStatusSeen = false
+
+    /// The dot on the settings button: the import waits on a retry or on the owner.
+    var showsMigrationBadge: Bool { migration.needsAttention && !migrationStatusSeen }
 
     init(store: SettingsStore = UserDefaultsSettingsStore(),
          extendedSettings: any CodableStore<ExtendedSettings> = UserDefaultsExtendedSettingsStore(key: SwiftStoreKeys.extendedSettings),
@@ -88,6 +94,9 @@ enum BibleRoute: Hashable {
     /// and a failed import never holds the reader back: its status shows in settings.
     func loadIfNeeded() async {
         if case .ready = phase { return }
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
         // Opens alongside the Bibles; the reader shows without it if it fails.
         lookup.openDictionary()
         phase = .loading
@@ -122,6 +131,8 @@ enum BibleRoute: Hashable {
         guard let migrationRunner else { return }
         showMigration(migrationRunner.resolve(step) ?? migrationRunner.currentReport())
     }
+
+    func migrationStatusOpened() { migrationStatusSeen = true }
 
     /// Rehearsal only; removed with the Advanced section once the Dev rehearsal has passed.
     func checkRehearsalKeys() {

@@ -36,6 +36,9 @@ public struct MigrationStatusSummary: Equatable, Sendable {
     /// Steps the owner can accept as they are, so they stop blocking completion.
     public let resolvable: [MigrationStep]
     public let canRetry: Bool
+    /// Whether the reader's settings button should carry a dot: the import is waiting on
+    /// a retry or on the owner. It never blocks reading.
+    public let needsAttention: Bool
 
     /// `extended` is the stored extended settings, used to name a reading language or
     /// English versions this app cannot show yet. Pass nil when it could not be read.
@@ -43,7 +46,13 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         let state = report?.state
         (headline, detail, tone) = Self.overall(state)
         lastRun = report?.lastRunAt
-        let imported = report != nil && state != .notNeeded
+        needsAttention = switch state {
+        case .partial?, .pendingRetry?, .failed?: true
+        default: false
+        }
+        // An unreadable checkpoint comes back as an empty placeholder report, whose steps
+        // would all read "Not started".
+        let imported = report != nil && state != .notNeeded && state != .failed(.stateUnreadable)
         guard let report, imported else {
             stores = []; keptForLater = []; credentials = []; credentialNote = nil; transcripts = []
             resolvable = []; canRetry = state != .complete
@@ -163,15 +172,16 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         for step in [MigrationStep.savedVerses, .studyTabs] {
             let count = report.step(step).reasons[UnresolvedReason.unavailableCoordinate.rawValue] ?? 0
             guard count > 0 else { continue }
-            lines.append(Line(title: title(of: step), value: "\(count) not in the Chinese Bible"))
+            lines.append(Line(title: title(of: step), value: "\(count) not in this app's Chinese Bible"))
         }
         guard let extended else { return lines }
         if extended.source["targetLang"] != nil, extended.language != .chineseCUV {
             lines.append(Line(title: "Reading language", value: languageTitle(extended.language)))
         }
+        // Flutter's default list (KJV only) is not worth listing; any other choice is.
         let hasVersions = extended.source["englishBibleVersions"] != nil || extended.source["englishBibleVersion"] != nil
         let waiting = extended.englishVersions.filter { $0 != .bsb }
-        if hasVersions, !waiting.isEmpty {
+        if hasVersions, extended.englishVersions != [.kjv], !waiting.isEmpty {
             lines.append(Line(title: "English versions", value: waiting.map(versionTitle).joined(separator: ", ")))
         }
         return lines

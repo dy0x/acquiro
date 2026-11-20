@@ -45,10 +45,40 @@ import CredentialsKit
         #expect(saved.counts == ["1 imported", "2 kept for later", "1 set aside"])
         #expect(saved.notes == [.init(title: "Unknown book", value: "1")])
         #expect(summary.keptForLater == [
-            .init(title: "Saved verses", value: "2 not in the Chinese Bible"),
+            .init(title: "Saved verses", value: "2 not in this app's Chinese Bible"),
             .init(title: "Reading language", value: "Hebrew"),
             .init(title: "English versions", value: "ASV"),
         ])
+    }
+
+    @Test func flutterDefaultVersionsAreNotListed() throws {
+        func versions(_ domain: [String: Any]) throws -> [MigrationStatusSummary.Line] {
+            let harness = try Harness(domain: domain.merging(["flutter.themeMode": 1]) { a, _ in a })
+            return MigrationStatusSummary(report: harness.run(), extended: try harness.extended.load())
+                .keptForLater.filter { $0.title == "English versions" }
+        }
+        #expect(try versions([:]).isEmpty)
+        #expect(try versions(["flutter.englishBibleVersions": ["kjv"]]).isEmpty)
+        #expect(try versions(["flutter.englishBibleVersion": 0]).isEmpty)
+        #expect(try versions(["flutter.englishBibleVersions": ["bsb"]]).isEmpty)
+        #expect(try versions(["flutter.englishBibleVersions": ["kjv", "asv"]]) == [.init(title: "English versions", value: "KJV, ASV")])
+    }
+
+    @Test func unreadableCheckpointListsNoStores() {
+        var report = MigrationReport()
+        report.state = .failed(.stateUnreadable)
+        let summary = MigrationStatusSummary(report: report, extended: nil)
+        #expect(summary.headline == "Import failed" && summary.stores.isEmpty)
+    }
+
+    @Test(arguments: [
+        (nil, false), (.notNeeded, false), (.complete, false),
+        (.partial, true), (.pendingRetry, true), (.failed(.writeFailed), true),
+    ] as [(MigrationOverallState?, Bool)])
+    func settingsButtonDotFollowsTheState(state: MigrationOverallState?, dot: Bool) {
+        var report = MigrationReport()
+        report.state = state
+        #expect(MigrationStatusSummary(report: report, extended: nil).needsAttention == dot)
     }
 
     @Test func everyReasonCodeHasPlainText() {
@@ -109,6 +139,24 @@ import CredentialsKit
         #expect(checks.map(\.status) == [errSecInteractionNotAllowed, errSecItemNotFound])
         #expect(keychain.mutations == 0)
     }
+
+    /// The phone locks between the availability read and the comparison read.
+    @Test func lockBetweenReadsIsReportedAsLocked() {
+        final class LocksAfterFirstRead: KeychainClient {
+            var dataReads = 0
+            func copyMatching(_ query: [CFString: Any]) -> (OSStatus, Any?) {
+                guard query[kSecReturnData] != nil else { return (errSecSuccess, nil) }
+                dataReads += 1
+                return dataReads == 1 ? (errSecSuccess, Data("x".utf8)) : (errSecInteractionNotAllowed, nil)
+            }
+            func add(_ attributes: [CFString: Any]) -> OSStatus { errSecSuccess }
+            func update(_ query: [CFString: Any], attributes: [CFString: Any]) -> OSStatus { errSecSuccess }
+            func delete(_ query: [CFString: Any]) -> OSStatus { errSecSuccess }
+        }
+        let checks = RehearsalKeyCheck.run(LegacyCredentialReader(client: LocksAfterFirstRead()))
+        #expect(checks.first?.result == .phoneLocked)
+    }
+
 }
 
 private struct EmptySource: LegacyPreferencesSource {

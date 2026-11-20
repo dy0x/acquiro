@@ -21,22 +21,35 @@ public struct RehearsalKeyCheck: Equatable, Sendable {
 
     public let account: CredentialAccount
     public let result: Result
-    /// From the attribute-only diagnostic query.
-    public let status: OSStatus
+    /// From the attribute-only diagnostic query; nil when it returned nothing for the account.
+    public let status: OSStatus?
 
     public static func run(_ reader: LegacyCredentialReader = LegacyCredentialReader()) -> [RehearsalKeyCheck] {
         let diagnostics = reader.diagnostics()
         return CredentialAccount.allCases.map { account in
-            let result: Result
-            switch reader.availability(account) {
-            case .available:
-                let expected = Secret(fakeValues[account] ?? "")
-                result = reader.matches(account, expected: expected) ? .matches : .doesNotMatch
-            case .notFound: result = .notFound
-            case .unavailable(.interactionNotAllowed): result = .phoneLocked
-            case .unavailable: result = .couldNotRead
+            guard let status = diagnostics[account]?.status else {
+                return RehearsalKeyCheck(account: account, result: .couldNotRead, status: nil)
             }
-            return RehearsalKeyCheck(account: account, result: result, status: diagnostics[account]?.status ?? errSecSuccess)
+            var result = Result(reader.availability(account))
+            if result == .matches, !reader.matches(account, expected: Secret(fakeValues[account] ?? "")) {
+                // A second read: if it failed (the phone locked in between), say so rather
+                // than "does not match".
+                let again = Result(reader.availability(account))
+                result = again == .matches ? .doesNotMatch : again
+            }
+            return RehearsalKeyCheck(account: account, result: result, status: status)
+        }
+    }
+}
+
+private extension RehearsalKeyCheck.Result {
+    /// `.matches` here only means the item could be read; the comparison decides.
+    init(_ availability: CredentialAvailability) {
+        switch availability {
+        case .available: self = .matches
+        case .notFound: self = .notFound
+        case .unavailable(.interactionNotAllowed): self = .phoneLocked
+        case .unavailable: self = .couldNotRead
         }
     }
 }
