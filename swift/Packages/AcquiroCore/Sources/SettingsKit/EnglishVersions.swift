@@ -45,6 +45,30 @@ extension EnglishVersion {
     public func missingVerseText(underEveryVerse: Bool) -> String {
         underEveryVerse ? "\(shortName) verse unavailable." : "Verse unavailable."
     }
+
+    /// The version whose text fills in verses this one leaves out: the KJV, which is bundled
+    /// and has every verse the CUV has. Nil for the KJV itself. Flutter has no fallback.
+    public var fallback: EnglishVersion? { self == .kjv ? nil : .kjv }
+
+    /// The English line's text for a verse: the line's own text, which is the fallback's for a
+    /// verse this version lacks, or the missing-verse text when neither version has it.
+    public func lineText(_ line: EnglishLine?, underEveryVerse: Bool) -> String {
+        line?.verse.text ?? missingVerseText(underEveryVerse: underEveryVerse)
+    }
+
+    /// The version tag beside an English line, or nil for none. With English under every verse
+    /// every line has one, naming the text it came from (the fallback's, not this version's, for
+    /// a verse filled in). A tapped-open verse has none, except a filled-in one, which names
+    /// its source so the reader is never shown KJV text as if it were this version's.
+    public func tag(for line: EnglishLine?, underEveryVerse: Bool) -> String? {
+        guard let line else { return underEveryVerse ? shortName : nil }
+        return underEveryVerse || line.isFallback ? line.tag : nil
+    }
+}
+
+extension EnglishLine {
+    /// The short name of the text this line is from.
+    public var tag: String { EnglishVersion(version)?.shortName ?? version.rawValue.uppercased() }
 }
 
 extension ExtendedSettings {

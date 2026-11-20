@@ -12,8 +12,20 @@ The phone has the build from commit `618beef` (everything in "Verified by the ow
 - Hold a word for the small dictionary popup: slice 40 (below).
 - More accent colours, standard and pastel, and a better picker: slice 42 (below).
 - External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco): slice 43 (below).
-- Verses a version leaves out (Matthew 17:21 and others in the BSB) show the KJV text, tagged KJV, instead of "BSB verse unavailable."
+- 13 of the 16 verses the BSB leaves out (Matthew 17:21 and others) show the KJV text, tagged KJV: slice 44 (below).
 - AI Powered on by default and Examples retry: slice 41 (below).
+
+### KJV fallback for omitted verses (slice 44, branch `swift-rewrite/44-kjv-fallback`)
+The BSB leaves out 16 verses the Chinese has. With the BSB chosen, 13 of them now show the KJV text, tagged KJV in italics, instead of "BSB verse unavailable.": Matt 17:21, 18:11, 23:14; Mark 7:16, 11:26, 15:28; Luke 17:36, 23:17; John 5:4; Acts 8:37, 15:34, 24:7, 28:29. The other three, Mark 9:44, Mark 9:46 and Romans 16:24, still read "BSB verse unavailable." on purpose: the Chinese numbers that text differently from the KJV (CUV 9:44 and 9:46 are the second halves of KJV 9:43 and 9:45; CUV Romans 16:24 is the second half of KJV 16:23), so the KJV verse with the same number would be other text. The logic is tested on the real data; nothing here has been seen on a screen. The tag styling and the tapped-open tag are the parts to look at.
+- [ ] BSB chosen (More → Reader settings → English version), Show English on: Matthew 17:21 shows the KJV text ("Howbeit this kind goeth not out but by prayer and fasting.") with a small italic KJV tag where other verses say BSB. Nothing says "unavailable". The verse above and below still say BSB.
+- [ ] Same with Show English off: tap Matthew 17:21 and the KJV text opens, with a KJV tag beside it (other verses open with no tag). Tap again and it closes.
+- [ ] Matthew 18:11, Luke 17:36, John 5:4 and Acts 8:37 do the same, in both modes.
+- [ ] Mark 9:44, Mark 9:46 and Romans 16:24 under the BSB still read "BSB verse unavailable." (or "Verse unavailable." when tapped open with Show English off), with no KJV text and no KJV tag.
+- [ ] Is the italic KJV tag clear enough that it is a different version, or does it look like a mistake? Say if it needs more.
+- [ ] KJV chosen: every verse reads as before, tagged KJV (upright), and tapping a verse shows no tag. Switch BSB to KJV and back: the choice is kept and nothing flashes "unavailable" during the switch.
+- [ ] Search with BSB chosen: a query that matches BSB wording lists BSB hits tagged BSB only; a word that appears only in the KJV text of an omitted verse (for Matthew 17:21, "Howbeit") finds nothing for that verse on the BSB. Open a Chinese search result on an omitted verse: the English does not open by itself and nothing in it is highlighted.
+- [ ] Hold the verse number or the English line of Matthew 17:21 and Copy Verse, Share… and Save Verse: they contain the Chinese verse only, as for every verse (no English is copied or saved), so there is no version to name.
+- [ ] Chapters with no omitted verse scroll as before on BSB (no new delay opening a chapter, and after choosing BSB the first view of the reader is not slower).
 
 ### In-app Safari for external sources (slice 43, branch `swift-rewrite/43-in-app-safari`)
 Wiktionary and MDBG now open in a Safari sheet over the app instead of leaving it. Nothing here has been seen on a screen; the routing rule is unit tested, the presentation is not. Under Meaning → External sources.
