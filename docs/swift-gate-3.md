@@ -6,7 +6,7 @@ None of this has been seen on a screen. Everything below about looks, feel or sp
 
 ## What the app now has
 
-Three tabs: **Bible**, **More** and **Search**. Search sits at the end of the tab bar with its field in the bar (iOS 26's search tab), where Flutter puts it second. Hold any verse to save, remove, copy or share it. Saved verses show a small bookmark and appear in More → Saved Verses.
+Three tabs: **Bible**, **Search** and **More**, in that order as in Flutter, with Search's field under its title. Hold any verse to save, remove, copy or share it. Saved verses show a small bookmark and appear in More → Saved Verses.
 
 ## Checked automatically
 
@@ -45,6 +45,4 @@ More
 
 ## Questions for you
 
-- Is Search at the end of the tab bar fine, or do you want it second as in Flutter?
-- Should back from a search result return to the results, as in Flutter? It is a bigger change than it sounds.
 - What group should come next: other languages and versions (Greek, Latin and more English versions), audio and Listen, or AI and external lookup?
