@@ -161,7 +161,7 @@ Already bundled in the Swift app: CUV and BSB text, `dictionary.sqlite` (generat
 | Image providers | Slice 38 | Wikipedia and Commons APIs | File licences vary by image. Flutter links to the source page but shows no licence or credit line. Decide whether Swift should. |
 | AI providers | Slice 33 | OpenAI, DeepSeek, Apple | No data to bundle. Provider terms and the Privacy Policy apply. |
 
-Coverage figures from the Flutter prototype, not rechecked here. A scan of `CUVS.txt` finds 3,058 distinct Han characters. Of these, 17 are absent from the Make Me a Hanzi file and 203 are present with an unknown marker. Slice 25 should repeat the scan in a test so the numbers are checked, not remembered.
+Coverage, checked by a test in slice 25 (`ComponentsKitTests`). `CUVS.txt` has 3,059 distinct Han characters, 18 of them absent from the Make Me a Hanzi file, and 203 present with an unknown marker (25 of those have no parts at all, 7 have only unknown parts). The Flutter prototype's 3,058 and 17 count only U+3400 to U+9FFF; one character outside that range accounts for the difference.
 
 Bundling for group B, concretely: add the five files above to `swift/project.yml` as one folder reference so they land together, and read them. Do not copy or edit them, as [swift-conventions.md](swift-conventions.md) requires. Nothing else from `assets/data` is needed for group B.
 
@@ -172,7 +172,7 @@ Each has a recommended answer and the reason.
 1. Is the order B (word study), then C (AI), then D (images) right? Recommended yes. B is offline, small and unlocks the most reading value. C and D add keys, network and privacy cost.
 2. Should the long-press floating card come back? Recommended no. The Swift sheet already rests at 45% with the reader live behind it, so the card's job (a quick look without leaving the text) is done. It is the largest unmapped Flutter flow, so a no needs your confirmation.
 3. How should sections be laid out in the sheet: a segmented picker (Meaning, Characters, later AI) above one scroll, or all sections stacked in one scroll? Recommended the picker, as Flutter does, because Characters and AI results are tall and would push the verse context off screen. It is a UI call for slice 28.
-4. May Dev builds carry the LGPL Make Me a Hanzi data before the distribution assessment in `TODO.md` #17 is done? Recommended yes for Dev builds, and no for any public build. The data ships unmodified with its notice, which is the least risky form. Should it stay unmodified, with the app parsing it at runtime, rather than a smaller generated file? Recommended unmodified, because a derived file may count as a modified version and the parse cost is likely small. Slice 25 will measure it.
+4. May Dev builds carry the LGPL Make Me a Hanzi data before the distribution assessment in `TODO.md` #17 is done? Recommended yes for Dev builds, and no for any public build. The data ships unmodified with its notice, which is the least risky form. Should it stay unmodified, with the app parsing it at runtime, rather than a smaller generated file? Recommended unmodified, because a derived file may count as a modified version and the parse cost is likely small. Slice 25 measured it: about 48 ms to parse on an M-series Mac in a release build (79 ms the first time), with 2 to 3.5 MB added to the process. It stays unmodified and is parsed off the main thread on first use.
 5. Should slow playback exist in Swift? It is in the Flutter plugin but no control reaches it. Recommended add a slow option only if you want it, since it is untested in Flutter. Also, should the voice list include every Mandarin voice, or only Enhanced and Premium? Flutter's history mentions filtering by quality, but the current plugin lists all, sorted best first.
 6. Do you want "verses with this word" as the offline answer to example sentences? Recommended yes, as a small optional slice in group B. Flutter's examples are AI only, so without it there are no examples at all until group C. It is not 1:1 with Flutter, so it is your call.
 7. Is the "AI Powered features" switch still needed? In Swift it is a preference, never proof of purchase (the comment in `ExtendedSettings`). Recommended keep it for 1:1 and revisit at parity, because dropping it changes what a migrated user sees.
@@ -183,7 +183,7 @@ Each has a recommended answer and the reason.
 
 ## 6. What is still unknown
 
-- Parse time and memory for the components file on an iPhone.
+- Parse time and memory for the components file on an iPhone. The Mac figures are in question 4.
 - Whether rare component glyphs render in the bundled Noto fonts and in the system fallback.
 - Whether the owner's iPhone supports Mandarin in the Apple on-device model.
 - Whether Pleco's deep link and the MDBG fallback behave as in Flutter on the current iOS.
