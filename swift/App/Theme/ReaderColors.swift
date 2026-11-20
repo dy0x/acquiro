@@ -17,6 +17,8 @@ struct ReaderColors {
     var accent: Color
     /// The selected-chapter fill: a faint accent, stronger on dark pages.
     var accentWash: Color { accent.opacity(isDark ? 0.22 : 0.12) }
+    /// The wash behind a search match in the reader; see `SearchHighlight`.
+    var searchHighlight: Color { Color(SearchHighlight.color(onDarkPage: isDark)) }
     var isDark: Bool
     /// UIKit form of `text`, for the TextKit-backed verse view.
     var uiText: UIColor
