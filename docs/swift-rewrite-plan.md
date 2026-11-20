@@ -93,8 +93,9 @@ Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md
 | 37 apple-ai | `AppleOnDeviceGenerator` over FoundationModels, and in `AIKit` the availability text, the 360-token cap and a queue that runs one generation at a time. Not wired into the app yet. | #49 |
 | 38 ai-settings-ui | More → AI API: the AI Powered switch, provider, model, key entry into the Swift Keychain service, the explicit "Use the key from the old app" action, a privacy note, and `AIReadiness` for the panel. The Apple row shows slice 37's availability. | #50 |
 | 39 ai-panel-ui | The AI section in the definition sheet: Flutter's tool picker, each tool's answer with bold kept, loading, errors with Retry, setting hints with a way to More → AI API, cancellation when the word, tool or section changes or the sheet closes (`AIAnswerLoader`), the AI-off note in Meaning, and the app's one `AIService` with the Apple model. Keys are read again whenever the app becomes active. | This PR |
+| 40 hold-peek | Hold a word in the reader for a small floating dictionary card (Flutter's `WordDefinitionOverlay`): haptic, the word marked, slide to other words, gone on release. A UIKit long press on the verse text; the verse menu moves to the verse number's column and the English line. Placement maths in `SettingsKit` (`PeekCardPlacement`), tested. | This PR |
 
-Not built from the word panel: the long-press floating card (the 45% sheet replaces it, owner-approved default), slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
+Not built from the word panel: slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
 
 Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Other languages (Greek, Latin), Listen and the rest of More stay as listed above.
 

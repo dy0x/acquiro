@@ -50,6 +50,8 @@ struct ChapterPage: View {
 /// A verse: its number, the Chinese text and, when asked for, the English beneath.
 /// With Show English off, tapping the verse reveals or hides its English, as in Flutter;
 /// with it on, every verse shows English and both lines carry their version tag.
+/// Holding the number's column or the English gives the verse menu; holding a Chinese
+/// word shows its card (see `LookupVerseText`).
 struct VerseRow: View {
     let verse: Verse
     /// The English version shown, or nil when there is no English to show yet.
@@ -74,21 +76,32 @@ struct VerseRow: View {
         let showsEnglish = englishVersion != nil && (parallel || revealed || !englishMatches.isEmpty)
         let indent = numberWidth + 14
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .top, spacing: 0) {
+                // The number's column, the full height of the Chinese text with the gap
+                // after it, is where a hold gives the verse menu, as Flutter's verse number
+                // and side strips do. Holding the Chinese text itself is for words.
                 Text("\(verse.reference.number)")
                     .font(.system(size: metrics.scaled(11), weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(colors.verseNumber)
                     .frame(width: numberWidth, height: lineHeight, alignment: .trailing)
                     .overlay(alignment: .trailing) { SavedVerseMark(reference: verse.reference, numberSize: metrics.scaled(11)) }
+                    .padding(.trailing, 14)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .contentShape(Rectangle())
+                    .verseMenu(verse)
                 LookupVerseText(verse: verse, pointSize: chineseSize, lineHeight: lineHeight, plainTap: toggleEnglish)
-                if parallel { tag("和合本", height: lineHeight) }
+                if parallel { tag("和合本", height: lineHeight).padding(.leading, 14) }
             }
+            // Lets the number's column stretch to the text's height.
+            .fixedSize(horizontal: false, vertical: true)
             if showsEnglish {
                 HStack(alignment: .top, spacing: 8) {
                     englishText(metrics: metrics, parallel: parallel, matches: englishMatches)
                     if parallel, let englishVersion { tag(englishVersion.shortName, height: nil) }
                 }
+                .contentShape(Rectangle())
+                .verseMenu(verse)
                 .padding(.leading, indent)
                 .padding(.top, 2)
                 .padding(.bottom, 8)
@@ -103,7 +116,7 @@ struct VerseRow: View {
             guard !model.lookup.dismissIfPresented() else { return }
             toggleEnglish()
         }
-        .verseActions(verse)
+        .verseAccessibilityActions(verse)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.savedVerses.isSaved(LibraryReference(verse.reference))
             ? "Verse \(verse.reference.number), saved" : "Verse \(verse.reference.number)")

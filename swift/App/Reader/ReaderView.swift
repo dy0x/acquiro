@@ -34,6 +34,8 @@ struct ReaderView: View {
             .onAppear { if let page = model.page { proxy.scrollTo(page) } }
         }
         .readerBackground(colors)
+        // Holding a word: the floating card, above the page but under the chapter buttons.
+        .overlay { WordPeekLayer(lookup: model.lookup) }
         .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
         // Above the chapter buttons: 44 pt buttons, 12 pt below them, 8 pt clear.
         .overlay(alignment: .bottom) { ReaderNoticeBar().padding(.bottom, 64) }

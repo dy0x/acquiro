@@ -18,11 +18,14 @@ struct ChineseVerseText: UIViewRepresentable {
     var decoration = ChineseTextDecoration()
     /// Gives the row a handle on the view for hit-testing taps.
     var probe: ChineseTextProbe?
+    /// What holding a word looks up; nil turns holding off.
+    var hold: WordHoldTarget?
 
     func makeUIView(context: Context) -> ChineseTextView { ChineseTextView() }
 
     func updateUIView(_ view: ChineseTextView, context: Context) {
         probe?.view = view
+        view.holdTarget = hold
         let attributed = ChineseTextView.attributed(text, pointSize: pointSize, lineHeight: lineHeight, color: color, typeface: typeface)
         view.update(attributed, pointSize: pointSize, lineHeight: lineHeight, decoration: decoration)
     }
@@ -53,6 +56,13 @@ struct ChineseTextDecoration: Equatable {
     weak var view: ChineseTextView?
 }
 
+/// Where a hold on a verse's text sends the word under the finger.
+struct WordHoldTarget {
+    let lookup: LookupModel
+    /// The word with a dictionary entry at a point in the view, or nil.
+    let word: @MainActor (ChineseTextView, CGPoint) -> WordSelection?
+}
+
 final class ChineseTextView: UIView {
     private let storage = NSTextStorage()
     private let layoutManager = NSLayoutManager()
@@ -61,13 +71,21 @@ final class ChineseTextView: UIView {
     private var decoration = ChineseTextDecoration()
     private var pointSize: CGFloat = 17
     private var source: NSAttributedString?
+    var holdTarget: WordHoldTarget?
+    private lazy var holdRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(held))
+    private var holdEnded: CFTimeInterval = 0
+    /// Verse views on screen, so a hold that began in one verse can slide into the next.
+    private static let onScreen = NSHashTable<ChineseTextView>.weakObjects()
 
     init() {
         super.init(frame: .zero)
         isOpaque = false
         backgroundColor = .clear
         contentMode = .redraw
-        isUserInteractionEnabled = false
+        // Taps stay with the row's SwiftUI gesture; the view takes touches only for the
+        // hold recogniser below.
+        holdRecognizer.minimumPressDuration = 0.35
+        addGestureRecognizer(holdRecognizer)
         container.lineFragmentPadding = 0
         layoutManager.delegate = lines
         layoutManager.addTextContainer(container)
@@ -112,6 +130,90 @@ final class ChineseTextView: UIView {
         if container.size.width != bounds.width {
             container.size = CGSize(width: bounds.width, height: .greatestFiniteMagnitude)
             setNeedsDisplay()
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            Self.onScreen.add(self)
+        } else {
+            Self.onScreen.remove(self)
+            if isHolding { finishHold() }
+        }
+    }
+
+    // MARK: Hold
+
+    /// A UIKit long press rather than a SwiftUI gesture: it reports the finger's position
+    /// on every move, it fails by itself once the finger travels 10 pt before 0.35 s (so
+    /// a scroll or a chapter swipe starts as before), and once it begins it stops the
+    /// enclosing scroll views, so sliding across words never scrolls the page.
+    @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
+        guard let lookup = holdTarget?.lookup else { return }
+        let location = recognizer.location(in: nil)
+        switch recognizer.state {
+        case .began:
+            stopEnclosingScrolling()
+            let word = heldWord(atWindowPoint: location)
+            if let word {
+                UIImpactFeedbackGenerator(style: .medium, view: self).impactOccurred(at: recognizer.location(in: self))
+                // Only the entrance is animated; moving and lifting are immediate.
+                withAnimation(.easeOut(duration: 0.18)) { lookup.peek(word, at: location) }
+            } else {
+                lookup.peek(nil, at: location)
+            }
+        case .changed:
+            let word = heldWord(atWindowPoint: location)
+            if let word, word != lookup.peekWord {
+                UISelectionFeedbackGenerator(view: self).selectionChanged(at: recognizer.location(in: self))
+                if lookup.peekWord == nil {
+                    withAnimation(.easeOut(duration: 0.18)) { lookup.peek(word, at: location) }
+                    return
+                }
+            }
+            lookup.peek(word, at: location)
+        default:
+            finishHold()
+        }
+    }
+
+    private var isHolding: Bool { holdRecognizer.state == .began || holdRecognizer.state == .changed }
+
+    /// True while a hold is down or has just lifted: the row's tap must not also look the
+    /// word up or reveal the English when the finger comes off.
+    var holdConsumesTap: Bool { isHolding || CACurrentMediaTime() - holdEnded < 0.3 }
+
+    private func finishHold() {
+        holdEnded = CACurrentMediaTime()
+        holdTarget?.lookup.endPeek()
+    }
+
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard recognizer === holdRecognizer else { return super.gestureRecognizerShouldBegin(recognizer) }
+        return holdTarget.map { !$0.lookup.suspended } ?? false
+    }
+
+    /// The word under a window point, in whichever verse it falls.
+    private func heldWord(atWindowPoint point: CGPoint) -> WordSelection? {
+        let views = [self] + Self.onScreen.allObjects.filter { $0 !== self && $0.window === window }
+        for view in views {
+            guard let target = view.holdTarget else { continue }
+            let local = view.convert(point, from: nil)
+            if view.bounds.insetBy(dx: -3, dy: -3).contains(local) { return target.word(view, local) }
+        }
+        return nil
+    }
+
+    /// Resets each enclosing scroll view's pan so the held finger cannot scroll or page.
+    private func stopEnclosingScrolling() {
+        var ancestor = superview
+        while let view = ancestor {
+            if let scroll = view as? UIScrollView {
+                scroll.panGestureRecognizer.isEnabled = false
+                scroll.panGestureRecognizer.isEnabled = true
+            }
+            ancestor = view.superview
         }
     }
 

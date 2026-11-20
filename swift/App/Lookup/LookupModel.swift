@@ -56,6 +56,13 @@ struct RevealRequest: Equatable {
     let ai: AISettingsModel
     /// The AI section's answers, from the app's one `AIService`.
     let answers: AIAnswerLoader
+    /// The word held in the reader, shown in the floating card while the finger stays down
+    /// (Flutter's `WordDefinitionOverlay`). Separate from `selection`: holding never opens
+    /// the sheet or changes its word, and nothing stays marked after the finger lifts.
+    private(set) var peekWord: WordSelection?
+    /// Where the holding finger is, in window coordinates. Only the card reads it, so
+    /// moving the finger redraws the card and not every verse.
+    private(set) var peekLocation = CGPoint.zero
     /// The character components file for the Characters section. Nil until something asks
     /// for it; it loads once, off the main thread, and stays loaded. A load that finishes
     /// after the sheet closed only fills this in for next time.
@@ -246,6 +253,7 @@ struct RevealRequest: Equatable {
     /// Clears the selection without animation, for a chapter change.
     func clear() {
         tapGeneration += 1
+        peekWord = nil
         guard selection != nil || isPresented else { return }
         isPresented = false
         selection = nil
@@ -253,6 +261,31 @@ struct RevealRequest: Equatable {
 
     func selectPrevious() { step(by: -1) }
     func selectNext() { step(by: 1) }
+
+    // MARK: Hold
+
+    /// The word with a dictionary entry at `point` in a verse's text view, for a hold.
+    /// Nil on punctuation, on a word the dictionary lacks, and before the verse is segmented.
+    func heldWord(at point: CGPoint, in view: ChineseTextView, verse: Verse, segmented: SegmentedText?) -> WordSelection? {
+        guard !suspended, let segmented,
+              let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return nil }
+        let token = segmented.tokens[index]
+        guard token.entry != nil else { return nil }
+        return WordSelection(verse: verse.reference, verseText: verse.text, range: token.wordRange,
+                             text: segmented.substring(token.wordRange), entry: token.entry)
+    }
+
+    /// The finger is down at `location` (window coordinates). A nil word keeps the card on
+    /// the last word, so sliding over punctuation between words does not flicker.
+    func peek(_ word: WordSelection?, at location: CGPoint) {
+        peekLocation = location
+        if let word, word != peekWord { peekWord = word }
+    }
+
+    /// The finger lifted or the hold was cancelled: the card and the mark go at once.
+    func endPeek() {
+        peekWord = nil
+    }
 
     // MARK: Selection
 
