@@ -8,6 +8,7 @@ The Swift app replaces the Flutter app at 1:1 functionality, with a similar look
 
 - Work is grouped into milestones. A milestone is a set of slices. The owner tests at the milestone gate, not after each slice.
 - Each slice has its own branch named `swift-rewrite/NN-name`, cut from `swift-native-rewrite`, with its own PR into `swift-native-rewrite`. A slice PR is merged once its checks and review pass. Nothing goes to `master`.
+- The owner tests when convenient. Anything built but not yet seen on a phone is tracked in [swift-pending-checks.md](swift-pending-checks.md), and work continues to the next group without waiting.
 - A gate is a final PR that is left open for the owner: a build installed on the iPhone, what works, automated results, and a checklist of iPhone checks. The owner merges it.
 - UI work is done by Claude Opus 5.5 at medium effort. No simulators. Visual quality, performance and device behaviour are only claimed after they are seen on the device.
 
