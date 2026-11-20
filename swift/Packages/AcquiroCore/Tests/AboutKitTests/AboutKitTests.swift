@@ -7,7 +7,8 @@ private let swiftRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent()
 private let repoRoot = swiftRoot.deletingLastPathComponent()
 
-/// The file names project.yml copies into the app bundle.
+/// The paths project.yml copies into the app bundle, keyed by their path inside it: a bare
+/// file name for a loose file, `folder/file` for each file of a folder reference.
 private func bundledResources() throws -> [String: String] {
     let spec = try String(contentsOf: swiftRoot.appendingPathComponent("project.yml"), encoding: .utf8)
     var resources: [String: String] = [:]
@@ -15,7 +16,15 @@ private func bundledResources() throws -> [String: String] {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasPrefix("- path: ") else { continue }
         let path = String(trimmed.dropFirst("- path: ".count))
-        resources[(path as NSString).lastPathComponent] = path
+        let url = swiftRoot.appendingPathComponent(path)
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue else {
+            resources[(path as NSString).lastPathComponent] = path
+            continue
+        }
+        for name in try FileManager.default.contentsOfDirectory(atPath: url.path) where !name.hasPrefix(".") {
+            resources["\(url.lastPathComponent)/\(name)"] = "\(path)/\(name)"
+        }
     }
     return resources
 }
@@ -34,12 +43,23 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
 @Test func bundledLicenceTextsShipAndAreComplete() throws {
     let resources = try bundledResources()
     for licence in Licence.allCases {
-        guard let name = licence.bundledText else { continue }
-        let path = try #require(resources["\(name).txt"], "\(name).txt is not bundled")
+        guard let bundled = licence.bundledText else { continue }
+        let path = try #require(resources[bundled.path], "\(bundled.path) is not bundled")
         let text = try String(contentsOf: swiftRoot.appendingPathComponent(path), encoding: .utf8)
-        #expect(text.contains("SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007"))
-        #expect(text.contains("OTHER DEALINGS IN THE FONT SOFTWARE."))
+        switch licence {
+        case .ofl11:
+            #expect(text.contains("SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007"))
+            #expect(text.contains("OTHER DEALINGS IN THE FONT SOFTWARE."))
+        case .lgpl3Plus:
+            #expect(text.contains("GNU LESSER GENERAL PUBLIC LICENSE"))
+            #expect(text.contains("Version 3, 29 June 2007"))
+            #expect(text.contains("permanent authorization for you to choose that version for the"))
+        case .publicDomain, .ccBySA4:
+            Issue.record("\(licence) does not ship its text")
+        }
     }
+    // The data folder ships whole, so a file added to it (graphics.txt has its own licence)
+    // is caught by the acknowledgement test above.
     #expect(resources["privacy_policy.txt"] == "../assets/legal/privacy_policy.txt")
 }
 

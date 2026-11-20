@@ -78,9 +78,9 @@ struct MoreTab: View {
                 case .savedVerses: SavedVersesView()
                 case .migration: MigrationStatusView()
                 case .acknowledgements: AcknowledgementsView()
-                case .privacyPolicy: LegalTextView(title: "Privacy Policy", resource: "privacy_policy", kind: .policy)
+                case .privacyPolicy: LegalTextView(title: "Privacy Policy", resource: BundledText(name: "privacy_policy", fileExtension: "txt"), kind: .policy)
                 case .licence(let licence):
-                    LegalTextView(title: licence.name, resource: licence.bundledText ?? "", kind: .licence)
+                    LegalTextView(title: licence.name, resource: licence.bundledText ?? BundledText(name: "", fileExtension: nil), kind: .licence)
                 }
             }
             .scrollContentBackground(grouped == nil ? .automatic : .hidden)
