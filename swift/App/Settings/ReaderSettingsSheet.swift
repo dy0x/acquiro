@@ -8,6 +8,7 @@ extension View {
 
 private struct ReaderSettingsButton: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Environment(\.readerColors) private var colors
     @State private var isPresented = false
 
     func body(content: Content) -> some View {
@@ -16,13 +17,25 @@ private struct ReaderSettingsButton: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { model.lookup.dismiss { isPresented = true } } label: {
                         Label("Reader settings", systemImage: "slider.horizontal.3")
+                            // A dot while the import from the old app needs a look.
+                            .overlay(alignment: .topTrailing) {
+                                if model.showsMigrationBadge {
+                                    Circle().fill(colors.accent).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                                }
+                            }
                     }
+                    .accessibilityLabel(model.showsMigrationBadge ? "Reader settings, needs attention" : "Reader settings")
                 }
             }
             .sheet(isPresented: $isPresented) { ReaderSettingsSheet() }
             // The reader stays live under this sheet; word taps wait until it closes.
             .onChange(of: isPresented) { _, presented in model.lookup.suspended = presented }
     }
+}
+
+/// Screens pushed inside the reader settings sheet.
+enum SettingsRoute: Hashable {
+    case migration
 }
 
 /// Theme, accent, text size, font and reading aids. Every change applies to the reader
@@ -85,10 +98,26 @@ struct ReaderSettingsSheet: View {
                     }
                 }
                 .listRowBackground(grouped?.row)
+
+                Section {
+                    NavigationLink(value: SettingsRoute.migration) {
+                        LabeledContent("Data from the old app") {
+                            Text(model.migration.headline)
+                                .foregroundStyle(model.migration.tone == .attention ? Color.orange : .secondary)
+                        }
+                    }
+                }
+                .listRowBackground(grouped?.row)
             }
             // A new Form per theme: list rows otherwise kept the background they were
             // first drawn with when the theme changed under an open sheet.
             .id(model.settings.theme)
+            // Outside the Form's identity, so a theme change does not pop the pushed screen.
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .migration: MigrationStatusView()
+                }
+            }
             .scrollContentBackground(grouped == nil ? .automatic : .hidden)
             .background { grouped?.background.ignoresSafeArea() }
             .navigationTitle("Reader settings")
@@ -120,8 +149,9 @@ struct ReaderSettingsSheet: View {
 }
 
 /// The sheet's grouped-list colours for the fixed themes, so a Sepia or Black reader
-/// does not open a grey system sheet. System keeps the stock grouped look.
-private struct GroupedColors {
+/// does not open a grey system sheet. System keeps the stock grouped look. Screens pushed
+/// inside the sheet use it too.
+struct GroupedColors {
     let background: Color
     let row: Color
 
