@@ -37,8 +37,7 @@ public struct CharacterComponents: Sendable {
         records.reserveCapacity(10_000)
         let decoder = JSONDecoder()
         var number = 0
-        // LineSplitter splits on \n, \r and \r\n; an empty piece is a blank line.
-        for piece in source.split(whereSeparator: { $0 == 0x0A || $0 == 0x0D }) {
+        for piece in Self.lines(of: source) {
             number += 1
             if piece.allSatisfy({ $0 == 0x20 || $0 == 0x09 }) { continue }
             guard let line = try? decoder.decode(Line.self, from: piece),
@@ -49,6 +48,27 @@ public struct CharacterComponents: Sendable {
                 radical: radical, parts: CharacterParts(radical: radical, ids: line.decomposition))
         }
         self.records = records
+    }
+
+    /// Dart's `LineSplitter`: breaks at \n, \r and \r\n (one break), keeps blank lines so the
+    /// count matches the file, and adds no empty line after a final break.
+    private static func lines(of data: Data) -> [Data.SubSequence] {
+        var lines: [Data.SubSequence] = []
+        var start = data.startIndex
+        var index = start
+        while index < data.endIndex {
+            let byte = data[index]
+            if byte == 0x0A || byte == 0x0D {
+                lines.append(data[start..<index])
+                if byte == 0x0D, data.index(after: index) < data.endIndex, data[data.index(after: index)] == 0x0A {
+                    index = data.index(after: index)
+                }
+                start = data.index(after: index)
+            }
+            index = data.index(after: index)
+        }
+        if start < data.endIndex { lines.append(data[start..<data.endIndex]) }
+        return lines
     }
 
     public init(contentsOf url: URL) throws {

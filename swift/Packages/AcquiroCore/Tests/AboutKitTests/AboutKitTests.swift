@@ -76,19 +76,26 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
     }
 }
 
-@Test func licenceReflowKeepsEveryWord() throws {
-    let text = try String(contentsOf: repoRoot.appendingPathComponent("docs/licenses/ofl-1.1.txt"), encoding: .utf8)
-    let blocks = LegalDocument(licence: text).blocks
+@Test func licenceReflowKeepsEveryWordOfEveryBundledLicence() throws {
+    let resources = try bundledResources()
     func words(_ string: String) -> [Substring] {
         string.split(whereSeparator: \.isWhitespace).filter { !$0.allSatisfy { $0 == "-" } }
     }
-    #expect(blocks.flatMap { words($0.text) } == words(text))
-    for heading in ["SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007", "PREAMBLE", "DEFINITIONS",
-                    "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER"] {
-        #expect(blocks.contains(.heading(heading)), "missing heading \(heading)")
+    for licence in Licence.allCases {
+        guard let bundled = licence.bundledText else { continue }
+        let path = try #require(resources[bundled.path], "\(bundled.path) is not bundled")
+        let text = try String(contentsOf: swiftRoot.appendingPathComponent(path), encoding: .utf8)
+        let blocks = LegalDocument(licence: text).blocks
+        #expect(blocks.flatMap { words($0.text) } == words(text), "\(licence.name) lost or changed words")
+        if licence == .ofl11 {
+            for heading in ["SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007", "PREAMBLE", "DEFINITIONS",
+                            "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER"] {
+                #expect(blocks.contains(.heading(heading)), "missing heading \(heading)")
+            }
+            // The two copyright notices stay on their own lines.
+            #expect(blocks.first == .paragraph("Noto Sans SC: (c) 2014-2021 Adobe, with Reserved Font Name 'Source'.\nNoto Serif SC: (c) 2017-2024 Adobe."))
+        }
     }
-    // The two copyright notices stay on their own lines.
-    #expect(blocks.first == .paragraph("Noto Sans SC: (c) 2014-2021 Adobe, with Reserved Font Name 'Source'.\nNoto Serif SC: (c) 2017-2024 Adobe."))
 }
 
 private extension LegalDocument.Block {

@@ -1,5 +1,6 @@
-import ComponentsKit
+@testable import ComponentsKit
 import Foundation
+import Synchronization
 import Testing
 
 private let swiftRoot = URL(fileURLWithPath: #filePath)
@@ -108,6 +109,18 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     #expect(index.parts(for: Unicode.Scalar(0x8C48)!)?.isPartial == false)
 }
 
+@Test func aStructureNamingTheCompatibilityTwinIsNotTheCharacterItself() throws {
+    // 豈 U+F900 described as its canonical twin U+8C48: Dart sees two different strings,
+    // so the source did supply a part, and no "No smaller parts" note may appear.
+    let twin = #"{"character":"\#u{F900}","radical":"豆","decomposition":"\#u{8C48}"}"#
+    let itself = #"{"character":"\#u{F900}","radical":"豆","decomposition":"\#u{F900}"}"#
+    let character = HanCharacter(Unicode.Scalar(0xF900)!)!
+    let different = try CharacterComponents(parsing: Data(twin.utf8)).breakdown(of: character)
+    #expect(different.notes == [.dictionaryRadical(scalar("豆"))])
+    let same = try CharacterComponents(parsing: Data(itself.utf8)).breakdown(of: character)
+    #expect(same.notes == [.dictionaryRadical(scalar("豆")), .noSmallerParts])
+}
+
 @Test func parsingToleratesBlankLinesAndAnyLineEndingButRejectsABadLine() throws {
     let a = #"{"character":"木","radical":"木","decomposition":"？"}"#
     let b = #"{"character":"林","radical":"木","decomposition":"⿰木木"}"#
@@ -121,13 +134,17 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     #expect(throws: CharacterComponents.LoadError(line: 2)) {
         try CharacterComponents(parsing: Data("\(a)\n{not json}\n\(b)".utf8))
     }
+    // The reported line is the real one: blank lines and CRLF breaks count once each.
+    #expect(throws: CharacterComponents.LoadError(line: 5)) {
+        try CharacterComponents(parsing: Data("\(a)\r\n\r\n  \n\(b)\r\n{bad}\r\n".utf8))
+    }
     // A character that is not one scalar cannot be a key.
     #expect(throws: CharacterComponents.LoadError(line: 1)) {
         try CharacterComponents(parsing: Data(#"{"character":"木木","radical":"木","decomposition":"？"}"#.utf8))
     }
 }
 
-@Test func storeLoadsOnceSharesTheLoadAndRetriesAfterFailure() async throws {
+@Test func storeReadsItsFileAndRetriesAfterAMissingOne() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -135,17 +152,53 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     let store = CharacterComponentsStore(url: url)
 
     await #expect(throws: CharacterComponents.LoadError(line: nil)) { try await store.components() }
-
     try Data(#"{"character":"木","radical":"木","decomposition":"？"}"#.utf8).write(to: url)
-    let counts = try await withThrowingTaskGroup(of: Int.self) { group in
-        for _ in 0..<8 { group.addTask { try await store.components().recordCount } }
-        return try await group.reduce(into: []) { $0.append($1) }
+    #expect(try await store.components().recordCount == 1)
+}
+
+@Test func storeRunsTheLoadOnceForConcurrentAndLaterCallersAndAgainOnlyAfterAFailure() async throws {
+    let loads = Mutex(0)
+    let failFirst = Mutex(true)
+    let store = CharacterComponentsStore {
+        loads.withLock { $0 += 1 }
+        if failFirst.withLock({ let was = $0; $0 = false; return was }) { throw CharacterComponents.LoadError(line: nil) }
+        return try CharacterComponents(parsing: Data(#"{"character":"木","radical":"木","decomposition":"？"}"#.utf8))
     }
-    #expect(counts == Array(repeating: 1, count: 8))
+
+    await #expect(throws: CharacterComponents.LoadError(line: nil)) { try await store.components() }
+    #expect(loads.withLock { $0 } == 1)
+
+    try await withThrowingTaskGroup(of: Void.self) { group in
+        for _ in 0..<8 { group.addTask { _ = try await store.components() } }
+        try await group.waitForAll()
+    }
+    _ = try await store.components()
+    // One failed load, then one successful load shared by nine callers.
+    #expect(loads.withLock { $0 } == 2)
 }
 
 // MARK: Against the Dart implementation
 
+/// Fixtures/dart-components-truth.json is ground truth from the Dart implementation, not
+/// from Swift. It was produced on 2026-11-21 by a throwaway `flutter test` file (not
+/// committed) that imported lib/services/character_components.dart as of commit
+/// eac78f5c18bf0264b577023a9e1454810d0e2a51 (the last commit to touch it and to
+/// dictionary.txt and CUVS.txt) and read the same two data files. It wrote:
+///
+/// - `recordCount`, `recordsWithParts`: the number of records, and how many Dart's
+///   `CharacterParts.parse` accepted.
+/// - `digest`: FNV-1a 64 (offset 0xcbf29ce484222325, prime 0x100000001b3, wrapping) over the
+///   UTF-8 of one line per record in scalar order,
+///   `hex(character)|hex(radical)|-` when `lookup` is null, otherwise
+///   `hex(character)|hex(radical)|hex(structure)|hex(part);hex(part);...|partial`, each line
+///   ending in `\n`. `hex` is the lowercase code points joined by `,`. Dart printed the 64-bit
+///   value signed; the fixture stores it as unsigned.
+/// - `cuv`: the distinct `isHan` runes of CUVS.txt and how many `radical()` has no record for.
+/// - `sample`: `lookup` and `radical` for every 12th distinct CUVS character (sorted by
+///   code point), plus the first 6 absent, first 6 unknown-only, first 12 partial and first 6
+///   no-parts characters, plus ⺀ ⼀ 人 𠀀 豈 (U+F900) 豈 (U+8C48) A ？.
+/// - `selections`: `selectedHan` for ten strings (supplementary planes, block edges,
+///   compatibility ideographs, Latin, empty).
 private struct DartTruth: Decodable {
     struct Parts: Decodable { let radical: String; let structure: String; let parts: [String]; let partial: Bool }
     struct Row: Decodable { let c: String; let radical: String?; let parts: Parts? }

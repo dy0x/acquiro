@@ -6,6 +6,7 @@ public enum Part: Hashable, Sendable {
 
     /// The unknown marker as the source and Flutter write it (full-width question mark).
     public static let unknownText = "？"
+    static let unknownScalar = Unicode.Scalar(0xFF1F)!
 
     public var text: String {
         switch self {
@@ -60,7 +61,7 @@ public struct CharacterParts: Hashable, Sendable {
             return true
         }
 
-        guard consume(depth: 0), cursor == scalars.count, ids != Part.unknownText else { return nil }
+        guard consume(depth: 0), cursor == scalars.count, !ids.unicodeScalars.elementsEqual([Part.unknownScalar]) else { return nil }
         self.radical = radical
         structure = ids
         parts = leaves

@@ -70,7 +70,8 @@ public struct CharacterBreakdown: Sendable, Equatable {
         }
         if !parts.parts.contains(radicalPart) { notes.append(.dictionaryRadical(parts.radical)) }
         if parts.isPartial, parts.parts.contains(where: { $0 != .unknown }) { notes.append(.someComponentsUnknown) }
-        if parts.structure == character.text { notes.append(.noSmallerParts) }
+        // By scalars: String == would equate a compatibility ideograph with its unified twin.
+        if parts.structure.unicodeScalars.elementsEqual([character.scalar]) { notes.append(.noSmallerParts) }
         self.notes = notes
     }
 }
