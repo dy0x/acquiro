@@ -15,7 +15,7 @@ let package = Package(
     targets: [
         .target(name: "BibleKit"),
         .target(name: "DictionaryKit"),
-        .target(name: "SettingsKit", dependencies: ["BibleKit"]),
+        .target(name: "SettingsKit"),
         .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"]),
         .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"]),
         .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit"]),

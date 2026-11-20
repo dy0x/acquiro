@@ -1,0 +1,89 @@
+import Foundation
+import Testing
+@testable import SettingsKit
+
+@MainActor private func isolated(_ body: (UserDefaults, UserDefaultsSettingsStore) throws -> Void) throws {
+    let name = "SettingsKitTests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    try body(defaults, UserDefaultsSettingsStore(defaults: defaults))
+}
+
+@Test @MainActor func defaultsAndRoundTrip() throws {
+    try isolated { defaults, store in
+        let initial = store.load()
+        #expect(initial.theme == .system && initial.font == .system && initial.accent == .teal)
+        #expect(initial.textSize.points == 20 && initial.englishTextSize.points == 16)
+        #expect(initial.readingMode == .verse)
+        #expect(!initial.showEnglish && !initial.showPinyin && !initial.toneColoring)
+        #expect(initial.readingPosition == nil)
+        var edited = initial
+        edited.theme = .black
+        edited.font = .serif
+        edited.accent = .plum
+        edited.textSize = TextSize(28)
+        edited.englishTextSize = TextSize(18)
+        edited.readingMode = .paragraph
+        edited.showEnglish = true
+        edited.showPinyin = true
+        edited.toneColoring = true
+        edited.readingPosition = ReadingPosition(bookAbbr: "Ps", chapter: 150)
+        #expect(edited.readingPosition != nil)
+        store.save(edited)
+        #expect(UserDefaultsSettingsStore(defaults: defaults).load() == edited)
+        let memory = InMemorySettingsStore()
+        memory.save(edited)
+        #expect(memory.load() == edited)
+        edited.readingPosition = nil
+        store.save(edited)
+        #expect(store.load().readingPosition == nil)
+    }
+}
+
+@Test @MainActor func corruptPreferencesRecoverIndependently() throws {
+    try isolated { defaults, store in
+        defaults.set("unknown", forKey: "themeMode")
+        defaults.set(1, forKey: "fontStyle")
+        defaults.set(["bad"], forKey: "accent")
+        defaults.set(false, forKey: "readingMode")
+        defaults.set("true", forKey: "parallelMode")
+        defaults.set(1, forKey: "showPinyin")
+        defaults.set(true, forKey: "toneColoring")
+        defaults.set(-100, forKey: "fontSize")
+        defaults.set(100, forKey: "englishFontSize")
+        let recovered = store.load()
+        #expect(recovered.theme == .system && recovered.font == .system && recovered.accent == .teal)
+        #expect(recovered.readingMode == .verse)
+        #expect(!recovered.showEnglish && !recovered.showPinyin && recovered.toneColoring)
+        #expect(recovered.textSize.points == 14 && recovered.englishTextSize.points == 32)
+        for bad: Any in [true, "22", Double.infinity, Double.nan, [20]] {
+            defaults.set(bad, forKey: "fontSize")
+            defaults.set(bad, forKey: "englishFontSize")
+            #expect(store.load().textSize.points == 20)
+            #expect(store.load().englishTextSize.points == 16)
+        }
+        for bad: [String: Any] in [
+            ["bookAbbr": "Nope", "chapter": 1], ["bookAbbr": "Gen", "chapter": 51],
+            ["bookAbbr": "John", "chapter": 0], ["bookAbbr": "John", "chapter": true],
+            ["bookAbbr": "John", "chapter": 1.5], ["bookAbbr": "John"]
+        ] {
+            defaults.set(bad, forKey: "readingPosition")
+            #expect(store.load().readingPosition == nil)
+        }
+    }
+}
+
+@Test func everyAccentHasReadableContrast() throws {
+    func luminance(_ c: SRGBColor) -> Double {
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
+    }
+    #expect(ReadingTheme.system.palette() == nil)
+    for theme in ReadingTheme.allCases where theme != .system {
+        for accent in ReaderAccent.allCases {
+            let palette = try #require(theme.palette(accent: accent))
+            let a = luminance(palette.accent), b = luminance(palette.background)
+            #expect((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5, "\(accent) on \(theme)")
+        }
+    }
+}
