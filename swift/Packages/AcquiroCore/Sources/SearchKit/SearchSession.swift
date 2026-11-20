@@ -46,7 +46,8 @@ import SettingsKit
     private let sleep: @Sendable (Duration) async throws -> Void
     private let run: @Sendable (String, SearchIndex) async -> SearchResults
     private var index: SearchIndex?
-    private var isPreparing = false
+    /// Counts index builds, so only the newest one is installed.
+    private var builds = 0
     /// The current query's wait, search and dwell, as one task. Cancelling it is what makes
     /// an older query stale: each step checks for cancellation after it resumes.
     private(set) var work: Task<Void, Never>?
@@ -62,11 +63,17 @@ import SettingsKit
         self.run = run
     }
 
-    /// Builds the index off the main thread, once. A query typed meanwhile runs when it is ready.
+    /// Builds the index off the main thread. A query typed meanwhile runs when it is ready.
+    ///
+    /// Calling it again, as when the English version changes, builds a replacement while the
+    /// current index keeps answering. A build that finishes after a newer one started is
+    /// dropped, and the query in the field runs again on the new index, so no result from
+    /// the old one replaces it.
     public func prepare(_ build: @escaping @Sendable () -> SearchIndex) async {
-        guard index == nil, !isPreparing else { return }
-        isPreparing = true
+        builds += 1
+        let generation = builds
         let built = await Task.detached(priority: .utility, operation: build).value
+        guard generation == builds else { return }
         index = built
         isReady = true
         if !text.isEmpty { start(text, after: nil, dwell: true) }

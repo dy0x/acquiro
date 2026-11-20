@@ -20,7 +20,12 @@ See [swift-migration.md](swift-migration.md) for the proposed migration contract
 | readingPosition | dictionary bookAbbr + chapter; absent by default | No direct remembered-position key. readerBookmarks is a JSON string containing up to four bookAbbr/chapter/verse objects. |
 
 Chinese CUV and English alongside are the Milestone 1 language scope; language
-and English version selection are deferred. Flutter offers only sans and serif,
+selection is deferred. The English version is chosen in reader settings and stored in the
+extended settings (`settings.extended.v1`) under `englishBibleVersions`, the Flutter key and
+shape (a list of version names, KJV by default). `EnglishVersionEditor` writes only that
+entry, from a fresh read, and never writes a store it cannot read. The app shows one
+version: the first listed that it ships (KJV or BSB). Listed versions it does not ship yet
+(ASV, Douay-Rheims) stay in the list after the chosen one. Flutter offers only sans and serif,
 mapped to NotoSansSC and NotoSerifSC family identifiers. System is the new Swift
 default. The app bundles the Noto files and loads them by PostScript name
 (`ReaderFont.postScriptName(bold:)`); see [licenses/noto-fonts.md](licenses/noto-fonts.md).
