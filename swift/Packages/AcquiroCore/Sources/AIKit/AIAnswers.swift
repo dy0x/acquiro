@@ -67,13 +67,22 @@ public enum AIAnswerContent: Sendable, Equatable {
     /// Any answer the tool's parser found nothing in, shown as it came, with bold kept.
     case plain([InlineSegment])
 
-    /// Flutter's text when Examples has no pair to show.
-    public static let noExamplesMessage = "Could not generate example sentences. Switch tabs and return to try again."
+    /// Flutter's text when Examples has no pair to show, without its "Switch tabs and return to
+    /// try again": the section offers Retry, as for every other failure.
+    public static let noExamplesMessage = "Could not generate example sentences."
+
+    /// The problem to show instead of the answer, with Retry, when the answer has nothing to show.
+    public var problem: AIProblem? {
+        switch self {
+        case .noExamples: AIProblem(message: Self.noExamplesMessage, recovery: .retryRequest, opensSettings: false)
+        case .sections, .examples, .breakdown, .plain: nil
+        }
+    }
 
     public init(task: AITask, text: String, selectedWord: String) {
         switch task {
         case .examples:
-            let pairs = ExampleSentences.parse(text, selectedWord: selectedWord)
+            let pairs = ExampleSentences.parseTolerant(text, selectedWord: selectedWord)
             self = pairs.isEmpty ? .noExamples : .examples(pairs)
         case .breakdown:
             let items = SentenceBreakdown.parse(text)
@@ -103,6 +112,12 @@ public struct AIProblem: Sendable, Equatable {
     public let recovery: Recovery
     /// The message sends the reader to More → AI API, so the sheet offers to go there.
     public let opensSettings: Bool
+
+    public init(message: String, recovery: Recovery, opensSettings: Bool) {
+        self.message = message
+        self.recovery = recovery
+        self.opensSettings = opensSettings
+    }
 
     /// Nil when the settings are ready.
     public init?(readiness: AIReadiness) {
@@ -135,6 +150,12 @@ public struct AIProblem: Sendable, Equatable {
 /// word, another tool, leaving the section and closing the sheet each cancel the request
 /// that was running. A result that lands after its request was cancelled or replaced is
 /// dropped, and `phase(for:)` never shows one request's answer under another.
+///
+/// Examples is the one tool whose answer can have nothing to show. With the on-device model,
+/// which costs nothing and sends nothing, `run` asks once more by itself when the first answer
+/// has no example sentence in it: the model's output varies from one request to the next, and
+/// the first often does not follow the format. A cloud provider is paid for, so it is never
+/// asked again except by the reader's Retry.
 ///
 /// Each `run` names an attempt. A second `run` for the same request and attempt does not ask
 /// again once it has an answer or a failure, so a task that SwiftUI restarts can never loop
@@ -181,7 +202,13 @@ public struct AIProblem: Sendable, Equatable {
         let id = generation
         current = (request, attempt, .loading)
         let outcome: Result<String, any Error>
-        do { outcome = .success(try await perform(request)) } catch { outcome = .failure(error) }
+        do {
+            var text = try await perform(request)
+            if Self.retriesAutomatically(request, text: text), !Task.isCancelled {
+                text = try await perform(request)
+            }
+            outcome = .success(text)
+        } catch { outcome = .failure(error) }
         guard id == generation, !Task.isCancelled else { return }
         switch outcome {
         case .success(let text):
@@ -189,6 +216,15 @@ public struct AIProblem: Sendable, Equatable {
         case .failure(let error):
             current = (request, attempt, .failed(AIError(error)))
         }
+    }
+}
+
+extension AIAnswerLoader {
+    /// Whether an answer with no example sentence is asked for again at once: only Examples, only
+    /// with the on-device model.
+    static func retriesAutomatically(_ request: AIRequest, text: String) -> Bool {
+        request.task == .examples && request.configuration.provider == .apple
+            && AIAnswerContent(task: .examples, text: text, selectedWord: request.selection.selectedText) == .noExamples
     }
 }
 

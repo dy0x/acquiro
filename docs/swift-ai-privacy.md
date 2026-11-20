@@ -2,6 +2,12 @@
 
 Facts for the Privacy Policy rewrite (see "Before any release" in [swift-rewrite-plan.md](swift-rewrite-plan.md)). They describe `AIKit` as built in slice 36, which matches the Flutter app's `ai_service.dart`. Nothing here is a legal statement. Since slice 39 the definition sheet's AI section calls it: a request is sent when the reader opens a tool there (Explain, Examples, Sentence, Translate) with AI Powered features on and a cloud provider ready. A tool asks as soon as it shows, with no button to press, and while the AI section stays open every word shown sends its own verse, including each step with previous and next.
 
+## The default (slice 41)
+
+On a fresh install, with nothing saved for AI Powered features, the switch counts as on and the provider is Apple on-device, when Apple's model can be used (available, still downloading, or Apple Intelligence turned off, in which case the section shows "Enable Apple Intelligence in your device settings."). This sends nothing off the phone: the on-device model runs locally, and no cloud provider is ever selected by default, so no request goes to OpenAI or DeepSeek without a key the reader saved and a provider the reader chose. The default is worked out when the settings are read and is not saved; the reader's own choice, on or off, is saved and always wins. A device that cannot run the model keeps the switch off. Flutter's default is off.
+
+Examples asks the on-device model a second time by itself when the first answer has no sentence in it. That is a second local generation, with no network and no cost. A cloud provider is never asked again except by the reader's Retry, which is a new request with the same data as the first.
+
 ## When anything is sent
 
 Only when the caller asks for an answer, and only for a cloud provider (OpenAI or DeepSeek) that has a key saved in the Keychain. The on-device provider sends nothing off the phone. With no key, or with a selection over 600 characters, nothing is sent and the reader sees a message.

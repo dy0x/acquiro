@@ -322,9 +322,10 @@ import SettingsKit
     }
 
     @Test func reloadPicksUpWhatTheImportBroughtAcross() throws {
+        let store = UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults)
+        try store.save(ExtendedSettings(values: ["premiumEnabled": .bool(false)]))
         let screen = model()
         #expect(screen.readiness == .switchedOff)
-        let store = UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults)
         try store.save(ExtendedSettings(values: ["premiumEnabled": .bool(true), "aiProvider": .string("apple")]))
         screen.reload()
         #expect(screen.readiness == .ready(AIConfiguration(provider: .apple)))

@@ -11,6 +11,18 @@ public enum AppleIntelligenceAvailability: Sendable, Equatable, CaseIterable {
 
     public var isAvailable: Bool { self == .available }
 
+    /// Whether AI Powered features is on for a reader who never chose. The model is there, or
+    /// still downloading, or only Apple Intelligence is off, in which case the section's hint
+    /// ("Enable Apple Intelligence in your device settings.") shows the way. A device that
+    /// cannot run the model, or one that says why in a way this app does not know, stays off:
+    /// there is nothing the reader could do about either.
+    public var enablesAIByDefault: Bool {
+        switch self {
+        case .available, .modelNotReady, .appleIntelligenceNotEnabled: true
+        case .deviceNotEligible, .unavailable: false
+        }
+    }
+
     public var displayText: String {
         switch self {
         case .available: "Available · Runs on this device"

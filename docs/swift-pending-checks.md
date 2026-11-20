@@ -10,10 +10,20 @@ The phone has the build from commit `618beef` (everything in "Verified by the ow
 
 ### Queued fixes from the owner's round 1 (not built yet unless a slice says so)
 - Hold a word for the small dictionary popup: slice 40.
-- AI Powered on by default with Apple on-device on iOS 26 or later, and Examples failing on the first try: slice 41.
 - More accent colours, standard and pastel, and a better picker.
 - External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco).
 - Verses a version leaves out (Matthew 17:21 and others in the BSB) show the KJV text, tagged KJV, instead of "BSB verse unavailable."
+- AI Powered on by default and Examples retry: slice 41 (below).
+
+### AI default and Examples retry (slice 41, branch `swift-rewrite/41-ai-defaults-retry`)
+From the owner's first test of the AI section with Apple on-device AI. Nothing here has been seen on a screen. No API key is needed.
+- [ ] Fresh install (delete the Acquiro Dev app first, then install the build): open a Chinese word, and AI is in the picker without visiting More → AI API. Explain answers with Apple Intelligence on. More → AI API shows AI Powered features on with Apple on-device chosen.
+- [ ] Turn AI Powered features off in More → AI API, quit and reopen the app: it stays off, and the picker shows Meaning and Characters only. Turn it on again: it stays on after a relaunch.
+- [ ] With Apple Intelligence turned off in Settings (and the app on a fresh install): AI is in the picker and shows "Enable Apple Intelligence in your device settings." with Retry. Turning it on and tapping Retry runs the request.
+- [ ] Choose OpenAI or DeepSeek on the default switch: the switch stays on, the section says to add your key, and nothing is sent.
+- [ ] Examples works the first time over several words (神, 天, 地, 光, 爱, 圣灵): note any word where "Could not generate example sentences." shows even after the automatic second try, and how long each takes.
+- [ ] A failed Examples shows "Could not generate example sentences." with a Retry button and no advice to switch tabs. Retry asks again and, when it works, shows the sentences. (Hard to cause on purpose: try many words in a row until one fails.)
+- [ ] Examples with a cloud provider and a throwaway key: a failure to parse shows Retry and does not ask again by itself (the provider's usage page shows one request per tap).
 
 ### Still to try
 - [ ] Examples tool on several words with Apple on-device: it should answer the first time (it failed once, then worked). Slice 41 changes this.
