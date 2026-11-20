@@ -8,7 +8,7 @@ public enum MigrationStep: String, Codable, CaseIterable, Sendable {
 
 public enum MigrationFailureReason: String, Codable, Error, Sendable {
     case stateUnreadable, stateUnwritable, sourceUnreadable, archiveUnreadable, archiveUnwritable
-    case destinationUnreadable, writeFailed, readbackMismatch, transcriptsUnreadable
+    case destinationUnreadable, writeFailed, readbackMismatch
 }
 
 /// Every legacy item lands in one bucket. Counts never include values.
@@ -31,6 +31,8 @@ public enum StepStatus: Codable, Equatable, Sendable {
     /// A transient condition, such as a locked Keychain. The next run tries again.
     case retryLater
     case failed(MigrationFailureReason)
+    /// Retries are exhausted. The step waits for the owner and is not retried silently.
+    case needsAttention
     /// The owner accepted a failure, so it no longer blocks completion.
     case resolved(MigrationFailureReason?)
     public var isDone: Bool {
@@ -74,6 +76,8 @@ public struct TranscriptInventory: Codable, Equatable, Sendable {
     public var unfinished = 0
     /// Files whose name is not `<UUID>.json`.
     public var otherFiles = 0
+    /// `<UUID>.json` entries that could not be read, such as a directory or a permission error.
+    public var unreadable = 0
 }
 
 public enum MigrationOverallState: Codable, Equatable, Sendable {
@@ -91,6 +95,8 @@ public struct MigrationReport: Codable, Equatable, Sendable {
     public var completedAt: Date?
     public var steps: [StepReport] = MigrationStep.allCases.map { StepReport(step: $0) }
     public var credentials: [CredentialReport] = []
+    /// Runs that saw an entitlement or other Keychain error (not a locked device).
+    public var credentialAttempts = 0
     public var obsoletePlaintextCredentialKeys: [String] = []
     public var unreadableLegacyKeys: [String] = []
     public var otherLegacyKeyCount = 0

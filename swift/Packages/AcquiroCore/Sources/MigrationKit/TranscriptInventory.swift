@@ -13,15 +13,18 @@ private struct LegacyTranscriptSession: Decodable {
 
 extension TranscriptInventory {
     /// Reads files in place and never writes, moves or deletes them. A missing directory is empty.
-    /// A file that cannot be read (for example before first unlock) throws, so the step retries.
-    static func count(in directory: URL?) throws -> TranscriptInventory {
+    /// Only a directory that cannot be listed throws; an entry that cannot be read is counted.
+    /// Files are memory-mapped, not copied, while they are validated.
+    nonisolated static func count(in directory: URL?) throws -> TranscriptInventory {
         var result = TranscriptInventory()
         guard let directory, FileManager.default.fileExists(atPath: directory.path) else { return result }
         for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
             guard url.pathExtension == "json", UUID(uuidString: url.deletingPathExtension().lastPathComponent) != nil else {
                 result.otherFiles += 1; continue
             }
-            let data = try Data(contentsOf: url)
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else {
+                result.unreadable += 1; continue
+            }
             if let session = try? JSONDecoder().decode(LegacyTranscriptSession.self, from: data) {
                 result.readable += 1
                 if session.endedAt == nil { result.unfinished += 1 }

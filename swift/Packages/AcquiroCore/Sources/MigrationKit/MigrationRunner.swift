@@ -12,6 +12,8 @@ import CredentialsKit
 /// files and Keychain items are never written or deleted. Existing Swift values win.
 @MainActor public final class MigrationRunner {
     public static let stateKey = SwiftStoreKeys.migrationState
+    /// Launches after the first on which an entitlement or other Keychain error is retried silently.
+    public static let credentialRetryLimit = 3
 
     private let source: any LegacyPreferencesSource
     private let destinations: MigrationDestinations
@@ -53,7 +55,12 @@ import CredentialsKit
             failed.state = .failed(.stateUnreadable)
             return failed
         }
-        if report.state == .complete || report.state == .notNeeded { return report }
+        // A checkpoint from a newer build is left untouched.
+        if report.version > MigrationReport.currentVersion {
+            report.state = .failed(.stateUnreadable)
+            return report
+        }
+        if report.state == .complete { return report }
         let date = now()
         report.firstRunAt = report.firstRunAt ?? date
         report.lastRunAt = date
@@ -61,7 +68,9 @@ import CredentialsKit
         var working: MigrationArchive
         do {
             guard let loaded = try loadArchive(firstRun: report.steps.allSatisfy { $0.status == .pending }, date: date) else {
-                return finish(&report, .notNeeded)
+                // Not saved: before first unlock the domain can read as empty, so every launch checks again.
+                report.state = .notNeeded
+                return report
             }
             working = loaded
         } catch { return finish(&report, .failed(error)) }
@@ -69,10 +78,11 @@ import CredentialsKit
         report.unreadableLegacyKeys = working.unreadableKeys
         report.otherLegacyKeyCount = working.otherKeyCount
 
-        for step in MigrationStep.allCases where !report.step(step).status.isDone {
+        for step in MigrationStep.allCases where !report.step(step).status.isDone && report.step(step).status != .needsAttention {
             var entry = StepReport(step: step)
             do {
-                let staged = try stage(step, values: working.legacyValues)
+                var staged = try stage(step, values: working.legacyValues)
+                if step == .credentials { applyAttempts(&staged, report: &report) }
                 let before = working
                 working.record(issues: staged.issues, collisions: staged.collisions)
                 if working != before {
@@ -100,7 +110,7 @@ import CredentialsKit
         var entry = report.step(step)
         switch entry.status {
         case .failed(let reason): entry.status = .resolved(reason)
-        case .retryLater, .pending: entry.status = .resolved(nil)
+        case .retryLater, .pending, .needsAttention: entry.status = .resolved(nil)
         case .complete, .resolved: return report
         }
         report.update(entry)
@@ -109,7 +119,12 @@ import CredentialsKit
 
     private static func overall(_ report: MigrationReport) -> MigrationOverallState {
         if report.steps.allSatisfy(\.status.isDone) { return .complete }
-        if report.steps.contains(where: { if case .failed = $0.status { true } else { false } }) { return .partial }
+        if report.steps.contains(where: {
+            switch $0.status {
+            case .failed, .needsAttention: true
+            default: false
+            }
+        }) { return .partial }
         return .pendingRetry
     }
 
@@ -126,7 +141,11 @@ import CredentialsKit
     private func loadArchive(firstRun: Bool, date: Date) throws(MigrationFailureReason) -> MigrationArchive? {
         let existing: MigrationArchive?
         do { existing = try archive.load() } catch { throw .archiveUnreadable }
-        if let existing { return existing }
+        if let existing {
+            // An archive from a newer build is never decoded further or overwritten.
+            guard existing.version <= MigrationArchive.currentVersion else { throw .archiveUnreadable }
+            return existing
+        }
         let snapshot: LegacyPreferencesSnapshot
         do { snapshot = try source.snapshot() } catch { throw .sourceUnreadable }
         if firstRun, snapshot.isEmpty, !TranscriptInventory.hasFiles(in: transcriptsDirectory) { return nil }
@@ -181,7 +200,7 @@ import CredentialsKit
         case .studyTabs: try stageReferences(.studyTabs, kind: .studyTabs, key: "readerBookmarks", store: destinations.studyTabs, values: values)
         case .searchHistory: try stageHistory(values)
         case .credentials: stageCredentials()
-        case .transcripts: try stageTranscripts()
+        case .transcripts: stageTranscripts()
         }
     }
 
@@ -276,13 +295,22 @@ import CredentialsKit
         }
         guard !appended.isEmpty else { return staged }
         var merged = ReferenceCollection(source: .array(base), kind: kind, bible: bible)
+        // Records that do not fit (tab limit, or a duplicate of a hidden Swift entry) stay out of
+        // the Swift source, so a rerun cannot append them again. The archive keeps them.
+        let keptIndexes = Set(merged.records.map(\.sourceIndex))
+        for (index, record) in appended where !keptIndexes.contains(index) {
+            let reason = merged.diagnostics.first { $0.field == "\(index)" }?.reason ?? .limitExceeded
+            staged.issue("\(record.sourceIndex)", reason, record.raw); staged.counts.skipped += 1
+        }
+        let kept = appended.filter { keptIndexes.contains($0.index) }.map(\.record)
+        guard !kept.isEmpty else { return staged }
+        if kept.count < appended.count {
+            merged = ReferenceCollection(source: .array(Array(base.prefix(firstAppended)) + kept.map(\.raw)), kind: kind, bible: bible)
+        }
         merged.reorder(ids: existingRecords.map(\.id) + merged.records.filter { $0.sourceIndex >= firstAppended }.map(\.id))
-        for (index, record) in appended {
-            if let kept = merged.records.first(where: { $0.sourceIndex == index }) {
-                staged.count(kept, legacyIndex: record.sourceIndex)
-            } else {
-                let reason = merged.diagnostics.first { $0.field == "\(index)" }?.reason ?? .limitExceeded
-                staged.issue("\(record.sourceIndex)", reason, record.raw); staged.counts.skipped += 1
+        for (offset, record) in kept.enumerated() {
+            if let stored = merged.records.first(where: { $0.sourceIndex == firstAppended + offset }) {
+                staged.count(stored, legacyIndex: record.sourceIndex)
             }
         }
         staged.write = .references(kind, merged)
@@ -337,15 +365,28 @@ import CredentialsKit
         return staged
     }
 
-    private func stageTranscripts() throws -> Staged {
+    /// `locked` is retried indefinitely. Other failures are retried on the next
+    /// `credentialRetryLimit` launches, then wait for the owner as `needsAttention`.
+    /// The legacy item is never deleted, re-created or reported as missing.
+    private func applyAttempts(_ staged: inout Staged, report: inout MigrationReport) {
+        let statuses = staged.credentials ?? []
+        let locked = statuses.contains { if case .locked = $0.status { true } else { false } }
+        guard staged.status == .retryLater, !locked else { return }
+        report.credentialAttempts += 1
+        if report.credentialAttempts > Self.credentialRetryLimit { staged.status = .needsAttention }
+    }
+
+    private func stageTranscripts() -> Staged {
         var staged = Staged(step: .transcripts)
-        let inventory: TranscriptInventory
-        do { inventory = try TranscriptInventory.count(in: transcriptsDirectory) } catch {
-            throw MigrationFailureReason.transcriptsUnreadable
+        guard let inventory = try? TranscriptInventory.count(in: transcriptsDirectory) else {
+            // The directory could not be listed, for example before first unlock. Try next launch.
+            staged.status = .retryLater
+            return staged
         }
         staged.transcripts = inventory
-        staged.counts.quarantined = inventory.malformed
+        staged.counts.quarantined = inventory.malformed + inventory.unreadable
         if inventory.malformed > 0 { staged.reasons[UnresolvedReason.malformedJSON.rawValue] = inventory.malformed }
+        if inventory.unreadable > 0 { staged.reasons["unreadable"] = inventory.unreadable }
         return staged
     }
 

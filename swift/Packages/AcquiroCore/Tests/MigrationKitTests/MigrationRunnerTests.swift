@@ -22,8 +22,66 @@ import CredentialsKit
         #expect(try harness.saved.load() == nil && harness.extended.saves == 0 && harness.history.saves == 0)
         #expect(try harness.archive.load() == nil)
         #expect(harness.keychain.queries == 0)
+        #expect(try harness.state.load() == nil)
         #expect(harness.run().state == .notNeeded)
-        #expect(counting.calls.value == 1)
+        #expect(counting.calls.value == 2)
+    }
+
+    @Test func emptyFirstReadIsCheckedAgainNextLaunch() throws {
+        // Before first unlock the domain can read as empty; that must not be saved as "nothing to import".
+        let harness = Harness(LegacyPreferencesSnapshot.Empty())
+        #expect(harness.run().state == .notNeeded)
+        harness.source = SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList)
+        #expect(harness.run().state == .complete)
+        #expect(try harness.saved.load()?.records.map(\.id) == ["Gen:1:1", "John:3:16"])
+        #expect(harness.reader.settings.theme == .sepia)
+    }
+
+    @Test func obsoleteCredentialKeyAloneIsLegacyData() throws {
+        let harness = try Harness(domain: ["flutter.deepSeekApiKey": fakePlaintextSecret])
+        let report = harness.run()
+        #expect(report.state == .complete && report.obsoletePlaintextCredentialKeys == ["deepSeekApiKey"])
+        // A legacy installation gets Flutter's missing-key defaults.
+        #expect(harness.reader.settings.font == .sans)
+        let archive = try #require(try harness.archive.load())
+        let text = try encoded(archive)
+        #expect(archive.legacyValues.isEmpty && !text.contains(fakePlaintextSecret))
+    }
+
+    @Test func failedArchiveSaveLeavesDestinationsUntouched() throws {
+        let harness = Harness(SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList))
+        let archive = FaultyStore<MigrationArchive>()
+        archive.failSaves = 1
+        harness.archive = archive
+        #expect(harness.run().state == .failed(.archiveUnwritable))
+        #expect(harness.reader.initialized.isEmpty && harness.extended.saves == 0)
+        #expect(harness.saved.saves == 0 && harness.tabs.saves == 0 && harness.history.saves == 0)
+        #expect(harness.run().state == .complete)
+    }
+
+    @Test func resumedRunImportsTheArchivedSnapshot() throws {
+        let harness = Harness(SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList))
+        harness.tabs.failSaves = 1
+        #expect(harness.run().state == .partial)
+        let tabs = try json([["bookAbbr": "Exod", "chapter": 1, "verse": 1]])
+        harness.source = try source(["flutter.readerBookmarks": tabs])
+        #expect(harness.run().state == .complete)
+        #expect(try harness.tabs.load()?.records.map(\.id) == ["John:3:16", "Gen:1:1"])
+    }
+
+    @Test func newerArchiveOrStateIsNeverOverwritten() throws {
+        let harness = Harness(SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList))
+        var future = MigrationArchive(snapshot: LegacyPreferencesSnapshot(domain: nil), createdAt: .distantPast)
+        future.version = MigrationArchive.currentVersion + 1
+        try harness.archive.save(future)
+        #expect(harness.run().state == .failed(.archiveUnreadable))
+        #expect(try harness.archive.load() == future && harness.saved.saves == 0 && harness.reader.initialized.isEmpty)
+
+        var newer = MigrationReport()
+        newer.version = MigrationReport.currentVersion + 1
+        harness.state = InMemoryMigrationStateStore(newer)
+        #expect(harness.run().state == .failed(.stateUnreadable))
+        #expect(try harness.state.load() == newer)
     }
 
     @Test(arguments: ["json", "plist"]) func fullFixtureImport(format: String) throws {
@@ -183,15 +241,48 @@ import CredentialsKit
             ("\(UUID().uuidString).json", Data("{broken".utf8)), ("notes.json", session(true)), ("\(UUID().uuidString).txt", Data()),
         ]
         for (name, data) in files { try data.write(to: directory.appendingPathComponent(name)) }
+        // An entry with a session name that cannot be read as a file.
+        try FileManager.default.createDirectory(at: directory.appendingPathComponent("\(UUID().uuidString).json"), withIntermediateDirectories: false)
         let before = try snapshot(directory)
 
         // Transcripts alone identify a legacy installation.
         let harness = Harness(LegacyPreferencesSnapshot.Empty())
         harness.transcripts = directory
         let report = harness.run()
-        #expect(report.transcripts == TranscriptInventory(readable: 2, malformed: 1, unfinished: 1, otherFiles: 2))
-        #expect(report.counts(.transcripts).quarantined == 1 && report.state == .complete)
+        #expect(report.transcripts == TranscriptInventory(readable: 2, malformed: 1, unfinished: 1, otherFiles: 2, unreadable: 1))
+        #expect(report.counts(.transcripts).quarantined == 2 && report.state == .complete)
         #expect(try snapshot(directory) == before)
+    }
+
+    @Test func unlistableTranscriptDirectoryRetriesLater() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let harness = try Harness(domain: ["flutter.themeMode": 1])
+        harness.transcripts = file
+        let report = harness.run()
+        #expect(report.step(.transcripts).status == .retryLater && report.state == .pendingRetry)
+        harness.transcripts = nil
+        #expect(harness.run().state == .complete)
+    }
+
+    @Test func overLimitTabsDoNotGrowTheSwiftSource() throws {
+        let existing = try json((1...3).map { ["bookAbbr": "John", "chapter": 3, "verse": $0] })
+        let legacy = try json([["bookAbbr": "Gen", "chapter": 1, "verse": 1], ["bookAbbr": "Exod", "chapter": 1, "verse": 1],
+                               ["bookAbbr": "Lev", "chapter": 1, "verse": 1]])
+        let harness = try Harness(domain: ["flutter.readerBookmarks": legacy])
+        try harness.tabs.inner.save(ReferenceCollection(json: existing, kind: .studyTabs))
+        let first = harness.run()
+        let stored = try #require(try harness.tabs.load())
+        #expect(stored.records.map(\.id) == ["John:3:1", "John:3:2", "John:3:3", "Gen:1:1"])
+        guard case .array(let items) = stored.source else { Issue.record("not an array"); return }
+        #expect(items.count == 4)
+        #expect(first.counts(.studyTabs).imported == 1 && first.counts(.studyTabs).skipped == 2)
+
+        harness.state = InMemoryMigrationStateStore()
+        let second = harness.run()
+        #expect(try harness.tabs.load() == stored)
+        #expect(second.counts(.studyTabs) == first.counts(.studyTabs))
     }
 
     @Test func interruptedWriteResumesWithoutDuplicates() throws {
@@ -297,6 +388,34 @@ import CredentialsKit
         #expect(retried.state == .complete && retried.credentials.first?.status == .found)
     }
 
+    @Test func keychainErrorsNeedAttentionAfterThreeRetries() throws {
+        let harness = try Harness(domain: ["flutter.themeMode": 1])
+        harness.keychain.statuses["openAiApiKey"] = errSecMissingEntitlement
+        for attempt in 1...4 {
+            let report = harness.run()
+            #expect(report.credentialAttempts == attempt)
+            #expect(report.step(.credentials).status == (attempt <= 3 ? .retryLater : .needsAttention))
+            #expect(report.state == (attempt <= 3 ? .pendingRetry : .partial))
+        }
+        let queries = harness.keychain.queries
+        let waiting = harness.run()
+        #expect(waiting.step(.credentials).status == .needsAttention && harness.keychain.queries == queries)
+        #expect(waiting.credentials.first?.status == .entitlementOrAccessError(errSecMissingEntitlement))
+        let resolved = try #require(harness.runner().resolve(.credentials))
+        #expect(resolved.state == .complete && resolved.step(.credentials).status == .resolved(nil))
+        #expect(harness.keychain.mutations == 0)
+    }
+
+    @Test func lockedKeychainRetriesWithoutLimit() throws {
+        let harness = try Harness(domain: ["flutter.themeMode": 1])
+        harness.keychain.statuses["openAiApiKey"] = errSecInteractionNotAllowed
+        for _ in 1...6 {
+            let report = harness.run()
+            #expect(report.step(.credentials).status == .retryLater && report.state == .pendingRetry)
+            #expect(report.credentialAttempts == 0)
+        }
+    }
+
     @Test func invalidCredentialBytesAreReported() throws {
         let harness = try Harness(domain: ["flutter.themeMode": 1])
         harness.keychain.data["deepSeekApiKey"] = Data([0xFF, 0xFE])
@@ -351,9 +470,10 @@ import CredentialsKit
     }
 }
 
+/// Name to contents; a directory entry maps to empty data.
 private func snapshot(_ directory: URL) throws -> [String: Data] {
     Dictionary(uniqueKeysWithValues: try FileManager.default.contentsOfDirectory(atPath: directory.path).map {
-        ($0, try Data(contentsOf: directory.appendingPathComponent($0)))
+        ($0, (try? Data(contentsOf: directory.appendingPathComponent($0))) ?? Data())
     })
 }
 

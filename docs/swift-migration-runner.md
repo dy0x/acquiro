@@ -4,11 +4,13 @@
 
 ## Entry point
 
-`MigrationRunner.live(bible:)` reads the app's own persistent domain, writes the Swift stores in `.standard`, keeps checkpoints under `migration.state.v1` and the archive in Application Support/Migration/archive-v1.json. `run()` returns a `MigrationReport`. Once the state is `complete` or `notNeeded`, `run()` only reads the stored report. `resolve(_:)` lets the owner accept a failed or retrying store so it no longer blocks completion.
+`MigrationRunner.live(bible:)` reads the app's own persistent domain, writes the Swift stores in `.standard`, keeps checkpoints under `migration.state.v1` and the archive in Application Support/Migration/archive-v1.json. `run()` returns a `MigrationReport`. Once the state is `complete`, `run()` only reads the stored report. `notNeeded` is returned but never saved, so every launch reads the domain once more: before first unlock the domain can read as empty, and a fresh Swift install never gains `flutter.` keys. `resolve(_:)` lets the owner accept a failed, retrying or `needsAttention` store so it no longer blocks completion.
+
+A checkpoint or archive whose `version` is newer than this build's is not used or overwritten; the state is `failed(stateUnreadable)` or `failed(archiveUnreadable)`.
 
 ## Order of work
 
-1. Detect. With no `flutter.` key and no transcript file, the state is `notNeeded` and nothing is written, so Swift defaults stay.
+1. Detect. With no `flutter.` key (an obsolete credential key counts) and no transcript file, the state is `notNeeded` and nothing is written, so Swift defaults stay.
 2. Archive. The first run snapshots the allowlisted values into the archive before any store changes. Later runs import from that snapshot, so a resumed run sees the same input. Obsolete plaintext credential keys are reported by name only, and other `flutter.` keys are counted.
 3. Steps, in order: reader settings, extended settings, saved verses, study tabs, search history, credentials, transcripts. Each one is staged, its issues and collisions are added to the archive, the store is written and read back, and then the report is checkpointed. A step that is already complete is skipped.
 
@@ -16,10 +18,10 @@
 
 - Reader settings: a field counts as set by Swift when its unprefixed key exists. Swift's value wins; a differing Flutter value becomes a collision. Fields Swift has not set take the Flutter value, or Flutter's default when the key is missing or malformed, so a missing `fontStyle` gives sans, not system. The reading position is never set from Flutter data.
 - Extended settings: Swift's stored keys win over the Flutter keys. `ExtendedSettings` defaults equal Flutter's.
-- Saved verses and study tabs: Swift records stay first and in their order. Flutter records are appended unless a record with the same reference exists (or, for a record with no reference, the same raw value). A saved verse with the same reference but different text is a collision. Unresolved records stay in the store and count as quarantined.
+- Saved verses and study tabs: Swift records stay first and in their order. Flutter records are appended unless a record with the same reference exists (or, for a record with no reference, the same raw value). Records that would not be kept (over the four-tab limit, or a duplicate) are not added to the Swift source; the archive keeps them. A saved verse with the same reference but different text is a collision. Unresolved records stay in the store and count as quarantined.
 - Search history: Swift entries stay first, and Flutter entries follow, deduplicated by Flutter's folding. A folded match with different spelling is a collision.
-- Credentials: status per account only, never copied or adopted. `locked`, `entitlementOrAccessError` and `other` are retried at the next launch, and the state is `pendingRetry` until they settle or the owner resolves them.
-- Transcripts: counted in place (readable, malformed, unfinished, other files). Nothing is opened for writing.
+- Credentials: status per account only, never copied or adopted. `locked` is retried at every launch with no limit, and the state is `pendingRetry`. `entitlementOrAccessError` and `other` are retried on the next three launches (`credentialAttempts` in the state counts them). After that the step is `needsAttention`, is no longer retried, and the state is `partial` until `resolve(.credentials)`. No status ever becomes `notFound`, and the legacy item is never deleted or re-created.
+- Transcripts: counted in place (readable, malformed, unfinished, unreadable, other files). Files are memory-mapped for validation and never opened for writing. An entry that cannot be read is counted as unreadable. Only a directory that cannot be listed makes the step retry at the next launch. The inventory still runs on the caller's actor, because `run()` is synchronous.
 
 Flutter keys, transcript files and Keychain items are never written or deleted. The archive and report hold no credential values, and `logSummary` holds counts and reason codes only.
 
