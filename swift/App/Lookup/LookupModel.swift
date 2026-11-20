@@ -1,4 +1,5 @@
 import BibleKit
+import ComponentsKit
 import DictionaryKit
 import Foundation
 import Observation
@@ -46,9 +47,16 @@ struct RevealRequest: Equatable {
     private(set) var canSelectNext = false
     /// The section the sheet shows and the ones it offers. Opening the sheet goes back to
     /// Meaning; another word while it is open keeps the reader's choice, as in Flutter.
-    private(set) var sections = SectionState(available: DefinitionSection.available)
+    private(set) var sections = SectionState(available: DefinitionSection.available(isChinese: true))
+    /// The character components file for the Characters section. Nil until something asks
+    /// for it; it loads once, off the main thread, and stays loaded. A load that finishes
+    /// after the sheet closed only fills this in for next time.
+    private(set) var components: ComponentsLoadState?
 
     @ObservationIgnored private var dictionary: ChineseDictionary?
+    private let componentsStore = Bundle.main
+        .url(forResource: "dictionary", withExtension: "txt", subdirectory: "character_components")
+        .map(CharacterComponentsStore.init(url:))
     @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
     @ObservationIgnored private var pending: [VerseReference: Task<SegmentedText?, Never>] = [:]
     @ObservationIgnored private var chapter: Chapter?
@@ -87,6 +95,56 @@ struct RevealRequest: Equatable {
     }
 
     private enum OpenError: Error { case missing, invalid }
+
+    // MARK: Characters
+
+    /// Starts loading the components file the first time it is needed. A failure stays
+    /// on screen until the reader presses Retry, as in Flutter.
+    func loadComponentsIfNeeded() {
+        guard components == nil else { return }
+        loadComponents()
+    }
+
+    /// Loads the components file; also Retry after a failure. Does nothing while it is
+    /// loading or once it has loaded.
+    func loadComponents() {
+        switch components {
+        case .loading?, .loaded?: return
+        case .failed?, nil: break
+        }
+        guard let componentsStore else { components = .failed; return }
+        components = .loading
+        Task {
+            do { components = .loaded(try await componentsStore.components()) } catch { components = .failed }
+        }
+    }
+
+    /// The dictionary entry for one character or component, nil when there is none or
+    /// the dictionary is not ready.
+    func entry(for text: String) async -> DictionaryEntry? {
+        guard let dictionary, let word = ChineseWord(text) else { return nil }
+        return try? await dictionary.lookup(word)
+    }
+
+    /// What a tapped component's alert says about it, in Flutter's order of checks.
+    func componentEntry(for text: String) async -> ComponentEntry {
+        switch status {
+        case .opening: return .dictionaryLoading
+        case .unavailable: return .dictionaryFailed
+        case .ready: break
+        }
+        guard let dictionary else { return .dictionaryFailed }
+        // Strokes and some radicals are not Han script, so they cannot have an entry.
+        guard let word = ChineseWord(text) else { return .noEntry }
+        do {
+            return try await dictionary.lookup(word).map { .entry(lines: $0.standaloneLines) } ?? .noEntry
+        } catch {
+            return .dictionaryFailed
+        }
+    }
+
+    /// The reader picked a section in the sheet's picker.
+    func selectSection(_ section: DefinitionSection) { sections.select(section) }
 
     /// The verse cut into words, from the cache or segmented on the dictionary's actor.
     func segmented(_ verse: Verse) async -> SegmentedText? {
@@ -198,8 +256,8 @@ struct RevealRequest: Equatable {
     }
 
     private func show(_ selection: WordSelection) {
-        // Sections will depend on the word (Characters for Chinese) and on AI settings.
-        let offered = DefinitionSection.available
+        // Every Swift selection is Chinese for now; AI settings will add sections later.
+        let offered = DefinitionSection.available(isChinese: true)
         if isPresented { sections.moved(offering: offered) } else { sections.opened(offering: offered) }
         self.selection = selection
         isPresented = true

@@ -85,7 +85,8 @@ public enum ComponentsText {
     public static let unavailable = "Components unavailable in this dataset."
     public static let someComponentsUnknown = "Some components are unknown."
     public static let noSmallerParts = "No smaller parts supplied by the source."
-    public static func dictionaryRadical(_ radical: Unicode.Scalar) -> String { "Dictionary radical: \(radical)" }
+    public static func dictionaryRadical(_ radical: Unicode.Scalar) -> String { dictionaryRadical(String(radical)) }
+    public static func dictionaryRadical(_ text: String) -> String { "Dictionary radical: \(text)" }
 
     // The alert a tapped component opens.
     public static let close = "Close"

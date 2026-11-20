@@ -6,6 +6,17 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Definition sheet: Characters (slice 29, branch `32-characters-ui`)
+- [ ] The Meaning and Characters picker shows above the sheet's content for Chinese words, at the resting height, and the reader stays live behind the sheet.
+- [ ] A simple word (神): chips 礻 · radical and 申. A word of several characters (圣灵): each character with its reading and first meaning under it. A partial character (one with a muted ？ chip and "Some components are unknown."). Characters with no usable parts: 面 (every part unknown) shows "Component breakdown unavailable."; 人 shows "Components unavailable in this dataset." and "Dictionary radical: 人".
+- [ ] A word with a supplementary-plane character, if one turns up in the CUV: it gets its own breakdown, not two halves.
+- [ ] Choose Characters, then step through words with previous and next: Characters stays chosen, and the breakdown and reading lines always belong to the word shown, never the one before. Close and reopen: back to Meaning.
+- [ ] Tap a chip: the alert's title is the part, the body starts "Standalone dictionary entry. Its meaning may not explain its role in this character." and then the part's reading and meanings, or "No dictionary entry available for this component." for strokes. Close dismisses it.
+- [ ] The first open of Characters after launch: a short spinner at most, then the breakdown. In airplane mode it works the same.
+- [ ] Largest text sizes: chips wrap onto new rows and stay tappable; the notes wrap.
+- [ ] Rare glyphs: find a chip from the CJK Radicals Supplement (U+2E80 to U+2EFF) or the strokes block (U+31C0 to U+31EF): 光 has ⺌, 上 has ⺊, 争 has ⺈. It should draw as a glyph; if no font has it, it reads "U+XXXX" instead of an empty box. Check with the System, Noto Sans and Noto Serif reader fonts.
+- [ ] Supplementary-plane parts draw as glyphs, not "U+XXXXX". The pinned Make Me a Hanzi file has none today (no record's decomposition uses a part above U+FFFF, and 𠂉 is not in it), so this cannot be seen yet. A unit test covers the check with 𠮷 in PingFang SC. Recheck if the data is ever updated.
+
 ### Definition sheet: Save verse and External sources (slice 28, branch `31-panel-sections`)
 - [ ] External sources: Pleco opens in Pleco when it is installed, and MDBG opens in Safari when it is not.
 - [ ] Wiktionary and MDBG open in Safari on the selected word.
