@@ -11,9 +11,23 @@ The phone has the build from commit `618beef` (everything in "Verified by the ow
 ### Queued fixes from the owner's round 1 (not built yet unless a slice says so)
 - Hold a word for the small dictionary popup: slice 40 (below).
 - More accent colours, standard and pastel, and a better picker: slice 42 (below).
-- External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco).
+- External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco): slice 43 (below).
 - Verses a version leaves out (Matthew 17:21 and others in the BSB) show the KJV text, tagged KJV, instead of "BSB verse unavailable."
 - AI Powered on by default and Examples retry: slice 41 (below).
+
+### In-app Safari for external sources (slice 43, branch `swift-rewrite/43-in-app-safari`)
+Wiktionary and MDBG now open in a Safari sheet over the app instead of leaving it. Nothing here has been seen on a screen; the routing rule is unit tested, the presentation is not. Under Meaning → External sources.
+- [ ] Tap Wiktionary: Safari opens as a sheet over the app, on the word's page, with Done at the top. Tap Done: you are back on the same word, with the definition sheet at the height it had and the Meaning tab scrolled where it was. Nothing reloads and the word does not change.
+- [ ] Same for MDBG.
+- [ ] Open a page, then swipe it down: it dismisses and you are back on the same word and sheet position. (If it will not swipe, say so; Done must work either way.)
+- [ ] Pleco installed: tapping Pleco still opens the Pleco app on the word. Switching back to Acquiro leaves the sheet as it was.
+- [ ] Pleco not installed: tapping Pleco opens MDBG in the Safari sheet (not in the Safari app).
+- [ ] With the definition sheet pulled up to full height, and again at its resting height: Wiktionary opens over it and Done returns to the same height.
+- [ ] Each theme (System light, System dark, Sepia, Dark, Black): the Safari sheet's bar is light on System light and Sepia, and dark on Dark and Black, and everything on it is readable. The bar is not tinted in the theme's colour on purpose (iOS 26 deprecates it).
+- [ ] The AI section did not restart: with AI on, ask for an Explain, switch to Meaning, open a link and return, switch back to AI. The answer is still there, and with a cloud key the provider's usage page shows no extra request. (Apple on-device: it does not run again.)
+- [ ] Open a link, return, step to the next word and back with the arrows: lookups and the audio button behave as before. Start the pronounce button, then open a link: note whether the audio keeps playing or stops (the sheet's audio only stops when it closes or the word changes, so it should keep playing).
+- [ ] Works the same after visiting the Characters tab and returning to Meaning, and after a word with no dictionary entry (its links still show). The links live under Meaning only; the Characters tab has none.
+- [ ] The Safari sheet shows only the page for the selected word (the word is in the address; nothing else from the app is).
 
 ### Hold a word: small dictionary popup (slice 40, branch `swift-rewrite/40-hold-peek`)
 Nobody has seen the card or tried the gesture; the gesture choices below are reasoned from the code, not tested.

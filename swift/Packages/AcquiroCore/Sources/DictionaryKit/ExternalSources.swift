@@ -13,7 +13,8 @@ public enum ExternalSourceLanguage: Sendable, Equatable {
 /// Opening follows Flutter's `_launch`: if `url` can be opened (for Pleco that means the app
 /// is installed and `plecoapi` is in `LSApplicationQueriesSchemes`), open it. If it cannot,
 /// or opening fails, open `fallbackURL` when there is one. Rows without a fallback are plain
-/// web links.
+/// web links. Web addresses open in the app's own Safari sheet (`opensInApp`); only Pleco
+/// leaves the app.
 public struct ExternalSourceLink: Equatable, Sendable {
     public let label: String
     /// Flutter's explicit subtitle. Only Pleco has one ("Open in Pleco").
@@ -53,6 +54,17 @@ public struct ExternalSourceLink: Equatable, Sendable {
     public static func links(for language: ExternalSourceLanguage, selectedText: String) -> [ExternalSourceLink] {
         guard selectedText.contains(where: { !$0.isWhitespace }) else { return [] }
         return links(for: language, query: selectedText)
+    }
+
+    /// Whether the app shows `url` in its own Safari sheet rather than handing it to the
+    /// system. `SFSafariViewController` takes only `http` and `https` addresses with a host and
+    /// raises an exception for anything else, so this is the one gate in front of it: Pleco's
+    /// `plecoapi://` address, other schemes and addresses with no scheme go to the system's
+    /// `open` as before. The scheme is compared without regard to case, which URL parsing
+    /// preserves (`HTTPS://` stays `HTTPS`).
+    public static func opensInApp(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return false }
+        return !(url.host(percentEncoded: false) ?? "").isEmpty
     }
 
     /// Flutter's `_launch`: open `url` if it can be opened and the open succeeds; otherwise

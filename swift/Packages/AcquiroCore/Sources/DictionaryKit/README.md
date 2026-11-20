@@ -86,3 +86,7 @@ be added later. Queries are encoded like Dart's `Uri.encodeComponent`, which no 
 (punctuation, spaces, apostrophes, supplementary-plane and decomposed characters), captured by a
 throwaway `flutter test`. Whether Pleco opens, and the MDBG fallback without it, is only provable
 on a phone; `plecoapi` is in `LSApplicationQueriesSchemes` so `canOpenURL` can ask.
+
+`ExternalSourceLink.opensInApp(_:)` is the gate in front of the app's Safari sheet: only `http` and
+`https` addresses with a host (any letter case) go to `SFSafariViewController`, which raises an
+exception for any other scheme. `plecoapi://` and everything else stay with the system's `open`.

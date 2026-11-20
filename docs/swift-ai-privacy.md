@@ -43,4 +43,4 @@ Answers are kept in memory for the session, 128 at most, and are gone when the a
 
 ## Not covered here
 
-The Images feature (search queries and the reader's address go to Bing and Wikimedia) and the external dictionary links are separate and are not part of `AIKit`.
+The Images feature (search queries and the reader's address go to Bing and Wikimedia) and the external dictionary links are separate and are not part of `AIKit`. The links send only the selected word, in the address, when the reader taps one: Pleco gets it through its own app, and Wiktionary and MDBG load in an in-app Safari sheet (`SFSafariViewController`).
