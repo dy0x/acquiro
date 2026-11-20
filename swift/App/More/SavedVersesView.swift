@@ -2,8 +2,8 @@ import LibraryKit
 import SwiftUI
 
 /// Saved verses: the reference and the text saved with it. Tap to read the verse on the
-/// Bible tab, swipe to remove with a short chance to undo. Saving arrives with the
-/// reader's verse menu; until then the list shows verses brought across from the old app.
+/// Bible tab, swipe to remove with a short chance to undo. Verses are saved from the
+/// reader's verse menu.
 struct SavedVersesView: View {
     @Environment(AppModel.self) private var model
 
@@ -21,7 +21,7 @@ struct SavedVersesView: View {
                 ContentUnavailableView {
                     Label("No saved verses yet", systemImage: "bookmark")
                 } description: {
-                    Text("Hold a verse, then choose Save verse.")
+                    Text("Hold a verse, then choose Save Verse.")
                 }
             } else {
                 List {

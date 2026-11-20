@@ -12,6 +12,7 @@ struct ReaderView: View {
     @Environment(\.readerTypeface) private var typeface
     @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
     @State private var picker: PassagePickerRequest?
+    @State private var notice = ReaderNotice()
 
     var body: some View {
         @Bindable var model = model
@@ -33,6 +34,9 @@ struct ReaderView: View {
         }
         .readerBackground(colors)
         .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
+        // Above the chapter buttons: 44 pt buttons, 12 pt below them, 8 pt clear.
+        .overlay(alignment: .bottom) { ReaderNoticeBar().padding(.bottom, 64) }
+        .environment(notice)
         .toolbarTitleDisplayMode(.inline)
         .toolbar { passageToolbar }
         .readerSettingsButton()
