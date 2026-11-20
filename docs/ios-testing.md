@@ -13,7 +13,7 @@ Both apps can coexist. Settings and bookmarks are separate; existing production 
 
 Run `./build-local` to install and launch the Dev release build on iPhone `00008150-000C09C92693401C`. It uses the Dev flavor so it can coexist with TestFlight.
 
-Run `./build-testflight` to build the production IPA. Edit `BUILD_NUMBER=2` near the top of that script before your next upload, choosing a number higher than your last uploaded build. The script does not increment it automatically or upload the app. Check the version in `pubspec.yaml` before distribution.
+Run `./build-testflight` to build the production IPA. The build number defaults to today's date as `YYYYMMDD`. For a second upload on the same day, run `BUILD_NUMBER=YYYYMMDD.1 ./build-testflight` so the number stays higher than the first. The script does not upload the app. Check the version in `pubspec.yaml` before distribution.
 
 Both scripts run from the project directory and accept extra Flutter arguments.
 

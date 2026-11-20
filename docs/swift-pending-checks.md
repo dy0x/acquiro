@@ -6,14 +6,10 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-The phone has the build from commit `618beef` (everything in "Verified by the owner" and below, installed as Acquiro Dev; the TestFlight app is untouched).
+The phone has the build from commit `cd171f0` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). The install's launch step failed because the phone was locked; open the app by hand.
 
-### Queued fixes from the owner's round 1 (not built yet unless a slice says so)
-- Hold a word for the small dictionary popup: slice 40 (below).
-- More accent colours, standard and pastel, and a better picker: slice 42 (below).
-- External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco): slice 43 (below).
-- 13 of the 16 verses the BSB leaves out (Matthew 17:21 and others) show the KJV text, tagged KJV: slice 44 (below).
-- AI Powered on by default and Examples retry: slice 41 (below).
+### Built from the owner's round 1, to try on the phone
+Every fix from round 1 is built and installed. The sections below say what to look at. Still queued: the pure pastel as the selected-word highlight on light pages, which waits on the reader file now that the hold popup is merged. Owner decisions open: whether KJV readers should also get the three verses CUV and KJV number differently (Mark 9:44, 9:46, Romans 16:24 show mismatched English in the KJV today); Images (group D) yes or no.
 
 ### KJV fallback for omitted verses (slice 44, branch `swift-rewrite/44-kjv-fallback`)
 The BSB leaves out 16 verses the Chinese has. With the BSB chosen, 13 of them now show the KJV text, tagged KJV in italics, instead of "BSB verse unavailable.": Matt 17:21, 18:11, 23:14; Mark 7:16, 11:26, 15:28; Luke 17:36, 23:17; John 5:4; Acts 8:37, 15:34, 24:7, 28:29. The other three, Mark 9:44, Mark 9:46 and Romans 16:24, still read "BSB verse unavailable." on purpose: the Chinese numbers that text differently from the KJV (CUV 9:44 and 9:46 are the second halves of KJV 9:43 and 9:45; CUV Romans 16:24 is the second half of KJV 16:23), so the KJV verse with the same number would be other text. The logic is tested on the real data; nothing here has been seen on a screen. The tag styling and the tapped-open tag are the parts to look at.
