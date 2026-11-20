@@ -34,7 +34,7 @@ public struct ExternalSourceLink: Equatable, Sendable {
     public static let plecoScheme = "plecoapi"
 
     /// The rows for `query` in Flutter's order. `query` is the selected text, used as given:
-    /// like Flutter, an empty string still produces links, so callers should not ask with one.
+    /// like Flutter, an empty string still produces links. The sheet uses `links(for:selectedText:)`.
     public static func links(for language: ExternalSourceLanguage, query: String) -> [ExternalSourceLink] {
         let q = percentEncodedComponent(query)
         switch language {
@@ -46,6 +46,24 @@ public struct ExternalSourceLink: Equatable, Sendable {
                 ExternalSourceLink(label: "MDBG", subtitle: nil, url: mdbg, fallbackURL: nil),
             ].compactMap { $0 }
         }
+    }
+
+    /// The rows the definition sheet lists for the selected text: none for an empty or
+    /// blank selection, which would otherwise look up nothing on each site.
+    public static func links(for language: ExternalSourceLanguage, selectedText: String) -> [ExternalSourceLink] {
+        guard selectedText.contains(where: { !$0.isWhitespace }) else { return [] }
+        return links(for: language, query: selectedText)
+    }
+
+    /// Flutter's `_launch`: open `url` if it can be opened and the open succeeds; otherwise
+    /// open `fallbackURL`, if there is one. Returns the address it ended on, or nil when
+    /// nothing opened. The two calls are the system's, passed in so the order can be tested.
+    @discardableResult
+    public func open(canOpen: (URL) -> Bool, open: (URL) async -> Bool,
+                     isolation: isolated (any Actor)? = #isolation) async -> URL? {
+        if canOpen(url), await open(url) { return url }
+        guard let fallbackURL else { return nil }
+        return await open(fallbackURL) ? fallbackURL : nil
     }
 
     private init?(label: String, subtitle: String?, url: String, fallbackURL: String?) {

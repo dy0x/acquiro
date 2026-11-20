@@ -1,6 +1,8 @@
 import DictionaryKit
+import LibraryKit
 import SettingsKit
 import SwiftUI
+import UIKit
 
 extension View {
     /// Presents the definition sheet for the reader's selected word. The sheet rests low
@@ -30,8 +32,9 @@ private struct DefinitionSheetPresenter: ViewModifier {
 }
 
 /// The selected word: characters in copybook squares, the reading, frequency, numbered
-/// meanings, other readings and the verse it came from. Mirrors the Flutter definition
-/// panel's Meaning section; audio, AI and the other sections arrive in later milestones.
+/// meanings, other readings, the verse it came from with Save verse, and links to other
+/// dictionaries. Mirrors the Flutter definition panel's Meaning section; audio, Characters
+/// and AI arrive in later slices. The section picker appears once there are two sections.
 struct DefinitionSheet: View {
     static let resting = PresentationDetent.fraction(0.45)
 
@@ -172,10 +175,18 @@ struct DefinitionSheet: View {
 
     // MARK: Content
 
+    /// One case and one view per section.
     @ViewBuilder private func content(_ selection: WordSelection) -> some View {
-        if let entry = selection.entry {
-            let definition = WordDefinition(entry: entry, selectedText: selection.text, inBible: true)
-            VStack(alignment: .leading, spacing: 0) {
+        switch lookup.sections.active {
+        case .meaning: meaning(selection)
+        }
+    }
+
+    /// Meanings, then the verse, then External sources, in Flutter's order.
+    private func meaning(_ selection: WordSelection) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let entry = selection.entry {
+                let definition = WordDefinition(entry: entry, selectedText: selection.text, inBible: true)
                 senses(definition.glosses)
                 ForEach(Array(definition.alternatives.enumerated()), id: \.offset) { _, alternative in
                     heading(alternative.heading)
@@ -183,13 +194,11 @@ struct DefinitionSheet: View {
                         .padding(.bottom, 8)
                     senses(alternative.glosses)
                 }
-                verseContext(selection)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
+            } else {
                 missing
-                verseContext(selection)
             }
+            verseContext(selection)
+            externalSources(selection.text)
         }
     }
 
@@ -250,12 +259,112 @@ struct DefinitionSheet: View {
             text[lower..<upper].inlinePresentationIntent = .stronglyEmphasized
         }
         return VStack(alignment: .leading, spacing: 4) {
-            heading("VERSE CONTEXT")
+            // Save verse sits in the heading row, as in Flutter, and saves the same record
+            // the reader's hold menu does.
+            HStack(spacing: 8) {
+                heading("VERSE CONTEXT")
+                Spacer(minLength: 0)
+                SaveVerseButton(verse: ReaderVerse(reference: LibraryReference(selection.verse), text: selection.verseText))
+            }
             Text(text)
                 .font(typeface.font(size: contextSize))
                 .lineSpacing(contextSize * 0.6)
                 .textSelection(.enabled)
         }
         .padding(.top, 20)
+    }
+
+    /// Pleco, Wiktionary and MDBG for the selected text, listed under Meaning as Flutter does.
+    @ViewBuilder private func externalSources(_ text: String) -> some View {
+        let links = ExternalSourceLink.links(for: .chinese, selectedText: text)
+        if !links.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                heading("EXTERNAL SOURCES")
+                VStack(spacing: 0) {
+                    ForEach(Array(links.enumerated()), id: \.element.label) { index, link in
+                        if index > 0 { Divider().overlay(colors.divider) }
+                        ExternalSourceRow(link: link)
+                    }
+                }
+            }
+            .padding(.top, 24)
+        }
+    }
+}
+
+/// Saves or removes the verse through the same owner as the reader's hold menu, so the
+/// reader's bookmark and this button always agree. Flutter's wording: "Save verse", then
+/// "Saved". The label change is the confirmation, as in Flutter; the reader's notice bar
+/// would be hidden behind the sheet.
+private struct SaveVerseButton: View {
+    let verse: ReaderVerse
+    @Environment(AppModel.self) private var model
+    @Environment(\.readerColors) private var colors
+    @State private var failed = false
+
+    var body: some View {
+        let isSaved = model.savedVerses.isSaved(verse.reference)
+        Button {
+            if model.savedVerses.toggle(verse) == nil { failed = true }
+        } label: {
+            Label {
+                Text(isSaved ? "Saved" : "Save verse")
+            } icon: {
+                Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                    .foregroundStyle(isSaved ? colors.accent : colors.text)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(colors.text)
+        // The heading beside it wraps first at large text sizes; this label never truncates.
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityHint(isSaved ? "Removes the verse from Saved Verses" : "Adds the verse to Saved Verses")
+        .alert("Saved verses could not be changed", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+/// One External sources row: the name, the site (or "Open in Pleco"), and an outward arrow.
+/// Opens outside the app, falling back from Pleco to MDBG as Flutter's `_launch` does.
+private struct ExternalSourceRow: View {
+    let link: ExternalSourceLink
+    @Environment(\.readerColors) private var colors
+
+    var body: some View {
+        Button {
+            Task {
+                await link.open(canOpen: { UIApplication.shared.canOpenURL($0) },
+                                open: { await UIApplication.shared.open($0) })
+            }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(link.label)
+                        .font(.callout)
+                        .foregroundStyle(colors.text)
+                    Text(link.displaySubtitle)
+                        .font(.caption)
+                        .foregroundStyle(colors.muted)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.up.right.square")
+                    .font(.body)
+                    .foregroundStyle(colors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isLink)
+        .accessibilityHint("Opens outside Acquiro")
     }
 }
