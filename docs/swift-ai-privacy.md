@@ -1,6 +1,6 @@
 # What the AI features send
 
-Facts for the Privacy Policy rewrite (see "Before any release" in [swift-rewrite-plan.md](swift-rewrite-plan.md)). They describe `AIKit` as built in slice 36, which matches the Flutter app's `ai_service.dart`. Nothing here is a legal statement. No UI calls this code yet.
+Facts for the Privacy Policy rewrite (see "Before any release" in [swift-rewrite-plan.md](swift-rewrite-plan.md)). They describe `AIKit` as built in slice 36, which matches the Flutter app's `ai_service.dart`. Nothing here is a legal statement. Since slice 39 the definition sheet's AI section calls it: a request is sent when the reader opens a tool there (Explain, Examples, Sentence, Translate) with AI Powered features on and a cloud provider ready. A tool asks as soon as it shows, with no button to press, and while the AI section stays open every word shown sends its own verse, including each step with previous and next.
 
 ## When anything is sent
 

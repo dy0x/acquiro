@@ -7,11 +7,30 @@ private enum Section: Hashable, Sendable { case meaning, characters, ai }
 
 /// Flutter's `_visibleSections`: Characters for every Chinese selection, after Meaning.
 @Test func chineseOffersCharactersAfterMeaningSoThePickerShows() {
-    let chinese = SectionState(available: DefinitionSection.available(isChinese: true))
+    let chinese = SectionState(available: DefinitionSection.available(isChinese: true, aiEnabled: false))
     #expect(chinese.available == [.meaning, .characters])
     #expect(chinese.active == .meaning)
     #expect(chinese.showsPicker)
-    #expect(!SectionState(available: DefinitionSection.available(isChinese: false)).showsPicker)
+    #expect(!SectionState(available: DefinitionSection.available(isChinese: false, aiEnabled: false)).showsPicker)
+}
+
+/// Flutter adds the AI chip last, and only for the AI Powered switch; with it on, even a
+/// selection with no Characters section gets the picker.
+@Test func theAIPoweredSwitchAloneAddsAIAsTheLastSection() {
+    #expect(DefinitionSection.available(isChinese: true, aiEnabled: true) == [.meaning, .characters, .ai])
+    #expect(DefinitionSection.available(isChinese: false, aiEnabled: true) == [.meaning, .ai])
+    #expect(SectionState(available: DefinitionSection.available(isChinese: false, aiEnabled: true)).showsPicker)
+    #expect(DefinitionSection.ai.title == "AI")
+}
+
+/// Turning AI off while AI is chosen shows Meaning, and AI comes back when it is on again.
+@Test func switchingAIOffFallsBackToMeaning() {
+    var state = SectionState(available: DefinitionSection.available(isChinese: true, aiEnabled: true))
+    state.select(.ai)
+    state.moved(offering: DefinitionSection.available(isChinese: true, aiEnabled: false))
+    #expect(state.active == .meaning)
+    state.moved(offering: DefinitionSection.available(isChinese: true, aiEnabled: true))
+    #expect(state.active == .ai)
 }
 
 @Test func thePickerShowsOnlyWithTwoOrMoreSections() {

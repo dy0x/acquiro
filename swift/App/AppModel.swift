@@ -96,8 +96,11 @@ enum BibleRoute: Hashable {
     private(set) var searchScope: SearchMatchScope?
     /// Whether the floating previous/next buttons show; they hide while reading downwards.
     var chromeVisible = true
-    /// Tap-to-lookup: the dictionary, segmented verses and the selected word.
-    let lookup = LookupModel()
+    /// The More tab's navigation, so the definition sheet can open More → AI API.
+    var morePath: [MoreRoute] = []
+    /// Tap-to-lookup: the dictionary, segmented verses and the selected word, and the AI
+    /// section's answers.
+    let lookup: LookupModel
     /// The Saved Verses list in More. Read after the import, which may bring verses across.
     let savedVerses: SavedVersesModel
     /// The Search tab: its field, results and recent searches.
@@ -139,6 +142,9 @@ enum BibleRoute: Hashable {
         // Read again after the import, which may bring the old app's voice across.
         wordAudio = WordAudioPlayer(speaker: speaker, store: extendedSettings)
         ai = AISettingsModel(settings: extendedSettings, onDeviceStatus: { AppleOnDeviceGenerator.availability })
+        // The app's one AI service, so its answer cache and shared requests cover every word.
+        let service = AIService(transport: URLSessionTransport(), keys: CredentialStoreKeys(), onDevice: AppleOnDeviceGenerator())
+        lookup = LookupModel(ai: ai, answers: AIAnswerLoader(service: service))
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
         // could still change them, start from defaults; `loadIfNeeded` reads them after it.
@@ -179,6 +185,23 @@ enum BibleRoute: Hashable {
             }
         } catch {
             phase = .failed
+        }
+    }
+
+    /// The app came to the foreground. Reads the AI keys again: a launch while the phone was
+    /// locked can leave them unreadable, and Apple Intelligence may have been turned on.
+    func sceneBecameActive() {
+        ai.reload()
+        ai.refreshOnDevice()
+    }
+
+    /// The definition sheet's way to More → AI API: the sheet closes, then More opens on
+    /// that screen. The sheet belongs to the reader and cannot push onto More's stack.
+    func openAISettings() {
+        lookup.dismiss { [weak self] in
+            guard let self else { return }
+            morePath = [.aiAPI]
+            tab = .more
         }
     }
 

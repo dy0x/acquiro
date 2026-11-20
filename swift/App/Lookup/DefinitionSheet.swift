@@ -1,3 +1,4 @@
+import AIKit
 import DictionaryKit
 import LibraryKit
 import SettingsKit
@@ -42,9 +43,9 @@ private struct DefinitionSheetPresenter: ViewModifier {
 
 /// The selected word: characters in copybook squares, the reading, frequency, numbered
 /// meanings, other readings, the verse it came from with Save verse, and links to other
-/// dictionaries, and the Characters section, with a pronounce button beside the reading.
-/// Mirrors the Flutter definition panel; AI arrives in a later slice. The section picker
-/// appears once there are two sections.
+/// dictionaries, the Characters section and, with AI Powered features on, the AI section,
+/// with a pronounce button beside the reading. Mirrors the Flutter definition panel. The
+/// section picker appears once there are two sections.
 struct DefinitionSheet: View {
     static let resting = PresentationDetent.fraction(0.45)
 
@@ -203,6 +204,7 @@ struct DefinitionSheet: View {
         switch lookup.sections.active {
         case .meaning: meaning(selection)
         case .characters: CharactersSection(selection: selection, lookup: lookup)
+        case .ai: AISection(selection: selection, lookup: lookup)
         }
     }
 
@@ -233,6 +235,13 @@ struct DefinitionSheet: View {
             }
             verseContext(selection)
             externalSources(selection.text)
+            // Flutter's note while AI is off; with it on, the AI section is in the picker.
+            if !lookup.ai.settings.premiumEnabled {
+                Text(AIReadiness.meaningSectionHint)
+                    .font(.footnote)
+                    .foregroundStyle(colors.muted)
+                    .padding(.top, 20)
+            }
         }
     }
 
