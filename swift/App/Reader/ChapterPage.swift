@@ -8,19 +8,20 @@ import SwiftUI
 /// Paragraph mode will be a sibling of this view chosen by `ReaderSettings.readingMode`.
 struct ChapterPage: View {
     let chinese: Chapter
-    /// The English version shown and its chapter; nil while no English text is loaded.
-    /// The chapter is nil when that version lacks it.
-    let english: (version: EnglishVersion, chapter: Chapter?)?
+    /// The English shown: the chosen version, with the KJV behind it for verses it leaves out.
+    /// Nil while no English text is loaded.
+    let english: EnglishBibles?
     @Environment(AppModel.self) private var model
 
     var body: some View {
         // Verses pair by number, as in Flutter: the Chinese verses set the list.
-        let rows = chinese.paired(with: english?.chapter)
+        let rows = english?.pairs(for: chinese) ?? chinese.verses.map { (verse: $0, line: nil as EnglishLine?) }
+        let version = english.flatMap { EnglishVersion($0.chosen.version) }
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(rows, id: \.verse.reference.number) { row in
-                        VerseRow(verse: row.verse, englishVersion: english?.version, english: row.counterpart)
+                        VerseRow(verse: row.verse, englishVersion: version, english: row.line)
                             .id(row.verse.reference.number)
                     }
                 }
@@ -56,8 +57,9 @@ struct VerseRow: View {
     let verse: Verse
     /// The English version shown, or nil when there is no English to show yet.
     let englishVersion: EnglishVersion?
-    /// This verse in that version; nil when the version lacks it.
-    let english: Verse?
+    /// This verse in that version, or in the KJV when that version lacks it (the line says
+    /// which); nil when neither has it.
+    let english: EnglishLine?
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
     @Environment(AppModel.self) private var model
@@ -98,7 +100,9 @@ struct VerseRow: View {
             if showsEnglish {
                 HStack(alignment: .top, spacing: 8) {
                     englishText(metrics: metrics, parallel: parallel, matches: englishMatches)
-                    if parallel, let englishVersion { tag(englishVersion.shortName, height: nil) }
+                    if let englishVersion, let name = englishVersion.tag(for: english, underEveryVerse: settings.showEnglish) {
+                        tag(name, height: nil, isFallback: english?.isFallback == true)
+                    }
                 }
                 .contentShape(Rectangle())
                 .verseMenu(verse)
@@ -120,14 +124,17 @@ struct VerseRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.savedVerses.isSaved(LibraryReference(verse.reference))
             ? "Verse \(verse.reference.number), saved" : "Verse \(verse.reference.number)")
-        .accessibilityValue(showsEnglish ? "\(verse.text). English: \(englishLine)" : verse.text)
+        .accessibilityValue(showsEnglish ? "\(verse.text). \(englishSpeechLabel): \(englishLine)" : verse.text)
         .accessibilityAddTraits(togglesEnglish ? .isButton : [])
         .accessibilityHint(togglesEnglish ? revealed ? "Hides the English" : "Shows the English" : "")
     }
 
-    /// English that matched the search opened here shows, highlighted, as in Flutter.
+    /// English that matched the search opened here shows, highlighted, as in Flutter. Only the
+    /// chosen version's own text can match: search covers that version alone, so a KJV line
+    /// filled in for a verse the BSB lacks is never marked or opened by a BSB search.
     private var englishMatches: [Range<Int>] {
-        english.flatMap { model.searchScope?.ranges(in: $0.text, of: $0.reference) } ?? []
+        guard let english, !english.isFallback else { return [] }
+        return model.searchScope?.ranges(in: english.verse.text, of: english.verse.reference) ?? []
     }
 
     /// A tap reveals or hides the English only when nothing else holds it on screen.
@@ -136,7 +143,12 @@ struct VerseRow: View {
 
     /// The English text, or Flutter's line for a verse this version lacks.
     private var englishLine: String {
-        english?.text ?? englishVersion?.missingVerseText(underEveryVerse: settings.showEnglish) ?? ""
+        englishVersion?.lineText(english, underEveryVerse: settings.showEnglish) ?? ""
+    }
+
+    /// What VoiceOver calls the English line; a filled-in verse names the KJV it came from.
+    private var englishSpeechLabel: String {
+        english?.isFallback == true ? "English, \(english?.tag ?? "")" : "English"
     }
 
     private func toggleEnglish() {
@@ -153,9 +165,11 @@ struct VerseRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func tag(_ name: String, height: CGFloat?) -> some View {
+    /// A filled-in verse's tag is italic, the only sign beside its name that it is not the chosen version.
+    private func tag(_ name: String, height: CGFloat?, isFallback: Bool = false) -> some View {
         Text(name)
             .font(.caption2)
+            .italic(isFallback)
             .tracking(0.3)
             .foregroundStyle(colors.muted)
             .frame(height: height)

@@ -60,8 +60,7 @@ struct ReaderView: View {
                 showPicker(PassagePickerRequest(book: book, chapter: nil, focusBooks: false))
             }
         case .chapter(let reference):
-            ChapterPage(chinese: library.chinese.chapter(reference)!,
-                        english: model.english.flatMap { english in EnglishVersion(english.version).map { ($0, english.chapter(reference)) } })
+            ChapterPage(chinese: library.chinese.chapter(reference)!, english: model.englishBibles)
         }
     }
 

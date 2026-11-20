@@ -33,6 +33,15 @@ struct Library: Sendable {
         }.value
     }
 
+    /// The text that fills in verses `version` leaves out (the KJV), or nil when it has none.
+    /// A copy already loaded is reused, so choosing the BSB does not parse the KJV again if it
+    /// was just on screen.
+    static func loadFallback(for version: EnglishVersion, reusing loaded: [Bible]) async -> Bible? {
+        guard let fallback = version.fallback, let text = fallback.bibleVersion else { return nil }
+        if let have = loaded.first(where: { $0.version == text }) { return have }
+        return try? await loadEnglish(fallback)
+    }
+
     private static func parse(_ name: String, version: BibleVersion, parser: some BibleParser) throws -> Bible {
         guard let url = Bundle.main.url(forResource: name, withExtension: "txt") else {
             throw LoadError.missingResource(name)
@@ -65,6 +74,11 @@ enum BibleRoute: Hashable {
     /// cannot be read; the reader then shows Chinese alone. After a version change it holds
     /// the previous text until the new one is ready, and the line's tag names the text shown.
     private(set) var english: Bible?
+    /// The KJV, held beside a chosen version that leaves verses out (the BSB), to fill them in.
+    /// It changes with `english`, never alone. Search never reads it.
+    private(set) var englishFallback: Bible?
+    /// What the reader shows as English: `english` with `englishFallback` behind it.
+    var englishBibles: EnglishBibles? { english.map { EnglishBibles(chosen: $0, fallback: englishFallback) } }
     /// The selected tab. Set it to switch tabs from anywhere, as opening a saved verse does.
     var tab = AppTab.bible {
         // A definition sheet belongs to the reader; it does not follow the reader off its tab.
@@ -244,8 +258,13 @@ enum BibleRoute: Hashable {
     /// previous text, search covers the Chinese alone.
     private func loadEnglish(_ version: EnglishVersion, chinese: Bible) {
         englishLoad?.cancel()
+        let reusable = [english, englishFallback].compactMap { $0 }
         englishLoad = Task { [weak self] in
-            let loaded = try? await Library.loadEnglish(version)
+            // Both texts are read together and shown together, so a verse the chosen version
+            // lacks never shows "unavailable" for a moment before the fallback arrives.
+            async let chosen = try? Library.loadEnglish(version)
+            async let fallback = Library.loadFallback(for: version, reusing: reusable)
+            let (loaded, filler) = await (chosen, fallback)
             guard !Task.isCancelled, let self else { return }
             guard let bible = loaded else {
                 if let shown = english.flatMap({ EnglishVersion($0.version) }) {
@@ -256,6 +275,7 @@ enum BibleRoute: Hashable {
                 return
             }
             english = bible
+            englishFallback = filler
             // The Search tab shows a short wait if it is opened before the first index is ready.
             await search.prepare { SearchIndex(reading: chinese, english: bible) }
         }
