@@ -89,3 +89,18 @@ public struct WordDefinition: Equatable, Sendable {
         return "\(label) #\(rank.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US"))))"
     }
 }
+
+extension DictionaryEntry {
+    /// The quiet line under each character when a word has several: "shèng · holy", the
+    /// reading and the first meaning, as Flutter's `CharacterComponentsView`.
+    public var characterSummary: String {
+        [primary.reading, primary.glosses.first ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The reading, every meaning, then each other reading as "fà: hair; …", one per line:
+    /// Flutter's `[entry.reading, ...entry.dictionaryGlosses]` for a component's alert.
+    public var standaloneLines: [String] {
+        ([primary.reading] + primary.glosses + alternatives.map { "\($0.reading): \($0.glosses.joined(separator: "; "))" })
+            .filter { !$0.isEmpty }
+    }
+}

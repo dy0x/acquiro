@@ -1,13 +1,17 @@
 import Testing
 import DictionaryKit
+import Foundation
 
 /// Stand-ins for sections later slices add, so the rules run with more than Meaning.
 private enum Section: Hashable, Sendable { case meaning, characters, ai }
 
-@Test func meaningIsTheOnlySectionSoNoPickerShows() {
-    let state = SectionState(available: DefinitionSection.available)
-    #expect(state.active == .meaning)
-    #expect(!state.showsPicker)
+/// Flutter's `_visibleSections`: Characters for every Chinese selection, after Meaning.
+@Test func chineseOffersCharactersAfterMeaningSoThePickerShows() {
+    let chinese = SectionState(available: DefinitionSection.available(isChinese: true))
+    #expect(chinese.available == [.meaning, .characters])
+    #expect(chinese.active == .meaning)
+    #expect(chinese.showsPicker)
+    #expect(!SectionState(available: DefinitionSection.available(isChinese: false)).showsPicker)
 }
 
 @Test func thePickerShowsOnlyWithTwoOrMoreSections() {
@@ -47,4 +51,20 @@ private enum Section: Hashable, Sendable { case meaning, characters, ai }
     var state = SectionState<Section>(available: [.meaning, .characters])
     state.select(.ai)
     #expect(state.active == .meaning)
+}
+
+private func entry(_ json: String) throws -> DictionaryEntry {
+    try JSONDecoder().decode(DictionaryEntry.self, from: Data(json.utf8))
+}
+
+/// The line under each character of a longer word: reading and first meaning only.
+@Test func aCharacterSummaryIsTheReadingAndFirstMeaning() throws {
+    let holy = try entry(#"{"term":"圣","senses":[{"reading":"shèng","glosses":["holy","sacred"]},{"reading":"shēng","glosses":["x"]}],"frequencies":[]}"#)
+    #expect(holy.characterSummary == "shèng · holy")
+}
+
+/// A component's alert lists the reading, every meaning, then other readings with theirs.
+@Test func standaloneLinesListEveryReadingAndMeaning() throws {
+    let hair = try entry(#"{"term":"发","senses":[{"reading":"fā","glosses":["to send","to emit"]},{"reading":"fà","glosses":["hair","Taiwan pr. [fa3]"]}],"frequencies":[]}"#)
+    #expect(hair.standaloneLines == ["fā", "to send", "to emit", "fà: hair; Taiwan pr. [fa3]"])
 }
