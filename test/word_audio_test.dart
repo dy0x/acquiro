@@ -97,12 +97,15 @@ void main() {
       await tester.pumpWidget(
         _AudioTestApp(home: const Scaffold(body: WordAudioView())),
       );
-      await tester.tap(find.byType(NativeMenuButton<String?>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Male voice · zh-TW · Male').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Checking Mandarin voices…'), findsNothing);
-      pending.complete([]);
+      expect(find.text('Checking voices…'), findsOneWidget);
+      pending.complete([
+        {
+          'id': 'male',
+          'name': 'Male voice',
+          'language': 'zh-TW',
+          'gender': 'Male',
+        },
+      ]);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Preview voice'));
       await tester.pumpAndSettle();
@@ -151,7 +154,7 @@ void main() {
     (tester) async {
       voice = null;
       await showAudio(tester);
-      expect(find.text('No Mandarin voice installed.'), findsOneWidget);
+      expect(find.text('No Mandarin voice installed'), findsOneWidget);
       await tester.tap(find.byTooltip('Play word'));
       expect(calls.where((call) => call.method == 'speak'), isEmpty);
       expect(find.text('Open Settings'), findsNothing);
