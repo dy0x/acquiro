@@ -105,3 +105,23 @@ import Testing
     }
     #expect(ToneColors.color(tone: 0, onDarkPage: false) == nil)
 }
+
+/// Flutter's search_highlight_contrast_test: text, secondary text and every tone colour stay
+/// readable on the search wash, and the wash is not the theme's own highlight.
+@Test func searchHighlightKeepsTextReadable() throws {
+    func luminance(_ c: SRGBColor) -> Double {
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
+    }
+    for theme in ReadingTheme.allCases where theme != .system {
+        let palette = try #require(theme.palette())
+        let dark = luminance(palette.background) < 0.1
+        let wash = SearchHighlight.color(onDarkPage: dark)
+        let foregrounds = [palette.text, palette.muted] + (1...5).compactMap { ToneColors.color(tone: $0, onDarkPage: dark) }
+        for colour in foregrounds {
+            let a = luminance(colour), b = luminance(wash)
+            #expect((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5, "\(colour) on \(theme)")
+        }
+        #expect(wash != palette.highlight)
+    }
+}

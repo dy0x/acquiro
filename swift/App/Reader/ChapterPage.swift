@@ -1,5 +1,6 @@
 import BibleKit
 import LibraryKit
+import SearchKit
 import SettingsKit
 import SwiftUI
 
@@ -63,6 +64,8 @@ struct VerseRow: View {
         // Pinyin sits in a taller line above the characters, as Flutter's `height: 2.8`.
         let lineHeight = chineseSize * (settings.showPinyin ? 2.8 : 1.9)
         let parallel = settings.showEnglish
+        let englishMatches = englishMatches
+        let showsEnglish = parallel || revealed || !englishMatches.isEmpty
         let indent = numberWidth + 14
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 14) {
@@ -75,9 +78,9 @@ struct VerseRow: View {
                 LookupVerseText(verse: verse, pointSize: chineseSize, lineHeight: lineHeight, plainTap: toggleEnglish)
                 if parallel { tag("和合本", height: lineHeight) }
             }
-            if parallel || revealed {
+            if showsEnglish {
                 HStack(alignment: .top, spacing: 8) {
-                    englishText(metrics: metrics, parallel: parallel)
+                    englishText(metrics: metrics, parallel: parallel, matches: englishMatches)
                     if parallel { tag("BSB", height: nil) }
                 }
                 .padding(.leading, indent)
@@ -98,19 +101,27 @@ struct VerseRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.savedVerses.isSaved(LibraryReference(verse.reference))
             ? "Verse \(verse.reference.number), saved" : "Verse \(verse.reference.number)")
-        .accessibilityValue((parallel || revealed) && english != nil ? "\(verse.text). English: \(english?.text ?? "")" : verse.text)
-        .accessibilityAddTraits(parallel ? [] : .isButton)
-        .accessibilityHint(parallel ? "" : revealed ? "Hides the English" : "Shows the English")
+        .accessibilityValue(showsEnglish && english != nil ? "\(verse.text). English: \(english?.text ?? "")" : verse.text)
+        .accessibilityAddTraits(togglesEnglish ? .isButton : [])
+        .accessibilityHint(togglesEnglish ? revealed ? "Hides the English" : "Shows the English" : "")
     }
 
+    /// English that matched the search opened here shows, highlighted, as in Flutter.
+    private var englishMatches: [Range<Int>] {
+        english.flatMap { model.searchScope?.ranges(in: $0.text, of: $0.reference) } ?? []
+    }
+
+    /// A tap reveals or hides the English only when nothing else holds it on screen.
+    private var togglesEnglish: Bool { !settings.showEnglish && englishMatches.isEmpty }
+
     private func toggleEnglish() {
-        guard !settings.showEnglish, english != nil else { return }
+        guard togglesEnglish, english != nil else { return }
         withAnimation(.easeOut(duration: 0.22)) { revealed.toggle() }
     }
 
-    private func englishText(metrics: ReaderMetrics, parallel: Bool) -> some View {
+    private func englishText(metrics: ReaderMetrics, parallel: Bool, matches: [Range<Int>]) -> some View {
         let size = metrics.scaled(settings.englishTextSize.points)
-        return Text(english?.text ?? "Verse unavailable.")
+        return Text(AttributedString(english?.text ?? "Verse unavailable.", highlighting: matches, with: colors.searchHighlight))
             .font(.system(size: size))
             .lineSpacing(size * 0.4)
             .foregroundStyle(parallel ? colors.text : colors.muted)

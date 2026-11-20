@@ -13,8 +13,8 @@ private func bundled(_ file: String, _ version: BibleVersion, _ parser: some Bib
     try Bible(contentsOf: assets.appendingPathComponent(file), version: version, parser: parser)
 }
 
-/// The real CUV and BSB, parsed and indexed once for every test in this file.
-private let bundledIndex: SearchIndex = {
+/// The real CUV and BSB, parsed and indexed once for every test in this target.
+let bundledIndex: SearchIndex = {
     let cuv = try! bundled("CUVS.txt", .cuv, CUVParser())
     let bsb = try! bundled("bsb.txt", .bsb, BSBParser())
     return SearchIndex(reading: cuv, english: bsb)

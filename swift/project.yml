@@ -65,6 +65,8 @@ targets:
         product: LibraryKit
       - package: AcquiroCore
         product: AboutKit
+      - package: AcquiroCore
+        product: SearchKit
     info:
       path: App/Info.plist
       properties:

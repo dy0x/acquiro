@@ -1,11 +1,12 @@
 import SettingsKit
 import SwiftUI
 
-/// The top-level sections, in tab bar order. Search and Listen join as later milestones
-/// land: add a case here and a `Tab` in `AppShell`. `AppModel.tab` holds the selection.
+/// The top-level sections, in tab bar order. Listen joins in a later milestone: add a
+/// case here and a `Tab` in `AppShell`. `AppModel.tab` holds the selection.
 enum AppTab: Hashable {
     case bible
     case more
+    case search
 }
 
 struct AppShell: View {
@@ -19,6 +20,10 @@ struct AppShell: View {
             }
             Tab("More", systemImage: "ellipsis", value: AppTab.more) {
                 MoreTab()
+            }
+            // The search role sets the tab apart at the end of the bar and puts its field there.
+            Tab(value: AppTab.search, role: .search) {
+                SearchTab()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
