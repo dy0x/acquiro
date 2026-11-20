@@ -157,3 +157,21 @@ extension ExtendedSettings {
         Self(values: source.merging(changes) { _, new in new })
     }
 }
+
+extension ExtendedSettings {
+    /// The chosen Mandarin voice, by system identifier. Changes only that key. Other stored keys
+    /// the settings model knows keep their values, including ones it could not read. The result is
+    /// rebuilt through `init(values:)`, which keeps only the model's own keys.
+    public func selectingMandarinVoice(_ id: String) -> Self {
+        updating(["mandarinVoiceId": .string(id)])
+    }
+}
+
+extension CodableStore<ExtendedSettings> {
+    /// Saves the chosen Mandarin voice and nothing else. Like the position-only save, this is
+    /// a narrow write: the migration treats every stored key as the user's choice. A store
+    /// that cannot be read throws and is left untouched, so a corrupt value is never replaced.
+    @MainActor public func saveMandarinVoiceID(_ id: String) throws {
+        try save((try load() ?? ExtendedSettings()).selectingMandarinVoice(id))
+    }
+}

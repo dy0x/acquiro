@@ -68,7 +68,7 @@ Group B (proposed): word study, offline.
 | --- | --- | --- |
 | 24 definition-panel-research | Inventory of the Flutter word panel and a grouping of what is left. Documentation only. | This PR |
 | 25 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data, with licence notices. Package only. | Proposed |
-| 26 word-audio-core | `WordAudioKit`: Mandarin voice selection and a speaker protocol. Package, plus a small `AVSpeechSynthesizer` adapter. | Proposed |
+| 26 word-audio-core | `WordAudioKit`: Mandarin voice selection and a speaker protocol. Package, plus a small `AVSpeechSynthesizer` adapter. Branch `swift-rewrite/28-word-audio-core`. | This PR |
 | 27 study-links | External dictionary links (Pleco, Wiktionary, MDBG) in `DictionaryKit` and the `plecoapi` query scheme. Branch `swift-rewrite/29-study-links`. | This PR |
 | 28 panel-sections | Section strip, Save verse and External sources in the definition sheet. | Proposed |
 | 29 characters-ui | The Characters section. | Proposed |
