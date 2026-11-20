@@ -6,7 +6,6 @@ public enum ReadingMode: String, CaseIterable, Sendable { case verse, paragraph 
 public enum ReadingTheme: String, CaseIterable, Sendable {
     case system, light, sepia, dark, black
 }
-public enum ReaderAccent: String, CaseIterable, Sendable { case ink, plum, teal, umber, slate }
 public enum ReaderFont: String, CaseIterable, Sendable {
     case system, sans, serif
     /// Flutter family identifiers; the app layer maps these to bundled fonts.

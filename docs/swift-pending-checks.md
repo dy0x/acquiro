@@ -10,10 +10,21 @@ The phone has the build from commit `618beef` (everything in "Verified by the ow
 
 ### Queued fixes from the owner's round 1 (not built yet unless a slice says so)
 - Hold a word for the small dictionary popup: slice 40.
-- More accent colours, standard and pastel, and a better picker.
+- More accent colours, standard and pastel, and a better picker: slice 42 (below).
 - External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco).
 - Verses a version leaves out (Matthew 17:21 and others in the BSB) show the KJV text, tagged KJV, instead of "BSB verse unavailable."
 - AI Powered on by default and Examples retry: slice 41 (below).
+
+### Accent colours and picker (slice 42, branch `swift-rewrite/42-accent-palette`)
+Reader settings → Accent now has Classic (the old five), Standard and Pastel groups and a live preview. Contrast is checked by tests; nothing here has been seen on a screen.
+- [ ] Look at each group on each theme (System light, System dark, Light, Sepia, Dark, Black): every chip is a clear, distinct colour with its name underneath. Pastels look pale on every page, including Sepia and Black.
+- [ ] Pick a pastel (say Rose) on Light, then on Sepia: the passage title, the selected chapter in the passage sheet, active controls (toggles, checkmarks, the AI picker) and the selected word's wash and underline use a deeper rose that reads easily. Switch to Dark and Black: the same items use the pale rose itself.
+- [ ] Pick a standard colour (Gold, then Red): the selected word's wash is still clearly visible, does not look like a search match, and tone-coloured pinyin and characters stay readable on it.
+- [ ] The selected chip shows a ring, a small checkmark badge and a bold name; the old choice loses all three.
+- [ ] The preview at the top of the section (约翰福音, a chapter chip, 神爱世人 with 爱 marked) matches the reader behind the sheet when you change accent or theme.
+- [ ] At the medium detent the reader stays visible behind the sheet and the sheet scrolls to the pastel group.
+- [ ] Largest text size (Settings → Accessibility → Larger Text): the chips wrap onto more rows without sideways scrolling, names stay legible, and the preview stacks onto two lines.
+- [ ] Quit and reopen the app: the chosen accent is kept.
 
 ### AI default and Examples retry (slice 41, branch `swift-rewrite/41-ai-defaults-retry`)
 From the owner's first test of the AI section with Apple on-device AI. Nothing here has been seen on a screen. No API key is needed.
