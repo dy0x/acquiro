@@ -25,6 +25,7 @@ func bundledIntegrity(english: Bool) throws {
     print("BibleKit \(english ? "BSB" : "CUV") parse and assemble: \(start.duration(to: .now))")
     #expect(bible.books.map { $0.id.rawValue } == expectedIDs)
     #expect(bible.books.map(\.chapterCount) == expectedChapters)
+    #expect(bible.books.allSatisfy { $0.chapterCount == $0.id.canonicalChapterCount })
     #expect(bible.books.map { $0.chapters.reduce(0) { $0 + $1.verses.count } } == (english ? bsbCounts : cuvCounts))
     #expect(bible.books.prefix(39).allSatisfy { $0.metadata.group == .oldTestament })
     #expect(bible.books.suffix(27).allSatisfy { $0.metadata.group == .newTestament })

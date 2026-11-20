@@ -25,9 +25,9 @@ default; the app layer resolves it and bundles/maps the Noto fonts later.
 Flutter has no persisted reader line-spacing preference. Its fixed layout
 spacing is an app-layer concern.
 
-ReadingPosition validates canonical abbreviations from kBookMetadata and chapter
-bounds. It stores a chapter, not a verse, and does not implement bookmark tabs.
-The reader slice must adapt it to BibleKit's reference type once available and
-replace the temporary local chapter table. A missing/invalid position is nil;
-the reader chooses its opening passage. System theme likewise has no fixed
-palette: the app resolves light/dark appearance before requesting colours.
+ReadingPosition holds a BibleKit `BookID` and a chapter within that book's canonical
+range (`BookID.canonicalChapterCount`), and is stored under its Flutter abbreviation.
+It stores a chapter, not a verse, and does not implement bookmark tabs. A missing or
+invalid position is nil; `Bible.openingChapter(for:)` then opens Genesis 1. The reader
+saves the position on every chapter change. System theme has no fixed palette: the app
+resolves light/dark appearance before requesting colours.
