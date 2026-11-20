@@ -59,6 +59,10 @@ Group A: search, saved verses and More.
 | 20 search-ui | The Search tab. | To do |
 | 21 more-tab | The More tab: app version, Saved Verses list (open, swipe to remove, undo), Reader settings and Data from the old app, Acknowledgements with the full OFL text, Privacy Policy. | This PR |
 
+### Before any release
+
+The Privacy Policy shown in More (`assets/legal/privacy_policy.txt`) is the Flutter app's, and it is false for the Swift app: saved verses are kept between launches, API keys will be stored in the Keychain, and the Listen, AI and network features it describes are not built yet. Rewrite it before any release build.
+
 ## Later milestones
 
 3. **The rest of Milestone 3.** The groups after group A, each with its own iPhone gate.

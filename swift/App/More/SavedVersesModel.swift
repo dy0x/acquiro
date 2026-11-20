@@ -3,8 +3,10 @@ import LibraryKit
 import Observation
 import SettingsKit
 
-/// The saved verses store as the Saved Verses list uses it: rows, removal and one undo.
-/// A store that cannot be read is shown as such and never written, so nothing in it is lost.
+/// The one owner of the saved verses store, held by `AppModel`: the Saved Verses list's
+/// rows, removal and one undo. Saving from the reader belongs here too. Every write starts
+/// from what the store holds now, never a cached copy, so no write undoes another. A store
+/// that cannot be read is shown as such and never written, so nothing in it is lost.
 @Observable @MainActor final class SavedVersesModel {
     private(set) var rows: [SavedVerseRow] = []
     private(set) var isUnreadable = false
@@ -14,12 +16,11 @@ import SettingsKit
 
     struct UndoToken: Equatable {
         let id: Int
-        fileprivate let previous: ReferenceCollection
+        fileprivate let removal: ReferenceRemoval
         static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
     }
 
     private let store: any CodableStore<ReferenceCollection>
-    private var collection: ReferenceCollection?
     private var bible: Bible?
     private var removals = 0
 
@@ -29,26 +30,19 @@ import SettingsKit
     func load(checkingAgainst bible: Bible) {
         self.bible = bible
         undo = nil
-        do {
-            collection = try store.load()?.resolving(using: bible)
-            isUnreadable = false
-        } catch {
-            collection = nil
-            isUnreadable = true
-        }
-        rows = collection?.savedVerseRows ?? []
+        rows = current()?.savedVerseRows ?? []
     }
 
     func remove(_ id: SavedVerseRow.ID) {
-        guard !isUnreadable, let collection, let updated = collection.removing(id: id, bible: bible),
-              save(updated) else { return }
+        guard let (updated, removal) = current()?.removing(id: id, bible: bible), save(updated) else { return }
         removals += 1
-        undo = UndoToken(id: removals, previous: collection)
+        undo = UndoToken(id: removals, removal: removal)
     }
 
-    /// Puts back the verse the last removal took, in its old place.
+    /// Puts back the verse the last removal took, in its old place, keeping anything
+    /// saved since.
     func undoRemoval() {
-        guard let undo, save(undo.previous) else { return }
+        guard let undo, let restored = current()?.restoring(undo.removal, bible: bible), save(restored) else { return }
         self.undo = nil
     }
 
@@ -57,9 +51,22 @@ import SettingsKit
         if undo == token { undo = nil }
     }
 
+    /// The store as it is now, checked against the Bible. Nil when empty or unreadable;
+    /// an unreadable store is flagged and the rows cleared.
+    private func current() -> ReferenceCollection? {
+        do {
+            let collection = try store.load()
+            isUnreadable = false
+            return bible.flatMap { collection?.resolving(using: $0) } ?? collection
+        } catch {
+            isUnreadable = true
+            rows = []
+            return nil
+        }
+    }
+
     private func save(_ updated: ReferenceCollection) -> Bool {
         do { try store.save(updated) } catch { return false }
-        collection = updated
         rows = updated.savedVerseRows
         return true
     }
