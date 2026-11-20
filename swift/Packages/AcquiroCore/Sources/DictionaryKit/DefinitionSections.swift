@@ -1,0 +1,70 @@
+/// A top-level section of the definition sheet, as a chip in Flutter's section strip.
+///
+/// Only Meaning is built. External sources are not a section: Flutter lists them at the
+/// bottom of Meaning. A new section is a case here, its place in `available`, and its view
+/// in the sheet's content switch; the picker appears by itself once two are available.
+public enum DefinitionSection: Hashable, Sendable {
+    case meaning
+
+    /// The chip label, as Flutter's `_SectionChip`.
+    public var title: String {
+        switch self {
+        case .meaning: "Meaning"
+        }
+    }
+
+    /// The sections a selection offers, in the strip's order. Flutter's `_visibleSections`
+    /// is Meaning, then Characters for Chinese, then Images and AI when AI features are on.
+    public static var available: [DefinitionSection] { [.meaning] }
+}
+
+/// Which section the sheet shows, following Flutter's `DefinitionPanelController`.
+///
+/// Opening the sheet goes back to the first section (`openPanel` defaults to the
+/// dictionary). While the sheet stays open, moving to another word keeps the reader's
+/// choice; in Flutter that is previous and next. Here the reader stays live behind the
+/// sheet, so tapping another word while it is open counts as moving too. If the chosen
+/// section is not offered for the new word, the first one shows, and the choice comes
+/// back when a word offers it again.
+///
+/// Generic so the rules can be tested with more than the one section built so far.
+public struct SectionState<Section: Hashable & Sendable>: Equatable, Sendable {
+    /// The sections offered for the current word, never empty. The first is the default.
+    public private(set) var available: [Section]
+    private var chosen: Section
+
+    /// `available` must not be empty; its first section is shown.
+    public init(available: [Section]) {
+        precondition(!available.isEmpty, "A definition sheet always has a section")
+        self.available = available
+        chosen = available[0]
+    }
+
+    /// The section to show.
+    public var active: Section { available.contains(chosen) ? chosen : available[0] }
+
+    /// Flutter shows the strip only when there is more than one section.
+    public var showsPicker: Bool { available.count > 1 }
+
+    /// The sheet opened on a word: back to the first section.
+    public mutating func opened(offering sections: [Section]) {
+        replaceAvailable(with: sections)
+        chosen = available[0]
+    }
+
+    /// Another word while the sheet stays open: the choice is kept.
+    public mutating func moved(offering sections: [Section]) {
+        replaceAvailable(with: sections)
+    }
+
+    /// The reader picked a section. A section the word does not offer is ignored.
+    public mutating func select(_ section: Section) {
+        guard available.contains(section) else { return }
+        chosen = section
+    }
+
+    private mutating func replaceAvailable(with sections: [Section]) {
+        precondition(!sections.isEmpty, "A definition sheet always has a section")
+        available = sections
+    }
+}

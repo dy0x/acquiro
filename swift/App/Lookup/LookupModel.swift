@@ -44,6 +44,9 @@ struct RevealRequest: Equatable {
     private(set) var reveal: RevealRequest?
     private(set) var canSelectPrevious = false
     private(set) var canSelectNext = false
+    /// The section the sheet shows and the ones it offers. Opening the sheet goes back to
+    /// Meaning; another word while it is open keeps the reader's choice, as in Flutter.
+    private(set) var sections = SectionState(available: DefinitionSection.available)
 
     @ObservationIgnored private var dictionary: ChineseDictionary?
     @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
@@ -195,6 +198,9 @@ struct RevealRequest: Equatable {
     }
 
     private func show(_ selection: WordSelection) {
+        // Sections will depend on the word (Characters for Chinese) and on AI settings.
+        let offered = DefinitionSection.available
+        if isPresented { sections.moved(offering: offered) } else { sections.opened(offering: offered) }
         self.selection = selection
         isPresented = true
         updateSteps()

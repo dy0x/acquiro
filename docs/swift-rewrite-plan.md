@@ -70,7 +70,7 @@ Group B (proposed): word study, offline.
 | 26 word-audio-core | `WordAudioKit`: Mandarin voice selection and a speaker protocol. Package, plus a small `AVSpeechSynthesizer` adapter. Branch `swift-rewrite/28-word-audio-core`. | This PR |
 | 25 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data, with licence notices. Package only. Branch `swift-rewrite/27-components-data`. | This PR |
 | 27 study-links | External dictionary links (Pleco, Wiktionary, MDBG) in `DictionaryKit` and the `plecoapi` query scheme. Branch `swift-rewrite/29-study-links`. | This PR |
-| 28 panel-sections | Section strip, Save verse and External sources in the definition sheet. | Proposed |
+| 28 panel-sections | Section state in `LookupModel` (the picker appears once a second section exists), Save verse in the verse context header, and External sources under Meaning. Branch `swift-rewrite/31-panel-sections`. | This PR |
 | 29 characters-ui | The Characters section. | Proposed |
 | 30 word-audio-ui | Pronounce button, voice picker and More → Audio. | Proposed |
 | 31 gate-4 | iPhone gate for group B. Left open for the owner. | Proposed |

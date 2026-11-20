@@ -72,3 +72,60 @@ private func dartWords() throws -> [DartWord] {
     #expect(percentEncodedComponent("e\u{301}") == "e%CC%81")
     #expect(percentEncodedComponent("") == "")
 }
+
+// MARK: The sheet's list and opening a row
+
+@Test func anEmptyOrBlankSelectionHasNoLinks() {
+    #expect(ExternalSourceLink.links(for: .chinese, selectedText: "").isEmpty)
+    #expect(ExternalSourceLink.links(for: .chinese, selectedText: " \n").isEmpty)
+    #expect(ExternalSourceLink.links(for: .chinese, selectedText: "神") == ExternalSourceLink.links(for: .chinese, query: "神"))
+}
+
+/// Records the system calls `open(canOpen:open:)` makes, in order.
+@MainActor private final class FakeSystem {
+    var openable: Set<URL> = []
+    var opens: Set<URL> = []
+    var calls: [String] = []
+
+    func canOpen(_ url: URL) -> Bool { calls.append("can \(url.scheme ?? "")"); return openable.contains(url) }
+    func open(_ url: URL) async -> Bool { calls.append("open \(url.scheme ?? "")"); return opens.contains(url) }
+}
+
+private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceLink.links(for: .chinese, query: "神").first) }
+
+@MainActor @Test func plecoOpensWhenInstalled() async throws {
+    let link = try pleco()
+    let system = FakeSystem()
+    system.openable = [link.url]
+    system.opens = [link.url]
+    #expect(await link.open(canOpen: system.canOpen, open: system.open) == link.url)
+    #expect(system.calls == ["can plecoapi", "open plecoapi"])
+}
+
+/// Not installed: `canOpenURL` says no, so the Pleco address is never tried.
+@MainActor @Test func mdbgOpensWhenPlecoIsMissing() async throws {
+    let link = try pleco()
+    let system = FakeSystem()
+    system.opens = [try #require(link.fallbackURL)]
+    #expect(await link.open(canOpen: system.canOpen, open: system.open) == link.fallbackURL)
+    #expect(system.calls == ["can plecoapi", "open https"])
+}
+
+/// Flutter falls back when the open itself fails, too.
+@MainActor @Test func mdbgOpensWhenOpeningPlecoFails() async throws {
+    let link = try pleco()
+    let system = FakeSystem()
+    system.openable = [link.url]
+    system.opens = [try #require(link.fallbackURL)]
+    #expect(await link.open(canOpen: system.canOpen, open: system.open) == link.fallbackURL)
+    #expect(system.calls == ["can plecoapi", "open plecoapi", "open https"])
+}
+
+/// A web row has no fallback: if Safari cannot take it, nothing else opens.
+@MainActor @Test func aWebRowWithoutFallbackOpensOnlyItself() async throws {
+    let wiktionary = try #require(ExternalSourceLink.links(for: .chinese, query: "神").first { $0.label == "Wiktionary" })
+    let system = FakeSystem()
+    system.openable = [wiktionary.url]
+    #expect(await wiktionary.open(canOpen: system.canOpen, open: system.open) == nil)
+    #expect(system.calls == ["can https", "open https"])
+}

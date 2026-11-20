@@ -6,6 +6,12 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Definition sheet: Save verse and External sources (slice 28, branch `31-panel-sections`)
+- [ ] External sources: Pleco opens in Pleco when it is installed, and MDBG opens in Safari when it is not.
+- [ ] Wiktionary and MDBG open in Safari on the selected word.
+- [ ] Save verse in the sheet matches the hold menu: saving in one shows as saved in the other (bookmark under the verse number, "Saved" in the sheet), and a second tap removes it.
+- [ ] The sheet scrolls to External sources at the resting height and at the largest text sizes, and the Save verse button stays readable beside the heading.
+
 ### English versions (slice 30)
 - [ ] Reader settings → English version: switch between King James Version and Berean Standard Bible; the English lines and their tag (KJV, BSB) change without a relaunch.
 - [ ] A verse missing in one version: Matthew 17:21 with the BSB reads "BSB verse unavailable." with Show English on, and "Verse unavailable." when tapped with it off. With the KJV every Chinese verse has English.
