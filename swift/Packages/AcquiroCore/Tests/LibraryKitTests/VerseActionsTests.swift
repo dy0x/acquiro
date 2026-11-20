@@ -158,3 +158,17 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     }
     #expect(store.writes == 0)
 }
+
+/// The definition sheet saves the selected word's verse from its reference and text; the
+/// hold menu must see that as the same saved verse and remove it.
+@MainActor @Test func aVerseSavedFromTheSheetIsRemovedFromTheHoldMenu() throws {
+    let bible = try oneVerseBible()
+    let reference = try #require(bible.verseReference(book: .gen, chapter: 1, number: 1))
+    let verse = try #require(bible.verse(reference))
+    let editor = SavedVersesEditor(store: FlakyStore())
+    let fromSheet = ReaderVerse(reference: LibraryReference(verse.reference), text: verse.text)
+    #expect(try editor.toggle(fromSheet, bible: bible).change == .saved)
+    let (after, change) = try editor.toggle(ReaderVerse(verse), bible: bible)
+    #expect(change == .removed)
+    #expect(after.records.isEmpty)
+}
