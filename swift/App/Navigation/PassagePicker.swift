@@ -78,6 +78,7 @@ struct PassagePicker: View {
             .readerBackground(colors)
         }
         .presentationBackground(colors.paintsBackground ? AnyShapeStyle(colors.background) : AnyShapeStyle(.background))
+        .sheetAppearance()
     }
 
     @ViewBuilder private func row(_ book: BookID) -> some View {

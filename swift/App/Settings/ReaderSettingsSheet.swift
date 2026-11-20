@@ -86,6 +86,9 @@ struct ReaderSettingsSheet: View {
                 }
                 .listRowBackground(grouped?.row)
             }
+            // A new Form per theme: list rows otherwise kept the background they were
+            // first drawn with when the theme changed under an open sheet.
+            .id(model.settings.theme)
             .scrollContentBackground(grouped == nil ? .automatic : .hidden)
             .background { grouped?.background.ignoresSafeArea() }
             .navigationTitle("Reader settings")
@@ -100,6 +103,7 @@ struct ReaderSettingsSheet: View {
         .presentationDetents([.medium, .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .presentationBackground(grouped.map { AnyShapeStyle($0.background) } ?? AnyShapeStyle(.background))
+        .sheetAppearance()
     }
 
     private func setting<Value>(_ keyPath: WritableKeyPath<ReaderSettings, Value>) -> Binding<Value> {
