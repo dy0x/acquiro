@@ -9,11 +9,42 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 The phone has the build from commit `618beef` (everything in "Verified by the owner" and below, installed as Acquiro Dev; the TestFlight app is untouched).
 
 ### Queued fixes from the owner's round 1 (not built yet unless a slice says so)
-- Hold a word for the small dictionary popup: slice 40.
+- Hold a word for the small dictionary popup: slice 40 (below).
 - More accent colours, standard and pastel, and a better picker: slice 42 (below).
-- External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco).
+- External sources open in an in-app Safari sheet instead of leaving the app (Pleco still opens Pleco): slice 43 (below).
 - Verses a version leaves out (Matthew 17:21 and others in the BSB) show the KJV text, tagged KJV, instead of "BSB verse unavailable."
 - AI Powered on by default and Examples retry: slice 41 (below).
+
+### In-app Safari for external sources (slice 43, branch `swift-rewrite/43-in-app-safari`)
+Wiktionary and MDBG now open in a Safari sheet over the app instead of leaving it. Nothing here has been seen on a screen; the routing rule is unit tested, the presentation is not. Under Meaning → External sources.
+- [ ] Tap Wiktionary: Safari opens as a sheet over the app, on the word's page, with Done at the top. Tap Done: you are back on the same word, with the definition sheet at the height it had and the Meaning tab scrolled where it was. Nothing reloads and the word does not change.
+- [ ] Same for MDBG.
+- [ ] Open a page, then swipe it down: it dismisses and you are back on the same word and sheet position. (If it will not swipe, say so; Done must work either way.)
+- [ ] Pleco installed: tapping Pleco still opens the Pleco app on the word. Switching back to Acquiro leaves the sheet as it was.
+- [ ] Pleco not installed: tapping Pleco opens MDBG in the Safari sheet (not in the Safari app).
+- [ ] With the definition sheet pulled up to full height, and again at its resting height: Wiktionary opens over it and Done returns to the same height.
+- [ ] Each theme (System light, System dark, Sepia, Dark, Black): the Safari sheet's bar is light on System light and Sepia, and dark on Dark and Black, and everything on it is readable. The bar is not tinted in the theme's colour on purpose (iOS 26 deprecates it).
+- [ ] The AI section did not restart: with AI on, ask for an Explain, switch to Meaning, open a link and return, switch back to AI. The answer is still there, and with a cloud key the provider's usage page shows no extra request. (Apple on-device: it does not run again.)
+- [ ] Open a link, return, step to the next word and back with the arrows: lookups and the audio button behave as before. Start the pronounce button, then open a link: note whether the audio keeps playing or stops (the sheet's audio only stops when it closes or the word changes, so it should keep playing).
+- [ ] Works the same after visiting the Characters tab and returning to Meaning, and after a word with no dictionary entry (its links still show). The links live under Meaning only; the Characters tab has none.
+- [ ] The Safari sheet shows only the page for the selected word (the word is in the address; nothing else from the app is).
+
+### Hold a word: small dictionary popup (slice 40, branch `swift-rewrite/40-hold-peek`)
+Nobody has seen the card or tried the gesture; the gesture choices below are reasoned from the code, not tested.
+- [ ] Hold a Chinese word for about a third of a second: one medium haptic, the word gets the same mark a tap draws, and a card appears just above the finger with the word, its pinyin, the frequency pills (e.g. "Bible #19", "Daily life #1,896") and numbered meanings. It fades and grows in quickly; it does not slide in from somewhere else. A short entry gives a short card (it hugs its content, up to 220 pt).
+- [ ] Keep holding and slide along the line, then down onto the next line and into the next verse: the card and the mark follow each word, with a light tick per new word and no second heavy haptic. The page does not scroll or change chapter while sliding.
+- [ ] Slide onto punctuation or a gap mid-hold: the card and the mark both hide; slide back onto a word and they return. (Flutter kept the card up here.)
+- [ ] Hold still on a word, then release, with Show English off and again with it on: the card and the mark vanish at once, the sheet does not open, and the English does not toggle. No word stays marked.
+- [ ] Hold punctuation, a gap, the blank end of a short verse, or a character with no dictionary entry, then release: no card, no haptic, and the release behaves as an ordinary tap there did before (with Show English off, it reveals the English). Dragging from there scrolls the page as normal.
+- [ ] After each kind of hold above, scroll the chapter and swipe to the next chapter: both still work.
+- [ ] Hold a word in the top lines: the card goes below the finger. Hold near the bottom, the left edge and the right edge: the card stays fully on screen, 12 pt from the sides, clear of the navigation bar, the tab bar and the chapter buttons.
+- [ ] With the definition sheet open at its resting height, hold a word in the reader: the card appears, stays above the sheet (shorter if it has to), and the sheet keeps its own word; after release the sheet's word is marked again.
+- [ ] Each theme (System light and dark, Sepia, Dark, Black): the card reads as a raised surface with a soft shadow; on Black it is visibly lighter than the page.
+- [ ] Largest text size (Settings → Accessibility → Larger Text, maximum): the card stays at most 220 pt tall and long meanings fade out at the bottom rather than overflowing. Note whether the header leaves enough room for meanings.
+- [ ] Tone colours on: the word in the card is tone-coloured; off: plain. Pinyin on and off in the reader: the card shows the reading either way.
+- [ ] Hold the verse number, or anywhere in the column under it beside the Chinese text: Copy Verse, Share…, Save Verse (or Remove) still appear, with the reference preview. Holding the English line also gives the menu. Holding the Chinese text never does.
+- [ ] Tap a word: the sheet opens as before. Tap off a word: the English toggles as before. Tap a word straight after a hold: it opens the sheet (the hold only swallows its own release).
+- [ ] Scroll quickly through a chapter and swipe between chapters, starting on Chinese text: both work as before and never show a card.
 
 ### Characters: missing parts (slice 45, branch `swift-rewrite/45-missing-parts`)
 From the owner's screenshot of 要有: 有 showed a bare "?" beside the 月 chip and "Some components are unknown." The dictionary has `？` where 𠂇 (U+20087) belongs. 61 Bible characters now carry a hand-checked decomposition (list in `docs/licenses/character-component-overrides.md`); the rest that stay unknown are drawn as a muted chip. Logic is tested; nothing here has been seen on a screen.

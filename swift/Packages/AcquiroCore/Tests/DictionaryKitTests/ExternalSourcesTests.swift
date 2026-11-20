@@ -129,3 +129,43 @@ private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceL
     #expect(await wiktionary.open(canOpen: system.canOpen, open: system.open) == nil)
     #expect(system.calls == ["can https", "open https"])
 }
+
+// MARK: Which addresses open in the app's Safari sheet
+
+/// `SFSafariViewController` raises an exception for a non-web address, so the gate is tested
+/// without any UI: web addresses go in-app, everything else goes to the system.
+@Test(arguments: [
+    "https://en.wiktionary.org/wiki/%E7%A5%9E",
+    "http://example.com/page",
+    "HTTPS://en.wiktionary.org/wiki/x",
+    "Http://example.com",
+]) func webAddressesOpenInApp(_ address: String) throws {
+    #expect(ExternalSourceLink.opensInApp(try #require(URL(string: address))))
+}
+
+@Test(arguments: [
+    "plecoapi://x-callback-url/s?q=%E7%A5%9E",
+    "mailto:someone@example.com",
+    "tel:+15555550123",
+    "ftp://example.com/file",
+    "file:///etc/hosts",
+    "javascript:alert(1)",
+    "www.mdbg.net/chinese/dictionary",
+    "/chinese/dictionary",
+    "https://",
+    "https:/path-only",
+]) func otherAddressesStayWithTheSystem(_ address: String) throws {
+    let url = try #require(URL(string: address))
+    #expect(!ExternalSourceLink.opensInApp(url))
+}
+
+/// The rows as built: Wiktionary, MDBG and Pleco's MDBG fallback open in the app; Pleco
+/// itself never does, so installed Pleco still opens Pleco.
+@Test func onlyPlecoLeavesTheApp() throws {
+    let links = ExternalSourceLink.links(for: .chinese, query: "神")
+    for link in links {
+        #expect(ExternalSourceLink.opensInApp(link.url) == (link.label != "Pleco"))
+    }
+    let pleco = try #require(links.first { $0.label == "Pleco" })
+    #expect(ExternalSourceLink.opensInApp(try #require(pleco.fallbackURL)))
+}

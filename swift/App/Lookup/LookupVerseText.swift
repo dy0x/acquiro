@@ -9,8 +9,10 @@ extension EnvironmentValues {
     @Entry var lookupChapter: Chapter?
 }
 
-/// A verse's Chinese text with tap-to-lookup, pinyin and tone colours. The verse is
-/// segmented once, off the main actor, when the row appears; until then it draws plain.
+/// A verse's Chinese text with tap-to-lookup, hold-to-peek, pinyin and tone colours. The
+/// verse is segmented once, off the main actor, when the row appears; until then it draws
+/// plain. Tapping a word opens the sheet; holding one shows `WordPeekCard` until the finger
+/// lifts, and the mark follows the held word instead of the sheet's.
 struct LookupVerseText: View {
     let verse: Verse
     let pointSize: CGFloat
@@ -27,7 +29,8 @@ struct LookupVerseText: View {
 
     var body: some View {
         let lookup = model.lookup
-        let selected = lookup.selection.flatMap { $0.verse == verse.reference ? $0.range : nil }
+        let marked = lookup.peekWord ?? lookup.selection
+        let highlight = marked.flatMap { $0.verse == verse.reference ? $0.range : nil }
         ChineseVerseText(
             text: verse.text, pointSize: pointSize, lineHeight: lineHeight, color: colors.uiText, typeface: typeface,
             decoration: ChineseTextDecoration(
@@ -36,13 +39,19 @@ struct LookupVerseText: View {
                 toneColors: settings.toneColoring,
                 darkPage: colors.isDark,
                 pinyinColor: UIColor(colors.muted),
-                highlight: selected,
+                highlight: highlight,
                 accent: UIColor(colors.accent),
                 searchMatches: model.searchScope?.ranges(in: verse.text, of: verse.reference) ?? [],
                 searchColor: UIColor(colors.searchHighlight)),
-            probe: probe)
+            probe: probe,
+            hold: WordHoldTarget(lookup: lookup) { [segmented = segmented, verse = verse] view, point in
+                lookup.heldWord(at: point, in: view, verse: verse, segmented: segmented)
+            })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
+            // Lifting a held finger is not a tap. The flag holds until the next touch-down,
+            // because this can run before the long press's own end action (see `PeekHold`).
+            guard !lookup.holdConsumesTap else { return }
             if !lookup.tap(tap.location, in: probe.view, verse: verse, chapter: chapter, segmented: segmented) {
                 plainTap()
             }
