@@ -83,6 +83,21 @@ struct ReaderSettingsSheet: View {
                 }
                 .listRowBackground(grouped?.row)
 
+                Section {
+                    Picker("English version", selection: Binding { model.englishVersion } set: { model.chooseEnglish($0) }) {
+                        ForEach(EnglishVersion.readable, id: \.self) { version in
+                            LabeledContent(version.displayName, value: version.shortName).tag(version)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("English version")
+                } footer: {
+                    Text("Shown with the Chinese and searched in Search.")
+                }
+                .listRowBackground(grouped?.row)
+
                 Section("Reading aids") {
                     Toggle(isOn: setting(\.showEnglish)) {
                         Text("Show English")

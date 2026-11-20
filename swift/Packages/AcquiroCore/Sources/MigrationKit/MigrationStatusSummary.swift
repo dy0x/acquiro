@@ -178,9 +178,9 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         if extended.source["targetLang"] != nil, extended.language != .chineseCUV {
             lines.append(Line(title: "Reading language", value: languageTitle(extended.language)))
         }
-        // Flutter's default list (KJV only) is not worth listing; any other choice is.
+        // Flutter's default list (KJV only) is not worth listing; a version this app cannot show yet is.
         let hasVersions = extended.source["englishBibleVersions"] != nil || extended.source["englishBibleVersion"] != nil
-        let waiting = extended.englishVersions.filter { $0 != .bsb }
+        let waiting = extended.englishVersions.filter { $0.bibleVersion == nil }
         if hasVersions, extended.englishVersions != [.kjv], !waiting.isEmpty {
             lines.append(Line(title: "English versions", value: waiting.map(versionTitle).joined(separator: ", ")))
         }

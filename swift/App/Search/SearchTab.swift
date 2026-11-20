@@ -1,4 +1,5 @@
 import SearchKit
+import SettingsKit
 import SwiftUI
 
 /// The Search tab: a literal search of the Chinese and English Bibles, as in the Flutter
@@ -106,7 +107,8 @@ private struct SearchResultRow: View {
                 snippet("和合本", hit: hit, font: typeface.font(size: size), size: size)
             }
             if let hit = result.english {
-                snippet("BSB", hit: hit, font: .system(size: size), size: size)
+                // Named after the text searched, which is the reader's English version.
+                snippet(EnglishVersion(hit.version)?.shortName ?? "English", hit: hit, font: .system(size: size), size: size)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -61,7 +61,7 @@ import CredentialsKit
         #expect(try versions(["flutter.englishBibleVersions": ["kjv"]]).isEmpty)
         #expect(try versions(["flutter.englishBibleVersion": 0]).isEmpty)
         #expect(try versions(["flutter.englishBibleVersions": ["bsb"]]).isEmpty)
-        #expect(try versions(["flutter.englishBibleVersions": ["kjv", "asv"]]) == [.init(title: "English versions", value: "KJV, ASV")])
+        #expect(try versions(["flutter.englishBibleVersions": ["kjv", "asv"]]) == [.init(title: "English versions", value: "ASV")])
     }
 
     @Test func unreadableCheckpointListsNoStores() {

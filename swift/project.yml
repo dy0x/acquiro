@@ -26,6 +26,9 @@ targets:
       - path: ../assets/data/bsb.txt
         group: Resources
         buildPhase: resources
+      - path: ../assets/data/kjv.txt
+        group: Resources
+        buildPhase: resources
       # Reader fonts, shared with the Flutter app (SIL OFL 1.1, docs/licenses/noto-fonts.md).
       - path: ../assets/fonts/NotoSansSC-Regular.ttf
         group: Resources

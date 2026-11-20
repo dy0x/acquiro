@@ -20,6 +20,23 @@ let bundledIndex: SearchIndex = {
     return SearchIndex(reading: cuv, english: bsb)
 }()
 
+/// The real CUV with the KJV as the English, as the app searches by default.
+let bundledKJVIndex: SearchIndex = {
+    let cuv = try! bundled("CUVS.txt", .cuv, CUVParser())
+    let kjv = try! bundled("kjv.txt", .kjv, KJVParser())
+    return SearchIndex(reading: cuv, english: kjv)
+}()
+
+@Test func theEnglishSideSearchesTheVersionTheIndexWasBuiltWith() {
+    // "Only begotten" is KJV wording; the BSB has "one and only Son" in John 3:16.
+    let kjv = Search.run("only begotten Son", in: bundledKJVIndex)
+    let john316 = kjv.results.first { label($0.reference) == "John.3:16" }
+    #expect(john316?.english?.version == .kjv)
+    #expect(john316?.english?.text.hasPrefix("For God so loved the world, that he gave his only begotten Son") == true)
+    #expect(kjv.results.allSatisfy { $0.reading == nil })
+    #expect(Search.run("only begotten Son", in: bundledIndex).isEmpty)
+}
+
 private func label(_ reference: VerseReference) -> String {
     "\(reference.chapter.book.rawValue).\(reference.chapter.number):\(reference.number)"
 }

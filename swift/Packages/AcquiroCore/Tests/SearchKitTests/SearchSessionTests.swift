@@ -203,3 +203,28 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     #expect(store.saves == 0)
     #expect(session.history.isEmpty)
 }
+
+@MainActor @Test func aNewEnglishVersionRunsTheQueryAgainOnTheNewIndex() async {
+    let (session, _) = await readySession()
+    session.search("only begotten Son")
+    await until { await MainActor.run { session.results != nil } }
+    #expect(session.results?.isEmpty == true)
+    await session.prepare { bundledKJVIndex }
+    await until { await MainActor.run { session.results?.isEmpty == false } }
+    #expect(session.results?.results.allSatisfy { $0.english?.version == .kjv } == true)
+}
+
+@MainActor @Test func anIndexBuildThatFinishesAfterANewerOneIsDropped() async {
+    let (session, _) = await readySession()
+    let started = Mutex(false)
+    let release = DispatchSemaphore(value: 0)
+    // The BSB build starts first and is held; the KJV build starts after it and finishes first.
+    let older = Task { await session.prepare { started.withLock { $0 = true }; release.wait(); return bundledIndex } }
+    await until { started.withLock { $0 } }
+    await session.prepare { bundledKJVIndex }
+    release.signal()
+    await older.value
+    session.search("only begotten Son")
+    await until { await MainActor.run { session.results != nil } }
+    #expect(session.results?.results.contains { $0.english?.version == .kjv } == true)
+}

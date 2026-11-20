@@ -17,13 +17,15 @@ The GPL in this repository does not cover `kjv.txt`. `assets/legal/kjv-gpl-2.0.t
 separate KJV *speech annotations* (the words of Jesus ranges in `lib/data/kjv_words_data.dart`),
 derived from CrossWire's KJV module, which declares `DistributionLicense=GPL` with no version.
 See [kjv-speech.md](kjv-speech.md). The annotations are data about the text and are not part of
-the Swift app yet. Slice 26 adds the text parser only.
+the Swift app yet.
 
-## Before the Swift app ships the KJV
+## The Swift app ships the KJV
 
-- Acknowledgements: add the KJV (Project Gutenberg #10) to `AboutKit.Acknowledgement.all` when
-  the file is bundled, and word it "Public domain in the United States", not just "Public
-  domain". Its test requires an entry for every bundled text.
+Slice 30 bundles `kjv.txt` and makes it the default English version.
+
+- Acknowledgements: `AboutKit.Acknowledgement.all` lists the KJV with the licence "Public domain
+  in the United States", not just "Public domain", and names Project Gutenberg eBook #10 as the
+  source. Its test requires an entry for every bundled text.
 - Project Gutenberg's trademark rules apply to the name "Project Gutenberg", not to the text.
   The licence in the file says the mark may not be used if you charge for an eBook. Credit the
   source without using the mark as the app's branding.
