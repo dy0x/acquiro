@@ -1,0 +1,85 @@
+import Foundation
+
+/// The language whose "External sources" list is wanted. Only Chinese is built; Greek and
+/// Latin add a case and a branch in `ExternalSourceLink.links(for:query:)`, which Flutter
+/// already has (`external_dictionary_links.dart`).
+public enum ExternalSourceLanguage: Sendable, Equatable {
+    case chinese
+}
+
+/// One row of the definition panel's "External sources" list: a site or app that can look
+/// the selected word up.
+///
+/// Opening follows Flutter's `_launch`: if `url` can be opened (for Pleco that means the app
+/// is installed and `plecoapi` is in `LSApplicationQueriesSchemes`), open it. If it cannot,
+/// or opening fails, open `fallbackURL` when there is one. Rows without a fallback are plain
+/// web links.
+public struct ExternalSourceLink: Equatable, Sendable {
+    public let label: String
+    /// Flutter's explicit subtitle. Only Pleco has one ("Open in Pleco").
+    public let subtitle: String?
+    public let url: URL
+    public let fallbackURL: URL?
+
+    /// The line shown under the label: the explicit subtitle, otherwise the site's host
+    /// without a leading `www.`, not the full lookup address.
+    public var displaySubtitle: String {
+        if let subtitle { return subtitle }
+        let host = url.host(percentEncoded: false) ?? ""
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    /// The scheme the app must list in `LSApplicationQueriesSchemes` to ask whether Pleco is
+    /// installed.
+    public static let plecoScheme = "plecoapi"
+
+    /// The rows for `query` in Flutter's order. `query` is the selected text, used as given:
+    /// like Flutter, an empty string still produces links, so callers should not ask with one.
+    public static func links(for language: ExternalSourceLanguage, query: String) -> [ExternalSourceLink] {
+        let q = percentEncodedComponent(query)
+        switch language {
+        case .chinese:
+            let mdbg = "https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=\(q)"
+            return [
+                ExternalSourceLink(label: "Pleco", subtitle: "Open in Pleco", url: "\(plecoScheme)://x-callback-url/s?q=\(q)", fallbackURL: mdbg),
+                ExternalSourceLink(label: "Wiktionary", subtitle: nil, url: "https://en.wiktionary.org/wiki/\(q)", fallbackURL: nil),
+                ExternalSourceLink(label: "MDBG", subtitle: nil, url: mdbg, fallbackURL: nil),
+            ].compactMap { $0 }
+        }
+    }
+
+    private init?(label: String, subtitle: String?, url: String, fallbackURL: String?) {
+        guard let primary = URL(string: url) else { return nil }
+        var fallback: URL?
+        if let fallbackURL {
+            guard let parsed = URL(string: fallbackURL) else { return nil }
+            fallback = parsed
+        }
+        self.label = label
+        self.subtitle = subtitle
+        self.url = primary
+        self.fallbackURL = fallback
+    }
+}
+
+/// Percent-encodes `text` as Dart's `Uri.encodeComponent` does: UTF-8 bytes, with only
+/// `A-Z a-z 0-9 - _ . ! ~ * ' ( )` left as they are and every other byte as `%XX` in capitals.
+/// `addingPercentEncoding` cannot give this: its stock sets leave `/ ? & = : ; , @ + $ #`
+/// readable or differ on `!*'()`, so the allowed set is spelled out here.
+func percentEncodedComponent(_ text: String) -> String {
+    let hex = Array("0123456789ABCDEF")
+    var result = ""
+    for byte in text.utf8 {
+        switch byte {
+        case UInt8(ascii: "A")...UInt8(ascii: "Z"), UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "0")...UInt8(ascii: "9"),
+             UInt8(ascii: "-"), UInt8(ascii: "_"), UInt8(ascii: "."), UInt8(ascii: "!"), UInt8(ascii: "~"),
+             UInt8(ascii: "*"), UInt8(ascii: "'"), UInt8(ascii: "("), UInt8(ascii: ")"):
+            result.unicodeScalars.append(Unicode.Scalar(byte))
+        default:
+            result.append("%")
+            result.append(hex[Int(byte >> 4)])
+            result.append(hex[Int(byte & 0xF)])
+        }
+    }
+    return result
+}

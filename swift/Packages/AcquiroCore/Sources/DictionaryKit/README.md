@@ -75,3 +75,14 @@ The reference exposes arbitrary strings as queries; Swift validates Han queries.
 The reference annotations preserve numbered readings as labels; Swift converts
 these to tone marks as required by this slice. Existing marked readings and tone
 numbers match. No dictionary meanings or alternative readings are chosen by context.
+
+## External sources
+
+`ExternalSourceLink.links(for:query:)` builds the panel's "External sources" rows the way
+`external_dictionary_links.dart` does: Pleco (`plecoapi://` with the MDBG page as fallback),
+Wiktionary and MDBG for Chinese. It is keyed by `ExternalSourceLanguage` so Greek and Latin can
+be added later. Queries are encoded like Dart's `Uri.encodeComponent`, which no stock
+`CharacterSet` matches. `dart-study-links.json` holds Flutter's own output for 42 words
+(punctuation, spaces, apostrophes, supplementary-plane and decomposed characters), captured by a
+throwaway `flutter test`. Whether Pleco opens, and the MDBG fallback without it, is only provable
+on a phone; `plecoapi` is in `LSApplicationQueriesSchemes` so `canOpenURL` can ask.
