@@ -6,6 +6,18 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Word audio (slice 30, branch `33-word-audio-ui`)
+- [ ] With a Mandarin voice installed: the speaker button beside the pinyin speaks the word, animates while it plays, and goes still when it ends. Try a one-character word, a long word and 圣经.
+- [ ] Tap the button twice quickly: the second tap stops the word. Tap a third time: it plays again from the start.
+- [ ] While a word plays: step to the next word, close the sheet, drag it down, and switch tabs. Each stops the sound at once.
+- [ ] With another app playing (Music or a podcast): its sound dips while the word plays and comes back to full volume afterwards.
+- [ ] With no Mandarin voice installed: the button shows "No Mandarin voice installed" with "Download a Mandarin voice in Settings → Accessibility → Read & Speak → Voices.", and More → Audio says "No Mandarin voice installed" with no Preview.
+- [ ] Download a voice in Settings, return to the app without relaunching: More → Audio lists it and the sheet's button plays it.
+- [ ] More → Audio: the Audio row sits under Learning tools. Every Mandarin voice is listed, best quality first, labels like "Lilian (Premium) · zh-CN · Female". Tap one: the check moves, and the sheet's button uses it. Quit and reopen: the choice is kept.
+- [ ] Preview voice speaks 你好，很高兴认识你。 with the checked voice; the row reads "Stop" while it plays and stops it. Leaving the screen stops it. "Add more voices" shows the Settings path.
+- [ ] Themes (System, Sepia, Dark, Black) on More → Audio, and the button's colour on the sheet.
+- [ ] The tone glitch on 圣 reported in `TODO.md` (2026-11-11): listen for it with two or three voices and note which one, if any.
+
 ### Definition sheet: Characters (slice 29, branch `32-characters-ui`)
 - [ ] The Meaning and Characters picker shows above the sheet's content for Chinese words, at the resting height, and the reader stays live behind the sheet.
 - [ ] A simple word (神): chips 礻 · radical and 申. A word of several characters (圣灵): each character with its reading and first meaning under it. A partial character (one with a muted ？ chip and "Some components are unknown."). Characters with no usable parts: 面 (every part unknown) shows "Component breakdown unavailable."; 人 shows "Components unavailable in this dataset." and "Dictionary radical: 人".

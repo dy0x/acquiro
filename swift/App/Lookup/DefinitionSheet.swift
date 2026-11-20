@@ -3,6 +3,7 @@ import LibraryKit
 import SettingsKit
 import SwiftUI
 import UIKit
+import WordAudioKit
 
 extension View {
     /// Presents the definition sheet for the reader's selected word. The sheet rests low
@@ -14,11 +15,13 @@ extension View {
 
 private struct DefinitionSheetPresenter: ViewModifier {
     @Bindable var lookup: LookupModel
+    @Environment(AppModel.self) private var model
     @State private var detent = DefinitionSheet.resting
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $lookup.isPresented, onDismiss: {
             detent = DefinitionSheet.resting
+            model.wordAudio.stop()
             lookup.sheetDismissed()
         }) {
             DefinitionSheet(lookup: lookup)
@@ -27,14 +30,21 @@ private struct DefinitionSheetPresenter: ViewModifier {
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
                 .sheetAppearance()
+                // The reader behind stays live, so it can be popped while the sheet is up,
+                // taking the handlers below with it. The sheet stops the word itself too.
+                .onDisappear { model.wordAudio.stop() }
         }
+        // A word stops speaking when another is chosen or the sheet closes.
+        .onChange(of: lookup.selection) { model.wordAudio.stop() }
+        .onChange(of: lookup.isPresented) { if !lookup.isPresented { model.wordAudio.stop() } }
     }
 }
 
 /// The selected word: characters in copybook squares, the reading, frequency, numbered
 /// meanings, other readings, the verse it came from with Save verse, and links to other
-/// dictionaries, and the Characters section. Mirrors the Flutter definition panel; audio and
-/// AI arrive in later slices. The section picker appears once there are two sections.
+/// dictionaries, and the Characters section, with a pronounce button beside the reading.
+/// Mirrors the Flutter definition panel; AI arrives in a later slice. The section picker
+/// appears once there are two sections.
 struct DefinitionSheet: View {
     static let resting = PresentationDetent.fraction(0.45)
 
@@ -99,12 +109,12 @@ struct DefinitionSheet: View {
                 // characters; frequency drops beneath it when both will not fit.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {
-                        reading(definition.reading, for: selection.text)
+                        readingLine(definition.reading, for: selection.text)
                         Spacer(minLength: 12)
                         frequency(definition.frequency)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        reading(definition.reading, for: selection.text)
+                        readingLine(definition.reading, for: selection.text)
                         frequency(definition.frequency)
                     }
                 }
@@ -145,6 +155,14 @@ struct DefinitionSheet: View {
         .foregroundStyle(enabled ? colors.text : colors.verseNumber.opacity(0.5))
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+
+    /// The reading with the pronounce button after it, as Flutter places it.
+    private func readingLine(_ reading: String, for word: String) -> some View {
+        HStack(spacing: 2) {
+            self.reading(reading, for: word)
+            PronounceButton(word: word)
+        }
     }
 
     /// The reading, each syllable in its tone colour when tone colouring is on.
@@ -304,6 +322,40 @@ struct DefinitionSheet: View {
                 }
             }
             .padding(.top, 24)
+        }
+    }
+}
+
+/// Speaks the word with the chosen Mandarin voice. Tapping it while it plays stops it; Flutter
+/// disabled it instead. A failure is an alert with Flutter's message, and with no voice
+/// installed that message says where to download one. Flutter sent a failure to its audio
+/// section; the Swift sheet has none, so the guidance comes to the button instead.
+private struct PronounceButton: View {
+    let word: String
+    @Environment(AppModel.self) private var model
+    @Environment(\.readerColors) private var colors
+
+    var body: some View {
+        let audio = model.wordAudio
+        let clip = WordAudioClip.word(word)
+        let isPlaying = audio.playing == clip
+        Button { audio.toggle(clip) } label: {
+            Image(systemName: "speaker.wave.2")
+                .font(.body)
+                .symbolEffect(.variableColor.iterative, isActive: isPlaying)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(isPlaying ? colors.accent : colors.muted)
+        .disabled(word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .accessibilityLabel(isPlaying ? "Stop pronunciation" : "Play pronunciation")
+        .alert(audio.failure?.alert.title ?? WordAudioText.title,
+               isPresented: Binding(get: { audio.failure?.clip == clip }, set: { if !$0 { audio.dismissFailure() } }),
+               presenting: audio.failure) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { failure in
+            Text(failure.alert.message)
         }
     }
 }

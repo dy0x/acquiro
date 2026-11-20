@@ -4,6 +4,7 @@ import SwiftUI
 /// Screens pushed inside the More tab.
 enum MoreRoute: Hashable {
     case savedVerses
+    case audio
     case migration
     case acknowledgements
     case privacyPolicy
@@ -11,8 +12,7 @@ enum MoreRoute: Hashable {
 }
 
 /// The More tab: the app, the library, reader settings, acknowledgements and legal text,
-/// grouped as in the Flutter More screen. Sections for features this app does not have
-/// yet (AI, audio) join when those features do.
+/// grouped as in the Flutter More screen. AI joins Learning tools when that feature does.
 struct MoreTab: View {
     @Environment(AppModel.self) private var model
     @State private var showsSettings = false
@@ -30,6 +30,20 @@ struct MoreTab: View {
                             LabeledContent("Saved Verses", value: savedVersesSummary)
                         } icon: {
                             Image(systemName: "bookmark.fill")
+                        }
+                    }
+                }
+                .listRowBackground(grouped?.row)
+
+                Section("Learning tools") {
+                    NavigationLink(value: MoreRoute.audio) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Audio")
+                                Text("Word pronunciation and voice").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "speaker.wave.2")
                         }
                     }
                 }
@@ -76,6 +90,7 @@ struct MoreTab: View {
             .navigationDestination(for: MoreRoute.self) { route in
                 switch route {
                 case .savedVerses: SavedVersesView()
+                case .audio: AudioSettingsView()
                 case .migration: MigrationStatusView()
                 case .acknowledgements: AcknowledgementsView()
                 case .privacyPolicy: LegalTextView(title: "Privacy Policy", resource: BundledText(name: "privacy_policy", fileExtension: "txt"), kind: .policy)

@@ -27,6 +27,8 @@ public enum WordAudioText {
         public static let saveVoice = "Could not save the selected voice."
     }
 
+    /// The title of an alert for a failed play or save. Flutter's name for its audio section.
+    public static let title = "Word audio"
     public static let noVoiceInstalled = "No Mandarin voice installed"
     public static let checkingVoices = "Checking voices…"
     public static let addVoicesTitle = "Add a Mandarin voice"
