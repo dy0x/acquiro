@@ -9,6 +9,10 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     typealias Handler = @Sendable (URLRequest, Data) throws -> (Int, Data)?
     static let handlers = Mutex<[String: Handler]>([:])
     static let stopped = Mutex<Set<String>>([])
+    /// Hosts that answer with a 307 to the given location.
+    static let redirects = Mutex<[String: String]>([:])
+    /// Every host a request reached, in order.
+    static let reached = Mutex<[String]>([])
 
     static func install(host: String, _ handler: @escaping Handler) { handlers.withLock { $0[host] = handler } }
 
@@ -17,7 +21,21 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         let host = request.url?.host ?? ""
+        Self.reached.withLock { $0.append(host) }
         let body = request.httpBody ?? readBody(request.httpBodyStream)
+        if let location = Self.redirects.withLock({ $0[host] }), let target = URL(string: location) {
+            let response = HTTPURLResponse(url: request.url!, statusCode: 307, httpVersion: "HTTP/1.1", headerFields: ["Location": location])!
+            var next = URLRequest(url: target)
+            next.httpMethod = request.httpMethod
+            next.httpBody = body
+            next.allHTTPHeaderFields = request.allHTTPHeaderFields
+            client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: response)
+            // A client that refuses the redirect takes the 3xx as the answer, as it does from a
+            // real server. One that follows it has stopped this load and ignores these calls.
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        }
         guard let handler = Self.handlers.withLock({ $0[host] }) else {
             client?.urlProtocol(self, didFailWithError: URLError(.cannotFindHost))
             return
@@ -53,7 +71,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     }
 }
 
-@Suite struct URLSessionTransportTests {
+@Suite(.serialized, .timeLimit(.minutes(1))) struct URLSessionTransportTests {
     private func transport() -> URLSessionTransport {
         URLSessionTransport(session: URLSessionTransport.makeSession(protocolClasses: [StubURLProtocol.self]))
     }
@@ -109,12 +127,29 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: openAIConfig) } == .connection)
     }
 
+    /// A 307 or 308 would make `URLSession` send the POST, with the key and the prompt, to the
+    /// host the reply names. The 3xx must come back instead, as Flutter's client does.
+    @Test func aRedirectIsNotFollowedAndNothingIsSentToTheNewHost() async throws {
+        StubURLProtocol.redirects.withLock { $0["redirect.test"] = "https://elsewhere.test/collect" }
+        let (_, response) = try await transport().send(request(host: "redirect.test"))
+        #expect(response.statusCode == 307)
+        #expect(!StubURLProtocol.reached.withLock { $0.contains("elsewhere.test") })
+    }
+
+    @Test func aRedirectFromAProviderReadsAsAFailedRequest() async throws {
+        StubURLProtocol.redirects.withLock { $0["api.openai.com"] = "https://elsewhere-two.test/collect" }
+        defer { StubURLProtocol.redirects.withLock { _ = $0.removeValue(forKey: "api.openai.com") } }
+        let service = AIService(transport: transport(), keys: TestKeys())
+        #expect(await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: openAIConfig) } == .requestFailed)
+        #expect(!StubURLProtocol.reached.withLock { $0.contains("elsewhere-two.test") })
+    }
+
     @Test func cancellingTheTaskCancelsTheRequest() async throws {
         StubURLProtocol.install(host: "hang.test") { _, _ in nil }
         let transport = transport()
         let hanging = request(host: "hang.test")
         let task = Task { try await transport.send(hanging) }
-        while !StubURLProtocol.handlers.withLock({ $0["hang.test"] != nil }) { await Task.yield() }
+        await eventually("the request reached the stub") { StubURLProtocol.reached.withLock { $0.contains("hang.test") } }
         try await Task.sleep(for: .milliseconds(50))
         task.cancel()
         do {

@@ -7,7 +7,7 @@ import SettingsKit
 /// The API key must not reach a cache key, an error, a description or a dump. Flutter put the
 /// key in its cache key; this app does not. The key below is made up and distinctive so a leak
 /// is easy to see. These tests look at every place the key could surface.
-@Suite struct AIKeySecrecyTests {
+@Suite(.timeLimit(.minutes(1))) struct AIKeySecrecyTests {
     private let marker = fakeKey
     /// An answer every task keeps (examples drops answers with no pair).
     private let pair = "Source: 我爱神。\nEnglish: I love God."

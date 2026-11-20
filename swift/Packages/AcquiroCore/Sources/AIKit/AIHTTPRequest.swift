@@ -17,7 +17,8 @@ public struct AIHTTPRequest: Sendable, CustomStringConvertible, CustomDebugStrin
     }
 
     /// The request to give `URLSession`. The `Authorization` header is made here, on demand.
-    public var urlRequest: URLRequest {
+    /// Package access only: a `URLRequest` prints its headers, so it must not leave the package.
+    package var urlRequest: URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.httpBody = body

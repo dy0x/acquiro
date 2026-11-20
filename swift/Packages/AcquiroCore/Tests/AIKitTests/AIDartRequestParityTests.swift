@@ -67,7 +67,7 @@ let requestTruth: RequestTruth = {
     return try! JSONDecoder().decode(RequestTruth.self, from: Data(contentsOf: url))
 }()
 
-@Suite struct AIDartRequestParityTests {
+@Suite(.timeLimit(.minutes(1))) struct AIDartRequestParityTests {
     @Test func theCorpusHoldsAtLeastFortyPromptAndBodyPairs() {
         let pairs = requestTruth.requests.reduce(0) { $0 + $1.results.count }
         #expect(pairs >= 40)
@@ -133,5 +133,17 @@ let requestTruth: RequestTruth = {
             #expect(error.userMessage == test.error, "\(test.id): Dart gave \(test.text ?? test.error ?? "?")")
         }
         #expect(transport.callCount == 1)
+    }
+}
+
+/// `AISettingsEditor` validates a model name with its own trim; the request trims with
+/// `Dart.trim`. They must agree on every UTF-16 unit, or a name could be saved and then refused.
+@Test func theSettingsTrimAndTheRequestTrimAgreeOnEveryCodeUnit() {
+    for value in UInt16.min...UInt16.max {
+        guard let scalar = Unicode.Scalar(value) else { continue }  // surrogates cannot be in a String
+        let padded = String(Character(scalar)) + "m" + String(Character(scalar))
+        let fromSettings = AISettingsEditor.trimmedModelName(padded)
+        let fromDart = String(units: Dart.trim(Units(padded)))
+        #expect(Array(fromSettings.utf16) == Array(fromDart.utf16), "U+\(String(value, radix: 16))")
     }
 }

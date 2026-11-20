@@ -126,7 +126,9 @@ public actor AIService {
             throw CancellationError()
         } catch let error as URLError {
             switch error.code {
-            case .cancelled: throw CancellationError()
+            // Only a cancellation this request asked for is one. Any other `.cancelled` is a
+            // failure every waiting caller should see.
+            case .cancelled: throw Task.isCancelled ? CancellationError() : AIError.connection
             case .timedOut: throw AIError.timeout
             default: throw AIError.connection
             }
@@ -192,6 +194,7 @@ public actor AIService {
     }
 
     private func finish(_ key: AIRequestKey, flight id: Int, finishing: Finishing, result: Result<String, any Error>) {
+        finishedRequests += 1
         // A request everyone walked away from was removed, and a newer one may now own the key.
         guard let flight = flights[key], flight.id == id else { return }
         flights[key] = nil
@@ -221,4 +224,8 @@ public actor AIService {
 
     var cachedKeys: [AIRequestKey] { cache.keys }
     var runningRequests: Int { flights.count }
+    /// Callers currently waiting on a running request.
+    var waitingCallers: Int { flights.values.reduce(0) { $0 + $1.waiters.count } }
+    /// How many requests have reported back, including ones nobody was waiting for any more.
+    private(set) var finishedRequests = 0
 }

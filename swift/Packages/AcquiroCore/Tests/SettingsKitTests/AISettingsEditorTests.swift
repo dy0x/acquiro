@@ -122,6 +122,19 @@ import Testing
         #expect(try store.load()?.openAiModel == "my-future-model-9")
     }
 
+    /// Flutter trims with Dart's `trim`, which also strips U+FEFF and U+0085.
+    @Test func modelNamesAreTrimmedLikeDartAndANameOfOnlyThoseIsEmpty() throws {
+        let store = CountingStore()
+        let editor = AISettingsEditor(store: store)
+        #expect(throws: AISettingsEditor.Failure.emptyModel) { try editor.setModel("\u{FEFF}", for: .openAi) }
+        #expect(throws: AISettingsEditor.Failure.emptyModel) { try editor.setModel("\u{85}\u{3000}\u{A0}", for: .deepSeek) }
+        #expect(store.saves == 0)
+        try editor.setModel("\u{FEFF}\u{85} gpt-x \u{3000}", for: .openAi)
+        #expect(store.value?.openAiModel == "gpt-x")
+        // Characters Dart keeps stay.
+        #expect(AISettingsEditor.trimmedModelName("\u{200B}m\u{200B}") == "\u{200B}m\u{200B}")
+    }
+
     @Test func anEmptyModelAndTheOnDeviceModelAreRefusedAndWriteNothing() throws {
         let store = CountingStore()
         let editor = AISettingsEditor(store: store)

@@ -6,7 +6,7 @@ import Synchronization
 @testable import AIKit
 
 /// The cache, sharing and cancellation rules, and each way a request can fail.
-@Suite struct AIServiceBehaviourTests {
+@Suite(.timeLimit(.minutes(1))) struct AIServiceBehaviourTests {
     private func selection(_ n: Int) -> AISelection {
         AISelection(selectedText: "字\(n)", reading: "zi", glosses: ["word \(n)"], verseContext: "上下文\(n)")
     }
@@ -85,9 +85,8 @@ import Synchronization
             Task { await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) } }
         }
         await transport.started.wait(for: 1)
-        // Let every caller join before the answer arrives.
-        while await service.runningRequests == 0 { await Task.yield() }
-        for _ in 0..<50 { await Task.yield() }
+        // Every caller has joined before the answer arrives.
+        await eventually("all 20 callers wait on the request") { await service.waitingCallers == 20 }
         await gate.open()
         for caller in callers { #expect(await caller.value == .unavailable) }
         #expect(transport.callCount == 1)
@@ -133,7 +132,7 @@ import Synchronization
         let leaving = Task { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         let staying = Task { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         await transport.started.wait(for: 1)
-        for _ in 0..<50 { await Task.yield() }
+        await eventually("both callers wait on the request") { await service.waitingCallers == 2 }
         leaving.cancel()
         await #expect(throws: CancellationError.self) { try await leaving.value }
         // The request is still going, and was not cancelled.
@@ -156,7 +155,7 @@ import Synchronization
         let service = makeService(transport: transport)
         let callers = (0..<3).map { _ in Task { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) } }
         await transport.started.wait(for: 1)
-        for _ in 0..<50 { await Task.yield() }
+        await eventually("all three callers wait on the request") { await service.waitingCallers == 3 }
         callers.forEach { $0.cancel() }
         for caller in callers { await #expect(throws: CancellationError.self) { try await caller.value } }
         await transport.cancelled.wait(for: 1)
@@ -188,7 +187,8 @@ import Synchronization
         let retry = Task { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         await transport.started.wait(for: 2)
         await stale.open()
-        for _ in 0..<50 { await Task.yield() }
+        // The abandoned request reports back, and is ignored.
+        await eventually("the abandoned request has reported back") { await service.finishedRequests == 1 }
         // The late answer did not complete the retry or enter the cache.
         #expect(await service.cachedKeys.isEmpty)
         #expect(await service.runningRequests == 1)
@@ -238,12 +238,25 @@ import Synchronization
         #expect(await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: openAIConfig) } == expected)
     }
 
-    @Test func aCancelledURLSessionTaskIsACancellationNotAnError() async throws {
+    @Test func aCancelledURLSessionTaskNobodyAskedToCancelIsAConnectionFailure() async throws {
         let transport = FakeTransport { _ in throw URLError(.cancelled) }
         let service = makeService(transport: transport)
-        await #expect(throws: CancellationError.self) {
-            try await service.run(.explain, for: godSelection(), configuration: openAIConfig)
+        #expect(await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: openAIConfig) } == .connection)
+    }
+
+    @Test func aCallerWhoNeverCancelledDoesNotSeeACancellationWhenAnotherLeaves() async throws {
+        // The transport is cancelled by the system (not by us) while two callers wait. Neither
+        // asked for it, so both get the connection error.
+        let gate = Gate()
+        let transport = FakeTransport { _ in
+            try await gate.wait()
+            throw URLError(.cancelled)
         }
+        let service = makeService(transport: transport)
+        let callers = (0..<2).map { _ in Task { await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) } } }
+        await eventually("both callers wait") { await service.waitingCallers == 2 }
+        await gate.open()
+        for caller in callers { #expect(await caller.value == .connection) }
     }
 
     @Test func anUnexpectedTransportErrorGivesTheGenericMessage() async throws {

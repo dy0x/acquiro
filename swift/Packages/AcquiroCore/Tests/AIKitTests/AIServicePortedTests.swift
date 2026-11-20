@@ -7,7 +7,7 @@ import SettingsKit
 // which belong to the slices that build that code (the Apple adapter and image search), plus
 // test/ai_api_settings_test.dart's provider default (see SettingsKitTests/AISettingsEditorTests).
 
-@Suite struct AIServicePortedTests {
+@Suite(.timeLimit(.minutes(1))) struct AIServicePortedTests {
     /// 'recovery messages are actionable and never expose response bodies'
     @Test(arguments: [401, 403, 429, 500, 400, 200])
     func failuresGiveAnActionableMessageAndNeverTheBody(status: Int) async throws {

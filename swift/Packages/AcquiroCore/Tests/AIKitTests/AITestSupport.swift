@@ -1,6 +1,7 @@
 import CredentialsKit
 import Foundation
 import Synchronization
+import Testing
 @testable import AIKit
 import SettingsKit
 
@@ -57,22 +58,43 @@ actor DeafGate {
     }
 }
 
-/// Counts events and lets a test wait until there have been enough of them.
+/// Counts events and lets a test wait, for a bounded time, until there have been enough.
 actor Counter {
     private(set) var count = 0
-    private var waiters: [(target: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
-    func increment() {
-        count += 1
-        let ready = waiters.filter { count >= $0.target }
-        waiters.removeAll { count >= $0.target }
-        for waiter in ready { waiter.continuation.resume() }
-    }
+    func increment() { count += 1 }
 
-    func wait(for target: Int) async {
-        if count >= target { return }
-        await withCheckedContinuation { waiters.append((target, $0)) }
+    /// Polls until `count` reaches `target`. Records an issue and returns false after `timeout`,
+    /// so a regression fails the test instead of hanging it.
+    @discardableResult
+    func wait(for target: Int, timeout: Duration = .seconds(10), sourceLocation: SourceLocation = #_sourceLocation) async -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while count < target {
+            if ContinuousClock.now >= deadline {
+                Issue.record("timed out waiting for \(target) events, saw \(count)", sourceLocation: sourceLocation)
+                return false
+            }
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+        return true
     }
+}
+
+/// Polls `condition` until it holds. Records an issue and returns false after `timeout`.
+@discardableResult
+func eventually(
+    _ what: String, timeout: Duration = .seconds(10), sourceLocation: SourceLocation = #_sourceLocation,
+    _ condition: @Sendable () async -> Bool
+) async -> Bool {
+    let deadline = ContinuousClock.now + timeout
+    while !(await condition()) {
+        if ContinuousClock.now >= deadline {
+            Issue.record("timed out waiting until \(what)", sourceLocation: sourceLocation)
+            return false
+        }
+        try? await Task.sleep(for: .milliseconds(2))
+    }
+    return true
 }
 
 struct Reply: Sendable {

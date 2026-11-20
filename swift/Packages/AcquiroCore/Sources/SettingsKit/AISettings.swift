@@ -50,6 +50,24 @@ extension ExtendedSettings {
         }
     }
 
+    /// A model name as the request will use it: trimmed the way Dart's `String.trim` trims,
+    /// which also removes U+FEFF and U+0085. A name that is only those would otherwise pass
+    /// as non-empty here and fail when a request is made. `AIKit` trims with the same rule;
+    /// a test compares the two.
+    public nonisolated static func trimmedModelName(_ name: String) -> String {
+        func isWhitespace(_ unit: UInt16) -> Bool {
+            switch unit {
+            case 0x09...0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF: true
+            default: false
+            }
+        }
+        let units = Array(name.utf16)
+        var start = 0, end = units.count
+        while start < end, isWhitespace(units[start]) { start += 1 }
+        while end > start, isWhitespace(units[end - 1]) { end -= 1 }
+        return String(decoding: units[start..<end], as: UTF16.self)
+    }
+
     private let store: any CodableStore<ExtendedSettings>
 
     public init(store: any CodableStore<ExtendedSettings>) { self.store = store }
@@ -65,7 +83,7 @@ extension ExtendedSettings {
     /// models changes faster than the app does.
     public func setModel(_ model: String, for provider: AIProvider) throws(Failure) {
         guard let key = Self.modelKey(for: provider) else { throw .noModelForProvider }
-        let name = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = Self.trimmedModelName(model)
         guard !name.isEmpty else { throw .emptyModel }
         try write(key, .string(name))
     }
