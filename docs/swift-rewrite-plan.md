@@ -32,7 +32,7 @@ Not in Milestone 1 (these exist in the Flutter app and are still to come): searc
 
 ## Later milestones
 
-2. **Migration.** Prove early that saved verses, positions, settings and credentials can carry over. Test a real upgrade under the production identity in a controlled scenario, never on the daily app during ordinary testing. If Keychain credentials cannot move reliably, document why and provide a re-entry path.
+2. **Migration.** Prove early that saved verses, positions, settings and credentials can carry over. Test a real upgrade from the Flutter Dev build to the Swift build, which share `com.dyox.acquiro.dev`, and repeat it under the production identity in a controlled scenario before any cutover. Never touch the daily TestFlight app during ordinary testing. If Keychain credentials cannot move reliably, document why and provide a re-entry path.
 3. **Remaining functionality, in grouped milestones.** Each group gets its own iPhone gate. Likely groups: search and saved verses; other languages and versions; audio and Listen; AI and external lookup; the rest of More.
 4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
 5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.
