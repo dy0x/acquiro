@@ -3,3 +3,7 @@ build/
 .build/
 *.xcuserstate
 App/Info.plist
+# Derived offline dictionary (also covered by build/).
+**/dictionary.sqlite
+**/dictionary.sha256
+scripts/__pycache__/

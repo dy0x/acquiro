@@ -7,6 +7,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 DEVICE="${DEVICE:-00008150-000C09C92693401C}"
 DERIVED="${DERIVED:-build/DerivedData}"
 
+python3 scripts/build-dictionary.py
 xcodegen generate --quiet
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
   -destination "id=$DEVICE" -configuration Release \

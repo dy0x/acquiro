@@ -14,10 +14,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "BibleKit"),
-        .target(name: "DictionaryKit"),
+        .systemLibrary(name: "CSQLite"),
+        .target(name: "DictionaryKit", dependencies: ["CSQLite"], exclude: ["README.md"]),
         .target(name: "SettingsKit"),
         .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"]),
-        .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"]),
+        .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit"]),
     ]
 )
