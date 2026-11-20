@@ -408,17 +408,27 @@ private struct SaveVerseButton: View {
     }
 }
 
-/// One External sources row: the name, the site (or "Open in Pleco"), and an outward arrow.
-/// Opens outside the app, falling back from Pleco to MDBG as Flutter's `_launch` does.
+/// One External sources row: the name, the site (or "Open in Pleco"), and an arrow. Web
+/// pages open in the app's Safari sheet, over the definition sheet; Pleco opens the Pleco app.
+/// It falls back from Pleco to MDBG as Flutter's `_launch` does, and MDBG then opens in the app.
 private struct ExternalSourceRow: View {
     let link: ExternalSourceLink
     @Environment(\.readerColors) private var colors
+    @State private var page: BrowserPage?
 
     var body: some View {
         Button {
             Task {
-                await link.open(canOpen: { UIApplication.shared.canOpenURL($0) },
-                                open: { await UIApplication.shared.open($0) })
+                await link.open(canOpen: { ExternalSourceLink.opensInApp($0) || UIApplication.shared.canOpenURL($0) },
+                                open: { url in
+                                    // Only http(s) may reach SFSafariViewController; everything
+                                    // else, Pleco's own address included, goes to the system.
+                                    if ExternalSourceLink.opensInApp(url) {
+                                        page = BrowserPage(url: url)
+                                        return true
+                                    }
+                                    return await UIApplication.shared.open(url)
+                                })
             }
         } label: {
             HStack(spacing: 12) {
@@ -442,8 +452,9 @@ private struct ExternalSourceRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .safariSheet($page)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isLink)
-        .accessibilityHint("Opens outside Acquiro")
+        .accessibilityHint(ExternalSourceLink.opensInApp(link.url) ? "Opens in a Safari window over Acquiro" : "Opens in the Pleco app, or MDBG in a Safari window")
     }
 }
