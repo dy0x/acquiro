@@ -21,6 +21,7 @@ private struct DefinitionSheetPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(isPresented: $lookup.isPresented, onDismiss: {
             detent = DefinitionSheet.resting
+            model.wordAudio.stop()
             lookup.sheetDismissed()
         }) {
             DefinitionSheet(lookup: lookup)
@@ -29,6 +30,9 @@ private struct DefinitionSheetPresenter: ViewModifier {
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
                 .sheetAppearance()
+                // The reader behind stays live, so it can be popped while the sheet is up,
+                // taking the handlers below with it. The sheet stops the word itself too.
+                .onDisappear { model.wordAudio.stop() }
         }
         // A word stops speaking when another is chosen or the sheet closes.
         .onChange(of: lookup.selection) { model.wordAudio.stop() }

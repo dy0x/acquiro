@@ -52,6 +52,8 @@ import WordAudioKit
         // A new word replaces the one still playing. The plugin refused with "busy" instead,
         // but nothing could reach that state: the button was disabled while playing. The session
         // stays active between the two words so other audio is not un-ducked and ducked again.
+        // This holds because `WordAudioPlayer` replaces a play without cancelling its task;
+        // cancelling ends the session through `stop()` below.
         if utterance != nil {
             synthesizer.stopSpeaking(at: .immediate)
             finish(deactivating: false)

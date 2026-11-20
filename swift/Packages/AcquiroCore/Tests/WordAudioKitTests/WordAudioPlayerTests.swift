@@ -6,8 +6,46 @@ import Testing
 private let premium = MandarinVoice(id: "premium", name: "Lilian (Premium)", language: "zh-CN", quality: .premium, gender: .female)
 private let standard = MandarinVoice(id: "standard", name: "Tingting", language: "zh-CN", quality: .standard, gender: .female)
 
-@MainActor private func waitUntil(_ condition: () -> Bool) async {
-    while !condition() { await Task.yield() }
+/// Yields until `condition` holds; records a failure instead of hanging if it never does.
+@MainActor private func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
+    for _ in 0..<10_000 {
+        if condition() { return }
+        await Task.yield()
+    }
+    Issue.record("Timed out waiting", sourceLocation: sourceLocation)
+}
+
+/// A speaker whose every request waits until the test ends it, each on its own, with or
+/// without an error. Unlike `FakeWordSpeaker`, a new request does not end the old one, so an
+/// old request can fail after a newer one has started, as a late system callback can.
+@MainActor private final class ScriptedSpeaker: WordSpeaker {
+    let availableVoices = [premium]
+    private(set) var requests: [CheckedContinuation<Void, any Error>] = []
+    private(set) var stopCount = 0
+
+    func speak(_ text: String, voiceID: String?) async throws {
+        try await withCheckedThrowingContinuation { requests.append($0) }
+    }
+
+    func stop() { stopCount += 1 }
+
+    func end(_ index: Int, throwing error: (any Error)? = nil) {
+        if let error { requests[index].resume(throwing: error) } else { requests[index].resume() }
+    }
+}
+
+/// Counts writes, and can refuse them, around the real in-memory store.
+@MainActor private final class CountingStore: CodableStore {
+    let inner = InMemoryExtendedSettingsStore()
+    var refusesSaves = false
+    private(set) var saves = 0
+    func load() throws -> ExtendedSettings? { try inner.load() }
+    func save(_ value: ExtendedSettings) throws {
+        struct Refused: Error {}
+        if refusesSaves { throw Refused() }
+        saves += 1
+        try inner.save(value)
+    }
 }
 
 @MainActor @Suite struct WordAudioPlayerTests {
@@ -75,10 +113,35 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
         #expect(player.failure == nil)
     }
 
-    @Test func otherErrorsUseEachClipsFallback() {
+    @Test func aFailureFromAReplacedPlayIsDropped() async {
         struct Other: Error {}
-        #expect(WordAudioAlert.failure(Other(), fallback: WordAudioClip.word("神").fallback).message == "Could not play word audio.")
-        #expect(WordAudioAlert.failure(Other(), fallback: WordAudioClip.preview.fallback).message == "Could not preview this voice.")
+        let speaker = ScriptedSpeaker()
+        let player = WordAudioPlayer(speaker: speaker, store: InMemoryExtendedSettingsStore())
+        player.play(.word("神"))
+        await waitUntil { speaker.requests.count == 1 }
+        player.play(.preview)
+        await waitUntil { speaker.requests.count == 2 }
+        speaker.end(0, throwing: WordAudioError.audioFailed("late"))
+        for _ in 0..<20 { await Task.yield() }
+        #expect(player.failure == nil)
+        #expect(player.playing == .preview)
+        // The newer play still reports its own failure, with the preview's fallback text.
+        speaker.end(1, throwing: Other())
+        await waitUntil { player.playing == nil }
+        #expect(player.failure == .init(clip: .preview, alert: WordAudioAlert(title: "Word audio", message: "Could not preview this voice.")))
+    }
+
+    @Test func aFailureFromAStoppedPlayIsDropped() async {
+        let speaker = ScriptedSpeaker()
+        let player = WordAudioPlayer(speaker: speaker, store: InMemoryExtendedSettingsStore())
+        player.play(.word("神"))
+        await waitUntil { speaker.requests.count == 1 }
+        player.stop()
+        #expect(speaker.stopCount == 1)
+        speaker.end(0, throwing: WordAudioError.audioFailed("late"))
+        for _ in 0..<20 { await Task.yield() }
+        #expect(player.failure == nil)
+        #expect(player.playing == nil)
     }
 
     @Test func thePreviewSpeaksFluttersSamplePhrase() async {
@@ -112,6 +175,47 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
         #expect(player.voice == standard)
         let relaunched = WordAudioPlayer(speaker: speaker, store: UserDefaultsExtendedSettingsStore(key: key, defaults: defaults))
         #expect(relaunched.voice == standard)
+    }
+
+    @Test func choosingAVoiceStopsThePreview() async {
+        let speaker = FakeWordSpeaker(voices: [premium, standard])
+        speaker.finishesImmediately = false
+        let player = WordAudioPlayer(speaker: speaker, store: InMemoryExtendedSettingsStore())
+        player.play(.preview)
+        await waitUntil { speaker.isSpeaking }
+        #expect(player.choose(standard) == nil)
+        #expect(player.playing == nil)
+        #expect(speaker.stopCount == 1)
+    }
+
+    @Test func choosingTheSavedVoiceAgainWritesNothing() throws {
+        let store = CountingStore()
+        let player = WordAudioPlayer(speaker: FakeWordSpeaker(voices: [premium, standard]), store: store)
+        #expect(player.choose(standard) == nil)
+        #expect(player.choose(standard) == nil)
+        #expect(store.saves == 1)
+    }
+
+    @Test func aFailedSaveKeepsTheVoiceSavedBefore() throws {
+        let store = CountingStore()
+        let player = WordAudioPlayer(speaker: FakeWordSpeaker(voices: [premium, standard]), store: store)
+        #expect(player.choose(standard) == nil)
+        store.refusesSaves = true
+        #expect(player.choose(premium) == .saveFailed)
+        #expect(player.voice == standard)
+        #expect(try store.load()?.mandarinVoiceId == "standard")
+    }
+
+    // A voice removed in Settings: the best voice plays, and the choice comes back with the voice.
+    @Test func aSavedVoiceThatIsGoneFallsBackWithoutBeingForgotten() throws {
+        let store = InMemoryExtendedSettingsStore()
+        try store.saveMandarinVoiceID("standard")
+        let speaker = FakeWordSpeaker(voices: [premium])
+        let player = WordAudioPlayer(speaker: speaker, store: store)
+        #expect(player.voice == premium)
+        #expect(player.savedVoiceID == "standard")
+        speaker.availableVoices = [premium, standard]
+        #expect(player.voice == standard)
     }
 
     @Test func anUnreadableStoreIsNotWrittenAndTheChoiceStays() throws {

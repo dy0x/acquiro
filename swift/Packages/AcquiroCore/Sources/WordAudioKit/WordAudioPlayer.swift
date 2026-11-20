@@ -86,9 +86,10 @@ public struct WordAudioAlert: Equatable, Sendable {
     }
 
     public func play(_ clip: WordAudioClip) {
-        // The speaker stops the previous utterance itself when the next one starts, keeping
-        // the audio session active between them; cancelling the old task only retires it.
-        playback?.cancel()
+        // The old task is not cancelled: the speaker stops the previous utterance itself when
+        // the next one starts, keeping the audio session active between them. Cancelling would
+        // make the adapter stop, and end the session, first. The old task ends when the speaker
+        // releases it, and the generation check drops whatever it reports.
         generation += 1
         let mine = generation
         failure = nil

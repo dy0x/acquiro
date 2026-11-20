@@ -70,8 +70,14 @@ enum BibleRoute: Hashable {
         didSet { if tab != .bible { lookup.dismissIfPresented() } }
     }
     var path: [BibleRoute] = [] {
-        // Leaving the reader ends a search highlight, as popping Flutter's reader route does.
-        didSet { if !path.contains(.reader) { searchScope = nil } }
+        // Leaving the reader ends a search highlight, as popping Flutter's reader route does,
+        // and closes the definition sheet, which belongs to the reader. Flutter's modal panel
+        // blocked the back button; the Swift sheet leaves it usable.
+        didSet {
+            guard !path.contains(.reader) else { return }
+            searchScope = nil
+            lookup.dismissIfPresented()
+        }
     }
     /// The reader's visible page, bound to the pager's scroll position.
     var page: ReaderPage? {
