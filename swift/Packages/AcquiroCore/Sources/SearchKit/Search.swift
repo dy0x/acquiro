@@ -1,0 +1,100 @@
+import Foundation
+import BibleKit
+import LibraryKit
+
+/// One verse's match in one Bible.
+public struct SearchHit: Sendable, Equatable {
+    public static func == (a: Self, b: Self) -> Bool {
+        a.version == b.version && a.verse.reference == b.verse.reference && a.verse.text == b.verse.text && a.ranges == b.ranges
+    }
+
+    public let version: BibleVersion
+    public let verse: Verse
+    /// Matches in `verse.text` as UTF-16 offsets, ready for `NSRange`. They are in order,
+    /// never overlap, and never split a surrogate pair.
+    public let ranges: [Range<Int>]
+
+    public var text: String { verse.text }
+    public var nsRanges: [NSRange] { ranges.map { NSRange(location: $0.lowerBound, length: $0.count) } }
+}
+
+/// A verse that matched in the reading Bible, the English Bible, or both.
+public struct SearchResult: Sendable, Equatable, Identifiable {
+    public let reference: VerseReference
+    public let reading: SearchHit?
+    public let english: SearchHit?
+    public var id: VerseReference { reference }
+}
+
+public struct SearchResults: Sendable, Equatable {
+    /// The query as typed. It is not trimmed: `"God "` searches for the trailing space too.
+    public let query: String
+    /// Reading-Bible matches in canonical order, then English-only matches in canonical
+    /// order, as the Flutter results list shows them.
+    public let results: [SearchResult]
+    /// How many verses matched in each Bible before merging. Each stops at
+    /// `SearchIndex.matchLimit`, so a count at the limit means there may be more.
+    public let readingMatchCount: Int
+    public let englishMatchCount: Int
+
+    public var isEmpty: Bool { results.isEmpty }
+    public static func empty(query: String) -> Self {
+        Self(query: query, results: [], readingMatchCount: 0, englishMatchCount: 0)
+    }
+}
+
+public enum Search {
+    /// Searches both Bibles of `index`. Pure and synchronous; an empty query finds nothing.
+    public static func run(_ query: String, in index: SearchIndex) -> SearchResults {
+        let needle = FoldedText(query).units
+        guard !needle.isEmpty else { return .empty(query: query) }
+        let limit = SearchIndex.matchLimit
+        let readingHits = index.reading.matches(needle, limit: limit)
+        let englishHits = index.english?.matches(needle, limit: limit) ?? []
+
+        var order: [VerseReference] = []
+        var merged: [VerseReference: (reading: SearchHit?, english: SearchHit?)] = [:]
+        order.reserveCapacity(readingHits.count + englishHits.count)
+        for verse in readingHits {
+            let hit = index.reading.hit(at: verse, needle: needle)
+            order.append(hit.verse.reference)
+            merged[hit.verse.reference] = (hit, nil)
+        }
+        if let english = index.english {
+            for verse in englishHits {
+                let hit = english.hit(at: verse, needle: needle)
+                let key = hit.verse.reference
+                if merged[key] == nil { order.append(key); merged[key] = (nil, hit) }
+                else { merged[key]?.english = hit }
+            }
+        }
+        return SearchResults(
+            query: query,
+            results: order.map { SearchResult(reference: $0, reading: merged[$0]?.reading, english: merged[$0]?.english) },
+            readingMatchCount: readingHits.count,
+            englishMatchCount: englishHits.count)
+    }
+
+    /// Where `query` occurs in `text`, as UTF-16 ranges of `text`: Flutter's `searchMatchRanges`.
+    /// For text that is not in an index, such as a verse the reader is showing.
+    public static func matchRanges(in text: String, query: String) -> [Range<Int>] {
+        let needle = FoldedText(query).units
+        guard !needle.isEmpty else { return [] }
+        let folded = FoldedText(text)
+        return SearchKit.matchRanges(of: needle, in: folded.units[...], offsets: folded.offsets)
+    }
+}
+
+/// The reader highlights a query only in the verse the user tapped in the results, not in
+/// the rest of the chapter. Unlike the Flutter scope, which compares chapter and verse
+/// numbers within the open book, this compares full references.
+public struct SearchMatchScope: Sendable, Equatable {
+    public let query: String
+    public let verse: VerseReference
+    public init(query: String, verse: VerseReference) { self.query = query; self.verse = verse }
+
+    /// Highlight ranges in `text`, which is the text of `reference`; empty outside the scope.
+    public func ranges(in text: String, of reference: VerseReference) -> [Range<Int>] {
+        reference == verse ? Search.matchRanges(in: text, query: query) : []
+    }
+}
