@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0003-native-swift-rewrite.md
 ---
 
 # Flutter stays the host; Liquid Glass comes through a Bridge
