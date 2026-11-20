@@ -22,10 +22,16 @@ struct ChapterPage: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
             }
-            // Room for the floating chapter buttons below the last verse.
-            .contentMargins(.bottom, 76, for: .scrollContent)
+            .environment(\.lookupChapter, chinese)
+            // Room for the floating chapter buttons below the last verse, and with a
+            // definition open, room to lift the last verses clear of the sheet.
+            .contentMargins(.bottom, model.lookup.isPresented ? 76 + 360 : 76, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
+            }
+            .onChange(of: model.lookup.reveal) { _, request in
+                guard let request, request.verse.chapter == chinese.reference else { return }
+                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.verse.number, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             .task(id: model.focusVerse) {
                 guard let focus = model.focusVerse, focus.chapter == chinese.reference else { return }
@@ -44,7 +50,7 @@ struct VerseRow: View {
     let english: Verse?
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
-    @Environment(\.readerTypeface) private var typeface
+    @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var numberWidth = 28.0
     @State private var revealed = false
@@ -53,7 +59,8 @@ struct VerseRow: View {
         let metrics = ReaderMetrics(dynamicTypeSize: dynamicTypeSize)
         // CUV is set 10% larger than the size setting, as in the Flutter reader.
         let chineseSize = metrics.scaled(settings.textSize.points * 1.1)
-        let lineHeight = chineseSize * 1.9
+        // Pinyin sits in a taller line above the characters, as Flutter's `height: 2.8`.
+        let lineHeight = chineseSize * (settings.showPinyin ? 2.8 : 1.9)
         let parallel = settings.showEnglish
         let indent = numberWidth + 14
         VStack(alignment: .leading, spacing: 0) {
@@ -63,7 +70,7 @@ struct VerseRow: View {
                     .monospacedDigit()
                     .foregroundStyle(colors.verseNumber)
                     .frame(width: numberWidth, height: lineHeight, alignment: .trailing)
-                ChineseVerseText(text: verse.text, pointSize: chineseSize, lineHeight: lineHeight, color: colors.uiText, typeface: typeface)
+                LookupVerseText(verse: verse, pointSize: chineseSize, lineHeight: lineHeight, plainTap: toggleEnglish)
                 if parallel { tag("和合本", height: lineHeight) }
             }
             if parallel || revealed {
@@ -81,14 +88,20 @@ struct VerseRow: View {
         .padding(.vertical, 5)
         .contentShape(Rectangle())
         .onTapGesture {
-            guard !parallel, english != nil else { return }
-            withAnimation(.easeOut(duration: 0.22)) { revealed.toggle() }
+            // With a definition open, a tap beside the text closes it instead.
+            guard !model.lookup.dismissIfPresented() else { return }
+            toggleEnglish()
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Verse \(verse.reference.number)")
         .accessibilityValue((parallel || revealed) && english != nil ? "\(verse.text). English: \(english?.text ?? "")" : verse.text)
         .accessibilityAddTraits(parallel ? [] : .isButton)
         .accessibilityHint(parallel ? "" : revealed ? "Hides the English" : "Shows the English")
+    }
+
+    private func toggleEnglish() {
+        guard !settings.showEnglish, english != nil else { return }
+        withAnimation(.easeOut(duration: 0.22)) { revealed.toggle() }
     }
 
     private func englishText(metrics: ReaderMetrics, parallel: Bool) -> some View {

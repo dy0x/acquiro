@@ -78,5 +78,76 @@ private func dictionary() throws -> ChineseDictionary {
     _ = try await dict.lookup(query)
     let first = clock.now
     for _ in 0..<1000 { _ = try await dict.lookup(query) }
+    // A long verse (Judges 6:1, 33 characters), segmented with its pinyin as the reader does.
+    let verse = "以色列人又行耶和华眼中看为恶的事，耶和华就把他们交在米甸人手里七年。"
+    let segmentStart = clock.now
+    for _ in 0..<100 { _ = try await dict.segmented(verse) }
+    print("SEGMENT BENCH 100 long verses=\(segmentStart.duration(to: clock.now))")
     print("DICTIONARY BENCH open=\(start.duration(to: opened)), first=\(cold.duration(to: first)), 1000 lookups=\(first.duration(to: clock.now))")
+}
+
+// Captured with a throwaway Flutter test running SegmentationService, mergeLookupSegments,
+// the reader's word pattern, ChineseTones and the definition panel's labels on real data.
+private struct DartLookup: Decodable {
+    struct Token: Decodable {
+        let start: Int, end: Int, wordStart: Int, wordEnd: Int
+        let term: String?
+        let syllables: [String]
+        let tones: [Int]
+    }
+    struct Verse: Decodable { let text: String; let tokens: [Token] }
+    struct Word: Decodable {
+        struct Alternative: Decodable { let heading: String; let glosses: [String] }
+        let reading: String, glosses: [String], alternatives: [Alternative], frequency: String
+    }
+    let verses: [String: Verse]
+    let words: [String: Word]
+    static func load() throws -> DartLookup {
+        let url = try #require(Bundle.module.url(forResource: "dart-lookup", withExtension: "json", subdirectory: "Fixtures"))
+        return try JSONDecoder().decode(DartLookup.self, from: Data(contentsOf: url))
+    }
+}
+
+@Test func verseSegmentationAndPinyinMatchDart() async throws {
+    let dict = try dictionary()
+    for (reference, verse) in try DartLookup.load().verses {
+        let segmented = try await dict.segmented(verse.text)
+        #expect(segmented.tokens.map(\.range) == verse.tokens.map { $0.start..<$0.end }, "\(reference) ranges")
+        #expect(segmented.tokens.map(\.wordRange) == verse.tokens.map { $0.wordStart..<$0.wordEnd }, "\(reference) words")
+        #expect(segmented.tokens.map(\.entry?.term) == verse.tokens.map(\.term), "\(reference) terms")
+        // Every Han character of a known word carries its word's syllable, in order.
+        #expect(segmented.pinyin.map(\.syllable.text) == verse.tokens.flatMap(\.syllables), "\(reference) pinyin")
+        #expect(segmented.pinyin.map(\.syllable.tone) == verse.tokens.flatMap(\.tones), "\(reference) tones")
+        let annotated = segmented.pinyin.map { segmented.substring($0.range) }
+        #expect(annotated.allSatisfy { $0.unicodeScalars.count == 1 && isHan($0.unicodeScalars.first!) }, "\(reference) annotated characters")
+    }
+}
+
+@Test func tapSelectsTheWordNotItsPunctuation() async throws {
+    let segmented = try await dictionary().segmented("起初，神创造天地。")
+    // The highlight and hit target is 起初 (0..<2); the comma only belongs to its token.
+    #expect(segmented.tokens.first?.range == 0..<3)
+    #expect(segmented.tokens.first.map { segmented.substring($0.wordRange) } == "起初")
+    #expect(segmented.tokens.map { segmented.substring($0.wordRange) } == ["起初", "神", "创造", "天地"])
+    let unknown = try await dictionary().segmented("「㐀」")
+    #expect(unknown.tokens.map(\.entry) == [nil, nil])
+    #expect(unknown.tokens.map(\.wordRange) == [0..<0, 1..<2])
+    #expect(unknown.tokens.map(\.range) == [0..<1, 1..<3])
+}
+
+@Test func definitionMatchesTheFlutterPanel() async throws {
+    let dict = try dictionary()
+    for (term, expected) in try DartLookup.load().words {
+        let word = try #require(ChineseWord(term))
+        let entry = try #require(try await dict.lookup(word))
+        let shown = WordDefinition(entry: entry, selectedText: term, inBible: true)
+        #expect(shown.reading == expected.reading, "\(term)")
+        #expect(shown.glosses == expected.glosses, "\(term)")
+        #expect(shown.alternatives.map(\.heading) == expected.alternatives.map(\.heading), "\(term)")
+        #expect(shown.alternatives.map(\.glosses) == expected.alternatives.map(\.glosses), "\(term)")
+        #expect(shown.frequency == expected.frequency, "\(term)")
+    }
+    let scriptureWord = try #require(ChineseWord("圣经"))
+    let scriptures = try #require(try await dict.lookup(scriptureWord))
+    #expect(WordDefinition(entry: scriptures, selectedText: "圣经", inBible: false).glosses == scriptures.primary.glosses)
 }

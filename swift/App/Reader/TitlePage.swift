@@ -52,7 +52,7 @@ struct TitlePage: View {
 
 /// One character in a square frame with faint dashed centre lines, in the accent colour.
 /// The character keeps a fixed size: it is a title, laid out as a grid.
-private struct CopybookCell: View {
+struct CopybookCell: View {
     let character: String
     let size: CGFloat
     @Environment(\.readerColors) private var colors
