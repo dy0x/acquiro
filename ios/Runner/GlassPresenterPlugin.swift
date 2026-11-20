@@ -2,15 +2,15 @@ import Flutter
 import SwiftUI
 import UIKit
 
-// Presents UIKit alerts, action sheets, menu buttons and SwiftUI list sheets
-// for Flutter and returns what was chosen. Flutter decides what is shown and
-// what happens next.
+// Presents UIKit alerts, action sheets, menu buttons and SwiftUI list and
+// form sheets (FormSheetPresenter.swift) for Flutter and returns what was
+// chosen. Flutter decides what is shown and what happens next.
 
-private func interfaceStyle(_ dark: Any?) -> UIUserInterfaceStyle {
+func interfaceStyle(_ dark: Any?) -> UIUserInterfaceStyle {
   dark as? Bool == true ? .dark : .light
 }
 
-private func tintColor(_ argb: Any?) -> UIColor? {
+func tintColor(_ argb: Any?) -> UIColor? {
   guard let value = (argb as? NSNumber)?.uint32Value else { return nil }
   return UIColor(red: CGFloat((value >> 16) & 255) / 255,
                  green: CGFloat((value >> 8) & 255) / 255,
@@ -18,7 +18,7 @@ private func tintColor(_ argb: Any?) -> UIColor? {
                  alpha: CGFloat((value >> 24) & 255) / 255)
 }
 
-private func topViewController() -> UIViewController? {
+func topViewController() -> UIViewController? {
   var top = UIApplication.shared.connectedScenes
     .compactMap { $0 as? UIWindowScene }
     .flatMap(\.windows)
@@ -41,6 +41,9 @@ final class GlassPresenterPlugin: NSObject, FlutterPlugin {
     let sheetChannel = FlutterMethodChannel(name: "acquiro/native-sheet",
                                             binaryMessenger: registrar.messenger())
     sheetChannel.setMethodCallHandler(ListSheetPresenter(channel: sheetChannel).handle)
+    let formChannel = FlutterMethodChannel(name: "acquiro/native-form-sheet",
+                                           binaryMessenger: registrar.messenger())
+    formChannel.setMethodCallHandler(FormSheetPresenter(channel: formChannel).handle)
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../models/language.dart';
 import '../models/saved_verse.dart';
 import '../services/native_list_sheet.dart';
 import '../theme/app_theme.dart';
+import '../widgets/bridge_proof.dart';
 import '../widgets/platform_skin.dart';
 import '../widgets/settings_sheet.dart';
 
@@ -136,6 +138,18 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ],
           ),
+          if (kDebugMode && useNativeSheets)
+            SkinGroup(
+              label: 'DEBUG',
+              children: [
+                SkinTile(
+                  icon: CupertinoIcons.hammer,
+                  label: 'Bridge proof',
+                  subtitle: 'Native form sheet (temporary)',
+                  onTap: () => showBridgeProof(context),
+                ),
+              ],
+            ),
           const SizedBox(height: 48),
           Center(
             child: FutureBuilder<PackageInfo>(
