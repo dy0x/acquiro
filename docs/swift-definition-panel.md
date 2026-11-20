@@ -84,7 +84,7 @@ The Flutter tests worth porting: `character_components_test` (5), `external_dict
 | VoiceOver look-up action | `lookUp(token:in:chapter:segmented:)`. |
 | Calm states for "no definition", "dictionary opening" and "dictionary unavailable" | Swift only. |
 | Saved verses store, a save action on verse hold | In `LibraryKit` and `Reader/VerseActions.swift`, but not in the sheet. |
-| Stored preferences for AI provider, models, premium flag and Mandarin voice id | `ExtendedSettings` holds them read-only. There is no UI yet. The voice id has a typed write (`saveMandarinVoiceID`, slice 26); the rest still have none. |
+| Stored preferences for AI provider, models, premium flag and Mandarin voice id | `ExtendedSettings` holds them. There is no UI yet. The voice id has a typed write (`saveMandarinVoiceID`, slice 26); the provider, models and premium flag have one in `AISettingsEditor` (slice 36). |
 | Keychain store and legacy key reader | `CredentialsKit`. No UI. |
 
 Not present: the section strip, the pronounce button and everything audio, Characters, Save verse in the panel, external sources, the long-press card, Images, all AI sections, the AI-off hint, transcripts, and Greek and Latin. The Swift app also has no `LSApplicationQueriesSchemes` entry, so Pleco detection would fail today.
