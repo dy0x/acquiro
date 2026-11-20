@@ -23,7 +23,7 @@ public struct TextSize: Equatable, Sendable {
     public let points: Double
     /// Dart's reader controls allow 14 through 32 points. Non-finite input uses 20.
     public init(_ points: Double) {
-        self.points = points.isFinite ? min(32, max(14, points)) : 20
+        self.points = points.isFinite ? min(Self.range.upperBound, max(Self.range.lowerBound, points)) : 20
     }
 }
 
