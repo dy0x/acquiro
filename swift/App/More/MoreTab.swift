@@ -38,8 +38,11 @@ struct MoreTab: View {
                 Section("Reader") {
                     // Opens the same sheet as the reader's toolbar button.
                     Button { showsSettings = true } label: {
-                        Label("Reader settings", systemImage: "slider.horizontal.3")
-                            .foregroundStyle(.primary)
+                        Label {
+                            Text("Reader settings").foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
                     }
                     NavigationLink(value: MoreRoute.migration) {
                         Label { MigrationStatusLabel() } icon: { Image(systemName: "tray.and.arrow.down") }

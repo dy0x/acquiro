@@ -26,16 +26,22 @@ struct SavedVersesView: View {
             } else {
                 List {
                     ForEach(saved.rows) { row in
-                        Button { if let location = row.location { model.show(location) } } label: { SavedVerseCell(row: row) }
-                            .disabled(row.location == nil)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    withAnimation { saved.remove(row.id) }
-                                } label: {
-                                    Label("Remove", systemImage: "trash")
-                                }
+                        Group {
+                            if let location = row.location {
+                                Button { model.show(location) } label: { SavedVerseCell(row: row) }
+                                    .accessibilityHint("Opens the verse in the Bible tab")
+                            } else {
+                                // Not in this Bible: nothing to open, but it can still be removed.
+                                SavedVerseCell(row: row)
                             }
-                            .accessibilityHint(row.location == nil ? "" : "Opens the verse in the Bible tab")
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                withAnimation { saved.remove(row.id) }
+                            } label: {
+                                Label("Remove", systemImage: "trash")
+                            }
+                        }
                     }
                     .listRowBackground(grouped?.row)
                 }
