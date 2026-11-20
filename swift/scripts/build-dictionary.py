@@ -61,6 +61,10 @@ def build(output):
     terms = sorted((assets / 'cedict_yomitan').glob('term_bank_*.json'))
     metas = sorted(p for name in ('chinese_blcu_frequency_yomitan', 'chinese_cuv_frequency_yomitan')
                    for p in (assets / name).glob('term_meta_bank_*.json'))
+    if not terms: sys.exit(f'No CC-CEDICT term banks found under {assets / "cedict_yomitan"}')
+    for name in ('chinese_blcu_frequency_yomitan', 'chinese_cuv_frequency_yomitan'):
+        if not list((assets / name).glob('term_meta_bank_*.json')):
+            sys.exit(f'No frequency banks found under {assets / name}')
     overrides = ROOT / 'lib/data/chinese_dictionary_overrides.dart'
     inputs = sorted(set(terms + metas + [p.parent / 'index.json' for p in metas] + [overrides, Path(__file__).resolve()]))
     digest = hashlib.sha256()

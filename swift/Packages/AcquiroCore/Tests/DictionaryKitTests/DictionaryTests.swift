@@ -49,6 +49,8 @@ private func dictionary() throws -> ChineseDictionary {
     #expect(try await dict.longestMatch(in: "，", at: 0) == nil)
     #expect(try await dict.longestMatch(in: "🙂你好", at: 1) == nil)
     #expect(try await dict.longestMatch(in: "🙂你好", at: 3)?.entry.term == "你好")
+    // A run of punctuation merges into the preceding token; every tap in it reports the same range.
+    for offset in 0..<3 { #expect(try await dict.longestMatch(in: "神，，", at: offset)?.range == 0..<3) }
 }
 
 @Test func pinyinReferenceCases() throws {

@@ -72,14 +72,19 @@ public actor ChineseDictionary {
         guard index >= 0, index < total else { return nil }
         var i = 0, offset = 0
         var previous: DictionaryMatch?
+        func isBreak(_ scalar: Unicode.Scalar) -> Bool {
+            CharacterSet.punctuationCharacters.contains(scalar) || CharacterSet.whitespacesAndNewlines.contains(scalar) || CharacterSet(charactersIn: "\u{2028}\u{2029}").contains(scalar)
+        }
         while i < scalars.count {
             let scalar = scalars[i]
             let width = scalar.utf16.count
-            let punctuation = CharacterSet.punctuationCharacters.contains(scalar) || CharacterSet.whitespacesAndNewlines.contains(scalar) || CharacterSet(charactersIn: "\u{2028}\u{2029}").contains(scalar)
-            if punctuation {
-                if let p = previous { previous = DictionaryMatch(range: p.range.lowerBound..<(offset + width), entry: p.entry) }
-                if index < offset + width { return previous }
-                offset += width; i += 1; continue
+            if isBreak(scalar) {
+                // Consume the whole punctuation run so every tap in the merged token gets one range.
+                var runEnd = offset, next = i
+                while next < scalars.count, isBreak(scalars[next]) { runEnd += scalars[next].utf16.count; next += 1 }
+                if let p = previous { previous = DictionaryMatch(range: p.range.lowerBound..<runEnd, entry: p.entry) }
+                if index < runEnd { return previous }
+                offset = runEnd; i = next; continue
             }
             if let p = previous, p.range.contains(index) { return p }
             var candidate = "", units = 0
