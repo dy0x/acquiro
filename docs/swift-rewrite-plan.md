@@ -37,14 +37,14 @@ Prove early that saved verses, positions, settings and credentials can carry ove
 
 Contract and proposed slices: [swift-migration.md](swift-migration.md).
 
-| Slice | Content |
-| --- | --- |
-| 12 migration-research | Persistence inventory, Keychain evidence, fixtures and rehearsal protocol. |
-| 13 migration-models | Saved verses, study tabs, history and remaining settings stores before their Milestone 3 UI. |
-| 14 credentials-store | Legacy Keychain reader and explicit failure states. |
-| 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. |
-| 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. |
-| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Gate remains open for owner. |
+| Slice | Content | PR |
+| --- | --- | --- |
+| 12 migration-research | Persistence inventory, Keychain evidence, fixtures and rehearsal protocol. | #23 |
+| 13 migration-models | Saved verses, study tabs, history and remaining settings stores before their Milestone 3 UI. | #25 |
+| 14 credentials-store | Legacy Keychain reader and explicit failure states. | #24 |
+| 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. | #26 |
+| 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. Runs at launch; the reader writes only changed settings. | #27 |
+| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Checklist: [swift-gate-2.md](swift-gate-2.md). Gate remains open for owner. | this PR |
 
 ## Later milestones
 
