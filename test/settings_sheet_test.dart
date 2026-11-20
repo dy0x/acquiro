@@ -72,7 +72,7 @@ void main() {
           150,
           scrollable: find.byType(Scrollable).first,
         );
-        final help = find.widgetWithText(TextButton, 'How to read');
+        final help = find.widgetWithText(SkinButton, 'How to read');
         expect(tester.getSize(help).height, greaterThanOrEqualTo(44));
         await tester.tap(help);
         await tester.pumpAndSettle();

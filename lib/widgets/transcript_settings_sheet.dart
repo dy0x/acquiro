@@ -264,19 +264,21 @@ class _SizeControl extends ConsumerWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.minus,
+            size: 24,
+            color: colors.text,
             tooltip: 'Decrease $label',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            icon: Icon(CupertinoIcons.minus, color: colors.text),
             onPressed: size <= 14
                 ? null
                 : () => ref.read(provider.notifier).state = size - 2,
           ),
           Text('${size.toInt()}', style: TextStyle(color: colors.text)),
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.plus,
+            size: 24,
+            color: colors.text,
             tooltip: 'Increase $label',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            icon: Icon(CupertinoIcons.plus, color: colors.text),
             onPressed: size >= 32
                 ? null
                 : () => ref.read(provider.notifier).state = size + 2,
