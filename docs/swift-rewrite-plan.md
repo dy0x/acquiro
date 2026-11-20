@@ -71,7 +71,7 @@ Group B (proposed): word study, offline.
 | 25 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data, with licence notices. Package only. Branch `swift-rewrite/27-components-data`. | This PR |
 | 27 study-links | External dictionary links (Pleco, Wiktionary, MDBG) in `DictionaryKit` and the `plecoapi` query scheme. Branch `swift-rewrite/29-study-links`. | This PR |
 | 28 panel-sections | Section state in `LookupModel` (the picker appears once a second section exists), Save verse in the verse context header, and External sources under Meaning. Branch `swift-rewrite/31-panel-sections`. | This PR |
-| 29 characters-ui | The Characters section. | Proposed |
+| 29 characters-ui | The Characters section: the segmented section picker (Meaning, Characters), component chips with the radical marked, Flutter's notes and unavailable states, the standalone-entry alert, and load failure with Retry. Branch `swift-rewrite/32-characters-ui`. | This PR |
 | 30 word-audio-ui | Pronounce button, voice picker and More → Audio. | Proposed |
 | 31 gate-4 | iPhone gate for group B. Left open for the owner. | Proposed |
 

@@ -33,8 +33,8 @@ private struct DefinitionSheetPresenter: ViewModifier {
 
 /// The selected word: characters in copybook squares, the reading, frequency, numbered
 /// meanings, other readings, the verse it came from with Save verse, and links to other
-/// dictionaries. Mirrors the Flutter definition panel's Meaning section; audio, Characters
-/// and AI arrive in later slices. The section picker appears once there are two sections.
+/// dictionaries, and the Characters section. Mirrors the Flutter definition panel; audio and
+/// AI arrive in later slices. The section picker appears once there are two sections.
 struct DefinitionSheet: View {
     static let resting = PresentationDetent.fraction(0.45)
 
@@ -52,6 +52,11 @@ struct DefinitionSheet: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
                     .padding(.bottom, 12)
+                if lookup.sections.showsPicker {
+                    sectionPicker
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 12)
+                }
                 Divider().overlay(colors.divider)
                 ScrollView {
                     content(selection)
@@ -179,7 +184,18 @@ struct DefinitionSheet: View {
     @ViewBuilder private func content(_ selection: WordSelection) -> some View {
         switch lookup.sections.active {
         case .meaning: meaning(selection)
+        case .characters: CharactersSection(selection: selection, lookup: lookup)
         }
+    }
+
+    /// Flutter's section strip as a stock segmented control, above the one scroll.
+    private var sectionPicker: some View {
+        Picker("Section", selection: Binding(get: { lookup.sections.active }, set: lookup.selectSection)) {
+            ForEach(lookup.sections.available, id: \.self) { section in
+                Text(section.title).tag(section)
+            }
+        }
+        .pickerStyle(.segmented)
     }
 
     /// Meanings, then the verse, then External sources, in Flutter's order.
