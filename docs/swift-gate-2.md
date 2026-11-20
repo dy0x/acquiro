@@ -1,5 +1,7 @@
 # Gate 2: migration rehearsal
 
+> **Waived by the owner on 2026-11-20.** The owner is the only user, has no data worth carrying over from the Flutter app, and chose to skip this rehearsal. The migration code (#23 to #27) is merged and tested on the Mac with fixtures, but it has not been proved on a phone, and the Keychain question (can the Swift app read API keys the Flutter app saved?) is still open. Keep this checklist: run it before replacing the TestFlight app if anyone else's data would need to carry over. Until then, API keys are simply entered again in the Swift app.
+
 This gate proves that your data carries over from the Flutter app to the Swift app. It runs on the **Acquiro Dev** identity (`com.dyox.acquiro.dev`) with throwaway data. The TestFlight app is not touched at any point. The full protocol and the reasoning are in [swift-migration.md](swift-migration.md); this page is the short version for you.
 
 The migration code is verified on the Mac with realistic fixtures. Nothing below has been seen on a phone: whether your saved verses, settings, search history and API keys really survive an in-place upgrade is exactly what you are testing.

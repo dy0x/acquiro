@@ -44,7 +44,7 @@ Contract and proposed slices: [swift-migration.md](swift-migration.md).
 | 14 credentials-store | Legacy Keychain reader and explicit failure states. | #24 |
 | 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. | #26 |
 | 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. Runs at launch; the reader writes only changed settings. | #27 |
-| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Checklist: [swift-gate-2.md](swift-gate-2.md). Gate remains open for owner. | this PR |
+| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Checklist: [swift-gate-2.md](swift-gate-2.md). Rehearsal waived by the owner (no data to keep); not proved on a phone. | this PR |
 
 ## Later milestones
 
