@@ -19,6 +19,6 @@ let package = Package(
         .target(name: "SettingsKit", dependencies: ["BibleKit"]),
         .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"]),
         .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"], resources: [.copy("Fixtures")]),
-        .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit", "BibleKit"]),
+        .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit", "BibleKit"], resources: [.copy("Fixtures")]),
     ]
 )

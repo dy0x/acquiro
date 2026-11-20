@@ -1,0 +1,12 @@
+{
+  "flutter.savedVerses": "[{\"bookAbbr\":\"Gen\",\"chapter\":1,\"verse\":1,\"text\":\"Synthetic Chinese sample 中文\"},{\"bookAbbr\":\"John\",\"chapter\":3,\"verse\":16,\"text\":\"Synthetic original text\"}]",
+  "flutter.readerBookmarks": "[{\"bookAbbr\":\"John\",\"chapter\":3,\"verse\":16},{\"bookAbbr\":\"Gen\",\"chapter\":1,\"verse\":1}]",
+  "flutter.searchHistory": [
+    "光",
+    "grace"
+  ],
+  "flutter.themeMode": 2,
+  "flutter.fontStyle": 1,
+  "flutter.fontSize": 24.0,
+  "flutter.showPinyin": true
+}
