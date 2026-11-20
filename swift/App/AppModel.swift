@@ -100,6 +100,15 @@ enum BibleRoute: Hashable {
         if visible != chromeVisible { chromeVisible = visible }
     }
 
+    /// Changes reader settings and saves them; the reader and every open sheet update at once.
+    func updateSettings(_ change: (inout ReaderSettings) -> Void) {
+        var edited = settings
+        change(&edited)
+        guard edited != settings else { return }
+        settings = edited
+        store.save(edited)
+    }
+
     private func remember(_ reference: ChapterReference) {
         let position = ReadingPosition(reference)
         guard settings.readingPosition != position else { return }

@@ -72,7 +72,8 @@ private struct CopybookCell: View {
                                style: StrokeStyle(lineWidth: 0.7, dash: [2, 3]))
             }
             Text(character)
-                .font(.system(size: size * 0.7, weight: .semibold, design: .serif))
+                // Noto Serif SC whatever the reader font, as in the Flutter copybook cell.
+                .font(ReaderTypeface(font: .serif, bold: true).font(size: size * 0.7))
                 .foregroundStyle(colors.text)
         }
         .frame(width: size, height: size)

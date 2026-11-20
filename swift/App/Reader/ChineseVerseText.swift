@@ -12,11 +12,12 @@ struct ChineseVerseText: UIViewRepresentable {
     let pointSize: CGFloat
     let lineHeight: CGFloat
     let color: UIColor
+    var typeface = ReaderTypeface()
 
     func makeUIView(context: Context) -> ChineseTextView { ChineseTextView() }
 
     func updateUIView(_ view: ChineseTextView, context: Context) {
-        let attributed = ChineseTextView.attributed(text, pointSize: pointSize, lineHeight: lineHeight, color: color)
+        let attributed = ChineseTextView.attributed(text, pointSize: pointSize, lineHeight: lineHeight, color: color, typeface: typeface)
         if view.attributedText != attributed { view.attributedText = attributed }
     }
 
@@ -48,13 +49,11 @@ final class ChineseTextView: UITextView {
         return offset(from: beginningOfDocument, to: range.start)
     }
 
-    /// System font, falling back to PingFang SC so shared Han code points take simplified
-    /// glyph forms whatever the device language. Each line is `lineHeight` tall with the
-    /// glyphs centred, like Flutter's `height: 1.9`.
-    static func attributed(_ text: String, pointSize: CGFloat, lineHeight: CGFloat, color: UIColor) -> NSAttributedString {
-        let descriptor = UIFont.systemFont(ofSize: pointSize).fontDescriptor
-            .addingAttributes([.cascadeList: [UIFontDescriptor(name: "PingFangSC-Regular", size: pointSize)]])
-        let font = UIFont(descriptor: descriptor, size: pointSize)
+    /// The reader font (see `ReaderTypeface` for the PingFang SC fallback). Each line is
+    /// `lineHeight` tall with the glyphs centred, like Flutter's `height: 1.9`.
+    static func attributed(_ text: String, pointSize: CGFloat, lineHeight: CGFloat, color: UIColor,
+                           typeface: ReaderTypeface = ReaderTypeface()) -> NSAttributedString {
+        let font = typeface.uiFont(size: pointSize)
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = lineHeight
         paragraph.maximumLineHeight = lineHeight

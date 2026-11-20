@@ -23,7 +23,9 @@ struct ReaderColors {
     /// Whether the theme has its own background that sheets and lists should paint.
     var paintsBackground: Bool
 
-    init(theme: ReadingTheme, accent: ReaderAccent, scheme: ColorScheme) {
+    /// `increasedContrast` strengthens the fixed palettes' secondary text and lines;
+    /// System's semantic colours already follow the setting.
+    init(theme: ReadingTheme, accent: ReaderAccent, scheme: ColorScheme, increasedContrast: Bool = false) {
         if let palette = theme.palette(accent: accent) {
             background = Color(palette.background)
             surface = Color(palette.surface)
@@ -37,6 +39,12 @@ struct ReaderColors {
             uiText = UIColor(palette.text)
             paintsBackground = true
             isDark = theme.colorScheme == .dark
+            if increasedContrast {
+                muted = muted.mix(with: text, by: 0.45)
+                verseNumber = verseNumber.mix(with: text, by: 0.45)
+                divider = divider.mix(with: text, by: 0.25)
+                border = border.mix(with: text, by: 0.35)
+            }
         } else {
             let reference = (scheme == .dark ? ReadingTheme.dark : .light).palette(accent: accent)!
             background = Color(uiColor: .systemBackground)
@@ -85,11 +93,15 @@ extension EnvironmentValues {
 struct ReaderTheming: ViewModifier {
     let settings: ReaderSettings
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.legibilityWeight) private var legibilityWeight
 
     func body(content: Content) -> some View {
-        let colors = ReaderColors(theme: settings.theme, accent: settings.accent, scheme: scheme)
+        let colors = ReaderColors(theme: settings.theme, accent: settings.accent, scheme: scheme,
+                                  increasedContrast: contrast == .increased)
         content
             .environment(\.readerColors, colors)
+            .environment(\.readerTypeface, ReaderTypeface(font: settings.font, bold: legibilityWeight == .bold))
             .environment(\.readerSettings, settings)
             .tint(colors.accent)
     }

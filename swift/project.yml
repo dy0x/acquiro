@@ -26,6 +26,19 @@ targets:
       - path: ../assets/data/bsb.txt
         group: Resources
         buildPhase: resources
+      # Reader fonts, shared with the Flutter app (SIL OFL 1.1, docs/licenses/noto-fonts.md).
+      - path: ../assets/fonts/NotoSansSC-Regular.ttf
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/fonts/NotoSansSC-Bold.ttf
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/fonts/NotoSerifSC-Regular.ttf
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/fonts/NotoSerifSC-Bold.ttf
+        group: Resources
+        buildPhase: resources
       - path: build/dictionary.sqlite
         buildPhase: resources
     preBuildScripts:
@@ -46,6 +59,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIAppFonts:
+          - NotoSansSC-Regular.ttf
+          - NotoSansSC-Bold.ttf
+          - NotoSerifSC-Regular.ttf
+          - NotoSerifSC-Bold.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UISupportedInterfaceOrientations~ipad:
