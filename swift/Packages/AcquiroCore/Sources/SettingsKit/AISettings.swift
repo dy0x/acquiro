@@ -9,6 +9,13 @@ public struct AISettings: Sendable, Equatable {
     /// "AI Powered features". A preference, never proof of purchase.
     public var premiumEnabled: Bool
 
+    public init(provider: AIProvider, openAiModel: String, deepSeekModel: String, premiumEnabled: Bool) {
+        self.provider = provider
+        self.openAiModel = openAiModel
+        self.deepSeekModel = deepSeekModel
+        self.premiumEnabled = premiumEnabled
+    }
+
     /// The model for a provider. The on-device model has none.
     public func model(for provider: AIProvider) -> String {
         switch provider {

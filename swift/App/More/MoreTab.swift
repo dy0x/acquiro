@@ -1,9 +1,11 @@
 import AboutKit
+import AIKit
 import SwiftUI
 
 /// Screens pushed inside the More tab.
 enum MoreRoute: Hashable {
     case savedVerses
+    case aiAPI
     case audio
     case migration
     case acknowledgements
@@ -12,7 +14,7 @@ enum MoreRoute: Hashable {
 }
 
 /// The More tab: the app, the library, reader settings, acknowledgements and legal text,
-/// grouped as in the Flutter More screen. AI joins Learning tools when that feature does.
+/// grouped as in the Flutter More screen.
 struct MoreTab: View {
     @Environment(AppModel.self) private var model
     @State private var showsSettings = false
@@ -36,6 +38,17 @@ struct MoreTab: View {
                 .listRowBackground(grouped?.row)
 
                 Section("Learning tools") {
+                    // Flutter's row: the label, with the chosen provider beneath.
+                    NavigationLink(value: MoreRoute.aiAPI) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("AI API")
+                                Text(model.ai.settings.provider.label).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "sparkles")
+                        }
+                    }
                     NavigationLink(value: MoreRoute.audio) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -90,6 +103,7 @@ struct MoreTab: View {
             .navigationDestination(for: MoreRoute.self) { route in
                 switch route {
                 case .savedVerses: SavedVersesView()
+                case .aiAPI: AISettingsView()
                 case .audio: AudioSettingsView()
                 case .migration: MigrationStatusView()
                 case .acknowledgements: AcknowledgementsView()

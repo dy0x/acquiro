@@ -1,3 +1,4 @@
+import AIKit
 import BibleKit
 import Foundation
 import LibraryKit
@@ -104,6 +105,9 @@ enum BibleRoute: Hashable {
     /// Word audio: the one speaker and the chosen Mandarin voice, shared by the definition
     /// sheet's pronounce button and More → Audio.
     let wordAudio: WordAudioPlayer
+    /// More → AI API, and what the definition sheet's AI tools will read. Read again after the
+    /// import, which may bring the old app's AI choices across.
+    let ai: AISettingsModel
 
     /// What the "Data from the old app" screen shows. Set at every launch.
     private(set) var migration = MigrationStatusSummary(report: nil, extended: nil)
@@ -134,6 +138,7 @@ enum BibleRoute: Hashable {
         self.extendedSettings = extendedSettings
         // Read again after the import, which may bring the old app's voice across.
         wordAudio = WordAudioPlayer(speaker: speaker, store: extendedSettings)
+        ai = AISettingsModel(settings: extendedSettings, onDeviceStatus: { AppleOnDeviceGenerator.availability })
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
         // could still change them, start from defaults; `loadIfNeeded` reads them after it.
@@ -159,6 +164,7 @@ enum BibleRoute: Hashable {
             showMigration(runner.run())
             settings = store.load()
             wordAudio.reloadSavedVoice()
+            ai.reload()
             englishVersion = storedEnglishVersion()
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
@@ -182,6 +188,7 @@ enum BibleRoute: Hashable {
         showMigration(migrationRunner.run())
         settings = store.load()
         wordAudio.reloadSavedVoice()
+        ai.reload()
         if case .ready(let library) = phase {
             savedVerses.load(checkingAgainst: library.chinese)
             let version = storedEnglishVersion()
