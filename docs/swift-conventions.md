@@ -22,15 +22,14 @@ These apply to everything under `swift/`. The Flutter app's conventions in [agen
 
 - `swift/verify` runs the package tests on the Mac and compiles the app for iOS unsigned. `swift/verify --fast` runs only the tests. Run it before every PR.
 - Tests are for consequential failures: Bible text integrity and references, dictionary results, persistence, migration. Compare with the Flutter app's output where possible. Do not add tests that restate the implementation.
-- `swift/build-device` builds a signed Release build and installs it on the owner's iPhone as `com.dyox.acquiro.swift`. It does not touch the Flutter apps. Use it only at a gate or when told to.
+- `swift/build-device` builds a signed Release build and installs it on the owner's iPhone as `com.dyox.acquiro.dev`, replacing the Flutter "Acquiro Dev" build there. It never touches the TestFlight app. Use it only at a gate or when told to.
 - Never boot simulators. Anything that depends on how the app looks or feels on the phone stays a device check, listed at the gate.
 
 ## Identity
 
 | Build | Bundle ID | Name |
 | --- | --- | --- |
-| Swift development | `com.dyox.acquiro.swift` | Acquiro Swift |
-| Flutter dev | `com.dyox.acquiro.dev` | Acquiro Dev |
+| Swift development (replaces the Flutter dev build on the phone) | `com.dyox.acquiro.dev` | Acquiro Dev |
 | Flutter production | `com.dyox.acquiro` | Acquiro |
 
-The team is `HB9AQ5KD6B` with automatic signing. The Swift app must never use a Flutter bundle ID before the migration milestone.
+The team is `HB9AQ5KD6B` with automatic signing. The Swift app must never use `com.dyox.acquiro` before the migration milestone; `swift/verify` fails if `project.yml` does.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build a signed Release build and install it on the iPhone.
-# Installs as com.dyox.acquiro.swift; the Flutter app (com.dyox.acquiro, .dev) is untouched.
+# Installs as com.dyox.acquiro.dev, replacing the Flutter "Acquiro Dev" build on the phone
+# (the owner's choice). The TestFlight app (com.dyox.acquiro) is never touched.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 DEVICE="${DEVICE:-00008150-000C09C92693401C}"
@@ -12,4 +13,4 @@ xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
   -derivedDataPath "$DERIVED" -allowProvisioningUpdates build -quiet
 APP="$DERIVED/Build/Products/Release-iphoneos/Acquiro.app"
 xcrun devicectl device install app --device "$DEVICE" "$APP"
-xcrun devicectl device process launch --device "$DEVICE" com.dyox.acquiro.swift || true
+xcrun devicectl device process launch --device "$DEVICE" com.dyox.acquiro.dev || true

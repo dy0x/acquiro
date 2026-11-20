@@ -13,7 +13,7 @@ struct AcquiroApp: App {
 struct FoundationPlaceholderView: View {
     var body: some View {
         ContentUnavailableView(
-            "Acquiro Swift",
+            "Acquiro Dev",
             systemImage: "book.closed",
             description: Text("Foundation build. The reader arrives in the next slices.")
         )
