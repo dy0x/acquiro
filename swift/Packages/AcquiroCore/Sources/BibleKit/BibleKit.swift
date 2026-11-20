@@ -146,3 +146,17 @@ public struct Bible: Sendable {
         return chapterReference(book: books[index].id, number: 1)
     }
 }
+
+extension Chapter {
+    /// Each verse of this chapter with the verse of the same number in `other`, as the Flutter
+    /// reader pairs its reading text with an English version. Verses are matched by number
+    /// only. A verse `other` lacks gets nil; a verse only `other` has is not shown, as when the
+    /// CUV folds a KJV verse into the one before it.
+    public func paired(with other: Chapter?) -> [(verse: Verse, counterpart: Verse?)] {
+        var byNumber: [Int: Verse] = [:]
+        for verse in other?.verses ?? [] where byNumber[verse.reference.number] == nil {
+            byNumber[verse.reference.number] = verse
+        }
+        return verses.map { ($0, byNumber[$0.reference.number]) }
+    }
+}

@@ -8,17 +8,20 @@ import SwiftUI
 /// Paragraph mode will be a sibling of this view chosen by `ReaderSettings.readingMode`.
 struct ChapterPage: View {
     let chinese: Chapter
-    let english: Chapter?
+    /// The English version shown and its chapter; nil while no English text is loaded.
+    /// The chapter is nil when that version lacks it.
+    let english: (version: EnglishVersion, chapter: Chapter?)?
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let englishVerses = Dictionary(uniqueKeysWithValues: (english?.verses ?? []).map { ($0.reference.number, $0) })
+        // Verses pair by number, as in Flutter: the Chinese verses set the list.
+        let rows = chinese.paired(with: english?.chapter)
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(chinese.verses, id: \.reference.number) { verse in
-                        VerseRow(verse: verse, english: englishVerses[verse.reference.number])
-                            .id(verse.reference.number)
+                    ForEach(rows, id: \.verse.reference.number) { row in
+                        VerseRow(verse: row.verse, englishVersion: english?.version, english: row.counterpart)
+                            .id(row.verse.reference.number)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -49,6 +52,9 @@ struct ChapterPage: View {
 /// with it on, every verse shows English and both lines carry their version tag.
 struct VerseRow: View {
     let verse: Verse
+    /// The English version shown, or nil when there is no English to show yet.
+    let englishVersion: EnglishVersion?
+    /// This verse in that version; nil when the version lacks it.
     let english: Verse?
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
@@ -63,9 +69,9 @@ struct VerseRow: View {
         let chineseSize = metrics.scaled(settings.textSize.points * 1.1)
         // Pinyin sits in a taller line above the characters, as Flutter's `height: 2.8`.
         let lineHeight = chineseSize * (settings.showPinyin ? 2.8 : 1.9)
-        let parallel = settings.showEnglish
+        let parallel = settings.showEnglish && englishVersion != nil
         let englishMatches = englishMatches
-        let showsEnglish = parallel || revealed || !englishMatches.isEmpty
+        let showsEnglish = englishVersion != nil && (parallel || revealed || !englishMatches.isEmpty)
         let indent = numberWidth + 14
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 14) {
@@ -81,7 +87,7 @@ struct VerseRow: View {
             if showsEnglish {
                 HStack(alignment: .top, spacing: 8) {
                     englishText(metrics: metrics, parallel: parallel, matches: englishMatches)
-                    if parallel { tag("BSB", height: nil) }
+                    if parallel, let englishVersion { tag(englishVersion.shortName, height: nil) }
                 }
                 .padding(.leading, indent)
                 .padding(.top, 2)
@@ -101,7 +107,7 @@ struct VerseRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.savedVerses.isSaved(LibraryReference(verse.reference))
             ? "Verse \(verse.reference.number), saved" : "Verse \(verse.reference.number)")
-        .accessibilityValue(showsEnglish && english != nil ? "\(verse.text). English: \(english?.text ?? "")" : verse.text)
+        .accessibilityValue(showsEnglish ? "\(verse.text). English: \(englishLine)" : verse.text)
         .accessibilityAddTraits(togglesEnglish ? .isButton : [])
         .accessibilityHint(togglesEnglish ? revealed ? "Hides the English" : "Shows the English" : "")
     }
@@ -112,16 +118,22 @@ struct VerseRow: View {
     }
 
     /// A tap reveals or hides the English only when nothing else holds it on screen.
-    private var togglesEnglish: Bool { !settings.showEnglish && englishMatches.isEmpty }
+    /// As in Flutter, a verse the English version lacks still reveals a line saying so.
+    private var togglesEnglish: Bool { englishVersion != nil && !settings.showEnglish && englishMatches.isEmpty }
+
+    /// The English text, or Flutter's line for a verse this version lacks.
+    private var englishLine: String {
+        english?.text ?? englishVersion?.missingVerseText(underEveryVerse: settings.showEnglish) ?? ""
+    }
 
     private func toggleEnglish() {
-        guard togglesEnglish, english != nil else { return }
+        guard togglesEnglish else { return }
         withAnimation(.easeOut(duration: 0.22)) { revealed.toggle() }
     }
 
     private func englishText(metrics: ReaderMetrics, parallel: Bool, matches: [Range<Int>]) -> some View {
         let size = metrics.scaled(settings.englishTextSize.points)
-        return Text(AttributedString(english?.text ?? "Verse unavailable.", highlighting: matches, with: colors.searchHighlight))
+        return Text(AttributedString(englishLine, highlighting: matches, with: colors.searchHighlight))
             .font(.system(size: size))
             .lineSpacing(size * 0.4)
             .foregroundStyle(parallel ? colors.text : colors.muted)

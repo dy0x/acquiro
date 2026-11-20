@@ -6,6 +6,13 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### English versions (slice 30)
+- [ ] Reader settings → English version: switch between King James Version and Berean Standard Bible; the English lines and their tag (KJV, BSB) change without a relaunch.
+- [ ] A verse missing in one version: Matthew 17:21 with the BSB reads "BSB verse unavailable." with Show English on, and "Verse unavailable." when tapped with it off. With the KJV every Chinese verse has English.
+- [ ] Search finds KJV wording ("only begotten Son") after switching to the KJV, and the result's tag says KJV.
+- [ ] Quit and reopen the app: the chosen version is kept.
+- [ ] The KJV entry in More → Acknowledgements.
+
 ### Group A: Search, saved verses, More (gate 3, `swift-gate-3.md`)
 - [ ] Search tab: results, highlighting, recent searches, opening a result, query kept when switching tabs.
 - [ ] Holding a verse: Save, Remove, Copy, Share; the bookmark mark; the confirmation; feel next to tap-to-lookup and chapter swiping.

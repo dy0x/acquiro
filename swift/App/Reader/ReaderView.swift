@@ -1,4 +1,5 @@
 import BibleKit
+import SettingsKit
 import SwiftUI
 
 /// The reader: one horizontal pager over every page of the Bible, so a swipe or the
@@ -56,7 +57,8 @@ struct ReaderView: View {
                 showPicker(PassagePickerRequest(book: book, chapter: nil, focusBooks: false))
             }
         case .chapter(let reference):
-            ChapterPage(chinese: library.chinese.chapter(reference)!, english: library.english.chapter(reference))
+            ChapterPage(chinese: library.chinese.chapter(reference)!,
+                        english: model.english.flatMap { english in EnglishVersion(english.version).map { ($0, english.chapter(reference)) } })
         }
     }
 
