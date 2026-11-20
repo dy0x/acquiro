@@ -34,17 +34,19 @@ None of the three terms is defined anywhere else in the repo. Each section below
 | State | Preferences plus an async native readiness call | About 15 Riverpod providers, all live-updating the reader behind the sheet |
 | Bridge needs beyond `NativeListSheet` | Typed form schema (menu, stepper), async status push, value-changed events | Everything on the left, plus switches, segmented controls, swatches, reorder, a nested page and live two-way updates |
 
+**Entry gates:** Owner answer to Q2 is required before A1–A3 or any implementation. Settings work that affects the reader also waits for the daily-use audit (`liquid-glass-plan.md:35`): the reader opens it at `reader_screen.dart:411` and its providers drive reader state.
+
 **Steps** (each is one commit; stop after any failed gate)
 
 1. A1 Bridge spike, kept off the user path: a `NativeFormSheet` contract (typed rows, a value-changed event, explicit dismiss and error), modelled on `NativeListSheet`'s sealed results. Dart side and unit tests only, with no call sites.
-2. A2 Swift side of A1 in `GlassPresenterPlugin.swift` (or a new file), reachable only from More → Developer.
+2. A2 Swift side of A1 in `GlassPresenterPlugin.swift` (or a new file), add a temporary `kDebugMode`-only “Bridge proof” entry in More (no Developer route exists here; TODO slice 4 refers to `glass-overhaul-poc`). On iPhone, check opening, editing, dismissal and repeated presentation from that entry before A3. Remove the entry after the proofs and cutovers finish.
 3. A3 Transcript settings on iOS through A1/A2. The Flutter sheet stays for Android behind `useNativeSheets`. **iPhone gate.**
-4. A4 Decide on Settings using what A3 taught: convert, convert only the Languages page, or keep it as a skinned Flutter surface. Record the decision in the plan or in a new ADR.
-5. A5 (only if A4 says convert) Settings in sub-steps: switches and segmented rows, then sizes and fonts, then theme and accent, then Languages, then English versions reorder. Each sub-step gets its own **iPhone gate**.
+4. A4 Decide on Settings using what A3 taught: convert the complete Settings surface or keep it as a skinned Flutter surface. Before conversion, prove a separate Settings prototype on iPhone through the debug entry, including live reader updates, navigation, dismissal and large text; record the pass required for this individual exception by ADR 0001. A3 does not satisfy this Settings gate. Record the decision in the plan or in a new ADR.
+5. A5 (only after A4 and both Settings gates pass) Build Settings behind a debug-only flag in sub-steps: switches and segmented rows, sizes and fonts, theme and accent, Languages, then English versions reorder. Every commit leaves the complete Flutter Settings surface on the normal user path; all controls not yet migrated remain reachable there through the existing Settings buttons. The incomplete native prototype is accessible only through the debug entry. Each stage gets an **iPhone gate**. Cut over all Settings entry points only when the native surface is complete and verified; retain Flutter for Android and fallback.
 
 **Verification per unit:** `flutter analyze` at 0 issues; `flutter test`, with new tests for request and result mapping (as for `NativeListResult.fromMap`); an unsigned iOS build compile (`flutter build ios --no-codesign`), because Swift does not compile otherwise. iPhone checks for the owner: all four themes with an accent; medium and large detents; swipe to dismiss mid-edit; the reader updating live behind the sheet; the largest text size; the keyboard (transcript); reopening repeatedly.
 
-**Risks and rollback.** A live two-way binding is the new thing, since slice 7's sheet was modal and almost read-only. The Settings sheet drives the reader while it is open, so dropped or late events show up as stale reading state. Popup hiding (`popupRouteDepth`) must still cover native sheets. Rollback: each conversion is a single `if (useNativeSheets)` branch at the call site. Revert that commit and the Flutter sheet comes back.
+**Risks and rollback.** A live two-way binding is the new thing, since slice 7's sheet was modal and almost read-only. The Settings sheet drives the reader while it is open, so dropped or late events show up as stale reading state. Popup hiding (`popupRouteDepth`) must still cover native sheets. Rollback: before cutover, disable the debug flag or revert the individual prototype stage (and its dependent stages if necessary); normal users retain Flutter Settings. After cutover, revert the routing/cutover commit at every entry point to restore Flutter. That routing revert does not undo later implementation stages; revert those separately in reverse dependency order when required.
 
 **Do not:** convert the definition panel, the full definition sheet, the passage picker or the reader; delete any Flutter sheet (Android needs them); fake glass with `BackdropFilter`; start A5 before the A3 gate passes; host a Flutter view inside a UIKit sheet (rejected in ADR 0001).
 
@@ -61,9 +63,10 @@ None of the three terms is defined anywhere else in the repo. Each section below
 | Transcription, translation | `TranscriptionPlugin.swift` (629) | `transcription_service.dart` (96), `transcript_translation_provider.dart` (115) | `acquiro/transcription` (+ `/events`), `acquiro/translation` |
 | Apple on-device AI | `AppleAiPlugin.swift` (90) | `apple_ai_service.dart` (52) | `acquiro/apple_ai` |
 | Word audio (TTS) | `WordAudioPlugin.swift` (99) | `word_audio_service.dart` (56) | `acquiro/word_audio` |
+| Scene lifecycle | `SceneDelegate.swift` (6) | — | — |
 | Android | `MainActivity.kt` (5 lines, no plugins) | — | — |
 
-There are 1,435 Swift lines and 9 channels. Routes, reading state, Bible logic, search, dictionaries and segmentation are all Dart.
+There are 1,435 Swift lines and 10 channel names or name patterns (including `acquiro/transcription/events`). Routes, reading state, Bible logic, search, dictionaries and segmentation are all Dart.
 
 **Steps**
 
@@ -113,14 +116,14 @@ The repo does not say what the data should be converted *to*. The most defensibl
 
 **Steps (for the split-out plan)**
 
-1. C0 Pin equivalence first. Add a test that writes each current map as canonical JSON (sorted keys) and asserts its SHA-256. Commit it before anything changes. This fixes the "text and annotations" baseline.
+1. C0 Pin equivalence first. Hash canonical parsed verse keys and text for **all** BSB verses and **all** KJV verses separately, plus separate hashes of each complete annotation dataset (keys, text and ordered ranges). Define sorted keys, UTF-8 canonical JSON and range ordering explicitly. Commit fixed baseline digests and the canonicalization helper before changes; retain them after C5. Annotation assertions must read the data the runtime actually loads at each stage, including the new assets after C4, never depend on deleted constants.
 2. C1 Inventory doc: the table above plus verse counts per parser, committed with the plan.
 3. C2 Make the generators match each other. BSB gains the bundled `bsb.txt` hash pin, the `__debug__` guard and direct UTF-16 offsets. Both regenerate their current Dart files byte for byte (the BSB investigation records an exact SHA match).
 4. C3 Add the new output format to both generators beside the old one. A test asserts that new == old for every key, text and range.
-5. C4 Switch `words_of_jesus.dart` to the new data (async load at startup, still failing closed), keeping the C0 digests green. Rebuild `kjv-speech-source.zip`.
-6. C5 Delete the old Dart constants once C4 has passed on iPhone.
+5. C4 Switch `words_of_jesus.dart` to the new data (async load at startup, still failing closed), keeping the C0 digests green. Update `tool/package_kjv_source.py`’s explicit manifest for the new asset and retained constants, and update distribution/licence documentation (`docs/licenses/kjv-speech.md` and affected notices) with the format change. Rebuild `kjv-speech-source.zip`; verify extracted bytes and SHA-256 hashes against every intended input/output file, including upstream sources.
+6. C5 Delete the old Dart constants once C4 has passed on iPhone. Remove their manifest entries, retain the new asset entry, update distribution/licence documentation together, rebuild the archive and repeat extracted-content/hash verification against the intended manifest (including absence of removed files).
 
-**Verification:** C0 digests unchanged through C5; `flutter test test/words_of_jesus_test.dart` and the full suite; both generators rerun with assertions on (needs the BSB download); a diff of the old and new zip listings; `flutter analyze`; an iOS build compile. iPhone checks for the owner: red and blue speech colouring in BSB and KJV, both English layouts, with the app launched offline.
+**Verification:** C0 digests unchanged through C5; `flutter test test/words_of_jesus_test.dart` and the full suite; both generators rerun with assertions on (needs the BSB download); startup-loading, load-failure (fail closed) and eventual-colouring tests, including rebuilding an already visible verse when loading completes; extracted archive contents and hashes verified after both C4 and C5; `flutter analyze`; an iOS build compile. iPhone checks for the owner: red and blue speech colouring in BSB and KJV, both English layouts, with the app launched offline.
 
 **Risks:** an async load can show a verse uncoloured on the first frame; GPL corresponding source can drift (already happened once); the BSB source needs network access and is not archived.
 
@@ -129,9 +132,9 @@ The repo does not say what the data should be converted *to*. The most defensibl
 ## Recommended order
 
 1. Rebuild the stale `kjv-speech-source.zip` (small fix, own branch, any time).
-2. A1 → A3 (transcript settings) → its iPhone gate.
-3. A4 decision on Settings, then A5 only if it says convert.
-4. B waits for slice 10. Close slice 12 without B if Android is still pending, and carry B as a follow-up.
+2. Owner answers Q2 before any implementation; then A1 → A3 (transcript settings) → its iPhone gate.
+3. Daily-use audit gates Settings work affecting the reader; A4 decision and separate pre-conversion Settings iPhone proof gate A5.
+4. B waits for slice 10. Carry B as a follow-up if Android is pending. Slice 12 stays open until all applicable iPhone checks pass; deferring B does not waive those gates.
 5. C is dropped from the overhaul and planned separately, starting with C0 and C1.
 
 ## Open questions for the owner
