@@ -31,9 +31,23 @@ Included in Milestone 1: offline Chinese reading, book and chapter navigation, r
 
 Not in Milestone 1 (these exist in the Flutter app and are still to come): search, saved verses, other languages (Greek, Latin) and English versions beyond the first, audio, transcription and the Listen tab, AI features, external dictionary links, character components, word frequency views, images, settings beyond the reader's.
 
+## Milestone 2: migration
+
+Prove early that saved verses, positions, settings and credentials can carry over. Test a real upgrade from the Flutter Dev build to the Swift build, which share `com.dyox.acquiro.dev`, and repeat it under the production identity in a controlled scenario before any cutover. Never touch the daily TestFlight app during ordinary testing. If Keychain credentials cannot move reliably, document why and provide a re-entry path.
+
+Contract and proposed slices: [swift-migration.md](swift-migration.md).
+
+| Slice | Content |
+| --- | --- |
+| 12 migration-research | Persistence inventory, Keychain evidence, fixtures and rehearsal protocol. |
+| 13 migration-models | Saved verses, study tabs, history and remaining settings stores before their Milestone 3 UI. |
+| 14 credentials-store | Legacy Keychain reader and explicit failure states. |
+| 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. |
+| 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. |
+| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Gate remains open for owner. |
+
 ## Later milestones
 
-2. **Migration.** Prove early that saved verses, positions, settings and credentials can carry over. Test a real upgrade from the Flutter Dev build to the Swift build, which share `com.dyox.acquiro.dev`, and repeat it under the production identity in a controlled scenario before any cutover. Never touch the daily TestFlight app during ordinary testing. If Keychain credentials cannot move reliably, document why and provide a re-entry path.
 3. **Remaining functionality, in grouped milestones.** Each group gets its own iPhone gate. Likely groups: search and saved verses; other languages and versions; audio and Listen; AI and external lookup; the rest of More.
 4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
 5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.

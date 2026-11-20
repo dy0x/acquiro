@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>flutter.savedVerses</key>
+	<string>[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"Synthetic Chinese sample 中文"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"Synthetic original text"}]</string>
+	<key>flutter.readerBookmarks</key>
+	<string>[{"bookAbbr":"John","chapter":3,"verse":16},{"bookAbbr":"Gen","chapter":1,"verse":1}]</string>
+	<key>flutter.searchHistory</key>
+	<array>
+		<string>光</string>
+		<string>grace</string>
+	</array>
+	<key>flutter.themeMode</key>
+	<integer>2</integer>
+	<key>flutter.fontStyle</key>
+	<integer>1</integer>
+	<key>flutter.fontSize</key>
+	<real>24.0</real>
+	<key>flutter.showPinyin</key>
+	<true/>
+</dict>
+</plist>
