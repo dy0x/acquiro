@@ -5,8 +5,8 @@ import SwiftUI
 /// app. Recent searches show while the field is empty; a result opens its verse on the
 /// Bible tab with the match highlighted.
 ///
-/// It uses iOS 26's search tab role, so the field sits in the tab bar where iPhone users
-/// look for it, rather than Flutter's field under the title.
+/// The field stays under the title, as in Flutter, and does not take focus when the tab
+/// opens.
 struct SearchTab: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -30,9 +30,13 @@ struct SearchTab: View {
             .readerBackground(colors)
             .navigationTitle("Search")
             .readerSettingsButton()
+            .searchable(
+                text: Binding(get: { search.text }, set: { search.edit($0) }),
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "搜索经文或英文…"
+            )
+            .onSubmit(of: .search) { search.submit() }
         }
-        .searchable(text: Binding(get: { search.text }, set: { search.edit($0) }), prompt: "搜索经文或英文…")
-        .onSubmit(of: .search) { search.submit() }
     }
 
     @ViewBuilder private func phaseContent(_ phase: SearchSession.Phase) -> some View {
