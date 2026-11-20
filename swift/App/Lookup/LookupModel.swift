@@ -98,8 +98,15 @@ struct RevealRequest: Equatable {
 
     // MARK: Characters
 
-    /// Starts loading the components file the first time, and again after a failure
-    /// (Flutter's Retry). Does nothing while it is loading or once it has loaded.
+    /// Starts loading the components file the first time it is needed. A failure stays
+    /// on screen until the reader presses Retry, as in Flutter.
+    func loadComponentsIfNeeded() {
+        guard components == nil else { return }
+        loadComponents()
+    }
+
+    /// Loads the components file; also Retry after a failure. Does nothing while it is
+    /// loading or once it has loaded.
     func loadComponents() {
         switch components {
         case .loading?, .loaded?: return

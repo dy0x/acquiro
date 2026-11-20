@@ -15,6 +15,7 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 - [ ] The first open of Characters after launch: a short spinner at most, then the breakdown. In airplane mode it works the same.
 - [ ] Largest text sizes: chips wrap onto new rows and stay tappable; the notes wrap.
 - [ ] Rare glyphs: find a chip from the CJK Radicals Supplement (U+2E80 to U+2EFF) or the strokes block (U+31C0 to U+31EF): 光 has ⺌, 上 has ⺊, 争 has ⺈. It should draw as a glyph; if no font has it, it reads "U+XXXX" instead of an empty box. Check with the System, Noto Sans and Noto Serif reader fonts.
+- [ ] Supplementary-plane parts draw as glyphs, not "U+XXXXX". The pinned Make Me a Hanzi file has none today (no record's decomposition uses a part above U+FFFF, and 𠂉 is not in it), so this cannot be seen yet. A unit test covers the check with 𠮷 in PingFang SC. Recheck if the data is ever updated.
 
 ### Definition sheet: Save verse and External sources (slice 28, branch `31-panel-sections`)
 - [ ] External sources: Pleco opens in Pleco when it is installed, and MDBG opens in Safari when it is not.

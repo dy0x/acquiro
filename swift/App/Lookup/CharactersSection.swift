@@ -46,7 +46,7 @@ struct CharactersSection: View {
         }
         .task(id: selection.text) {
             // Flutter only reads the components file for a selection with Han in it.
-            if CharactersContent.needsComponents(selection: selection.text) { lookup.loadComponents() }
+            if CharactersContent.needsComponents(selection: selection.text) { lookup.loadComponentsIfNeeded() }
             await loadSummaries(for: selection.text)
         }
         .alert(alert?.title ?? "", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } }),
@@ -73,7 +73,7 @@ struct CharactersSection: View {
     }
 
     private func character(_ breakdown: CharacterBreakdown, summary: String?) -> some View {
-        let font = typeface.uiFont(size: chipSize)
+        let font = typeface.uiFont(size: chipSize) as CTFont
         return VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(breakdown.character.text)
@@ -93,12 +93,12 @@ struct CharactersSection: View {
                 if let message = breakdown.content.message { muted(message) }
             }
             ForEach(Array(breakdown.notes.enumerated()), id: \.offset) { _, note in
-                muted(note.text(showingRadical: { Glyph.display($0, in: font) }))
+                muted(note.text(showingRadical: { GlyphCoverage.display($0, in: font) }))
             }
         }
     }
 
-    @ViewBuilder private func chip(_ chip: CharacterBreakdown.Chip, font: UIFont) -> some View {
+    @ViewBuilder private func chip(_ chip: CharacterBreakdown.Chip, font: CTFont) -> some View {
         switch chip.part {
         case .unknown:
             Text(Part.unknownText)
@@ -107,7 +107,7 @@ struct CharactersSection: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("Unknown component")
         case .component(let scalar):
-            let glyph = Glyph.display(scalar, in: font)
+            let glyph = GlyphCoverage.display(scalar, in: font)
             Button {
                 show(scalar, titled: glyph)
             } label: {
@@ -165,24 +165,6 @@ struct CharactersSection: View {
 private struct ComponentAlert {
     let title: String
     let message: String
-}
-
-/// Whether the reader font, with its PingFang fallback and then the system's own cascade,
-/// can draw a component. Some radicals and strokes in the source are in blocks no bundled
-/// or system font covers; those show their code point instead of an empty box.
-private enum Glyph {
-    static func display(_ scalar: Unicode.Scalar, in font: UIFont) -> String {
-        canDraw(scalar, in: font) ? String(scalar) : String(format: "U+%04X", scalar.value)
-    }
-
-    static func canDraw(_ scalar: Unicode.Scalar, in font: UIFont) -> Bool {
-        let text = String(scalar)
-        let units = Array(text.utf16)
-        let used = CTFontCreateForString(font as CTFont, text as CFString, CFRange(location: 0, length: units.count))
-        if (CTFontCopyPostScriptName(used) as String).contains("LastResort") { return false }
-        var glyphs = [CGGlyph](repeating: 0, count: units.count)
-        return CTFontGetGlyphsForCharacters(used, units, &glyphs, units.count) && glyphs.allSatisfy { $0 != 0 }
-    }
 }
 
 /// Lays chips out in rows, wrapping to the next row when one will not fit, like Flutter's
