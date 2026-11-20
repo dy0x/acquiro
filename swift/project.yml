@@ -87,6 +87,8 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes:
+          - plecoapi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev
