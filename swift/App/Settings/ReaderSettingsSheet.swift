@@ -100,12 +100,7 @@ struct ReaderSettingsSheet: View {
                 .listRowBackground(grouped?.row)
 
                 Section {
-                    NavigationLink(value: SettingsRoute.migration) {
-                        LabeledContent("Data from the old app") {
-                            Text(model.migration.headline)
-                                .foregroundStyle(model.migration.tone == .attention ? Color.orange : .secondary)
-                        }
-                    }
+                    NavigationLink(value: SettingsRoute.migration) { MigrationStatusLabel() }
                 }
                 .listRowBackground(grouped?.row)
             }
@@ -150,7 +145,7 @@ struct ReaderSettingsSheet: View {
 
 /// The sheet's grouped-list colours for the fixed themes, so a Sepia or Black reader
 /// does not open a grey system sheet. System keeps the stock grouped look. Screens pushed
-/// inside the sheet use it too.
+/// inside the sheet and the More tab's lists use it too.
 struct GroupedColors {
     let background: Color
     let row: Color
