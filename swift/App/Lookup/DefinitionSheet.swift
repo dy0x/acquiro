@@ -31,6 +31,8 @@ private struct DefinitionSheetPresenter: ViewModifier {
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
                 .sheetAppearance()
+                // Where the sheet starts, so a held word's card stays above it.
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { lookup.sheetTop = $0 }
                 // The reader behind stays live, so it can be popped while the sheet is up,
                 // taking the handlers below with it. The sheet stops the word itself too.
                 .onDisappear { model.wordAudio.stop() }

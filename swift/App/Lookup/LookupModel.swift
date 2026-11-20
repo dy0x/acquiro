@@ -4,6 +4,7 @@ import ComponentsKit
 import DictionaryKit
 import Foundation
 import Observation
+import SettingsKit
 import UIKit
 
 /// The selected word: where it is, what was tapped and what the dictionary says.
@@ -39,7 +40,7 @@ struct RevealRequest: Equatable {
     var isPresented = false
     /// True while another sheet that leaves the reader live is up; taps do not look up then.
     var suspended = false {
-        didSet { if suspended { tapGeneration += 1 } }
+        didSet { if suspended { tapGeneration += 1; endHold() } }
     }
     /// Asks the chapter page to scroll a verse clear of the sheet. The counter makes a
     /// repeated request for the same verse still count as a change.
@@ -56,6 +57,18 @@ struct RevealRequest: Equatable {
     let ai: AISettingsModel
     /// The AI section's answers, from the app's one `AIService`.
     let answers: AIAnswerLoader
+    /// The word held in the reader, shown in the floating card while the finger stays down
+    /// (Flutter's `WordDefinitionOverlay`). Separate from `selection`: holding never opens
+    /// the sheet or changes its word, and nothing stays marked after the finger lifts.
+    private(set) var peekWord: WordSelection?
+    /// The held word's definition, built once per word rather than on every finger move.
+    private(set) var peekDefinition: WordDefinition?
+    /// Where the holding finger is, in window coordinates. Only the card reads it, so
+    /// moving the finger redraws the card and not every verse.
+    private(set) var peekLocation = CGPoint.zero
+    /// The top of the definition sheet in window coordinates while it is up, so the card
+    /// stays in the part of the reader the sheet leaves visible.
+    var sheetTop: CGFloat?
     /// The character components file for the Characters section. Nil until something asks
     /// for it; it loads once, off the main thread, and stays loaded. A load that finishes
     /// after the sheet closed only fills this in for next time.
@@ -77,6 +90,8 @@ struct RevealRequest: Equatable {
     @ObservationIgnored private var words: [(verse: Verse, token: Int, range: Range<Int>)] = []
     @ObservationIgnored private var afterDismiss: (() -> Void)?
     @ObservationIgnored private var revealCount = 0
+    /// Not observed: touch-downs change it, and no view draws from it.
+    @ObservationIgnored private var hold = PeekHold<WordSelection>()
 
     init(ai: AISettingsModel, answers: AIAnswerLoader) {
         self.ai = ai
@@ -235,6 +250,7 @@ struct RevealRequest: Equatable {
     /// Called by the sheet when it has finished dismissing.
     func sheetDismissed() {
         tapGeneration += 1
+        sheetTop = nil
         selection = nil
         canSelectPrevious = false
         canSelectNext = false
@@ -246,6 +262,7 @@ struct RevealRequest: Equatable {
     /// Clears the selection without animation, for a chapter change.
     func clear() {
         tapGeneration += 1
+        endHold()
         guard selection != nil || isPresented else { return }
         isPresented = false
         selection = nil
@@ -253,6 +270,59 @@ struct RevealRequest: Equatable {
 
     func selectPrevious() { step(by: -1) }
     func selectNext() { step(by: 1) }
+
+    // MARK: Hold
+
+    /// The word with a dictionary entry at `point` in a verse's text view, for a hold.
+    /// Nil on punctuation, on a word the dictionary lacks, and before the verse is segmented.
+    func heldWord(at point: CGPoint, in view: ChineseTextView, verse: Verse, segmented: SegmentedText?) -> WordSelection? {
+        guard !suspended, let segmented,
+              let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return nil }
+        let token = segmented.tokens[index]
+        guard token.entry != nil else { return nil }
+        return WordSelection(verse: verse.reference, verseText: verse.text, range: token.wordRange,
+                             text: segmented.substring(token.wordRange), entry: token.entry)
+    }
+
+    /// Whether a hold may start with `word` under the finger: only on a word, and not
+    /// while another sheet has the reader. Otherwise the touch stays an ordinary touch.
+    func canBeginHold(on word: WordSelection?) -> Bool {
+        !suspended && PeekHold.shouldBegin(on: word)
+    }
+
+    /// A finger touched a verse's text.
+    func holdTouchDown() { hold.touchDown() }
+
+    /// True from the start of a hold that showed a card until the next touch-down, so the
+    /// release is never also a tap (see `PeekHold`).
+    var holdConsumesTap: Bool { hold.consumesTap }
+
+    @discardableResult func beginHold(on word: WordSelection, at location: CGPoint) -> PeekHoldChange {
+        peekLocation = location
+        return publish(hold.begin(on: word))
+    }
+
+    /// The finger moved to `location` (window coordinates), over `word` or over no word.
+    @discardableResult func moveHold(to word: WordSelection?, at location: CGPoint) -> PeekHoldChange {
+        guard hold.isActive else { return .none }
+        peekLocation = location
+        return publish(hold.move(to: word))
+    }
+
+    /// The finger lifted or the hold was cancelled: the card and the mark go at once, and
+    /// later moves of the same touch are ignored.
+    func endHold() {
+        hold.end()
+        publish(.hidden)
+    }
+
+    @discardableResult private func publish(_ change: PeekHoldChange) -> PeekHoldChange {
+        if peekWord != hold.word {
+            peekWord = hold.word
+            peekDefinition = hold.word?.entry.map { WordDefinition(entry: $0, selectedText: hold.word?.text ?? "", inBible: true) }
+        }
+        return change
+    }
 
     // MARK: Selection
 
