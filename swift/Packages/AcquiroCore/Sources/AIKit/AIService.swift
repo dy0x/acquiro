@@ -206,7 +206,7 @@ public actor AIService {
 
     /// Examples with no usable pair are returned but not kept, so Retry asks again.
     private static func isCacheable(_ text: String, finishing: Finishing) -> Bool {
-        finishing.task != .examples || !ExampleSentences.parse(text, selectedWord: finishing.selectedWord).isEmpty
+        finishing.task != .examples || !ExampleSentences.parseTolerant(text, selectedWord: finishing.selectedWord).isEmpty
     }
 
     private func leave(_ key: AIRequestKey, waiter: Int) {

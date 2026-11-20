@@ -26,10 +26,33 @@ public struct AISettings: Sendable, Equatable {
     }
 }
 
+extension AISettings {
+    /// What the app acts on: these settings, except that "AI Powered features" counts as on when
+    /// the reader has never chosen a value for it, the provider is the on-device model, and that
+    /// model can be used. A computed default, never stored: nothing is written until the reader
+    /// changes the switch. A saved value always wins, and no cloud provider is ever switched
+    /// on this way, so nothing can be sent to a service without a key the reader saved.
+    ///
+    /// Flutter's default is off. This is the one deliberate difference.
+    ///
+    /// - Parameter premiumSaved: the store holds a value for the switch, on or off.
+    /// - Parameter onDeviceUsable: Apple's model can run, or will once it finishes preparing.
+    public func withOnDeviceDefault(premiumSaved: Bool, onDeviceUsable: Bool) -> AISettings {
+        guard !premiumSaved, !premiumEnabled, provider == .apple, onDeviceUsable else { return self }
+        var effective = self
+        effective.premiumEnabled = true
+        return effective
+    }
+}
+
 extension ExtendedSettings {
     public var ai: AISettings {
         AISettings(provider: aiProvider, openAiModel: openAiModel, deepSeekModel: deepSeekModel, premiumEnabled: premiumEnabled)
     }
+
+    /// Whether the store holds a value for "AI Powered features", even one that cannot be read
+    /// as on or off.
+    public var premiumIsSaved: Bool { source["premiumEnabled"] != nil }
 }
 
 /// Reads and writes the AI provider, the two model names and the "AI Powered features" flag,
@@ -81,6 +104,12 @@ extension ExtendedSettings {
 
     /// What is stored now, with Flutter's defaults for anything missing.
     public func current() throws(Failure) -> AISettings { try stored().ai }
+
+    /// What is stored now, and whether the AI Powered switch was ever saved, from one read.
+    public func snapshot() throws(Failure) -> (settings: AISettings, premiumSaved: Bool) {
+        let settings = try stored()
+        return (settings.ai, settings.premiumIsSaved)
+    }
 
     public func chooseProvider(_ provider: AIProvider) throws(Failure) {
         try write(Self.providerKey, .string(provider.rawValue))
