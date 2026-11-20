@@ -12,7 +12,8 @@ extension View {
 private struct VerseActions: ViewModifier {
     let verse: ReaderVerse
     @Environment(AppModel.self) private var model
-    @Environment(ReaderNotice.self) private var notice
+    /// Optional so a verse shown outside the reader still works, without confirmations.
+    @Environment(ReaderNotice.self) private var notice: ReaderNotice?
     @Environment(\.readerColors) private var colors
 
     func body(content: Content) -> some View {
@@ -56,14 +57,14 @@ private struct VerseActions: ViewModifier {
 
     private func copy() {
         UIPasteboard.general.string = verse.clipboardText
-        notice.show("Verse copied")
+        notice?.show("Verse copied")
     }
 
     private func toggleSaved() {
         switch model.savedVerses.toggle(verse) {
-        case .saved?: notice.show("Verse saved")
-        case .removed?: notice.show("Removed from saved verses")
-        case nil: notice.show("Saved verses could not be changed")
+        case .saved?: notice?.show("Verse saved")
+        case .removed?: notice?.show("Removed from saved verses")
+        case nil: notice?.show("Saved verses could not be changed")
         }
     }
 }
@@ -114,11 +115,12 @@ struct SavedVerseMark: View {
 /// surface because SwiftUI has no stock snackbar; it uses system glass, as the More tab's
 /// undo bar does.
 struct ReaderNoticeBar: View {
-    @Environment(ReaderNotice.self) private var notice
+    @Environment(ReaderNotice.self) private var notice: ReaderNotice?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            if let message = notice.message {
+            if let notice, let message = notice.message {
                 Text(message.text)
                     .font(.subheadline.weight(.medium))
                     .multilineTextAlignment(.center)
@@ -126,7 +128,7 @@ struct ReaderNoticeBar: View {
                     .padding(.vertical, 11)
                     .glassEffect(.regular, in: .capsule)
                     .padding(.horizontal, 24)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                     .task(id: message.id) {
                         AccessibilityNotification.Announcement(message.text).post()
                         do { try await Task.sleep(for: .seconds(2)) } catch { return }
@@ -134,7 +136,9 @@ struct ReaderNoticeBar: View {
                     }
             }
         }
-        .animation(.easeOut(duration: 0.22), value: notice.message)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: notice?.message)
         .allowsHitTesting(false)
+        // Leaving the reader cancels the timer above; the message must not come back with it.
+        .onDisappear { if let message = notice?.message { notice?.expire(message) } }
     }
 }

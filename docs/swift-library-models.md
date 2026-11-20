@@ -59,6 +59,8 @@ and every other entry keeps its place. Study tabs and malformed or non-list coll
 cannot be toggled. `ReaderVerse` gives Copy verse's clipboard text (the reference with the
 Chinese book name, a newline, then the text) and the menu preview, which cuts the text to
 119 characters and an ellipsis when it runs over 120.
+`SavedVersesEditor` is how the app's one owner of the store edits it: each edit reads the
+store first, never writes over a store it cannot read, and reports a failed write.
 
 `SearchHistory` retains the source list and exposes at most 20 normalized entries.
 `adding` puts a new query first. Folding uses locale-independent lowercase and the

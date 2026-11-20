@@ -65,3 +65,43 @@ extension ReferenceCollection {
         return (result, .saved)
     }
 }
+
+/// Reads and writes the saved verses store for the app's one owner of it. Every edit starts
+/// from what the store holds now, never a cached copy, so no write undoes another. A store
+/// that cannot be read is never written, so nothing in it is lost.
+@MainActor public struct SavedVersesEditor {
+    public enum Failure: Error, Equatable {
+        /// The store holds data that does not decode. It was not written.
+        case unreadable
+        /// The edit did not apply to what the store holds (for example a malformed list).
+        case unchanged
+        case writeFailed
+    }
+
+    private let store: any CodableStore<ReferenceCollection>
+
+    public init(store: any CodableStore<ReferenceCollection>) { self.store = store }
+
+    /// The store as it is now, checked against `bible` when given. Nil when never written.
+    public func current(bible: Bible?) throws(Failure) -> ReferenceCollection? {
+        let collection: ReferenceCollection?
+        do { collection = try store.load() } catch { throw .unreadable }
+        guard let bible else { return collection }
+        return collection?.resolving(using: bible)
+    }
+
+    /// Reads the store, applies `change` and writes the result. `change` gets nil for a store
+    /// never written and returns nil to leave the store alone.
+    public func edit<Result>(bible: Bible?, _ change: (ReferenceCollection?) -> (ReferenceCollection, Result)?)
+        throws(Failure) -> (collection: ReferenceCollection, result: Result) {
+        guard let (updated, result) = change(try current(bible: bible)) else { throw .unchanged }
+        do { try store.save(updated) } catch { throw .writeFailed }
+        return (updated, result)
+    }
+
+    /// The reader's Save verse toggle on the store; see `ReferenceCollection.togglingSaved`.
+    public func toggle(_ verse: ReaderVerse, bible: Bible?) throws(Failure) -> (collection: ReferenceCollection, change: SavedVerseChange) {
+        let (collection, change) = try edit(bible: bible) { ($0 ?? .emptySavedVerses).togglingSaved(verse, bible: bible) }
+        return (collection, change)
+    }
+}
