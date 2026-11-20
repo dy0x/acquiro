@@ -36,7 +36,9 @@ struct RevealRequest: Equatable {
     /// Bound to the definition sheet.
     var isPresented = false
     /// True while another sheet that leaves the reader live is up; taps do not look up then.
-    var suspended = false
+    var suspended = false {
+        didSet { if suspended { tapGeneration += 1 } }
+    }
     /// Asks the chapter page to scroll a verse clear of the sheet. The counter makes a
     /// repeated request for the same verse still count as a change.
     private(set) var reveal: RevealRequest?
@@ -47,8 +49,11 @@ struct RevealRequest: Equatable {
     @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
     @ObservationIgnored private var pending: [VerseReference: Task<SegmentedText?, Never>] = [:]
     @ObservationIgnored private var chapter: Chapter?
+    /// Bumped whenever a pending asynchronous tap must be dropped: a newer tap, dismissal,
+    /// a chapter change or another sheet opening.
+    @ObservationIgnored private var tapGeneration = 0
     /// Every known word in the selected word's chapter, in reading order, for previous/next.
-    @ObservationIgnored private var words: [(verse: Verse, token: Int)] = []
+    @ObservationIgnored private var words: [(verse: Verse, token: Int, range: Range<Int>)] = []
     @ObservationIgnored private var afterDismiss: (() -> Void)?
     @ObservationIgnored private var revealCount = 0
 
@@ -100,6 +105,7 @@ struct RevealRequest: Equatable {
     /// a word and nothing was dismissed, so the row can do its own tap (reveal the English).
     func tap(_ point: CGPoint, in view: ChineseTextView?, verse: Verse, chapter: Chapter?, segmented: SegmentedText?) -> Bool {
         guard !suspended else { return false }
+        tapGeneration += 1
         guard let view else { return dismissIfPresented() }
         if let segmented {
             let words = segmented.tokens.map(\.wordRange)
@@ -113,8 +119,10 @@ struct RevealRequest: Equatable {
               let character = Self.character(in: verse.text, at: offset),
               character.isHan else { return dismissIfPresented() }
         if isReady {
+            let generation = tapGeneration
             Task {
                 guard let segmented = await self.segmented(verse) else { return }
+                guard generation == self.tapGeneration, !self.suspended else { return }
                 if let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) {
                     self.select(token: index, in: verse, chapter: chapter, segmented: segmented)
                 }
@@ -128,6 +136,7 @@ struct RevealRequest: Equatable {
 
     /// Closes the sheet if it is open. Returns whether it was.
     @discardableResult func dismissIfPresented() -> Bool {
+        tapGeneration += 1
         guard isPresented else { return false }
         isPresented = false
         return true
@@ -152,6 +161,7 @@ struct RevealRequest: Equatable {
 
     /// Clears the selection without animation, for a chapter change.
     func clear() {
+        tapGeneration += 1
         guard selection != nil || isPresented else { return }
         isPresented = false
         selection = nil
@@ -188,11 +198,11 @@ struct RevealRequest: Equatable {
 
     /// Segments the whole chapter so previous/next can cross verses, as the Flutter panel does.
     private func collectWords(in chapter: Chapter) async {
-        var collected: [(verse: Verse, token: Int)] = []
+        var collected: [(verse: Verse, token: Int, range: Range<Int>)] = []
         for verse in chapter.verses {
             guard let segmented = await segmented(verse) else { continue }
             for (index, token) in segmented.tokens.enumerated() where token.entry != nil {
-                collected.append((verse, index))
+                collected.append((verse, index, token.wordRange))
             }
         }
         guard self.chapter?.reference == chapter.reference else { return }
@@ -202,9 +212,8 @@ struct RevealRequest: Equatable {
 
     private func currentWordIndex() -> Int? {
         guard let selection else { return nil }
-        return words.firstIndex { word in
-            word.verse.reference == selection.verse && cache[word.verse.reference]?.tokens[word.token].wordRange == selection.range
-        }
+        // Compares stored ranges, not the cache, which may have been evicted since.
+        return words.firstIndex { $0.verse.reference == selection.verse && $0.range == selection.range }
     }
 
     private func updateSteps() {
@@ -216,12 +225,17 @@ struct RevealRequest: Equatable {
     private func step(by delta: Int) {
         guard let index = currentWordIndex(), words.indices.contains(index + delta) else { return }
         let word = words[index + delta]
-        guard let segmented = cache[word.verse.reference] else { return }
-        let token = segmented.tokens[word.token]
-        let changesVerse = word.verse.reference != selection?.verse
-        show(WordSelection(verse: word.verse.reference, verseText: word.verse.text, range: token.wordRange,
-                           text: segmented.substring(token.wordRange), entry: token.entry))
-        if changesVerse { revealCount += 1; reveal = RevealRequest(verse: word.verse.reference, id: revealCount) }
+        let from = selection
+        Task {
+            // The destination verse may have left the cache; segment it again if so.
+            guard let segmented = await self.segmented(word.verse), word.token < segmented.tokens.count,
+                  self.selection == from else { return }
+            let token = segmented.tokens[word.token]
+            let changesVerse = word.verse.reference != from?.verse
+            self.show(WordSelection(verse: word.verse.reference, verseText: word.verse.text, range: token.wordRange,
+                                    text: segmented.substring(token.wordRange), entry: token.entry))
+            if changesVerse { self.revealCount += 1; self.reveal = RevealRequest(verse: word.verse.reference, id: self.revealCount) }
+        }
     }
 
     /// The character at a UTF-16 offset, with its range.
