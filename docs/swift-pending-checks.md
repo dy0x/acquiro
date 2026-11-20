@@ -58,6 +58,17 @@ Nobody has seen the card or tried the gesture; the gesture choices below are rea
 - [ ] Tap a word: the sheet opens as before. Tap off a word: the English toggles as before. Tap a word straight after a hold: it opens the sheet (the hold only swallows its own release).
 - [ ] Scroll quickly through a chapter and swipe between chapters, starting on Chinese text: both work as before and never show a card.
 
+### Characters: missing parts (slice 45, branch `swift-rewrite/45-missing-parts`)
+From the owner's screenshot of 要有: 有 showed a bare "?" beside the 月 chip and "Some components are unknown." The dictionary has `？` where 𠂇 (U+20087) belongs. 61 Bible characters now carry a hand-checked decomposition (list in `docs/licenses/character-component-overrides.md`); the rest that stay unknown are drawn as a muted chip. Logic is tested; nothing here has been seen on a screen.
+- [ ] 要有, tap 有 in the Characters tab: its row shows 𠂇 and 月 · radical as two chips, with no "?" and no note. 𠂇 is drawn as a glyph, never "U+20087" or an empty box.
+- [ ] 友 and 右 (and 左, 布, 灰): each shows 𠂇 beside its other part as chips. 每, 族 and 伤 show 𠂉. 门, 力, 万 and 刀 show their strokes as chips.
+- [ ] A character that stays unknown (水, 不 or 以): the unknown part is a rounded chip showing ？ in the muted colour, the same size and shape as the other chips, so the row looks even. Under the chips the note reads "Some parts are not in the dictionary's data." (水 also says "Dictionary radical: 水" first).
+- [ ] Tap the 𠂇 chip: the alert says "No dictionary entry available for this component." Tap the 月 chip: its normal entry. Tap a ？ chip: an alert titled ？ saying "This part is not in the dictionary's data, so there is nothing more to show."; Close dismisses it and nothing else changes.
+- [ ] 面 still says "Component breakdown unavailable." and 人 still says "Components unavailable in this dataset."
+- [ ] Largest text size (Settings → Accessibility → Larger Text): chips with 𠂇 and ？ wrap onto more rows and stay the same height as their neighbours; nothing is cut off.
+- [ ] Reader settings → Font: with Noto Sans, Noto Serif and System, 有 shows 𠂇 as a glyph in each (the bundled Noto subsets lack it, so this relies on the system CJK font).
+- [ ] Say if any chip shows a code point ("U+…") instead of a glyph: every part the table uses is checked against PingFang SC on the Mac, not on the phone.
+
 ### Accent colours and picker (slice 42, branch `swift-rewrite/42-accent-palette`)
 Reader settings → Accent now has Classic (the old five), Standard and Pastel groups and a live preview. Contrast is checked by tests; nothing here has been seen on a screen.
 - [ ] Look at each group on each theme (System light, System dark, Light, Sepia, Dark, Black): every chip is a clear, distinct colour with its name underneath. Pastels look pale on every page, including Sepia and Black.
@@ -81,7 +92,7 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 
 ### Still to try
 - [ ] Examples tool on several words with Apple on-device: it should answer the first time (it failed once, then worked). Slice 41 changes this.
-- [ ] The Characters tab: the owner found a problem with a character while stepping through words. Say which character and what looked wrong.
+- [ ] The Characters tab: the owner found a problem with a character while stepping through words (the 有 in 要有: slice 45 fixes it). Say if any other character looks wrong.
 - [ ] Tap a chip in the Characters tab: a small alert names the part, says "Standalone dictionary entry. Its meaning may not explain its role in this character." and gives that part's reading and meanings. Strokes with no entry say "No dictionary entry available for this component." Close dismisses it.
 - [ ] One request per word and tool: with Apple on-device there is no error to provoke, so this only matters with a cloud key. Skip it unless you add a key.
 - [ ] Cancelling while it generates: close the sheet or step to the next word mid-answer; the old answer never shows under the new word.

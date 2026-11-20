@@ -13,7 +13,8 @@ public struct CharacterBreakdown: Sendable, Equatable {
         public var label: String {
             isRadical ? "\(part.text) · radical" : part.text
         }
-        /// Unknown parts are shown but cannot be tapped.
+        /// Unknown parts have no dictionary entry to open. The view still draws them as a
+        /// chip, so the row is even, and tapping one only says why it is empty.
         public var isTappable: Bool { part != .unknown }
     }
 
@@ -76,14 +77,18 @@ public struct CharacterBreakdown: Sendable, Equatable {
     }
 }
 
-/// Flutter's wording for the Characters section, verbatim.
+/// Flutter's wording for the Characters section, with one deliberate difference: the note
+/// for a partly unknown breakdown says where the gap is, because the part is now drawn as a
+/// chip and a reader asked what "unknown" meant.
 public enum ComponentsText {
     public static let noSelection = "Select a Chinese character to see its components."
     public static let loadFailed = "Component data could not be loaded."
     public static let retry = "Retry"
     public static let breakdownUnavailable = "Component breakdown unavailable."
     public static let unavailable = "Components unavailable in this dataset."
-    public static let someComponentsUnknown = "Some components are unknown."
+    public static let someComponentsUnknown = "Some parts are not in the dictionary's data."
+    /// What tapping a `？` chip says.
+    public static let unknownPartAlert = "This part is not in the dictionary's data, so there is nothing more to show."
     public static let noSmallerParts = "No smaller parts supplied by the source."
     public static func dictionaryRadical(_ radical: Unicode.Scalar) -> String { dictionaryRadical(String(radical)) }
     public static func dictionaryRadical(_ text: String) -> String { "Dictionary radical: \(text)" }

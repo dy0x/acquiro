@@ -38,14 +38,14 @@ Prove early that saved verses, positions, settings and credentials can carry ove
 
 Contract and proposed slices: [swift-migration.md](swift-migration.md).
 
-| Slice | Content |
-| --- | --- |
-| 12 migration-research | Persistence inventory, Keychain evidence, fixtures and rehearsal protocol. |
-| 13 migration-models | Saved verses, study tabs, history and remaining settings stores before their Milestone 3 UI. |
-| 14 credentials-store | Legacy Keychain reader and explicit failure states. |
-| 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. |
-| 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. |
-| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Gate remains open for owner. |
+| Slice | Content | PR |
+| --- | --- | --- |
+| 12 migration-research | Persistence inventory, Keychain evidence, fixtures and rehearsal protocol. | #23 |
+| 13 migration-models | Saved verses, study tabs, history and remaining settings stores before their Milestone 3 UI. | #25 |
+| 14 credentials-store | Legacy Keychain reader and explicit failure states. | #24 |
+| 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. | #26 |
+| 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. Runs at launch; the reader writes only changed settings. | #27 |
+| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Checklist: [swift-gate-2.md](swift-gate-2.md). Rehearsal waived by the owner (no data to keep); not proved on a phone. | this PR |
 
 ## Milestone 3: remaining functionality
 
@@ -97,6 +97,7 @@ Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md
 | 41 ai-defaults-retry | From the owner's first phone test of the AI section. AI Powered features is on by default with the Apple on-device model when that model can be used (computed when settings are read, never saved; a saved value always wins; Flutter's default is off, the one deliberate difference). Examples: the on-device model is asked once more by itself when the first answer has no example sentence, `ExampleSentences.parseTolerant` reads the shapes models give instead of `Source:`/`English:` lines (the strict port of Flutter's parser stays for the Dart fixtures), and the failure shows "Could not generate example sentences." with Retry instead of Flutter's "Switch tabs and return to try again." | #54 |
 | 42 accent-palette | From the owner's round 1: sixteen more accents, eight standard and eight pastel, after Flutter's five (unchanged). Each accent has a text shade per page kind that reaches 4.5:1 on every surface it is drawn on, and a picker swatch; a pastel is its own text on dark pages and is deepened on light and sepia ones (`ReaderAccent`, tests over every accent and theme). The picker groups Classic, Standard and Pastel, draws each chip as it shows on the current page, marks the choice with a ring, checkmark and bold name, and has a live preview. No free colour wheel, since contrast could not be guaranteed. | #56 |
 | 43 in-app-safari | From the owner's round 1: Wiktionary and MDBG (and MDBG as Pleco's fallback) open in an in-app `SFSafariViewController` sheet over the definition sheet, dismissed with Done, instead of leaving for Safari. Pleco still opens the Pleco app when it is installed. `ExternalSourceLink.opensInApp` in `DictionaryKit` lets only `http` and `https` through, tested; a plain `.sheet` presents it so the definition sheet below is not disturbed. No bar or control tint, which iOS 26 deprecates. | This PR |
+| 45 missing-parts | From the owner's screenshot of 要有: the dictionary writes `？` for a part with no Unicode character, so 有 showed a bare ？. 61 Bible characters (有 友 右 左 布 灰, 自 用 向 门 万 力 刀, 先 於 羊 ... 33,572 occurrences) get a hand-checked decomposition in the app's own `CharacterOverrides`, laid over the parsed dictionary; `dictionary.txt` stays unmodified, a test fails when an override's record stops having a `？`, and every part is checked against PingFang SC. Parts that stay unknown are drawn as a muted chip of the same size and shape, with the note "Some parts are not in the dictionary's data." and a tap that explains the gap. See [licenses/character-component-overrides.md](licenses/character-component-overrides.md) for the list and what stays unknown. | This PR |
 | 44 kjv-fallback | From the owner's round 1: the BSB follows the critical text and leaves out 16 verses the CUV has (Matt 17:21 and others), which read "BSB verse unavailable." under the Chinese. With a chosen version that lacks a verse, the reader now shows the KJV's text for that verse only (13 of the 16; Mark 9:44, Mark 9:46 and Romans 16:24 stay unavailable because the CUV and KJV number that text differently, `EnglishBibles.versificationMismatches`), tagged KJV (italic, and also when Show English is off and the verse is opened by a tap); a verse the chosen version has is untouched, choosing the KJV never falls back to the BSB, and a verse neither has keeps the old text. `EnglishBibles` in `BibleKit` does the pairing, `EnglishVersion.fallback`, `lineText` and `tag(for:underEveryVerse:)` in `SettingsKit` the text and tag; the app holds the KJV beside the BSB and loads both together. Search covers the chosen version only, and Copy, Share and Save carry the Chinese alone, so none of them changed. Flutter has no fallback. | This PR |
 
 Not built from the word panel: slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
