@@ -8,9 +8,19 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 The phone has the build from commit `43a5d4d` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). Nothing below has been tried on it.
 
+### AI default and Examples retry (slice 41, branch `swift-rewrite/41-ai-defaults-retry`)
+From the owner's first test of the AI section with Apple on-device AI. Nothing here has been seen on a screen. No API key is needed.
+- [ ] Fresh install (delete the Acquiro Dev app first, then install the build): open a Chinese word, and AI is in the picker without visiting More → AI API. Explain answers with Apple Intelligence on. More → AI API shows AI Powered features on with Apple on-device chosen.
+- [ ] Turn AI Powered features off in More → AI API, quit and reopen the app: it stays off, and the picker shows Meaning and Characters only. Turn it on again: it stays on after a relaunch.
+- [ ] With Apple Intelligence turned off in Settings (and the app on a fresh install): AI is in the picker and shows "Enable Apple Intelligence in your device settings." with Retry. Turning it on and tapping Retry runs the request.
+- [ ] Choose OpenAI or DeepSeek on the default switch: the switch stays on, the section says to add your key, and nothing is sent.
+- [ ] Examples works the first time over several words (神, 天, 地, 光, 爱, 圣灵): note any word where "Could not generate example sentences." shows even after the automatic second try, and how long each takes.
+- [ ] A failed Examples shows "Could not generate example sentences." with a Retry button and no advice to switch tabs. Retry asks again and, when it works, shows the sentences. (Hard to cause on purpose: try many words in a row until one fails.)
+- [ ] Examples with a cloud provider and a throwaway key: a failure to parse shows Retry and does not ask again by itself (the provider's usage page shows one request per tap).
+
 ### Definition sheet: AI section (slice 39, branch `swift-rewrite/39-ai-panel-ui`)
 Nobody has seen this section, and no answer has been asked for from it. Use throwaway keys only.
-- [ ] AI Powered features off: the picker shows Meaning and Characters only, and Meaning ends with "Explanations, example sentences and translations are available after you add an AI provider in More → AI API."
+- [ ] AI Powered features off (turn it off in More → AI API first: since slice 41 it is on by default): the picker shows Meaning and Characters only, and Meaning ends with "Explanations, example sentences and translations are available after you add an AI provider in More → AI API."
 - [ ] Turn it on: AI joins the picker, the note in Meaning goes. Choosing AI starts on Explain and asks straight away (a spinner, then the answer).
 - [ ] Apple on-device with Apple Intelligence on: Explain on 神 gives Meaning, Grammar and Context cards. Note the quality of answers about Mandarin words, and whether any request fails with "AI could not complete this request".
 - [ ] OpenAI, then DeepSeek, each with a throwaway key and a model: Explain answers. A wrong key shows "Check your API key and access in More → AI API." with Retry and Open AI API.

@@ -45,7 +45,17 @@ import SettingsKit
         }
     }
 
-    public private(set) var settings: AISettings
+    /// The settings the app acts on: what is stored, with AI Powered features on when the reader
+    /// never chose a value, Apple's model is the provider and it can run. See
+    /// `AISettings.withOnDeviceDefault`. Only what the reader changes is ever written.
+    public var settings: AISettings {
+        guard !settingsUnreadable else { return stored }
+        return stored.withOnDeviceDefault(premiumSaved: premiumSaved, onDeviceUsable: onDevice.enablesAIByDefault)
+    }
+    /// The stored settings, as they are. For an unreadable store, the defaults.
+    public private(set) var stored = ExtendedSettings().ai
+    /// The store holds a value for the AI Powered switch, so the default does not apply.
+    public private(set) var premiumSaved = false
     /// The stored settings did not decode. The screen shows defaults and saves nothing.
     public private(set) var settingsUnreadable = false
     /// Per cloud provider. The on-device model has no key.
@@ -74,7 +84,6 @@ import SettingsKit
         self.legacy = legacy
         checkOnDevice = onDeviceStatus
         onDevice = onDeviceStatus()
-        self.settings = ExtendedSettings().ai
         reload()
     }
 
@@ -82,10 +91,11 @@ import SettingsKit
     /// and when the screen appears, since the Keychain may have refused a read while locked.
     public func reload() {
         do {
-            settings = try editor.current()
+            (stored, premiumSaved) = try editor.snapshot()
             settingsUnreadable = false
         } catch {
-            settings = ExtendedSettings().ai
+            stored = ExtendedSettings().ai
+            premiumSaved = false
             settingsUnreadable = true
         }
         reloadKeys()
@@ -120,7 +130,13 @@ import SettingsKit
 
     public func setPremiumEnabled(_ enabled: Bool) { write { try $0.setPremiumEnabled(enabled) } }
 
-    public func chooseProvider(_ provider: AIProvider) { write { try $0.chooseProvider(provider) } }
+    /// Choosing a cloud provider while the switch shows on only by default saves it on first:
+    /// the default belongs to the on-device model, so the switch the reader sees would
+    /// otherwise turn itself off.
+    public func chooseProvider(_ provider: AIProvider) {
+        if provider != .apple, !premiumSaved, settings.premiumEnabled, !write({ try $0.setPremiumEnabled(true) }) { return }
+        write { try $0.chooseProvider(provider) }
+    }
 
     /// Saves a model name, trimmed. An empty name is ignored, as Flutter ignores it.
     public func setModel(_ name: String, for provider: AIProvider) {
@@ -128,16 +144,21 @@ import SettingsKit
         write { try $0.setModel(name, for: provider) }
     }
 
-    private func write(_ change: (AISettingsEditor) throws -> Void) {
-        guard !settingsUnreadable else { notice = .settingsUnreadable; return }
+    /// Returns whether the change was saved.
+    @discardableResult
+    private func write(_ change: (AISettingsEditor) throws -> Void) -> Bool {
+        guard !settingsUnreadable else { notice = .settingsUnreadable; return false }
         do {
             try change(editor)
-            settings = try editor.current()
+            (stored, premiumSaved) = try editor.snapshot()
+            return true
         } catch AISettingsEditor.Failure.unreadable {
             reload()
             notice = .settingsUnreadable
+            return false
         } catch {
             notice = .settingsWriteFailed
+            return false
         }
     }
 

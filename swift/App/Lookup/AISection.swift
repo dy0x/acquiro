@@ -51,7 +51,13 @@ struct AISection: View {
                     case .failed(let error):
                         problem(AIProblem(error: error))
                     case .answered(let content):
-                        AIAnswerView(title: request.task.answerTitle, content: content)
+                        // An answer with nothing to show (no example sentence) is a failure
+                        // with Retry, not a message to read.
+                        if let empty = content.problem {
+                            problem(empty)
+                        } else {
+                            AIAnswerView(title: request.task.answerTitle, content: content)
+                        }
                     }
                 }
                 .task(id: Run(request: request, attempt: attempt)) { await lookup.answers.run(request, attempt: attempt) }
@@ -145,7 +151,8 @@ private struct AIAnswerView: View {
                     Text(pair.english).font(.subheadline).foregroundStyle(colors.muted)
                 }
             case .noExamples:
-                Text(AIAnswerContent.noExamplesMessage).foregroundStyle(colors.muted)
+                // Shown as a problem with Retry by `AISection`; `AIAnswerContent.problem`.
+                EmptyView()
             case .breakdown(let items):
                 rows(items) { item in
                     Text(item.segment).font(typeface.font(size: phraseSize)).fontWeight(.semibold)
