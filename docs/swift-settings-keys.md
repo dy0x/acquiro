@@ -2,8 +2,9 @@
 
 SettingsKit uses unprefixed UserDefaults keys in the Swift app's own domain.
 Flutter's iOS SharedPreferences stores the corresponding keys as `flutter.<key>`.
-The bundle IDs differ, so these domains share no data. Migration is deferred;
-the store deliberately does not interpret Flutter enum indexes.
+The Swift and Flutter Dev builds share `com.dyox.acquiro.dev` and its domain.
+The current store does not import Flutter values or interpret enum indexes.
+See [swift-migration.md](swift-migration.md) for the proposed migration contract.
 
 | Swift key | Swift representation and default | Flutter key and representation |
 | --- | --- | --- |
