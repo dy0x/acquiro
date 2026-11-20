@@ -17,7 +17,8 @@ enum WordAudioSession {
         try session.setActive(true)
     }
 
-    /// Lets other apps' audio come back to full volume. Only ends a session this file started.
+    /// Lets other apps' audio come back to full volume. Leaves a `playAndRecord` session alone;
+    /// otherwise, like the plugin, it ends a `.playback` session.
     static func deactivate() {
         let session = AVAudioSession.sharedInstance()
         if session.category == .playback {

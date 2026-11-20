@@ -159,8 +159,9 @@ extension ExtendedSettings {
 }
 
 extension ExtendedSettings {
-    /// The chosen Mandarin voice, by system identifier. Changes only that key, so everything else
-    /// stored, including values the app could not read, is kept as it was.
+    /// The chosen Mandarin voice, by system identifier. Changes only that key. Other stored keys
+    /// the settings model knows keep their values, including ones it could not read. The result is
+    /// rebuilt through `init(values:)`, which keeps only the model's own keys.
     public func selectingMandarinVoice(_ id: String) -> Self {
         updating(["mandarinVoiceId": .string(id)])
     }

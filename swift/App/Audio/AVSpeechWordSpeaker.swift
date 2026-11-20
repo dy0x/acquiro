@@ -34,13 +34,15 @@ import WordAudioKit
     deinit { foreground?.cancel() }
 
     func refreshVoices() {
-        availableVoices = MandarinVoices.available(from: AVSpeechSynthesisVoice.speechVoices().map { voice in
+        let voices = MandarinVoices.available(from: AVSpeechSynthesisVoice.speechVoices().map { voice in
             SystemVoice(
                 identifier: voice.identifier, name: voice.name, language: voice.language,
                 quality: voice.quality.rawValue > AVSpeechSynthesisVoiceQuality.enhanced.rawValue ? .premium
                     : voice.quality == .enhanced ? .enhanced : .standard,
                 gender: voice.gender == .male ? .male : voice.gender == .female ? .female : nil)
         })
+        // Observation does not compare values, so assigning an equal list would redraw every view.
+        if voices != availableVoices { availableVoices = voices }
     }
 
     func speak(_ text: String, voiceID: String?) async throws {
@@ -48,15 +50,20 @@ import WordAudioKit
         let request = try WordSpeechRequest(text: text, voiceID: voiceID, voices: availableVoices)
         guard let voice = AVSpeechSynthesisVoice(identifier: request.voice.id) else { throw WordAudioError.missingVoice }
         // A new word replaces the one still playing. The plugin refused with "busy" instead,
-        // but nothing could reach that state: the button was disabled while playing.
-        if utterance != nil { stop() }
+        // but nothing could reach that state: the button was disabled while playing. The session
+        // stays active between the two words so other audio is not un-ducked and ducked again.
+        if utterance != nil {
+            synthesizer.stopSpeaking(at: .immediate)
+            finish(deactivating: false)
+        }
         guard !Task.isCancelled else { return }
         do { try WordAudioSession.activate() } catch { throw WordAudioError.audioFailed(error.localizedDescription) }
         let next = AVSpeechUtterance(string: request.text)
         next.voice = voice
         next.rate = AVSpeechUtteranceDefaultSpeechRate
-        let token = ObjectIdentifier(next)
         // If the caller goes away (the sheet closes) stop this utterance, and only this one.
+        // Compared as objects: an address can be reused once the old utterance is freed.
+        nonisolated(unsafe) let mine = next
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 utterance = next
@@ -64,32 +71,36 @@ import WordAudioKit
                 synthesizer.speak(next)
             }
         } onCancel: {
-            Task { @MainActor [self] in if utterance.map(ObjectIdentifier.init) == token { stop() } }
+            Task { @MainActor [self] in if utterance === mine { stop() } }
         }
     }
 
     func stop() {
+        guard utterance != nil else { return }
         synthesizer.stopSpeaking(at: .immediate)
-        finish()
+        finish(deactivating: true)
     }
 
-    private func finish() {
+    /// Ends the speech this object is tracking. `utterance` is cleared first, so a late callback
+    /// for the utterance that just ended finds nothing to match.
+    private func finish(deactivating: Bool) {
         let continuation = finished
         finished = nil
         utterance = nil
-        WordAudioSession.deactivate()
+        if deactivating { WordAudioSession.deactivate() }
         continuation?.resume()
     }
 
     // The synthesizer reports on its own queue. Only the utterance still in `utterance` ends the
     // speech: a cancel that arrives late for a replaced utterance must not end the new one.
+    // Compared as objects, never by address, which could be reused by the next utterance.
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let token = ObjectIdentifier(utterance)
-        Task { @MainActor in if self.utterance.map(ObjectIdentifier.init) == token { finish() } }
+        nonisolated(unsafe) let ended = utterance
+        Task { @MainActor in if self.utterance === ended { finish(deactivating: true) } }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        let token = ObjectIdentifier(utterance)
-        Task { @MainActor in if self.utterance.map(ObjectIdentifier.init) == token { finish() } }
+        nonisolated(unsafe) let ended = utterance
+        Task { @MainActor in if self.utterance === ended { finish(deactivating: true) } }
     }
 }
