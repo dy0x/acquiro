@@ -47,6 +47,22 @@ import CredentialsKit
 
     public func currentReport() -> MigrationReport? { (try? state.load()) ?? nil }
 
+    /// Whether `run()` could still write the reader settings. While it could, the app must not
+    /// read or save them, or it would show defaults the import is about to replace. Cheap: it
+    /// reads the checkpoint and, before the first import, the legacy domain.
+    public func mayStillImportReaderSettings() -> Bool {
+        let report: MigrationReport?
+        do { report = try state.load() } catch { return false } // run() fails without writing
+        if let report {
+            guard report.version <= MigrationReport.currentVersion else { return false }
+            let status = report.step(.readerSettings).status
+            return !status.isDone && status != .needsAttention
+        }
+        do { if try archive.load() != nil { return true } } catch { return false }
+        guard let snapshot = try? source.snapshot() else { return false }
+        return !snapshot.isEmpty || TranscriptInventory.hasFiles(in: transcriptsDirectory)
+    }
+
     @discardableResult public func run() -> MigrationReport {
         var report: MigrationReport
         do { report = try state.load() ?? MigrationReport() } catch {

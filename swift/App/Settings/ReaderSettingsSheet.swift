@@ -25,6 +25,11 @@ private struct ReaderSettingsButton: ViewModifier {
     }
 }
 
+/// Screens pushed inside the reader settings sheet.
+enum SettingsRoute: Hashable {
+    case migration
+}
+
 /// Theme, accent, text size, font and reading aids. Every change applies to the reader
 /// behind the sheet at once and is saved through SettingsKit. At the medium detent the
 /// reader stays scrollable, so a size or font can be judged on real text.
@@ -85,10 +90,26 @@ struct ReaderSettingsSheet: View {
                     }
                 }
                 .listRowBackground(grouped?.row)
+
+                Section {
+                    NavigationLink(value: SettingsRoute.migration) {
+                        LabeledContent("Data from the old app") {
+                            Text(model.migration.headline)
+                                .foregroundStyle(model.migration.tone == .attention ? Color.orange : .secondary)
+                        }
+                    }
+                }
+                .listRowBackground(grouped?.row)
             }
             // A new Form per theme: list rows otherwise kept the background they were
             // first drawn with when the theme changed under an open sheet.
             .id(model.settings.theme)
+            // Outside the Form's identity, so a theme change does not pop the pushed screen.
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .migration: MigrationStatusView()
+                }
+            }
             .scrollContentBackground(grouped == nil ? .automatic : .hidden)
             .background { grouped?.background.ignoresSafeArea() }
             .navigationTitle("Reader settings")
@@ -120,8 +141,9 @@ struct ReaderSettingsSheet: View {
 }
 
 /// The sheet's grouped-list colours for the fixed themes, so a Sepia or Black reader
-/// does not open a grey system sheet. System keeps the stock grouped look.
-private struct GroupedColors {
+/// does not open a grey system sheet. System keeps the stock grouped look. Screens pushed
+/// inside the sheet use it too.
+struct GroupedColors {
     let background: Color
     let row: Color
 

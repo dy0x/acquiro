@@ -1,5 +1,6 @@
 import BibleKit
 import Foundation
+import MigrationKit
 import Observation
 import SettingsKit
 
@@ -61,13 +62,30 @@ enum BibleRoute: Hashable {
     /// Tap-to-lookup: the dictionary, segmented verses and the selected word.
     let lookup = LookupModel()
 
-    private let store: SettingsStore
+    /// What the "Data from the old app" screen shows. Set at every launch.
+    private(set) var migration = MigrationStatusSummary(report: nil, extended: nil)
+    /// The rehearsal key check's last result; nil until the owner runs it. Rehearsal only.
+    private(set) var rehearsalChecks: [RehearsalKeyCheck]?
 
-    init(store: SettingsStore = UserDefaultsSettingsStore()) {
+    private let store: SettingsStore
+    private let extendedSettings: any CodableStore<ExtendedSettings>
+    private let makeMigration: @MainActor (Bible?) -> MigrationRunner
+    private var migrationRunner: MigrationRunner?
+
+    init(store: SettingsStore = UserDefaultsSettingsStore(),
+         extendedSettings: any CodableStore<ExtendedSettings> = UserDefaultsExtendedSettingsStore(key: SwiftStoreKeys.extendedSettings),
+         migration: @escaping @MainActor (Bible?) -> MigrationRunner = MigrationRunner.live(bible:)) {
         self.store = store
-        settings = store.load()
+        self.extendedSettings = extendedSettings
+        makeMigration = migration
+        // These settings only theme the loading screen. While the import from the Flutter app
+        // could still change them, start from defaults; `loadIfNeeded` reads them after it.
+        settings = migration(nil).mayStillImportReaderSettings() ? ReaderSettings() : store.load()
     }
 
+    /// Launch order: the Bibles, then the import from the Flutter app, then the reader
+    /// settings, then the reader. Nothing reads or writes reader settings before the import,
+    /// and a failed import never holds the reader back: its status shows in settings.
     func loadIfNeeded() async {
         if case .ready = phase { return }
         // Opens alongside the Bibles; the reader shows without it if it fails.
@@ -75,6 +93,11 @@ enum BibleRoute: Hashable {
         phase = .loading
         do {
             let library = try await Library.loadBundled()
+            // Runs at every launch: cheap once complete, and it retries a locked Keychain.
+            let runner = makeMigration(library.chinese)
+            migrationRunner = runner
+            showMigration(runner.run())
+            settings = store.load()
             phase = .ready(library)
             // Reopen where the reader left off, with the book list one step back. A clean
             // install starts on the book list; choosing a chapter sets the page.
@@ -85,6 +108,28 @@ enum BibleRoute: Hashable {
         } catch {
             phase = .failed
         }
+    }
+
+    /// Runs the import again, then rereads the settings in case it has now brought them across.
+    func retryMigration() {
+        guard let migrationRunner else { return }
+        showMigration(migrationRunner.run())
+        settings = store.load()
+    }
+
+    /// Accepts a failed or stuck store as it is. The old app's data is never deleted.
+    func resolveMigration(_ step: MigrationStep) {
+        guard let migrationRunner else { return }
+        showMigration(migrationRunner.resolve(step) ?? migrationRunner.currentReport())
+    }
+
+    /// Rehearsal only; removed with the Advanced section once the Dev rehearsal has passed.
+    func checkRehearsalKeys() {
+        rehearsalChecks = RehearsalKeyCheck.run()
+    }
+
+    private func showMigration(_ report: MigrationReport?) {
+        migration = MigrationStatusSummary(report: report, extended: (try? extendedSettings.load()) ?? nil)
     }
 
     /// Opens a chapter in the reader that is already showing.
@@ -108,7 +153,8 @@ enum BibleRoute: Hashable {
         if visible != chromeVisible { chromeVisible = visible }
     }
 
-    /// Changes reader settings and saves them; the reader and every open sheet update at once.
+    /// Changes reader settings and saves the changed fields; the reader and every open
+    /// sheet update at once.
     func updateSettings(_ change: (inout ReaderSettings) -> Void) {
         var edited = settings
         change(&edited)
@@ -121,6 +167,7 @@ enum BibleRoute: Hashable {
         let position = ReadingPosition(reference)
         guard settings.readingPosition != position else { return }
         settings.readingPosition = position
-        store.save(settings)
+        // The position alone: saving every field would mark them all as set by this app.
+        store.savePosition(position)
     }
 }

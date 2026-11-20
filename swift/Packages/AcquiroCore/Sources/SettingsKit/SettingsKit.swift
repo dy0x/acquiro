@@ -87,9 +87,14 @@ public struct ReaderSettings: Equatable, Sendable {
 }
 
 /// Stores are main-actor confined so a read/modify/save from the app is serialized.
+///
+/// The migration from the Flutter app treats every stored reader key as the user's own
+/// choice, so the app writes only what the user changed: `save` stores the fields that
+/// differ from what is stored, and `savePosition` stores the reading position alone.
 @MainActor public protocol SettingsStore {
     func load() -> ReaderSettings
     func save(_ settings: ReaderSettings)
+    func savePosition(_ position: ReadingPosition?)
 }
 
 @MainActor public final class InMemorySettingsStore: SettingsStore {
@@ -97,6 +102,7 @@ public struct ReaderSettings: Equatable, Sendable {
     public init(settings: ReaderSettings = ReaderSettings()) { self.settings = settings }
     public func load() -> ReaderSettings { settings }
     public func save(_ settings: ReaderSettings) { self.settings = settings }
+    public func savePosition(_ position: ReadingPosition?) { settings.readingPosition = position }
 }
 
 /// Keys and Flutter migration correspondence are recorded in docs/swift-settings-keys.md.
@@ -125,7 +131,27 @@ public struct ReaderSettings: Equatable, Sendable {
         return result
     }
 
+    /// Writes only the keys whose stored value differs, so an unchanged field keeps no key.
     public func save(_ settings: ReaderSettings) {
+        let stored = load()
+        func write<Value: Equatable>(_ key: String, _ field: KeyPath<ReaderSettings, Value>, _ value: (Value) -> Any) {
+            if settings[keyPath: field] != stored[keyPath: field] { defaults.set(value(settings[keyPath: field]), forKey: key) }
+        }
+        write("themeMode", \.theme) { $0.rawValue }
+        write("accent", \.accent) { $0.rawValue }
+        write("fontStyle", \.font) { $0.rawValue }
+        write("readingMode", \.readingMode) { $0.rawValue }
+        write("fontSize", \.textSize) { $0.points }
+        write("englishFontSize", \.englishTextSize) { $0.points }
+        write("parallelMode", \.showEnglish) { $0 }
+        write("showPinyin", \.showPinyin) { $0 }
+        write("toneColoring", \.toneColoring) { $0 }
+        if settings.readingPosition != stored.readingPosition { savePosition(settings.readingPosition) }
+    }
+
+    /// Writes all nine reader keys. Only the migration uses this: an imported field counts as
+    /// set, so Flutter's defaults stay pinned even where they equal Swift's.
+    public func saveEveryField(_ settings: ReaderSettings) {
         defaults.set(settings.theme.rawValue, forKey: "themeMode")
         defaults.set(settings.accent.rawValue, forKey: "accent")
         defaults.set(settings.font.rawValue, forKey: "fontStyle")
@@ -135,7 +161,11 @@ public struct ReaderSettings: Equatable, Sendable {
         defaults.set(settings.showEnglish, forKey: "parallelMode")
         defaults.set(settings.showPinyin, forKey: "showPinyin")
         defaults.set(settings.toneColoring, forKey: "toneColoring")
-        if let position = settings.readingPosition {
+        savePosition(settings.readingPosition)
+    }
+
+    public func savePosition(_ position: ReadingPosition?) {
+        if let position {
             defaults.set(["bookAbbr": position.bookAbbr, "chapter": position.chapter], forKey: "readingPosition")
         } else {
             defaults.removeObject(forKey: "readingPosition")
