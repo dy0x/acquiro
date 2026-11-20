@@ -49,8 +49,9 @@ struct LookupVerseText: View {
             })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
-            // Lifting a held finger is not a tap.
-            guard probe.view?.holdConsumesTap != true else { return }
+            // Lifting a held finger is not a tap. The flag holds until the next touch-down,
+            // because this can run before the long press's own end action (see `PeekHold`).
+            guard !lookup.holdConsumesTap else { return }
             if !lookup.tap(tap.location, in: probe.view, verse: verse, chapter: chapter, segmented: segmented) {
                 plainTap()
             }

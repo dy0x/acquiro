@@ -5,27 +5,33 @@ import SwiftUI
 /// The layer over the reader that holds the floating card for a held word. It takes no
 /// touches; the finger belongs to the verse it is holding. A custom surface because the
 /// card follows the finger, which no system popover does; Flutter's `WordDefinitionOverlay`.
+///
+/// The layer is laid out inside the reader's safe area (it does not ignore it), so its
+/// own bounds already exclude the status bar, the navigation bar and the tab bar. The
+/// card's area also stops above the chapter buttons and above the definition sheet.
 struct WordPeekLayer: View {
     let lookup: LookupModel
+    /// Height kept clear at the bottom for the chapter buttons while they show.
+    let bottomReserve: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
-            if let word = lookup.peekWord, let entry = word.entry {
-                let origin = proxy.frame(in: .global).origin
-                let touch = CGPoint(x: lookup.peekLocation.x - origin.x, y: lookup.peekLocation.y - origin.y)
-                let insets = proxy.safeAreaInsets
-                // The reader's safe area already excludes the navigation and tab bars.
-                let area = CGRect(x: insets.leading, y: insets.top,
-                                  width: proxy.size.width - insets.leading - insets.trailing,
-                                  height: proxy.size.height - insets.top - insets.bottom)
+            if let word = lookup.peekWord, let definition = lookup.peekDefinition {
+                let frame = proxy.frame(in: .global)
+                let touch = CGPoint(x: lookup.peekLocation.x - frame.minX, y: lookup.peekLocation.y - frame.minY)
+                let sheetTop = lookup.isPresented ? lookup.sheetTop.map { $0 - frame.minY } : nil
+                let bottom = min(proxy.size.height - bottomReserve, sheetTop ?? .infinity)
+                let area = CGRect(x: 0, y: 0, width: proxy.size.width, height: max(0, bottom))
                 let placement = PeekCardPlacement(touch: touch, in: area)
                 // The card hugs its content and sits on the finger's side of its slot.
                 let edge = Alignment(horizontal: .center, vertical: placement.isAbove ? .bottom : .top)
                 // It grows out of the edge nearest the finger.
                 let anchor = UnitPoint(x: placement.frame.midX / max(proxy.size.width, 1),
                                        y: (placement.isAbove ? placement.frame.maxY : placement.frame.minY) / max(proxy.size.height, 1))
-                WordPeekCard(word: word, definition: WordDefinition(entry: entry, selectedText: word.text, inBible: true))
+                WordPeekCard(word: word, definition: definition)
+                    // Moving the finger re-runs this layer, not the card's body.
+                    .equatable()
                     // At the largest sizes the header alone would fill the 220-point card.
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .frame(width: placement.frame.width, height: placement.frame.height, alignment: edge)
@@ -37,7 +43,6 @@ struct WordPeekLayer: View {
                         removal: .identity))
             }
         }
-        .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -47,7 +52,7 @@ struct WordPeekLayer: View {
 /// colouring is on), its reading, one frequency pill per source, then the numbered
 /// meanings, as Flutter's `_DefinitionCard`. The sheet shows the rest. Meanings scroll
 /// under a fade when they do not fit the card's 220 points.
-struct WordPeekCard: View {
+struct WordPeekCard: View, Equatable {
     let word: WordSelection
     let definition: WordDefinition
     @Environment(\.readerColors) private var colors
@@ -58,6 +63,10 @@ struct WordPeekCard: View {
     @ScaledMetric(relativeTo: .caption2) private var pillSize = 11.0
     @ScaledMetric(relativeTo: .caption) private var numberSize = 12.0
     @ScaledMetric(relativeTo: .subheadline) private var meaningSize = 15.0
+
+    nonisolated static func == (lhs: WordPeekCard, rhs: WordPeekCard) -> Bool {
+        lhs.word == rhs.word && lhs.definition == rhs.definition
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
