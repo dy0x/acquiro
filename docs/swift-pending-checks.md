@@ -8,8 +8,24 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 The phone has the build from commit `2abf6cd` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). Nothing below has been tried on it.
 
+### Definition sheet: AI section (slice 39, branch `swift-rewrite/39-ai-panel-ui`, not installed yet)
+Nobody has seen this section, and no answer has been asked for from it. Use throwaway keys only.
+- [ ] AI Powered features off: the picker shows Meaning and Characters only, and Meaning ends with "Explanations, example sentences and translations are available after you add an AI provider in More → AI API."
+- [ ] Turn it on: AI joins the picker, the note in Meaning goes. Choosing AI starts on Explain and asks straight away (a spinner, then the answer).
+- [ ] Apple on-device with Apple Intelligence on: Explain on 神 gives Meaning, Grammar and Context cards. Note the quality of answers about Mandarin words, and whether any request fails with "AI could not complete this request".
+- [ ] OpenAI, then DeepSeek, each with a throwaway key and a model: Explain answers. A wrong key shows "Check your API key and access in More → AI API." with Retry and Open AI API.
+- [ ] Each tool's layout: Explain (Meaning, Grammar, Context), Examples (up to three Chinese sentences in the reader font with English beneath, lines between), Sentence (phrases in bold-weight Chinese with meaning and a grey note), Translate (Word, Verse, Note). Bold words in answers show bold, with no asterisks. Long answers scroll at the resting height and at large text sizes.
+- [ ] Stepping while loading: start Explain, then press next or tap another word before it answers. The old word's answer never appears; the new word's does. Same when changing tool mid-answer, switching to Meaning and back, and closing the sheet.
+- [ ] One request per word and tool: open AI on a word with a missing or wrong key, or in airplane mode. Exactly one error shows and stays; the section does not flicker between the spinner and the error or keep retrying by itself. With a good answer it stays on the answer.
+- [ ] Choose Sentence, step to the next word: Sentence stays chosen. Go to Meaning and back to AI: back on Explain, as in Flutter.
+- [ ] Airplane mode with a cloud provider: "Could not connect to AI. Check your connection, then tap Retry." Turn airplane mode off, tap Retry: it answers.
+- [ ] Settings hints: no key saved shows "Add your OpenAI API key in More → AI API." with Open AI API and no request. Open AI API closes the sheet and opens More → AI API; back returns to More.
+- [ ] With Apple on-device chosen and Apple Intelligence off: the hint reads "Enable Apple Intelligence in your device settings." Turn it on in Settings, come back, tap Retry: the request runs.
+- [ ] Launch while locked: with a cloud key saved, lock the phone, launch the app from a notification or Shortcuts if possible, unlock, open AI on a word. It should answer, not say "Could not read your saved API key" (the keys are read again when the app becomes active).
+- [ ] Themes (System, Sepia, Dark, Black) on the AI section, its buttons and the tool picker.
+
 ### Apple on-device AI (slice 37, branch `37-apple-ai`)
-Not reachable from the app until the AI settings and panel slices are in; check these then.
+Reachable from the AI section (slice 39) once it is installed.
 - [ ] With Apple Intelligence on: Explain on a Chinese word gives an English explanation with Meaning, Grammar and Context lines, with no network (try airplane mode).
 - [ ] Mandarin support on the owner's phone: if every request fails while Apple Intelligence is on, the model may not support zh-Hans there. Note the phone's language and region settings.
 - [ ] The availability row reads each of the plugin's texts where it can be produced: "Available · Runs on this device"; "Enable Apple Intelligence in your device settings." with it turned off; "Apple AI is still preparing. Try again after the model downloads." right after turning it on. "This device does not support Apple on-device AI." needs an older iPhone.
@@ -26,7 +42,6 @@ Not reachable from the app until the AI settings and panel slices are in; check 
 - [ ] Nothing on the screen ever shows a key, including after leaving the screen and coming back with text half typed.
 - [ ] Apple on-device shows its note and the availability row: "Available · Runs on this device", or with Apple Intelligence turned off "Enable Apple Intelligence in your device settings." Turn it on in Settings, come back and tap the refresh button: the row updates.
 - [ ] Themes (System, Sepia, Dark, Black) on the screen and its alerts.
-- Note for the panel UI slice (not a device check): it must call `ai.reload()` when the scene becomes active and from Retry. Otherwise a launch while the phone is locked leaves the key reading as unreadable until More → AI API is opened.
 
 ### Word audio (slice 30, branch `33-word-audio-ui`)
 - [ ] With a Mandarin voice installed: the speaker button beside the pinyin speaks the word, animates while it plays, and goes still when it ends. Try a one-character word, a long word and 圣经.
