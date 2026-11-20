@@ -64,6 +64,14 @@ extension Bible {
     }
 }
 
+extension Bible {
+    /// The chapter to reopen at launch, or nil when nothing is saved: a clean install starts
+    /// on the book list, as Flutter does. A saved chapter this Bible lacks opens Genesis 1.
+    public func resumeChapter(for position: ReadingPosition?) -> ChapterReference? {
+        position.map(openingChapter(for:))
+    }
+}
+
 public struct ReaderSettings: Equatable, Sendable {
     public var theme: ReadingTheme = .system
     public var accent: ReaderAccent = .teal
