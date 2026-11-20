@@ -44,6 +44,9 @@ struct ChineseTextDecoration: Equatable {
     /// The selected word's UTF-16 range, painted with an accent wash and underline.
     var highlight: Range<Int>?
     var accent: UIColor = .tintColor
+    /// Search matches as UTF-16 ranges, painted behind the characters.
+    var searchMatches: [Range<Int>] = []
+    var searchColor: UIColor = .clear
 }
 
 @MainActor final class ChineseTextProbe {
@@ -160,6 +163,7 @@ final class ChineseTextView: UIView {
         layoutManager.ensureLayout(for: container)
         let pinyinFont = UIFont.systemFont(ofSize: pointSize * 0.45)
         let labelHeight = ceil(pinyinFont.lineHeight)
+        drawSearchMatches()
         if let highlight = decoration.highlight {
             drawHighlight(highlight, labelHeight: labelHeight)
         }
@@ -167,6 +171,19 @@ final class ChineseTextView: UIView {
         layoutManager.drawGlyphs(forGlyphRange: glyphs, at: .zero)
         if decoration.showPinyin {
             drawPinyin(font: pinyinFont, labelHeight: labelHeight)
+        }
+    }
+
+    /// A flat wash behind each search match, the height of the characters, as Flutter's
+    /// span background. It sits under the selected word's mark, so both stay visible.
+    private func drawSearchMatches() {
+        guard !decoration.searchMatches.isEmpty else { return }
+        decoration.searchColor.setFill()
+        for range in decoration.searchMatches {
+            for box in boxes(for: range) {
+                let glyph = lines.glyphBand(in: box)
+                UIBezierPath(roundedRect: glyph.insetBy(dx: -1, dy: -1), cornerRadius: 3).fill()
+            }
         }
     }
 

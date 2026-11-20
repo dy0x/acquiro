@@ -1,5 +1,6 @@
 import BibleKit
 import DictionaryKit
+import SearchKit
 import SettingsKit
 import SwiftUI
 
@@ -36,7 +37,9 @@ struct LookupVerseText: View {
                 darkPage: colors.isDark,
                 pinyinColor: UIColor(colors.muted),
                 highlight: selected,
-                accent: UIColor(colors.accent)),
+                accent: UIColor(colors.accent),
+                searchMatches: model.searchScope?.ranges(in: verse.text, of: verse.reference) ?? [],
+                searchColor: UIColor(colors.searchHighlight)),
             probe: probe)
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in

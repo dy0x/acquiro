@@ -63,6 +63,8 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(SearchHistory(raw).entries == ["Jacob’s", "‘光’", "“Grace”", "É", "e", "İ", "i"])
     #expect(SearchHistory((1...25).map(String.init)).entries == (1...20).map(String.init))
     #expect(SearchHistory(["old", "new"]).adding(" NEW ").entries == ["NEW", "old"])
+    // Flutter's search_history_test: remove matches as add does, and clears only that entry.
+    #expect(SearchHistory(["c", "Jacob’s", "a"]).removing(" jacob's ").entries == ["c", "a"])
 }
 @Test func enumBoundariesAndFallbacks() {
     let themes: [ReadingTheme] = [.system, .light, .sepia, .dark, .black]

@@ -116,6 +116,11 @@ public struct SearchHistory: Codable, Equatable, Sendable {
         return text.trimmingCharacters(in: spaces)
     }
     public func adding(_ query: String) -> Self { Self([query] + entries) }
+    /// Without `query`, matched as `adding` matches duplicates (trimmed, case and quotes folded).
+    public func removing(_ query: String) -> Self {
+        let key = Self.fold(Self.trim(query))
+        return Self(entries.filter { Self.fold($0) != key })
+    }
 }
 
 public typealias UserDefaultsReferenceStore = UserDefaultsCodableStore<ReferenceCollection>

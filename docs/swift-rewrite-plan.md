@@ -56,7 +56,7 @@ Group A: search, saved verses and More.
 | --- | --- | --- |
 | 18 search-engine | `SearchKit`: Flutter's verse search over a prebuilt index. Package only. | In progress |
 | 19 saved-verses-ui | Saving a verse from the reader, and the saved verses store's add path. | To do |
-| 20 search-ui | The Search tab. | To do |
+| 20 search-ui | The Search tab: search tab role, results with highlighted matches, recent searches, and the match highlighted in the opened verse. | This PR |
 | 21 more-tab | The More tab: app version, Saved Verses list (open, swipe to remove, undo), Reader settings and Data from the old app, Acknowledgements with the full OFL text, Privacy Policy. | This PR |
 
 ### Before any release

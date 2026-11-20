@@ -3,6 +3,7 @@ import Foundation
 import LibraryKit
 import MigrationKit
 import Observation
+import SearchKit
 import SettingsKit
 
 /// The two bundled Bibles and the reader's page order, parsed once at launch.
@@ -52,7 +53,10 @@ enum BibleRoute: Hashable {
         // A definition sheet belongs to the reader; it does not follow the reader off its tab.
         didSet { if tab != .bible { lookup.dismissIfPresented() } }
     }
-    var path: [BibleRoute] = []
+    var path: [BibleRoute] = [] {
+        // Leaving the reader ends a search highlight, as popping Flutter's reader route does.
+        didSet { if !path.contains(.reader) { searchScope = nil } }
+    }
     /// The reader's visible page, bound to the pager's scroll position.
     var page: ReaderPage? {
         didSet {
@@ -64,12 +68,17 @@ enum BibleRoute: Hashable {
     }
     /// A verse the reader should scroll to once its chapter is on screen.
     var focusVerse: VerseReference?
+    /// The search match the reader highlights: the query, in the one verse opened from the
+    /// results. Opening any other passage clears it.
+    private(set) var searchScope: SearchMatchScope?
     /// Whether the floating previous/next buttons show; they hide while reading downwards.
     var chromeVisible = true
     /// Tap-to-lookup: the dictionary, segmented verses and the selected word.
     let lookup = LookupModel()
     /// The Saved Verses list in More. Read after the import, which may bring verses across.
     let savedVerses: SavedVersesModel
+    /// The Search tab: its field, results and recent searches.
+    let search: SearchSession
 
     /// What the "Data from the old app" screen shows. Set at every launch.
     private(set) var migration = MigrationStatusSummary(report: nil, extended: nil)
@@ -90,9 +99,11 @@ enum BibleRoute: Hashable {
     init(store: SettingsStore = UserDefaultsSettingsStore(),
          extendedSettings: any CodableStore<ExtendedSettings> = UserDefaultsExtendedSettingsStore(key: SwiftStoreKeys.extendedSettings),
          savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
+         searchHistory: any CodableStore<SearchHistory> = UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory),
          migration: @escaping @MainActor (Bible?) -> MigrationRunner = MigrationRunner.live(bible:)) {
         self.store = store
         self.savedVerses = SavedVersesModel(store: savedVerses)
+        search = SearchSession(history: searchHistory)
         self.extendedSettings = extendedSettings
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
@@ -119,7 +130,10 @@ enum BibleRoute: Hashable {
             showMigration(runner.run())
             settings = store.load()
             savedVerses.load(checkingAgainst: library.chinese)
+            search.loadHistory()
             phase = .ready(library)
+            // Built once in the background; the Search tab shows a short wait if it is opened first.
+            Task { [search] in await search.prepare { SearchIndex(reading: library.chinese, english: library.english) } }
             // Reopen where the reader left off, with the book list one step back. A clean
             // install starts on the book list; choosing a chapter sets the page.
             if let chapter = library.chinese.resumeChapter(for: settings.readingPosition) {
@@ -137,6 +151,7 @@ enum BibleRoute: Hashable {
         showMigration(migrationRunner.run())
         settings = store.load()
         if case .ready(let library) = phase { savedVerses.load(checkingAgainst: library.chinese) }
+        search.loadHistory()
     }
 
     /// Accepts a failed or stuck store as it is. The old app's data is never deleted.
@@ -158,6 +173,7 @@ enum BibleRoute: Hashable {
 
     /// Opens a chapter in the reader that is already showing.
     func open(_ chapter: ChapterReference, verse: Int? = nil) {
+        searchScope = nil
         page = .chapter(chapter)
         if let verse, case .ready(let library) = phase {
             focusVerse = library.chinese.verseReference(book: chapter.book, chapter: chapter.number, number: verse)
@@ -177,6 +193,19 @@ enum BibleRoute: Hashable {
               let chapter = library.chinese.chapterReference(book: location.book, number: location.chapter) else { return }
         open(chapter, verse: location.verse)
         path = [.reader]
+        tab = .bible
+    }
+
+    /// Opens a search result in the reader on the Bible tab, with only that verse's matches
+    /// highlighted, and records the query in recent searches.
+    func show(_ result: SearchResult, query: String) {
+        guard case .ready(let library) = phase,
+              let chapter = library.chinese.chapterReference(book: result.reference.chapter.book, number: result.reference.chapter.number)
+        else { return }
+        search.resultOpened()
+        open(chapter, verse: result.reference.number)
+        path = [.reader]
+        searchScope = SearchMatchScope(query: query, verse: result.reference)
         tab = .bible
     }
 
