@@ -1,7 +1,7 @@
 import BibleKit
 import SwiftUI
 
-/// A book's chapters as square tiles, as in the Flutter chapter grid.
+/// A book's chapters as tiles, as in the Flutter chapter grid.
 struct ChapterGridView: View {
     let book: BookID
     let library: Library
@@ -65,14 +65,18 @@ private struct NumberGrid<Cell: View>: View {
 private struct NumberTile: View {
     let number: Int
     @Environment(\.readerColors) private var colors
+    /// Matches the grid's column minimum, so tiles are at least square and fit "176".
+    @ScaledMetric(relativeTo: .body) private var height = 54.0
 
     var body: some View {
         Text("\(number)")
             .font(.callout)
             .monospacedDigit()
             .foregroundStyle(colors.text)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(1, contentMode: .fit)
+            .lineLimit(1)
+            // An explicit height: `aspectRatio` here took the grid's open height proposal
+            // as the text's line height and squeezed two-digit numbers to "…".
+            .frame(maxWidth: .infinity, minHeight: height)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.border, lineWidth: 0.5))
             .contentShape(RoundedRectangle(cornerRadius: 8))
     }
