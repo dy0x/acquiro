@@ -6,6 +6,8 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+The phone has the build from commit `2abf6cd` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). Nothing below has been tried on it.
+
 ### Word audio (slice 30, branch `33-word-audio-ui`)
 - [ ] With a Mandarin voice installed: the speaker button beside the pinyin speaks the word, animates while it plays, and goes still when it ends. Try a one-character word, a long word and 圣经.
 - [ ] Tap the button twice quickly: the second tap stops the word. Tap a third time: it plays again from the start.
@@ -47,8 +49,8 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 - [ ] Holding a verse: Save, Remove, Copy, Share; the bookmark mark; the confirmation; feel next to tap-to-lookup and chapter swiping.
 - [ ] More: Saved Verses list (open, swipe to remove, Undo), Reader settings, Data from the old app, Acknowledgements and the font licence, Privacy Policy.
 - [ ] Themes on the new screens (System, Sepia, Dark, Black).
-- [ ] Tab order is Bible, Search, More (fix in slice 23).
-- [ ] Decide: should back from a search result return to the results (Flutter does) or the book list (now)?
+- [ ] Tab order is Bible, Search, More, with Search's field under its title (fix in slice 23, PR #35).
+- Decided by the owner: back from a search result stays on the book list; the Search tab keeps the previous query and results.
 
 ### Migration (gate 2, waived)
 - [ ] Not tested on a phone, by the owner's choice: the Flutter import and whether the Swift app can read Keychain API keys the Flutter app saved. Run `swift-gate-2.md` before anyone else's data matters.

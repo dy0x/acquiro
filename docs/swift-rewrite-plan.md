@@ -51,38 +51,42 @@ Contract and proposed slices: [swift-migration.md](swift-migration.md).
 
 Grouped milestones, each with its own iPhone gate. Likely groups after group A: other languages and versions; audio and Listen; AI and external lookup; the rest of More.
 
-Group A: search, saved verses and More.
+Slice numbers below follow the branch names (`swift-rewrite/NN-name`); the PR number is the source of truth. The proposed grouping for the word panel comes from [swift-definition-panel.md](swift-definition-panel.md).
 
-| Slice | Content | Status |
+Group A: search, saved verses and More. Gate 3, checks in [swift-gate-3.md](swift-gate-3.md).
+
+| Slice | Content | PR |
 | --- | --- | --- |
-| 18 search-engine | `SearchKit`: Flutter's verse search over a prebuilt index. Package only. | In progress |
-| 19 saved-verses-ui | Saving a verse from the reader, and the saved verses store's add path. | To do |
-| 20 search-ui | The Search tab: search tab role, results with highlighted matches, recent searches, and the match highlighted in the opened verse. | This PR |
-| 21 more-tab | The More tab: app version, Saved Verses list (open, swipe to remove, undo), Reader settings and Data from the old app, Acknowledgements with the full OFL text, Privacy Policy. | This PR |
+| 18 search-engine | `SearchKit`: Flutter's verse search over a prebuilt index. Package only. | #29 |
+| 19 saved-verses-ui | Hold a verse to save, remove, copy or share it; a saved mark in the reader. | #31 |
+| 20 search-ui | The Search tab: results with highlighted matches, recent searches, the match highlighted in the opened verse. | #32 |
+| 21 more-tab | The More tab: app version, Saved Verses list, Reader settings, Data from the old app, Acknowledgements, Privacy Policy. | #30 |
+| 22 gate-3 | Checklist and install. | #33 |
+| 23 tab-order | Search second in the tab bar as in Flutter, with its field under the title. | #35 |
 
-Proposed groups for the rest of the word definition panel, from [swift-definition-panel.md](swift-definition-panel.md). All slices below are proposed; numbers after 24 are not reserved and the owner has not agreed the order.
+English versions. The owner needs only the CUV and the KJV.
 
-Group B (proposed): word study, offline.
-
-| Slice | Content | Status |
+| Slice | Content | PR |
 | --- | --- | --- |
-| 24 definition-panel-research | Inventory of the Flutter word panel and a grouping of what is left. Documentation only. | This PR |
-| 26 word-audio-core | `WordAudioKit`: Mandarin voice selection and a speaker protocol. Package, plus a small `AVSpeechSynthesizer` adapter. Branch `swift-rewrite/28-word-audio-core`. | This PR |
-| 25 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data, with licence notices. Package only. Branch `swift-rewrite/27-components-data`. | This PR |
-| 27 study-links | External dictionary links (Pleco, Wiktionary, MDBG) in `DictionaryKit` and the `plecoapi` query scheme. Branch `swift-rewrite/29-study-links`. | This PR |
-| 28 panel-sections | Section state in `LookupModel` (the picker appears once a second section exists), Save verse in the verse context header, and External sources under Meaning. Branch `swift-rewrite/31-panel-sections`. | This PR |
-| 29 characters-ui | The Characters section: the segmented section picker (Meaning, Characters), component chips with the radical marked, Flutter's notes and unavailable states, the standalone-entry alert, and load failure with Retry. Branch `swift-rewrite/32-characters-ui`. | This PR |
-| 30 word-audio-ui | The pronounce button beside the reading (tap again to stop; a failed play is an alert with Flutter's message, including where to download a voice), and More → Audio: every Mandarin voice best first with the choice saved, Preview voice and "Add more voices". Branch `swift-rewrite/33-word-audio-ui`. | This PR |
-| 31 gate-4 | iPhone gate for group B. Left open for the owner. | Proposed |
+| 26 kjv-parser | `KJVParser` in `BibleKit`, tested against the Flutter parser's output (identical except Mal 4:6, which drops a stray heading). Licence notes in [licenses/kjv-text.md](licenses/kjv-text.md). | #37 |
+| 30 english-versions-ui | Bundle `kjv.txt`; English version picker in reader settings (KJV default, BSB the alternative); reading and search with the chosen version. One English version at a time; Flutter can show several. | #43 |
 
-English versions. The owner needs only the CUV and the KJV; the Swift app has the BSB and no KJV. Slice numbers here follow the order work was started and may be renumbered when group B is scheduled.
+Group B: word study, offline. Gate 4: the build is installed and the checks are in [swift-pending-checks.md](swift-pending-checks.md).
 
-| Slice | Content | Status |
+| Slice | Content | PR |
 | --- | --- | --- |
-| 26 kjv-parser | `KJVParser` in `BibleKit`, `BibleVersion.kjv`, and tests against the Flutter parser's output (identical except Mal 4:6, which drops a stray heading). Package only; licence notes in [licenses/kjv-text.md](licenses/kjv-text.md). | This PR |
-| 30 english-versions-ui | Bundle `kjv.txt`, the KJV in Acknowledgements, an English version picker in reader settings (KJV default, as in Flutter; BSB the alternative), and reading and search with the chosen version, switched without a relaunch. One English version at a time; Flutter can show several. | This PR |
+| 24 definition-panel-research | Inventory of the Flutter word panel and a grouping of what is left. Documentation only. | #36 |
+| 27 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data (LGPL, shipped unmodified; the public-build assessment is still open). | #40 |
+| 28 word-audio-core | `WordAudioKit`: Mandarin voice rules, a speaker protocol and the `AVSpeechSynthesizer` adapter. | #39 |
+| 29 study-links | External dictionary links (Pleco, Wiktionary, MDBG) and the `plecoapi` query scheme. | #38 |
+| 31 panel-sections | Section state in `LookupModel`, Save verse in the sheet header, External sources under Meaning. | #42 |
+| 32 characters-ui | The Characters section and the Meaning/Characters picker. | #44 |
+| 33 word-audio-ui | The pronounce button and More → Audio. | #45 |
+| 34 gate-4 | Install and the group B device checks. | this PR |
 
-Later groups (proposed, slices and order to be confirmed): group C, AI tools in the panel (parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate). Other languages, Listen and the rest of More stay as listed above.
+Not built from the word panel: the long-press floating card (the 45% sheet replaces it, owner-approved default), slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
+
+Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Other languages (Greek, Latin), Listen and the rest of More stay as listed above.
 
 ### Before any release
 
