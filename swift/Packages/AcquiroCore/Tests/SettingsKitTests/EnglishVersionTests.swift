@@ -131,6 +131,16 @@ private func line(_ english: EnglishBibles, _ book: BookID, _ chapter: Int, _ ve
         #expect(EnglishVersion.kjv.tag(for: try line(EnglishBibles(chosen: kjvText), .john, 3, 16), underEveryVerse: true) == "KJV")
     }
 
+    @Test func aVerseWhoseNumberingDiffersStaysUnavailableUnderTheBSB() throws {
+        let english = EnglishBibles(chosen: bsbText, fallback: kjvText)
+        for (book, chapter, verse) in [(BookID.mark, 9, 44), (.mark, 9, 46), (.rom, 16, 24)] {
+            let missing = try line(english, book, chapter, verse)
+            #expect(missing == nil)
+            #expect(EnglishVersion.bsb.lineText(missing, underEveryVerse: true) == "BSB verse unavailable.")
+            #expect(EnglishVersion.bsb.lineText(missing, underEveryVerse: false) == "Verse unavailable.")
+        }
+    }
+
     @Test func aVerseNeitherHasKeepsTheUnavailableTextAndVersionTag() {
         #expect(EnglishVersion.bsb.lineText(nil, underEveryVerse: true) == "BSB verse unavailable.")
         #expect(EnglishVersion.bsb.lineText(nil, underEveryVerse: false) == "Verse unavailable.")

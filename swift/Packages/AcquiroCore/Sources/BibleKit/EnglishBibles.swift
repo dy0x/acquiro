@@ -25,10 +25,31 @@ public struct EnglishBibles: Sendable {
         self.fallback = fallback.flatMap { $0.version == chosen.version ? nil : $0 }
     }
 
+    /// CUV verses that are never filled in from the fallback, because the CUV divides the
+    /// text differently from the KJV, so the KJV verse with the same number is other text:
+    /// - Mark 9:44 is the second half of KJV 9:43; KJV 9:44 is "Where their worm dieth not…".
+    /// - Mark 9:46 is the second half of KJV 9:45; KJV 9:46 is "Where their worm dieth not…".
+    /// - Romans 16:24 is the Erastus greeting, the second half of KJV 16:23; KJV 16:24 is
+    ///   "The grace of our Lord Jesus Christ be with you all. Amen."
+    /// The BSB, which follows the same critical text as the CUV, has this content inside Mark
+    /// 9:43, 9:45 and Romans 16:23. Pairing is by verse number, so showing the KJV here would put
+    /// the wrong English under the Chinese; these keep the "unavailable" line instead. This list
+    /// was reviewed by hand against `CUVS.txt`, `kjv.txt` and `bsb.txt`; a new fallback version
+    /// or a changed text needs it reviewed again.
+    public static let versificationMismatches: [(book: BookID, chapter: Int, verse: Int)] = [
+        (.mark, 9, 44), (.mark, 9, 46), (.rom, 16, 24),
+    ]
+
+    private static func isMismatch(_ reference: VerseReference) -> Bool {
+        versificationMismatches.contains {
+            $0.book == reference.chapter.book && $0.chapter == reference.chapter.number && $0.verse == reference.number
+        }
+    }
+
     /// Each verse of `chinese` with its English line. Verses are matched by number, as in
     /// `Chapter.paired(with:)`. A verse the chosen version has always shows the chosen
-    /// version's text; only a verse it lacks takes the fallback's, and a verse neither has
-    /// gets nil.
+    /// version's text; only a verse it lacks takes the fallback's, except those in
+    /// `versificationMismatches`, and a verse neither has (or that is excluded) gets nil.
     public func pairs(for chinese: Chapter) -> [(verse: Verse, line: EnglishLine?)] {
         let own = chinese.paired(with: chosen.chapter(chinese.reference))
         let lacking = own.contains { $0.counterpart == nil }
@@ -38,7 +59,7 @@ public struct EnglishBibles: Sendable {
             if let verse = row.counterpart {
                 return (row.verse, EnglishLine(verse: verse, version: chosen.version, isFallback: false))
             }
-            if let fallback, let verse = other?[index].counterpart {
+            if let fallback, !Self.isMismatch(row.verse.reference), let verse = other?[index].counterpart {
                 return (row.verse, EnglishLine(verse: verse, version: fallback.version, isFallback: true))
             }
             return (row.verse, nil)
