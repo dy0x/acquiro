@@ -231,14 +231,10 @@ class _SettingsSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.center,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: colors.muted,
-                minimumSize: const Size(44, 44),
-                textStyle: const TextStyle(fontSize: 13),
-              ),
-              icon: const Icon(CupertinoIcons.question_circle, size: 16),
-              label: const Text('How to read'),
+            child: SkinButton(
+              style: SkinButtonStyle.plain,
+              foreground: colors.muted,
+              icon: CupertinoIcons.question_circle,
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (context) => AlertDialog(
@@ -256,6 +252,7 @@ class _SettingsSheet extends ConsumerWidget {
                   ],
                 ),
               ),
+              child: const Text('How to read', style: TextStyle(fontSize: 13)),
             ),
           ),
         ],

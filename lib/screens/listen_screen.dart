@@ -55,18 +55,20 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
       appBar: AppBar(
         title: const Text('Listen'),
         actions: [
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.slider_horizontal_3,
+            size: 24,
             tooltip: 'Transcript settings',
             onPressed: () => showTranscriptSettingsSheet(
               context,
               locale: session?.locale ?? selectedLocale ?? 'zh-CN',
             ),
-            icon: const Icon(CupertinoIcons.slider_horizontal_3),
           ),
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.clock,
+            size: 24,
             tooltip: 'Saved transcripts',
             onPressed: () => context.push('/listen/sessions'),
-            icon: const Icon(CupertinoIcons.clock),
           ),
         ],
       ),
@@ -447,7 +449,7 @@ class TranscriptHistoryScreen extends ConsumerWidget {
         .toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Saved transcripts')),
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: ref.read(transcriptionProvider.notifier).refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -552,15 +554,18 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
           actions: session == null
               ? null
               : [
-                  IconButton(
+                  SkinIconButton(
+                    icon: CupertinoIcons.slider_horizontal_3,
+                    size: 24,
                     tooltip: 'Transcript settings',
                     onPressed: () => showTranscriptSettingsSheet(
                       context,
                       locale: session.locale,
                     ),
-                    icon: const Icon(CupertinoIcons.slider_horizontal_3),
                   ),
-                  IconButton(
+                  SkinIconButton(
+                    icon: CupertinoIcons.doc_on_doc,
+                    size: 24,
                     tooltip: 'Copy transcript',
                     onPressed: () async {
                       await Clipboard.setData(
@@ -572,12 +577,12 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
                         );
                       }
                     },
-                    icon: const Icon(CupertinoIcons.doc_on_doc),
                   ),
-                  IconButton(
+                  SkinIconButton(
+                    icon: CupertinoIcons.trash,
+                    size: 24,
                     tooltip: 'Delete transcript',
                     onPressed: _delete,
-                    icon: const Icon(CupertinoIcons.trash),
                   ),
                 ],
         ),

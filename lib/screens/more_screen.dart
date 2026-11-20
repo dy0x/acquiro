@@ -33,14 +33,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       appBar: AppBar(
         title: const Text('More'),
         actions: [
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.slider_horizontal_3,
+            size: 20,
+            color: colors.muted,
             tooltip: 'Settings',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            icon: Icon(
-              CupertinoIcons.slider_horizontal_3,
-              size: 20,
-              color: colors.muted,
-            ),
             onPressed: () => showSettingsSheet(context),
           ),
           const SizedBox(width: 4),

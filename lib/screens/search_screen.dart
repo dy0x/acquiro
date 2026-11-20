@@ -149,13 +149,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(
         title: const Text('Search'),
         actions: [
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.slider_horizontal_3,
+            size: 20,
+            color: colors.muted,
             tooltip: 'Settings',
-            icon: Icon(
-              CupertinoIcons.slider_horizontal_3,
-              size: 20,
-              color: colors.muted,
-            ),
             onPressed: () => showSettingsSheet(context),
           ),
           const SizedBox(width: 4),
