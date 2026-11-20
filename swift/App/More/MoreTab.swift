@@ -20,8 +20,9 @@ struct MoreTab: View {
     @State private var showsSettings = false
 
     var body: some View {
+        @Bindable var model = model
         let grouped = GroupedColors(theme: model.settings.theme)
-        NavigationStack {
+        NavigationStack(path: $model.morePath) {
             List {
                 Section { AppHeader() }
                     .listRowBackground(Color.clear)

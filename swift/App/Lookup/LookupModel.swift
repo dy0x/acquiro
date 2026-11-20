@@ -1,3 +1,4 @@
+import AIKit
 import BibleKit
 import ComponentsKit
 import DictionaryKit
@@ -47,7 +48,14 @@ struct RevealRequest: Equatable {
     private(set) var canSelectNext = false
     /// The section the sheet shows and the ones it offers. Opening the sheet goes back to
     /// Meaning; another word while it is open keeps the reader's choice, as in Flutter.
-    private(set) var sections = SectionState(available: DefinitionSection.available(isChinese: true))
+    private(set) var sections = SectionState(available: DefinitionSection.available(isChinese: true, aiEnabled: false))
+    /// The AI tool shown in the AI section. Choosing AI in the picker starts on Explain, as
+    /// Flutter's AI chip does; another word keeps the tool.
+    private(set) var aiTool = AITask.explain
+    /// The AI settings the AI section reads: the switch, the provider and its readiness.
+    let ai: AISettingsModel
+    /// The AI section's answers, from the app's one `AIService`.
+    let answers: AIAnswerLoader
     /// The character components file for the Characters section. Nil until something asks
     /// for it; it loads once, off the main thread, and stays loaded. A load that finishes
     /// after the sheet closed only fills this in for next time.
@@ -69,6 +77,11 @@ struct RevealRequest: Equatable {
     @ObservationIgnored private var words: [(verse: Verse, token: Int, range: Range<Int>)] = []
     @ObservationIgnored private var afterDismiss: (() -> Void)?
     @ObservationIgnored private var revealCount = 0
+
+    init(ai: AISettingsModel, answers: AIAnswerLoader) {
+        self.ai = ai
+        self.answers = answers
+    }
 
     var isReady: Bool { status == .ready }
 
@@ -144,7 +157,13 @@ struct RevealRequest: Equatable {
     }
 
     /// The reader picked a section in the sheet's picker.
-    func selectSection(_ section: DefinitionSection) { sections.select(section) }
+    func selectSection(_ section: DefinitionSection) {
+        if section == .ai, sections.active != .ai { aiTool = .explain }
+        sections.select(section)
+    }
+
+    /// The reader picked a tool in the AI section.
+    func selectAITool(_ tool: AITask) { aiTool = tool }
 
     /// The verse cut into words, from the cache or segmented on the dictionary's actor.
     func segmented(_ verse: Verse) async -> SegmentedText? {
@@ -256,8 +275,8 @@ struct RevealRequest: Equatable {
     }
 
     private func show(_ selection: WordSelection) {
-        // Every Swift selection is Chinese for now; AI settings will add sections later.
-        let offered = DefinitionSection.available(isChinese: true)
+        // Every Swift selection is Chinese for now. AI follows the AI Powered switch alone.
+        let offered = DefinitionSection.available(isChinese: true, aiEnabled: ai.settings.premiumEnabled)
         if isPresented { sections.moved(offering: offered) } else { sections.opened(offering: offered) }
         self.selection = selection
         isPresented = true

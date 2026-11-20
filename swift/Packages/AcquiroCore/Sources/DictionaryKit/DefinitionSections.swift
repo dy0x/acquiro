@@ -1,25 +1,31 @@
 /// A top-level section of the definition sheet, as a chip in Flutter's section strip.
 ///
 /// External sources are not a section: Flutter lists them at the bottom of Meaning. A new
-/// section is a case here, its place in `available(isChinese:)`, and its view in the
+/// section is a case here, its place in `available(isChinese:aiEnabled:)`, and its view in the
 /// sheet's content switch; the picker appears by itself once two are available.
 public enum DefinitionSection: Hashable, Sendable, CaseIterable {
     case meaning
     case characters
+    /// Explain, Examples, Sentence breakdown and Translate, behind one chip as in Flutter.
+    case ai
 
     /// The chip label, as Flutter's `_SectionChip`.
     public var title: String {
         switch self {
         case .meaning: "Meaning"
         case .characters: "Characters"
+        case .ai: "AI"
         }
     }
 
     /// The sections a selection offers, in the strip's order. Flutter's `_visibleSections`
     /// is Meaning, then Characters for any Chinese selection (even one with no Han, which
     /// then says so), then Images and AI when AI features are on.
-    public static func available(isChinese: Bool) -> [DefinitionSection] {
-        isChinese ? [.meaning, .characters] : [.meaning]
+    ///
+    /// `aiEnabled` is the AI Powered switch alone, as in Flutter: a missing key or model
+    /// still offers AI, and the section says what is missing. Images is not built.
+    public static func available(isChinese: Bool, aiEnabled: Bool) -> [DefinitionSection] {
+        (isChinese ? [.meaning, .characters] : [.meaning]) + (aiEnabled ? [.ai] : [])
     }
 }
 
