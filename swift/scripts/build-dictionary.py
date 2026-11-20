@@ -62,7 +62,7 @@ def build(output):
     metas = sorted(p for name in ('chinese_blcu_frequency_yomitan', 'chinese_cuv_frequency_yomitan')
                    for p in (assets / name).glob('term_meta_bank_*.json'))
     overrides = ROOT / 'lib/data/chinese_dictionary_overrides.dart'
-    inputs = sorted(set(terms + metas + [p.parent / 'index.json' for p in metas] + [overrides, Path(__file__)]))
+    inputs = sorted(set(terms + metas + [p.parent / 'index.json' for p in metas] + [overrides, Path(__file__).resolve()]))
     digest = hashlib.sha256()
     for path in inputs:
         digest.update(str(path.relative_to(ROOT)).encode()); digest.update(path.read_bytes())
