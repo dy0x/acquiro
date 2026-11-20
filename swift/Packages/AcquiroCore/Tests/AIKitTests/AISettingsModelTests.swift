@@ -14,6 +14,8 @@ import SettingsKit
     final class FakeKeychain: KeychainClient {
         var items: [String: Data] = [:]
         var mutations: [(operation: String, service: String)] = []
+        /// Every query's service, and whether it asked for the item's data.
+        var queries: [(service: String, returnsData: Bool)] = []
         var readStatus: [String: OSStatus] = [:]
         var writeStatus: [String: OSStatus] = [:]
 
@@ -23,6 +25,7 @@ import SettingsKit
 
         func copyMatching(_ query: [CFString: Any]) -> (OSStatus, Any?) {
             let (service, account) = id(query)
+            queries.append((service, query[kSecReturnData] as? Bool == true))
             if let status = readStatus[service] { return (status, nil) }
             guard let data = items["\(service)/\(account)"] else { return (errSecItemNotFound, nil) }
             return (errSecSuccess, query[kSecReturnData] as? Bool == true ? data : [String: Any]())
@@ -57,6 +60,7 @@ import SettingsKit
         }
 
         var legacyMutations: Int { mutations.filter { $0.service == LegacyCredentialReader.service }.count }
+        var legacyDataReads: Int { queries.filter { $0.service == LegacyCredentialReader.service && $0.returnsData }.count }
     }
 
     private let swift = KeychainCredentialStore.service
@@ -75,7 +79,8 @@ import SettingsKit
     private func model() -> AISettingsModel {
         AISettingsModel(settings: UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults),
                         credentials: KeychainCredentialStore(client: keychain),
-                        legacy: LegacyCredentialReader(client: keychain))
+                        legacy: LegacyCredentialReader(client: keychain),
+                        onDeviceStatus: { .available })
     }
 
     /// Everything the settings store holds, as text.
@@ -175,6 +180,8 @@ import SettingsKit
         #expect(!screen.offersLegacyKey(for: .deepSeek))
         #expect(!screen.offersLegacyKey(for: .apple))
         // Looking for it does not read it, and nothing is copied until the user asks.
+        #expect(keychain.queries.contains { $0.service == legacy })
+        #expect(keychain.legacyDataReads == 0)
         #expect(keychain.mutations.isEmpty)
         #expect(screen.keyState(for: .openAi) == .notSaved)
 
@@ -185,8 +192,11 @@ import SettingsKit
     @Test func usingTheOldKeyCopiesItAndLeavesTheOldItemAsItWas() {
         keychain.items["\(legacy)/deepSeekApiKey"] = Data("old-app-placeholder".utf8)
         let screen = model()
+        screen.reload()
+        #expect(keychain.legacyDataReads == 0)
         screen.useLegacyKey(for: .deepSeek)
 
+        #expect(keychain.legacyDataReads == 1)
         #expect(keychain.value(swift, .deepSeekApiKey) == "old-app-placeholder")
         #expect(keychain.value(legacy, .deepSeekApiKey) == "old-app-placeholder")
         #expect(keychain.legacyMutations == 0)
@@ -240,6 +250,46 @@ import SettingsKit
         #expect(screen.notice == .keySaveFailed(hadKey: false))
         #expect(screen.keyState(for: .openAi) == .notSaved)
         #expect(keychain.legacyMutations == 0)
+    }
+
+    @Test func anOldItemThatIsNotTextIsReportedAsUnusable() {
+        keychain.items["\(legacy)/openAiApiKey"] = Data([0xFF, 0xFE])
+        let screen = model()
+        screen.useLegacyKey(for: .openAi)
+        #expect(screen.notice == .legacyKeyInvalid)
+        #expect(keychain.value(swift, .openAiApiKey) == nil)
+        #expect(keychain.legacyMutations == 0)
+    }
+
+    @Test func anUnreadableSavedKeyIsNotReportedAsAFailedCopy() {
+        keychain.items["\(legacy)/openAiApiKey"] = Data("old-app-placeholder".utf8)
+        let screen = model()
+        keychain.readStatus[swift] = errSecInteractionNotAllowed
+        screen.useLegacyKey(for: .openAi)
+        #expect(screen.notice == .savedKeyUnreadable)
+        #expect(keychain.legacyDataReads == 0)
+        #expect(keychain.mutations.isEmpty)
+    }
+
+    @Test func aFailedSaveOverAnUnreadableKeySaysThePreviousKeyIsStillActive() {
+        keychain.items["\(swift)/deepSeekApiKey"] = Data(placeholder.utf8)
+        keychain.readStatus[swift] = errSecInteractionNotAllowed
+        keychain.writeStatus[swift] = errSecInteractionNotAllowed
+        let screen = model()
+        screen.saveKey("other-placeholder", for: .deepSeek)
+        #expect(screen.notice == .keySaveFailed(hadKey: true))
+    }
+
+    @Test func checkingAgainRereadsTheOnDeviceModel() {
+        @MainActor final class Device { var availability = AppleIntelligenceAvailability.modelNotReady }
+        let device = Device()
+        let screen = AISettingsModel(settings: InMemoryExtendedSettingsStore(), credentials: KeychainCredentialStore(client: keychain),
+                                     legacy: LegacyCredentialReader(client: keychain), onDeviceStatus: { device.availability })
+        screen.setPremiumEnabled(true)
+        #expect(screen.readiness == .unavailable(.modelNotReady))
+        device.availability = .available
+        screen.refreshOnDevice()
+        #expect(screen.readiness == .ready(AIConfiguration(provider: .apple)))
     }
 
     // MARK: Settings

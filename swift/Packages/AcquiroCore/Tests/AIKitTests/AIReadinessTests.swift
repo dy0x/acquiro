@@ -6,7 +6,7 @@ import SettingsKit
 /// this alone, so a wrong case either sends a request that cannot work or hides one that can.
 @Suite struct AIReadinessTests {
     private static let keyStates: [AIKeyState] = [.notSaved, .saved, .unreadable]
-    private static let onDeviceStates: [OnDeviceModelStatus] = [.available, .notChecked, .unavailable(reason: "Enable Apple Intelligence in your device settings.")]
+    private static let onDeviceStates = AppleIntelligenceAvailability.allCases
     private static let models = ["", " \u{FEFF}", "custom-model"]
 
     private func settings(_ provider: AIProvider, model: String = "custom-model", premium: Bool = true) -> AISettings {
@@ -33,17 +33,16 @@ import SettingsKit
                 let ready = AIReadiness(settings: settings(.apple, model: model), key: key, onDevice: .available)
                 #expect(ready == .ready(AIConfiguration(provider: .apple)))
                 #expect(ready.hint == nil)
-                // Not checked yet: the request reports any failure itself, as Flutter's does.
-                #expect(AIReadiness(settings: settings(.apple, model: model), key: key, onDevice: .notChecked) == .ready(AIConfiguration(provider: .apple)))
             }
         }
     }
 
     @Test func anUnavailableOnDeviceModelShowsItsReason() {
-        let reason = "This device does not support Apple on-device AI."
-        let readiness = AIReadiness(settings: settings(.apple), key: .saved, onDevice: .unavailable(reason: reason))
-        #expect(readiness == .unavailable(reason: reason))
-        #expect(readiness.hint == reason)
+        for availability in AppleIntelligenceAvailability.allCases where !availability.isAvailable {
+            let readiness = AIReadiness(settings: settings(.apple), key: .saved, onDevice: availability)
+            #expect(readiness == .unavailable(availability))
+            #expect(readiness.hint == availability.displayText)
+        }
     }
 
     @Test func aCloudProviderNeedsAKeyBeforeAModel() {
@@ -71,7 +70,7 @@ import SettingsKit
                 #expect(readiness == .needsModel(provider))
                 #expect(readiness.hint == "Choose a model in More → AI API.")
             }
-            let ready = AIReadiness(settings: settings(provider), key: .saved, onDevice: .unavailable(reason: "Not used"))
+            let ready = AIReadiness(settings: settings(provider), key: .saved, onDevice: .appleIntelligenceNotEnabled)
             #expect(ready == .ready(AIConfiguration(provider: provider, model: "custom-model")))
         }
     }

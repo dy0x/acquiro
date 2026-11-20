@@ -11,7 +11,11 @@ import SettingsKit
     public enum Notice: Equatable, Sendable {
         case keySaveFailed(hadKey: Bool)
         case keyRemoveFailed
+        /// This app's own item could not be read, so the old key was not copied over it.
+        case savedKeyUnreadable
         case legacyKeyUnreadable
+        /// The old app's item is there but is not text.
+        case legacyKeyInvalid
         case legacyKeyMissing
         case settingsUnreadable
         case settingsWriteFailed
@@ -22,7 +26,9 @@ import SettingsKit
             case .keySaveFailed(true): "Could not save the API key securely. Try again. The previous key is still active."
             case .keySaveFailed(false): "Could not save the API key securely. Try again."
             case .keyRemoveFailed: "Could not remove the API key. Try again."
+            case .savedKeyUnreadable: "Could not read your saved API key, so the old app's key was not copied. Try again."
             case .legacyKeyUnreadable: "Could not read the key from the old app. Unlock your iPhone and try again."
+            case .legacyKeyInvalid: "The old app's saved key could not be used. Enter the key again."
             case .legacyKeyMissing: "The old app no longer has a saved key."
             case .settingsUnreadable: "Your settings could not be read, so this change was not saved."
             case .settingsWriteFailed: "Could not save this change. Try again."
@@ -47,25 +53,27 @@ import SettingsKit
     /// Cloud providers with an item in the old app's Keychain service. Found by an
     /// attribute-only query; the old key itself is read only when the user asks to use it.
     public private(set) var legacyKeys: Set<AIProvider> = []
-    /// Nil while it is being checked.
-    public private(set) var onDevice: OnDeviceModelStatus? = .notChecked
+    /// Read again with `refreshOnDevice`: Apple Intelligence can be turned on, or its model can
+    /// finish downloading, while the app runs.
+    public private(set) var onDevice: AppleIntelligenceAvailability
     public var notice: Notice?
 
     @ObservationIgnored private let editor: AISettingsEditor
     @ObservationIgnored private let credentials: KeychainCredentialStore
     @ObservationIgnored private let legacy: LegacyCredentialReader
-    @ObservationIgnored private let checkOnDevice: @MainActor () async -> OnDeviceModelStatus
+    @ObservationIgnored private let checkOnDevice: @MainActor () -> AppleIntelligenceAvailability
 
-    /// - Parameter onDeviceStatus: asks the Apple model whether it can run. The default says it
-    ///   was not checked, until the on-device adapter supplies a real check.
+    /// - Parameter onDeviceStatus: asks the Apple model whether it can run; in the app,
+    ///   `AppleOnDeviceGenerator.availability`.
     public init(settings: any CodableStore<ExtendedSettings>,
                 credentials: KeychainCredentialStore = KeychainCredentialStore(),
                 legacy: LegacyCredentialReader = LegacyCredentialReader(),
-                onDeviceStatus: @escaping @MainActor () async -> OnDeviceModelStatus = { .notChecked }) {
+                onDeviceStatus: @escaping @MainActor () -> AppleIntelligenceAvailability) {
         editor = AISettingsEditor(store: settings)
         self.credentials = credentials
         self.legacy = legacy
         checkOnDevice = onDeviceStatus
+        onDevice = onDeviceStatus()
         self.settings = ExtendedSettings().ai
         reload()
     }
@@ -83,17 +91,14 @@ import SettingsKit
         reloadKeys()
     }
 
-    public func refreshOnDevice() async {
-        onDevice = nil
-        onDevice = await checkOnDevice()
-    }
+    public func refreshOnDevice() { onDevice = checkOnDevice() }
 
     // MARK: What the AI tools read
 
     public var configuration: AIConfiguration { AIConfiguration(settings) }
 
     public var readiness: AIReadiness {
-        AIReadiness(settings: settings, key: keyState(for: settings.provider), onDevice: onDevice ?? .notChecked)
+        AIReadiness(settings: settings, key: keyState(for: settings.provider), onDevice: onDevice)
     }
 
     public func keyState(for provider: AIProvider) -> AIKeyState { keys[provider] ?? .notSaved }
@@ -145,7 +150,8 @@ import SettingsKit
         guard let account = provider.credentialAccount else { return }
         let trimmed = AISettingsEditor.trimmedModelName(entered)
         guard !trimmed.isEmpty else { return }
-        let hadKey = keyState(for: provider) == .saved
+        // An unreadable key is still there, and a failed save leaves it.
+        let hadKey = keyState(for: provider) != .notSaved
         do {
             try credentials.save(Secret(trimmed), for: account)
             notice = nil
@@ -171,10 +177,17 @@ import SettingsKit
     /// going back to the Flutter app.
     public func useLegacyKey(for provider: AIProvider) {
         guard let account = provider.credentialAccount else { return }
+        // Checked here so a refused read of this app's item is not reported as a failed save.
+        if case .failure = credentials.read(account) {
+            notice = .savedKeyUnreadable
+            reloadKeys()
+            return
+        }
         do {
             switch try credentials.adoptLegacyCredential(account, from: legacy) {
             case .available: notice = nil
             case .notFound: notice = .legacyKeyMissing
+            case .unavailable(.invalidData): notice = .legacyKeyInvalid
             case .unavailable: notice = .legacyKeyUnreadable
             }
         } catch {

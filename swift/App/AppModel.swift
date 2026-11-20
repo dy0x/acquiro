@@ -138,7 +138,7 @@ enum BibleRoute: Hashable {
         self.extendedSettings = extendedSettings
         // Read again after the import, which may bring the old app's voice across.
         wordAudio = WordAudioPlayer(speaker: speaker, store: extendedSettings)
-        ai = AISettingsModel(settings: extendedSettings)
+        ai = AISettingsModel(settings: extendedSettings, onDeviceStatus: { AppleOnDeviceGenerator.availability })
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
         // could still change them, start from defaults; `loadIfNeeded` reads them after it.

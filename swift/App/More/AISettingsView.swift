@@ -53,9 +53,9 @@ struct AISettingsView: View {
         .background { grouped?.background.ignoresSafeArea() }
         .navigationTitle("AI API")
         .toolbarTitleDisplayMode(.inline)
-        .onAppear { ai.reload() }
-        .task(id: provider) {
-            if provider == .apple { await ai.refreshOnDevice() }
+        .onAppear {
+            ai.reload()
+            ai.refreshOnDevice()
         }
         .onChange(of: provider) { keyDraft = "" }
         .onChange(of: scenePhase) { if scenePhase != .active { keyDraft = "" } }
@@ -70,7 +70,10 @@ struct AISettingsView: View {
             Text("Enter a model ID supported by \(provider.label).")
         }
         .confirmationDialog("Remove the \(provider.label) API key?", isPresented: $confirmsRemove, titleVisibility: .visible) {
-            Button("Remove key", role: .destructive) { ai.removeKey(for: provider) }
+            Button("Remove key", role: .destructive) {
+                keyDraft = ""
+                ai.removeKey(for: provider)
+            }
         } message: {
             Text("AI tools that use \(provider.label) stop working until you add a key again.")
         }
@@ -89,27 +92,16 @@ struct AISettingsView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack {
-                Label(Self.availabilityText(ai.onDevice), systemImage: "info.circle")
+                Label(ai.onDevice.displayText, systemImage: "info.circle")
                 Spacer(minLength: 8)
-                Button { Task { await ai.refreshOnDevice() } } label: {
+                Button { ai.refreshOnDevice() } label: {
                     Image(systemName: "arrow.clockwise")
                 }
                 .buttonStyle(.borderless)
-                .disabled(ai.onDevice == nil)
                 .accessibilityLabel("Check again")
             }
         }
         .listRowBackground(GroupedColors(theme: model.settings.theme)?.row)
-    }
-
-    private static func availabilityText(_ status: OnDeviceModelStatus?) -> String {
-        switch status {
-        case nil: "Checking availability…"
-        case .available: "Available · Runs on this device"
-        case .unavailable(let reason): reason
-        // Until the on-device adapter is in; not Flutter text.
-        case .notChecked: "Availability is not checked in this build yet."
-        }
     }
 
     // MARK: Cloud providers
@@ -141,7 +133,10 @@ struct AISettingsView: View {
             Button(state == .saved ? "Replace key" : "Save key", action: save)
                 .disabled(!canSave)
             if ai.offersLegacyKey(for: provider) {
-                Button("Use the key from the old app") { ai.useLegacyKey(for: provider) }
+                Button("Use the key from the old app") {
+                    keyDraft = ""
+                    ai.useLegacyKey(for: provider)
+                }
             }
             if state == .saved {
                 Button("Remove key", role: .destructive) { confirmsRemove = true }
