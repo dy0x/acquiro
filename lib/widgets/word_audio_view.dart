@@ -223,121 +223,114 @@ class _WordAudioViewState extends State<WordAudioView>
     final colors = AppColors.of(context);
     if (!widget.supported) {
       return Text(
-        'Word audio currently supports Mandarin Chinese.',
+        'Word audio supports Mandarin only.',
         style: TextStyle(color: colors.muted),
       );
     }
+    final selectedLabel = _voices
+        .where((voice) => voice.id == _voice)
+        .firstOrNull
+        ?.label;
+    Widget caption(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+      child: Text(text, style: TextStyle(color: colors.muted, height: 1.5)),
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.word != null) ...[
-          Tooltip(
-            message: _playing ? 'Stop audio' : 'Play word',
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.text,
-                foregroundColor: colors.background,
-                disabledBackgroundColor: colors.divider,
-                disabledForegroundColor: colors.muted,
-                minimumSize: const Size(double.infinity, 48),
-              ),
-              onPressed: _playing
-                  ? _stop
-                  : _checking || _voice == null
-                  ? null
-                  : () => _play(false),
-              icon: Icon(
-                _playing ? CupertinoIcons.stop_fill : CupertinoIcons.play_fill,
-              ),
-              label: Text(
-                _playing
-                    ? 'Stop audio'
-                    : _checking
-                    ? 'Loading voices…'
-                    : 'Play word',
+        if (widget.word != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Tooltip(
+              message: _playing ? 'Stop audio' : 'Play word',
+              child: SkinButton(
+                onPressed: _playing
+                    ? _stop
+                    : _checking || _voice == null
+                    ? null
+                    : () => _play(false),
+                icon: _playing
+                    ? CupertinoIcons.stop_fill
+                    : CupertinoIcons.play_fill,
+                child: Text(
+                  _playing
+                      ? 'Stop audio'
+                      : _checking
+                      ? 'Loading voices…'
+                      : 'Play word',
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-        ],
-        if (widget.word == null)
-          Text(
-            'Word audio',
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-          ),
-        const SizedBox(height: 8),
-        if (widget.word == null)
-          Text(
-            'Uses Apple speech offline. A Mandarin voice must be installed on your iPhone. Apple Intelligence is not required.',
-            style: TextStyle(color: colors.muted, height: 1.5),
-          ),
-        const SizedBox(height: 8),
-        if (widget.word == null || _checking || _voice == null)
-          Text(
-            _checking
-                ? 'Checking Mandarin voices…'
-                : _voice == null
-                ? 'No Mandarin voice installed.'
-                : 'Selected voice',
-            style: TextStyle(color: colors.text),
-          ),
-        if (_voices.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          if (widget.word != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Voice', style: TextStyle(color: colors.muted)),
-              subtitle: Text(
-                _voices
-                        .where((voice) => voice.id == _voice)
-                        .firstOrNull
-                        ?.label ??
-                    'Choose a voice',
-                style: TextStyle(color: colors.text),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+        SkinGroup(
+          label: widget.word == null ? 'Mandarin voice' : '',
+          children: [
+            if (widget.word == null && _checking)
+              const SkinTile(
+                icon: CupertinoIcons.speaker_2,
+                label: 'Checking voices…',
+                trailing: SkinSpinner(),
+              )
+            else if (widget.word == null && _voice == null)
+              const SkinTile(
+                icon: CupertinoIcons.speaker_2,
+                label: 'No Mandarin voice installed',
+              )
+            else ...[
+              SkinTile(
+                icon: CupertinoIcons.speaker_2,
+                label: 'Voice',
+                subtitle: widget.word != null
+                    ? selectedLabel ?? 'Choose a voice'
+                    : null,
+                onTap: widget.word != null && !_playing ? _chooseVoice : null,
+                trailing: widget.word != null
+                    ? Icon(
+                        CupertinoIcons.chevron_right,
+                        size: 18,
+                        color: colors.verseNumber,
+                      )
+                    : SizedBox(
+                        width: MediaQuery.sizeOf(context).width * 0.4,
+                        child: NativeMenuButton<String?>(
+                          label: 'Mandarin voice',
+                          selected: _voice,
+                          enabled: !_playing,
+                          items: [
+                            for (final voice in _voices)
+                              NativeMenuItem(voice.id, voice.label),
+                          ],
+                          onSelected: (id) => _selectVoice(id!),
+                        ),
+                      ),
               ),
-              trailing: Icon(CupertinoIcons.chevron_right, color: colors.text),
-              onTap: _playing ? null : _chooseVoice,
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: NativeMenuButton<String?>(
-                    label: 'Mandarin voice',
-                    selected: _voice,
-                    enabled: !_playing,
-                    items: [
-                      for (final voice in _voices)
-                        NativeMenuItem(voice.id, voice.label),
-                    ],
-                    onSelected: (id) => _selectVoice(id!),
-                  ),
-                ),
+              if (widget.word == null)
                 Tooltip(
                   message: _playing ? 'Stop audio' : 'Preview voice',
-                  child: SkinButton(
-                    style: SkinButtonStyle.plain,
-                    onPressed: _playing
-                        ? _stop
-                        : _checking || _voice == null
+                  child: SkinTile(
+                    icon: _playing
+                        ? CupertinoIcons.stop_fill
+                        : CupertinoIcons.play_fill,
+                    label: _playing ? 'Stop' : 'Preview voice',
+                    trailing: const SizedBox.shrink(),
+                    onTap: _checking || _voice == null
                         ? null
+                        : _playing
+                        ? _stop
                         : _preview,
-                    child: Text(_playing ? 'Stop audio' : 'Preview voice'),
                   ),
                 ),
-              ],
-            ),
-        ],
-        const SizedBox(height: 8),
-        if (widget.word == null || (!_checking && _voices.isEmpty))
-          Text(
-            'To download a Mandarin voice: Settings → Accessibility → Read & Speak (Spoken Content on older iOS) → Voices → Chinese → Mandarin. You do not need to turn on Speak Screen or VoiceOver.',
-            style: TextStyle(color: colors.muted, height: 1.5),
+            ],
+          ],
+        ),
+        if (widget.word == null) caption('Plays offline with Apple speech.'),
+        if (!_checking && _voice == null) ...[
+          if (widget.word != null) caption('No Mandarin voice installed'),
+          caption(
+            'Install one in Settings › Accessibility › Read & Speak › Voices › Chinese › Mandarin.',
           ),
-        if (_error != null)
-          Text(_error!, style: TextStyle(color: colors.muted)),
+        ],
+        if (_error != null) caption(_error!),
       ],
     );
   }
