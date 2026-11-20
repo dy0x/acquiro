@@ -1,0 +1,246 @@
+import BibleKit
+import DictionaryKit
+import Foundation
+import Observation
+import UIKit
+
+/// The selected word: where it is, what was tapped and what the dictionary says.
+struct WordSelection: Equatable {
+    let verse: VerseReference
+    /// The verse text, shown as context in the sheet.
+    let verseText: String
+    /// The word's UTF-16 range in the verse, which the reader highlights.
+    let range: Range<Int>
+    let text: String
+    /// Nil when the word is unknown or the dictionary could not be opened.
+    let entry: DictionaryEntry?
+}
+
+struct RevealRequest: Equatable {
+    let verse: VerseReference
+    let id: Int
+}
+
+/// Word lookup for the reader: opens the offline dictionary, segments verses off the main
+/// actor and caches them, and holds the single selected word and the definition sheet.
+@Observable @MainActor final class LookupModel {
+    enum Status: Equatable {
+        case opening
+        case ready
+        /// The bundled index is missing or invalid; the reader still works without lookup.
+        case unavailable(String)
+    }
+
+    private(set) var status = Status.opening
+    private(set) var selection: WordSelection?
+    /// Bound to the definition sheet.
+    var isPresented = false
+    /// True while another sheet that leaves the reader live is up; taps do not look up then.
+    var suspended = false
+    /// Asks the chapter page to scroll a verse clear of the sheet. The counter makes a
+    /// repeated request for the same verse still count as a change.
+    private(set) var reveal: RevealRequest?
+    private(set) var canSelectPrevious = false
+    private(set) var canSelectNext = false
+
+    @ObservationIgnored private var dictionary: ChineseDictionary?
+    @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
+    @ObservationIgnored private var pending: [VerseReference: Task<SegmentedText?, Never>] = [:]
+    @ObservationIgnored private var chapter: Chapter?
+    /// Every known word in the selected word's chapter, in reading order, for previous/next.
+    @ObservationIgnored private var words: [(verse: Verse, token: Int)] = []
+    @ObservationIgnored private var afterDismiss: (() -> Void)?
+    @ObservationIgnored private var revealCount = 0
+
+    var isReady: Bool { status == .ready }
+
+    /// Opens the bundled index on a background thread. Failing leaves the reader usable.
+    func openDictionary() {
+        guard dictionary == nil, status == .opening else { return }
+        Task {
+            let result = await Task.detached(priority: .userInitiated) { () -> Result<ChineseDictionary, OpenError> in
+                guard let url = Bundle.main.url(forResource: "dictionary", withExtension: "sqlite") else {
+                    return .failure(.missing)
+                }
+                do { return .success(try ChineseDictionary(indexURL: url)) } catch { return .failure(.invalid) }
+            }.value
+            switch result {
+            case .success(let opened):
+                dictionary = opened
+                status = .ready
+            case .failure(.missing):
+                status = .unavailable("The offline dictionary is missing from this build.")
+            case .failure(.invalid):
+                status = .unavailable("The offline dictionary could not be opened.")
+            }
+        }
+    }
+
+    private enum OpenError: Error { case missing, invalid }
+
+    /// The verse cut into words, from the cache or segmented on the dictionary's actor.
+    func segmented(_ verse: Verse) async -> SegmentedText? {
+        if let cached = cache[verse.reference] { return cached }
+        guard let dictionary else { return nil }
+        if let running = pending[verse.reference] { return await running.value }
+        let text = verse.text
+        let task = Task { try? await dictionary.segmented(text) }
+        pending[verse.reference] = task
+        let result = await task.value
+        pending[verse.reference] = nil
+        // Segmented verses hold their dictionary entries; a few thousand is plenty for paging.
+        if cache.count > 3000 { cache.removeAll(keepingCapacity: true) }
+        cache[verse.reference] = result
+        return result
+    }
+
+    // MARK: Taps
+
+    /// Handles a tap at `point` in a verse's text view. Returns false when the tap was not on
+    /// a word and nothing was dismissed, so the row can do its own tap (reveal the English).
+    func tap(_ point: CGPoint, in view: ChineseTextView?, verse: Verse, chapter: Chapter?, segmented: SegmentedText?) -> Bool {
+        guard !suspended else { return false }
+        guard let view else { return dismissIfPresented() }
+        if let segmented {
+            let words = segmented.tokens.map(\.wordRange)
+            guard let index = view.wordIndex(at: point, in: words) else { return dismissIfPresented() }
+            select(token: index, in: verse, chapter: chapter, segmented: segmented)
+            requestReveal(verse.reference, for: view, at: point)
+            return true
+        }
+        // Not segmented: the dictionary is opening, failed, or this verse is still in flight.
+        guard let offset = view.characterIndex(at: point),
+              let character = Self.character(in: verse.text, at: offset),
+              character.isHan else { return dismissIfPresented() }
+        if isReady {
+            Task {
+                guard let segmented = await self.segmented(verse) else { return }
+                if let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) {
+                    self.select(token: index, in: verse, chapter: chapter, segmented: segmented)
+                }
+            }
+        } else {
+            show(WordSelection(verse: verse.reference, verseText: verse.text, range: character.range, text: character.text, entry: nil))
+        }
+        requestReveal(verse.reference, for: view, at: point)
+        return true
+    }
+
+    /// Closes the sheet if it is open. Returns whether it was.
+    @discardableResult func dismissIfPresented() -> Bool {
+        guard isPresented else { return false }
+        isPresented = false
+        return true
+    }
+
+    /// Closes the sheet, then runs `action` once it has gone, so another sheet can present.
+    func dismiss(then action: @escaping () -> Void) {
+        guard isPresented else { action(); return }
+        afterDismiss = action
+        isPresented = false
+    }
+
+    /// Called by the sheet when it has finished dismissing.
+    func sheetDismissed() {
+        selection = nil
+        canSelectPrevious = false
+        canSelectNext = false
+        let action = afterDismiss
+        afterDismiss = nil
+        action?()
+    }
+
+    /// Clears the selection without animation, for a chapter change.
+    func clear() {
+        guard selection != nil || isPresented else { return }
+        isPresented = false
+        selection = nil
+    }
+
+    func selectPrevious() { step(by: -1) }
+    func selectNext() { step(by: 1) }
+
+    // MARK: Selection
+
+    /// Selects a word directly, for the verse's accessibility actions.
+    func lookUp(token index: Int, in verse: Verse, chapter: Chapter?, segmented: SegmentedText) {
+        select(token: index, in: verse, chapter: chapter, segmented: segmented)
+    }
+
+    private func select(token index: Int, in verse: Verse, chapter: Chapter?, segmented: SegmentedText) {
+        let token = segmented.tokens[index]
+        show(WordSelection(verse: verse.reference, verseText: verse.text, range: token.wordRange,
+                           text: segmented.substring(token.wordRange), entry: token.entry))
+        if let chapter, self.chapter?.reference != chapter.reference {
+            self.chapter = chapter
+            words = []
+            Task { await collectWords(in: chapter) }
+        } else {
+            updateSteps()
+        }
+    }
+
+    private func show(_ selection: WordSelection) {
+        self.selection = selection
+        isPresented = true
+        updateSteps()
+    }
+
+    /// Segments the whole chapter so previous/next can cross verses, as the Flutter panel does.
+    private func collectWords(in chapter: Chapter) async {
+        var collected: [(verse: Verse, token: Int)] = []
+        for verse in chapter.verses {
+            guard let segmented = await segmented(verse) else { continue }
+            for (index, token) in segmented.tokens.enumerated() where token.entry != nil {
+                collected.append((verse, index))
+            }
+        }
+        guard self.chapter?.reference == chapter.reference else { return }
+        words = collected
+        updateSteps()
+    }
+
+    private func currentWordIndex() -> Int? {
+        guard let selection else { return nil }
+        return words.firstIndex { word in
+            word.verse.reference == selection.verse && cache[word.verse.reference]?.tokens[word.token].wordRange == selection.range
+        }
+    }
+
+    private func updateSteps() {
+        let index = currentWordIndex()
+        canSelectPrevious = index.map { $0 > 0 } ?? false
+        canSelectNext = index.map { $0 < words.count - 1 } ?? false
+    }
+
+    private func step(by delta: Int) {
+        guard let index = currentWordIndex(), words.indices.contains(index + delta) else { return }
+        let word = words[index + delta]
+        guard let segmented = cache[word.verse.reference] else { return }
+        let token = segmented.tokens[word.token]
+        let changesVerse = word.verse.reference != selection?.verse
+        show(WordSelection(verse: word.verse.reference, verseText: word.verse.text, range: token.wordRange,
+                           text: segmented.substring(token.wordRange), entry: token.entry))
+        if changesVerse { revealCount += 1; reveal = RevealRequest(verse: word.verse.reference, id: revealCount) }
+    }
+
+    /// The character at a UTF-16 offset, with its range.
+    private static func character(in text: String, at offset: Int) -> (text: String, range: Range<Int>, isHan: Bool)? {
+        var cursor = 0
+        for scalar in text.unicodeScalars {
+            let end = cursor + scalar.utf16.count
+            if offset < end { return (String(scalar), cursor..<end, scalar.properties.isIdeographic) }
+            cursor = end
+        }
+        return nil
+    }
+
+    /// Scrolls the tapped verse up when the tap is low enough that the sheet would cover it.
+    private func requestReveal(_ verse: VerseReference, for view: UIView, at point: CGPoint) {
+        guard let window = view.window else { return }
+        let y = view.convert(point, to: window).y
+        guard y > window.bounds.height * 0.5 else { return }
+        revealCount += 1
+        reveal = RevealRequest(verse: verse, id: revealCount)
+    }
+}

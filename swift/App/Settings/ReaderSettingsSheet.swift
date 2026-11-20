@@ -7,18 +7,21 @@ extension View {
 }
 
 private struct ReaderSettingsButton: ViewModifier {
+    @Environment(AppModel.self) private var model
     @State private var isPresented = false
 
     func body(content: Content) -> some View {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { isPresented = true } label: {
+                    Button { model.lookup.dismiss { isPresented = true } } label: {
                         Label("Reader settings", systemImage: "slider.horizontal.3")
                     }
                 }
             }
             .sheet(isPresented: $isPresented) { ReaderSettingsSheet() }
+            // The reader stays live under this sheet; word taps wait until it closes.
+            .onChange(of: isPresented) { _, presented in model.lookup.suspended = presented }
     }
 }
 
@@ -228,12 +231,9 @@ private struct ToneSamples: View {
     let dark: Bool
 
     var body: some View {
-        let light: [UInt32] = [0xBD3038, 0x8A6A00, 0x287C3E, 0x2864BC, 0x68686C]
-        let night: [UInt32] = [0xFF7878, 0xFFD65A, 0x74D68A, 0x7DB5FF, 0xAAAAAE]
-        let colours = dark ? night : light
         HStack(spacing: 10) {
             ForEach(Array(["mā", "má", "mǎ", "mà", "ma"].enumerated()), id: \.offset) { index, sample in
-                Text(sample).fontWeight(.semibold).foregroundStyle(Color(SRGBColor(rgb: colours[index])))
+                Text(sample).fontWeight(.semibold).foregroundStyle(Color(ToneColors.color(tone: index + 1, onDarkPage: dark)!))
             }
         }
         .accessibilityElement()

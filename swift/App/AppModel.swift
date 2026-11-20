@@ -50,6 +50,7 @@ enum BibleRoute: Hashable {
         didSet {
             guard page != oldValue else { return }
             chromeVisible = true
+            lookup.clear()
             if case .chapter(let reference) = page { remember(reference) }
         }
     }
@@ -57,6 +58,8 @@ enum BibleRoute: Hashable {
     var focusVerse: VerseReference?
     /// Whether the floating previous/next buttons show; they hide while reading downwards.
     var chromeVisible = true
+    /// Tap-to-lookup: the dictionary, segmented verses and the selected word.
+    let lookup = LookupModel()
 
     private let store: SettingsStore
 
@@ -67,6 +70,8 @@ enum BibleRoute: Hashable {
 
     func loadIfNeeded() async {
         if case .ready = phase { return }
+        // Opens alongside the Bibles; the reader shows without it if it fails.
+        lookup.openDictionary()
         phase = .loading
         do {
             let library = try await Library.loadBundled()
