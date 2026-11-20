@@ -1,0 +1,38 @@
+# Swift rewrite plan
+
+Decision: [ADR 0003](adr/0003-native-swift-rewrite.md). Conventions: [swift-conventions.md](swift-conventions.md).
+
+The Swift app replaces the Flutter app at 1:1 functionality, with a similar look built from native components. This is a personal iPhone tool. Android and web are out of scope. iPad works through adaptive layouts first; dedicated iPad features wait until the iPhone version is satisfactory.
+
+## Process
+
+- Work is grouped into milestones. A milestone is a set of slices. The owner tests at the milestone gate, not after each slice.
+- Each slice has its own branch named `swift-rewrite/NN-name`, cut from `swift-native-rewrite`, with its own PR into `swift-native-rewrite`. A slice PR is merged once its checks and review pass. Nothing goes to `master`.
+- A gate is a final PR that is left open for the owner: a build installed on the iPhone, what works, automated results, and a checklist of iPhone checks. The owner merges it.
+- UI work is done by Claude Opus 5.5 at medium effort. No simulators. Visual quality, performance and device behaviour are only claimed after they are seen on the device.
+
+## Milestone 1: offline Chinese reader (first iPhone gate)
+
+Goal: an installable app for judging the native reading experience.
+
+| Slice | Content |
+| --- | --- |
+| 01 foundation | Xcode project, `AcquiroCore` package, verify script, signed install, docs. |
+| 02 bible-data | Book metadata, CUV and BSB parsing, references, integrity tests against the Flutter app's data. |
+| 03 dictionary | CC-CEDICT lookup with longest-match segmentation, overrides, frequency, pinyin and tones. |
+| 04 settings-store | Reading position, preferences, theme and font data model, persistence. |
+| 05 reader-shell | Book and chapter navigation, the reader with Chinese and English, remembered position. |
+| 06 word-lookup | Tap to look up, definition sheet, pinyin and tone colours. |
+| 07 reader-settings | System and reading themes, fonts, text size, accessibility. |
+| 08 gate-1 | Build, install, checklist. Left open for the owner. |
+
+Included in Milestone 1: offline Chinese reading, book and chapter navigation, remembered position, English alongside Chinese, tap-to-lookup definitions, pinyin and tone colours, a System theme and the existing reading themes, the system font by default plus reader font choice (including Chinese fonts), text size and Dynamic Type.
+
+Not in Milestone 1 (these exist in the Flutter app and are still to come): search, saved verses, other languages (Greek, Latin) and English versions beyond the first, audio, transcription and the Listen tab, AI features, external dictionary links, character components, word frequency views, images, settings beyond the reader's.
+
+## Later milestones
+
+2. **Migration.** Prove early that saved verses, positions, settings and credentials can carry over. Test a real upgrade under the production identity in a controlled scenario, never on the daily app during ordinary testing. If Keychain credentials cannot move reliably, document why and provide a re-entry path.
+3. **Remaining functionality, in grouped milestones.** Each group gets its own iPhone gate. Likely groups: search and saved verses; other languages and versions; audio and Listen; AI and external lookup; the rest of More.
+4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
+5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.

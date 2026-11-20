@@ -1,0 +1,5 @@
+AcquiroSwift.xcodeproj/
+build/
+.build/
+*.xcuserstate
+App/Info.plist

@@ -1,0 +1,36 @@
+# Swift conventions
+
+These apply to everything under `swift/`. The Flutter app's conventions in [agent-conventions.md](agent-conventions.md) do not.
+
+## Layout
+
+- `swift/Packages/AcquiroCore`: domain logic with no UI imports. Targets: `BibleKit` (books, references, verses, text parsing), `DictionaryKit` (lookup, segmentation, pinyin), `SettingsKit` (preferences, reading position, themes as data). Each has its own test target.
+- `swift/App`: the SwiftUI app. It depends on the package. The package never imports SwiftUI or UIKit.
+- `swift/project.yml`: the XcodeGen spec. The `.xcodeproj` is generated and ignored. Add files by putting them in the folders; do not edit the project by hand.
+
+## Rules
+
+- Make invalid states unrepresentable. Use types for references, books and chapters, not strings and integers passed around. Parse once at the boundary.
+- Swift 6 language mode with complete concurrency checking. Fix warnings; do not silence them.
+- Use SwiftUI and stock system components: `TabView`, `NavigationStack`, `.sheet`, `Menu`, `.alert`, toolbars and SF Symbols. Do not reimplement glass with blur. A custom surface needs a reason that is written down.
+- The iOS 26 minimum means no availability fallbacks.
+- Text data comes from `assets/data` and is read, not copied. Do not hand-edit Bible text; see [agent-verification.md](agent-verification.md).
+- Persist through `SettingsKit`. Views do not touch `UserDefaults` or the Keychain.
+- When behaviour is unclear, read the Dart implementation. It is the reference until the plan says otherwise.
+
+## Verifying
+
+- `swift/verify` runs the package tests on the Mac and compiles the app for iOS unsigned. `swift/verify --fast` runs only the tests. Run it before every PR.
+- Tests are for consequential failures: Bible text integrity and references, dictionary results, persistence, migration. Compare with the Flutter app's output where possible. Do not add tests that restate the implementation.
+- `swift/build-device` builds a signed Release build and installs it on the owner's iPhone as `com.dyox.acquiro.swift`. It does not touch the Flutter apps. Use it only at a gate or when told to.
+- Never boot simulators. Anything that depends on how the app looks or feels on the phone stays a device check, listed at the gate.
+
+## Identity
+
+| Build | Bundle ID | Name |
+| --- | --- | --- |
+| Swift development | `com.dyox.acquiro.swift` | Acquiro Swift |
+| Flutter dev | `com.dyox.acquiro.dev` | Acquiro Dev |
+| Flutter production | `com.dyox.acquiro` | Acquiro |
+
+The team is `HB9AQ5KD6B` with automatic signing. The Swift app must never use a Flutter bundle ID before the migration milestone.
