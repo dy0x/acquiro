@@ -8,6 +8,17 @@ Flutter reader; `entry.term` is the selected word. Unknown tokens return nil.
 Queries validate nonempty ideographic text; segmentation also preserves unknown
 Unicode scalars. No UI or network dependency is required.
 
+`segments(in:)` cuts a whole verse into `LookupToken`s the way the Flutter reader does
+(SegmentationService, then mergeLookupSegments): each token's `range` includes the
+punctuation that follows it, and `wordRange` is the letters only, which is what a tap
+must land on and what the reader highlights. `segmented(_:)` wraps the tokens in a
+`SegmentedText` with per-character pinyin from each word's primary reading. Segmenting
+a long verse with its pinyin took about 2.5 ms on the Mac in a debug build; the reader
+does it on the actor, once per verse, and caches the result. `WordDefinition` turns an
+entry into what the definition sheet shows: glosses (圣经 leads with its scriptural
+sense in a Bible verse), headings for other readings and entries, and the frequency
+line, all in the Flutter panel's wording.
+
 `DictionaryEntry.senses` contains primary then alternatives, retaining source order,
 secondary-entry promotion, deduplication, and override insertion. Frequencies retain
 source labels, rank, list size, and display string in CUV-before-BLCU order.
@@ -55,7 +66,9 @@ small JSON fixture is ground truth captured with a throwaway Dart script calling
 `DictionaryLoader.buildIndex` on sorted real banks, including both frequency sources.
 It covers simplified/traditional words, multiple readings, surname-only 仈,
 Biblical overrides and missing 約翰福音. Genesis token expectations also came from
-running `SegmentationService` in Dart. Pinyin cases follow the Dart tone tests;
+running `SegmentationService` in Dart. `dart-lookup.json` was captured the same way
+for eight verses (tokens, word ranges, syllables, tones) and five words (the panel's
+glosses, headings and frequency line). Dart splits 大能 as `dàn éng`; Swift matches it. Pinyin cases follow the Dart tone tests;
 layout geometry and fonts remain the responsibility of later UI slices.
 
 The reference exposes arbitrary strings as queries; Swift validates Han queries.

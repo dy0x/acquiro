@@ -87,3 +87,22 @@ import Testing
         }
     }
 }
+
+@Test func toneColoursStayReadableOnEveryPage() throws {
+    func luminance(_ c: SRGBColor) -> Double {
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
+    }
+    // Tone colours paint reading-size Chinese (large text), so 3:1 is the floor. Flutter's
+    // hues reach 4.3:1 on sepia for tones 2 and 3, which is why this is not 4.5.
+    for theme in ReadingTheme.allCases where theme != .system {
+        let page = try #require(theme.palette()).background
+        let dark = luminance(page) < 0.1
+        for tone in 1...5 {
+            let colour = try #require(ToneColors.color(tone: tone, onDarkPage: dark))
+            let a = luminance(colour), b = luminance(page)
+            #expect((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 3, "tone \(tone) on \(theme)")
+        }
+    }
+    #expect(ToneColors.color(tone: 0, onDarkPage: false) == nil)
+}

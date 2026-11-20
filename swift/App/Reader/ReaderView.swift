@@ -37,13 +37,19 @@ struct ReaderView: View {
         .toolbar { passageToolbar }
         .readerSettingsButton()
         .sheet(item: $picker) { PassagePicker(request: $0, library: library) }
+        .definitionSheet(model.lookup)
+    }
+
+    /// One sheet at a time: an open definition closes before the passage sheet rises.
+    private func showPicker(_ request: PassagePickerRequest) {
+        model.lookup.dismiss { picker = request }
     }
 
     @ViewBuilder private func content(for page: ReaderPage) -> some View {
         switch page {
         case .title(let book):
             TitlePage(book: book, chapterCount: library.chinese.book(book).chapterCount) {
-                picker = PassagePickerRequest(book: book, chapter: nil, focusBooks: false)
+                showPicker(PassagePickerRequest(book: book, chapter: nil, focusBooks: false))
             }
         case .chapter(let reference):
             ChapterPage(chinese: library.chinese.chapter(reference)!, english: library.english.chapter(reference))
@@ -56,7 +62,7 @@ struct ReaderView: View {
         if case .chapter(let reference) = model.page {
             ToolbarItemGroup(placement: .topBarLeading) {
                 Button {
-                    picker = PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: true)
+                    showPicker(PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: true))
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(reference.book.metadata.chineseName).font(typeface.font(size: bookNameSize)).fontWeight(.semibold)
@@ -68,7 +74,7 @@ struct ReaderView: View {
                 }
                 .accessibilityLabel("Book, \(reference.book.metadata.chineseName), \(reference.book.metadata.englishName)")
                 Button {
-                    picker = PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: false)
+                    showPicker(PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: false))
                 } label: {
                     Text("\(reference.number)").fontWeight(.semibold).monospacedDigit()
                 }
