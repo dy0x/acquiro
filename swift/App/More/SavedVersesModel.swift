@@ -4,11 +4,15 @@ import Observation
 import SettingsKit
 
 /// The one owner of the saved verses store, held by `AppModel`: the Saved Verses list's
-/// rows, removal and one undo. Saving from the reader belongs here too. Every write starts
+/// rows, removal and one undo, and the reader's save toggle. Every write starts
 /// from what the store holds now, never a cached copy, so no write undoes another. A store
 /// that cannot be read is shown as such and never written, so nothing in it is lost.
 @Observable @MainActor final class SavedVersesModel {
-    private(set) var rows: [SavedVerseRow] = []
+    private(set) var rows: [SavedVerseRow] = [] {
+        didSet { savedIDs = Set(rows.map(\.id)) }
+    }
+    /// The references saved now, so the reader can mark them without a store read per verse.
+    private var savedIDs: Set<String> = []
     private(set) var isUnreadable = false
     /// Set while the last removal can be undone. Each removal gets a new value, which
     /// restarts the undo bar's timer.
@@ -31,6 +35,18 @@ import SettingsKit
         self.bible = bible
         undo = nil
         rows = current()?.savedVerseRows ?? []
+    }
+
+    func isSaved(_ reference: LibraryReference) -> Bool { savedIDs.contains(reference.id) }
+
+    /// Saves the verse with the text the reader shows, or removes it if it is saved with any
+    /// text. Nil when the store cannot be read or written; nothing is changed then.
+    func toggle(_ verse: ReaderVerse) -> SavedVerseChange? {
+        let stored = current()
+        guard !isUnreadable,
+              let (updated, change) = (stored ?? .emptySavedVerses).togglingSaved(verse, bible: bible),
+              save(updated) else { return nil }
+        return change
     }
 
     func remove(_ id: SavedVerseRow.ID) {

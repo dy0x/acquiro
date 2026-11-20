@@ -8,6 +8,9 @@ public struct LibraryReference: Codable, Hashable, Sendable {
     public let chapter: Int
     public let verse: Int
     public var id: String { "\(bookAbbr):\(chapter):\(verse)" }
+    public init(bookAbbr: String, chapter: Int, verse: Int) {
+        self.bookAbbr = bookAbbr; self.chapter = chapter; self.verse = verse
+    }
 }
 public struct LibraryRecord: Codable, Equatable, Sendable, Identifiable {
     public let sourceIndex: Int

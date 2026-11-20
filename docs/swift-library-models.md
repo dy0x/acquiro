@@ -52,6 +52,14 @@ Saved Verses list's rows: the Chinese book name and verse ("创世记 1:1"), the
 text, and a reader location only for references the Chinese Bible has. Records with
 no reference stay in the store but have no row.
 
+`togglingSaved(_:bible:)` is the reader's Save verse toggle, as in Flutter. A reference
+that is already saved, with any text, is removed along with every stored copy. Otherwise
+`{bookAbbr, chapter, verse, text}` is appended with the text the reader shows, unchanged,
+and every other entry keeps its place. Study tabs and malformed or non-list collections
+cannot be toggled. `ReaderVerse` gives Copy verse's clipboard text (the reference with the
+Chinese book name, a newline, then the text) and the menu preview, which cuts the text to
+119 characters and an ellipsis when it runs over 120.
+
 `SearchHistory` retains the source list and exposes at most 20 normalized entries.
 `adding` puts a new query first. Folding uses locale-independent lowercase and the
 Flutter single/double quote substitutions, without diacritic folding.
