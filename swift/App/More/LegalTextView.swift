@@ -7,7 +7,7 @@ struct LegalTextView: View {
     enum Kind { case policy, licence }
 
     let title: String
-    let resource: String
+    let resource: BundledText
     let kind: Kind
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -37,7 +37,7 @@ struct LegalTextView: View {
         .toolbarTitleDisplayMode(.inline)
         .task {
             guard document == nil else { return }
-            guard let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
+            guard let url = Bundle.main.url(forResource: resource.name, withExtension: resource.fileExtension, subdirectory: resource.subdirectory),
                   let text = try? String(contentsOf: url, encoding: .utf8) else { failed = true; return }
             document = kind == .policy ? LegalDocument(policy: text) : LegalDocument(licence: text)
         }
