@@ -15,12 +15,13 @@ struct AISection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
     /// Retry asks again for the same request, so it restarts the task by changing its id.
-    @State private var attempt = 0
+    /// A new value per section shown, so leaving AI and coming back asks afresh, as Flutter does.
+    @State private var attempt = UUID()
 
     /// What the task restarts on.
     private struct Run: Equatable {
         let request: AIRequest
-        let attempt: Int
+        let attempt: UUID
     }
 
     var body: some View {
@@ -35,7 +36,12 @@ struct AISection: View {
             let readiness = lookup.ai.readiness
             if case .ready(let configuration) = readiness {
                 let request = AIRequest(task: lookup.aiTool, selection: AISelection(selection), configuration: configuration)
-                Group {
+                // The task sits on this VStack, not on the switch: a modifier on a Group goes to
+                // whichever branch is showing, so each change of phase would end that branch's
+                // task and start another, which asks again (and a failure, never cached, would
+                // send a new paid request each time). The VStack keeps one identity across
+                // phases, so the task restarts only when its id changes.
+                VStack(alignment: .leading, spacing: 0) {
                     switch lookup.answers.phase(for: request) {
                     case .loading:
                         ProgressView()
@@ -48,7 +54,7 @@ struct AISection: View {
                         AIAnswerView(title: request.task.answerTitle, content: content)
                     }
                 }
-                .task(id: Run(request: request, attempt: attempt)) { await lookup.answers.run(request) }
+                .task(id: Run(request: request, attempt: attempt)) { await lookup.answers.run(request, attempt: attempt) }
             } else if let hint = AIProblem(readiness: readiness) {
                 problem(hint)
             }
@@ -87,11 +93,11 @@ struct AISection: View {
     private func recover(_ recovery: AIProblem.Recovery) {
         switch recovery {
         case .none: return
-        case .retryRequest: attempt += 1
+        case .retryRequest: attempt = UUID()
         // The Keychain may have refused while the phone was locked; read it again, then ask.
         case .reloadKeys:
             lookup.ai.reload()
-            attempt += 1
+            attempt = UUID()
         case .recheckOnDevice: lookup.ai.refreshOnDevice()
         }
     }

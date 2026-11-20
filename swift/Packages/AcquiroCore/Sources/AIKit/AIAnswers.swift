@@ -115,9 +115,7 @@ public struct AIProblem: Sendable, Equatable {
         // A phone that cannot run the model never will; anything else may change.
         case .unavailable(let availability): recovery = availability == .deviceNotEligible ? .none : .recheckOnDevice
         }
-        // Every hint is a reason to change a setting; on a phone without the model it is
-        // the place to choose a cloud provider.
-        opensSettings = true
+        opensSettings = hint.contains("More → AI API")
     }
 
     public init(error: AIError) {
@@ -136,8 +134,14 @@ public struct AIProblem: Sendable, Equatable {
 /// The sheet calls `run` from a task tied to the request (SwiftUI's `.task(id:)`), so a new
 /// word, another tool, leaving the section and closing the sheet each cancel the request
 /// that was running. A result that lands after its request was cancelled or replaced is
-/// dropped, and `phase(for:)` never shows one request's answer under another. Retry is a
-/// fresh `run`: failures are never cached, and `AIService` shares identical requests.
+/// dropped, and `phase(for:)` never shows one request's answer under another.
+///
+/// Each `run` names an attempt. A second `run` for the same request and attempt does not ask
+/// again once it has an answer or a failure, so a task that SwiftUI restarts can never loop
+/// on a failed paid request. Retry, and a section shown afresh, pass a new attempt. A second
+/// `run` while the first is still loading waits on the same `AIService` flight, so the
+/// network is asked once; it does not return early, because the first task may be the one
+/// being cancelled.
 @Observable @MainActor public final class AIAnswerLoader {
     public enum Phase: Sendable, Equatable {
         case loading
@@ -145,7 +149,7 @@ public struct AIProblem: Sendable, Equatable {
         case failed(AIError)
     }
 
-    private var current: (request: AIRequest, phase: Phase)?
+    private var current: (request: AIRequest, attempt: UUID, phase: Phase)?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private let perform: @Sendable (AIRequest) async throws -> String
 
@@ -169,19 +173,21 @@ public struct AIProblem: Sendable, Equatable {
     }
 
     /// Asks for `request` and shows the outcome, unless the calling task is cancelled or a
-    /// newer `run` starts first. Returns when the request ends either way.
-    public func run(_ request: AIRequest) async {
+    /// newer `run` starts first. Returns when the request ends either way, or at once when
+    /// this attempt already has its outcome.
+    public func run(_ request: AIRequest, attempt: UUID) async {
+        if let current, current.request == request, current.attempt == attempt, current.phase != .loading { return }
         generation += 1
         let id = generation
-        current = (request, .loading)
+        current = (request, attempt, .loading)
         let outcome: Result<String, any Error>
         do { outcome = .success(try await perform(request)) } catch { outcome = .failure(error) }
         guard id == generation, !Task.isCancelled else { return }
         switch outcome {
         case .success(let text):
-            current = (request, .answered(AIAnswerContent(task: request.task, text: text, selectedWord: request.selection.selectedText)))
+            current = (request, attempt, .answered(AIAnswerContent(task: request.task, text: text, selectedWord: request.selection.selectedText)))
         case .failure(let error):
-            current = (request, .failed(AIError(error)))
+            current = (request, attempt, .failed(AIError(error)))
         }
     }
 }

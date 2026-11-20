@@ -51,7 +51,7 @@ private final class ScriptedModel: Sendable {
         let model = ScriptedModel()
         let loader = AIAnswerLoader { try await model.perform($0) }
         let a = request("神")
-        let running = Task { await loader.run(a) }
+        let running = Task { await loader.run(a, attempt: UUID()) }
         await model.calls.wait(for: 1)
         #expect(loader.phase(for: a) == .loading)
         await model.answer("神", with: .success("Meaning: God\nGrammar: noun\nContext: subject"))
@@ -70,9 +70,9 @@ private final class ScriptedModel: Sendable {
         let loader = AIAnswerLoader { try await model.perform($0) }
         let first = request("神"), second = request("天")
         // Not cancelled, as when SwiftUI starts the new task before the old one is torn down.
-        let old = Task { await loader.run(first) }
+        let old = Task { await loader.run(first, attempt: UUID()) }
         await model.calls.wait(for: 1)
-        let new = Task { await loader.run(second) }
+        let new = Task { await loader.run(second, attempt: UUID()) }
         await model.calls.wait(for: 2)
         await model.answer("天", with: .success("heaven"))
         await new.value
@@ -88,8 +88,8 @@ private final class ScriptedModel: Sendable {
         let loader = AIAnswerLoader { try await model.perform($0) }
         let explain = request("神", .explain), translate = request("神", .translate)
         await model.answer("神", .explain, with: .success("Meaning: God"))
-        await loader.run(explain)
-        let running = Task { await loader.run(translate) }
+        await loader.run(explain, attempt: UUID())
+        let running = Task { await loader.run(translate, attempt: UUID()) }
         await model.calls.wait(for: 2)
         #expect(loader.phase(for: translate) == .loading)
         await model.answer("神", .translate, with: .success("Word: God"))
@@ -103,7 +103,7 @@ private final class ScriptedModel: Sendable {
         let model = ScriptedModel()
         let loader = AIAnswerLoader { try await model.perform($0) }
         let a = request("神")
-        let running = Task { await loader.run(a) }
+        let running = Task { await loader.run(a, attempt: UUID()) }
         await model.calls.wait(for: 1)
         running.cancel()
         await running.value
@@ -120,12 +120,57 @@ private final class ScriptedModel: Sendable {
             return "late"
         }
         let a = request("神")
-        let running = Task { await loader.run(a) }
+        let running = Task { await loader.run(a, attempt: UUID()) }
         await calls.wait(for: 1)
         running.cancel()
         await gate.open()
         await running.value
         #expect(loader.phase(for: a) == .loading)
+    }
+
+    /// The same attempt run again, as when SwiftUI restarts the section's task, shows the
+    /// answer it has and asks nothing.
+    @Test func runningTheSameAttemptAgainDoesNotAskAgain() async {
+        let transport = FakeTransport(reply: deepSeekReply("Meaning: God"))
+        let loader = AIAnswerLoader(service: makeService(transport: transport))
+        let a = request("神"), attempt = UUID()
+        for _ in 0..<3 { await loader.run(a, attempt: attempt) }
+        #expect(transport.callCount == 1)
+        #expect(loader.phase(for: a) == .answered(.sections([LabeledSection(label: "Meaning", text: "God")])))
+    }
+
+    /// Failures are not cached, so a restarted task must not resend: a 401 stays one request
+    /// until Retry makes a new attempt.
+    @Test func aFailureIsNotResentUntilANewAttempt() async {
+        let transport = FakeTransport(reply: Reply(status: 401, "{}"))
+        let loader = AIAnswerLoader(service: makeService(transport: transport))
+        let a = request("神"), attempt = UUID()
+        for _ in 0..<3 { await loader.run(a, attempt: attempt) }
+        #expect(transport.callCount == 1)
+        #expect(loader.phase(for: a) == .failed(.unauthorized))
+        await loader.run(a, attempt: UUID())
+        #expect(transport.callCount == 2)
+    }
+
+    /// Two runs of one attempt while the first still loads share one network request.
+    @Test func aSecondRunWhileLoadingSharesTheRequest() async {
+        let gate = Gate()
+        let transport = FakeTransport { _ in
+            try await gate.wait()
+            return deepSeekReply("heaven")
+        }
+        let service = makeService(transport: transport)
+        let loader = AIAnswerLoader(service: service)
+        let a = request("天"), attempt = UUID()
+        let first = Task { await loader.run(a, attempt: attempt) }
+        await transport.started.wait(for: 1)
+        let second = Task { await loader.run(a, attempt: attempt) }
+        await eventually("both runs wait on one flight") { await service.waitingCallers == 2 }
+        await gate.open()
+        await first.value
+        await second.value
+        #expect(transport.callCount == 1)
+        #expect(loader.phase(for: a) == .answered(.plain([InlineSegment("heaven", style: .plain)])))
     }
 
     /// Retry runs the same request again and asks the model again.
@@ -137,9 +182,9 @@ private final class ScriptedModel: Sendable {
             return "Meaning: God"
         }
         let a = request("神")
-        await loader.run(a)
+        await loader.run(a, attempt: UUID())
         #expect(loader.phase(for: a) == .failed(.connection))
-        await loader.run(a)
+        await loader.run(a, attempt: UUID())
         #expect(loader.phase(for: a) == .answered(.sections([LabeledSection(label: "Meaning", text: "God")])))
         #expect(attempts.withLock { $0 } == 2)
     }
@@ -148,7 +193,7 @@ private final class ScriptedModel: Sendable {
         let thrown: [any Error] = [URLError(.timedOut), URLError(.notConnectedToInternet), CancellationError(), CocoaError(.fileNoSuchFile)]
         for error in thrown {
             let loader = AIAnswerLoader { _ in throw error }
-            await loader.run(request("神"))
+            await loader.run(request("神"), attempt: UUID())
             guard case .failed(let shown) = loader.phase(for: request("神")) else {
                 Issue.record("\(error) was not shown as a failure")
                 continue
@@ -167,11 +212,11 @@ private final class ScriptedModel: Sendable {
         }
         let loader = AIAnswerLoader(service: makeService(transport: transport))
         let first = request("神"), second = request("天")
-        let old = Task { await loader.run(first) }
+        let old = Task { await loader.run(first, attempt: UUID()) }
         await transport.started.wait(for: 1)
         old.cancel()
         await old.value
-        await loader.run(second)
+        await loader.run(second, attempt: UUID())
         await transport.cancelled.wait(for: 1)
         #expect(loader.phase(for: second) == .answered(.plain([InlineSegment("heaven", style: .plain)])))
         #expect(loader.phase(for: first) == .loading)
@@ -250,7 +295,7 @@ private let everyError: [AIError] = [
         let problem = AIProblem(readiness: readiness)
         #expect(problem?.message == readiness.hint)
         #expect(problem?.recovery == recovery, "\(readiness)")
-        #expect(problem?.opensSettings == true)
+        #expect(problem?.opensSettings == readiness.hint?.contains("More → AI API"), "\(readiness)")
     }
 }
 
