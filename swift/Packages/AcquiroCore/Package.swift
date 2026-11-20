@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "DictionaryKit", targets: ["DictionaryKit"]),
         .library(name: "SettingsKit", targets: ["SettingsKit"]),
         .library(name: "LibraryKit", targets: ["LibraryKit"]),
+        .library(name: "MigrationKit", targets: ["MigrationKit"]),
     ],
     targets: [
         .target(name: "CredentialsKit"),
@@ -22,6 +23,8 @@ let package = Package(
         .target(name: "DictionaryKit", dependencies: ["CSQLite"], exclude: ["README.md"]),
         .target(name: "SettingsKit", dependencies: ["BibleKit"]),
         .target(name: "LibraryKit", dependencies: ["BibleKit", "SettingsKit"]),
+        .target(name: "MigrationKit", dependencies: ["BibleKit", "SettingsKit", "LibraryKit", "CredentialsKit"]),
+        .testTarget(name: "MigrationKitTests", dependencies: ["MigrationKit", "BibleKit", "SettingsKit", "LibraryKit", "CredentialsKit"]),
         .testTarget(name: "LibraryKitTests", dependencies: ["LibraryKit", "SettingsKit", "BibleKit"]),
         .testTarget(name: "BibleKitTests", dependencies: ["BibleKit"]),
         .testTarget(name: "DictionaryKitTests", dependencies: ["DictionaryKit"], resources: [.copy("Fixtures")]),
