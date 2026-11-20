@@ -44,6 +44,7 @@ struct VerseRow: View {
     let english: Verse?
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
+    @Environment(\.readerTypeface) private var typeface
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var numberWidth = 28.0
     @State private var revealed = false
@@ -62,7 +63,7 @@ struct VerseRow: View {
                     .monospacedDigit()
                     .foregroundStyle(colors.verseNumber)
                     .frame(width: numberWidth, height: lineHeight, alignment: .trailing)
-                ChineseVerseText(text: verse.text, pointSize: chineseSize, lineHeight: lineHeight, color: colors.uiText)
+                ChineseVerseText(text: verse.text, pointSize: chineseSize, lineHeight: lineHeight, color: colors.uiText, typeface: typeface)
                 if parallel { tag("和合本", height: lineHeight) }
             }
             if parallel || revealed {

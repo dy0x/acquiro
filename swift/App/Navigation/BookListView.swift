@@ -13,6 +13,7 @@ struct BookListView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .readerBackground(colors)
+        .readerSettingsButton()
     }
 
     private func section(_ title: String, _ group: CanonGroup) -> some View {

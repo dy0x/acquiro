@@ -9,6 +9,8 @@ struct ReaderView: View {
     let library: Library
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
+    @Environment(\.readerTypeface) private var typeface
+    @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
     @State private var picker: PassagePickerRequest?
 
     var body: some View {
@@ -33,6 +35,7 @@ struct ReaderView: View {
         .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
         .toolbarTitleDisplayMode(.inline)
         .toolbar { passageToolbar }
+        .readerSettingsButton()
         .sheet(item: $picker) { PassagePicker(request: $0, library: library) }
     }
 
@@ -56,7 +59,7 @@ struct ReaderView: View {
                     picker = PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: true)
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(reference.book.metadata.chineseName).fontWeight(.semibold)
+                        Text(reference.book.metadata.chineseName).font(typeface.font(size: bookNameSize)).fontWeight(.semibold)
                         Text(reference.book.metadata.englishName)
                             .font(.footnote)
                             .foregroundStyle(colors.muted)

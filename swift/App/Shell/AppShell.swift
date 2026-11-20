@@ -19,7 +19,7 @@ struct AppShell: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(ReaderTheming(settings: model.settings))
-        .preferredColorScheme(model.settings.theme.colorScheme)
+        .windowAppearance(model.settings.theme)
     }
 }
 
