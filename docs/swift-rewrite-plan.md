@@ -89,8 +89,9 @@ Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md
 | Slice | Content | PR |
 | --- | --- | --- |
 | 35 ai-text-parsers | `AIKit`: labeled sections, sentence breakdown and example pair parsers, and inline bold segments, tested against the Dart output. No provider or network code. | #47 |
-| 36 ai-core | `AIKit`: prompts, OpenAI and DeepSeek requests over an `AITransport`, error messages, the 128-entry cache with shared in-flight requests, keys read through `CredentialsKit`, and `AISettingsEditor` for provider, models and the premium flag. Tested against the Dart request bodies. No UI, no Apple model. Privacy facts in [swift-ai-privacy.md](swift-ai-privacy.md). | This PR |
-| 37 apple-ai | `AppleOnDeviceGenerator` over FoundationModels, and in `AIKit` the availability text, the 360-token cap and a queue that runs one generation at a time. Not wired into the app yet. | This PR |
+| 36 ai-core | `AIKit`: prompts, OpenAI and DeepSeek requests over an `AITransport`, error messages, the 128-entry cache with shared in-flight requests, keys read through `CredentialsKit`, and `AISettingsEditor` for provider, models and the premium flag. Tested against the Dart request bodies. No UI, no Apple model. Privacy facts in [swift-ai-privacy.md](swift-ai-privacy.md). | #48 |
+| 37 apple-ai | `AppleOnDeviceGenerator` over FoundationModels, and in `AIKit` the availability text, the 360-token cap and a queue that runs one generation at a time. Not wired into the app yet. | #49 |
+| 38 ai-settings-ui | More → AI API: the AI Powered switch, provider, model, key entry into the Swift Keychain service, the explicit "Use the key from the old app" action, a privacy note, and `AIReadiness` for the panel. The Apple row shows slice 37's availability. | This PR |
 
 Not built from the word panel: the long-press floating card (the 45% sheet replaces it, owner-approved default), slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
 

@@ -17,6 +17,17 @@ Not reachable from the app until the AI settings and panel slices are in; check 
 - [ ] Send the app to the background mid-answer and come back: the request shows the failure message with Retry, and Retry works.
 - [ ] Heat and battery over five to ten requests in a row: note whether the phone gets warm and how long each answer takes. Instruments' AppleAI "Generation" signpost marks each one.
 
+### More → AI API (slice 38, branch `38-ai-settings-ui`, not installed yet)
+- [ ] The AI API row sits first under Learning tools, above Audio, with the chosen provider beneath it.
+- [ ] Turn AI Powered features on and off; quit and reopen: the switch is kept.
+- [ ] Choose each provider and, for OpenAI and DeepSeek, a model from the menu and one through "Enter another model ID"; quit and reopen: the choices are kept. An empty model ID is not saved.
+- [ ] Save a throwaway key (not a real one): the field empties and "Key saved" shows. Quit and reopen: still "Key saved". Remove key, confirm: "Not set". OpenAI and DeepSeek keep separate keys.
+- [ ] "Use the key from the old app" shows only if the Flutter app had a key for that provider and this app has none. Using it shows "Key saved", and the Flutter app still has its key afterwards.
+- [ ] Nothing on the screen ever shows a key, including after leaving the screen and coming back with text half typed.
+- [ ] Apple on-device shows its note and the availability row: "Available · Runs on this device", or with Apple Intelligence turned off "Enable Apple Intelligence in your device settings." Turn it on in Settings, come back and tap the refresh button: the row updates.
+- [ ] Themes (System, Sepia, Dark, Black) on the screen and its alerts.
+- Note for the panel UI slice (not a device check): it must call `ai.reload()` when the scene becomes active and from Retry. Otherwise a launch while the phone is locked leaves the key reading as unreadable until More → AI API is opened.
+
 ### Word audio (slice 30, branch `33-word-audio-ui`)
 - [ ] With a Mandarin voice installed: the speaker button beside the pinyin speaks the word, animates while it plays, and goes still when it ends. Try a one-character word, a long word and 圣经.
 - [ ] Tap the button twice quickly: the second tap stops the word. Tap a third time: it plays again from the start.
