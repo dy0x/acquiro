@@ -52,6 +52,8 @@ struct RevealRequest: Equatable {
     /// Bumped whenever a pending asynchronous tap must be dropped: a newer tap, dismissal,
     /// a chapter change or another sheet opening.
     @ObservationIgnored private var tapGeneration = 0
+    /// A step waiting on segmentation; further steps are ignored until it lands.
+    @ObservationIgnored private var stepInFlight = false
     /// Every known word in the selected word's chapter, in reading order, for previous/next.
     @ObservationIgnored private var words: [(verse: Verse, token: Int, range: Range<Int>)] = []
     @ObservationIgnored private var afterDismiss: (() -> Void)?
@@ -144,6 +146,7 @@ struct RevealRequest: Equatable {
 
     /// Closes the sheet, then runs `action` once it has gone, so another sheet can present.
     func dismiss(then action: @escaping () -> Void) {
+        tapGeneration += 1
         guard isPresented else { action(); return }
         afterDismiss = action
         isPresented = false
@@ -151,6 +154,7 @@ struct RevealRequest: Equatable {
 
     /// Called by the sheet when it has finished dismissing.
     func sheetDismissed() {
+        tapGeneration += 1
         selection = nil
         canSelectPrevious = false
         canSelectNext = false
@@ -224,12 +228,16 @@ struct RevealRequest: Equatable {
 
     private func step(by delta: Int) {
         guard let index = currentWordIndex(), words.indices.contains(index + delta) else { return }
+        guard !stepInFlight else { return }
         let word = words[index + delta]
         let from = selection
+        let generation = tapGeneration
+        stepInFlight = true
         Task {
+            defer { self.stepInFlight = false }
             // The destination verse may have left the cache; segment it again if so.
             guard let segmented = await self.segmented(word.verse), word.token < segmented.tokens.count,
-                  self.selection == from else { return }
+                  generation == self.tapGeneration, self.isPresented, !self.suspended, self.selection == from else { return }
             let token = segmented.tokens[word.token]
             let changesVerse = word.verse.reference != from?.verse
             self.show(WordSelection(verse: word.verse.reference, verseText: word.verse.text, range: token.wordRange,
