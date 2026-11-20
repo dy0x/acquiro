@@ -17,6 +17,9 @@ public struct CharacterComponents: Sendable {
         let radical: Unicode.Scalar
         /// Nil when the source has no usable decomposition (`？`, malformed, unsupported).
         let parts: CharacterParts?
+        /// True when the source's decomposition contains a `？`, which is the only case an
+        /// override may replace.
+        let hasUnknownMarker: Bool
     }
 
     private struct Line: Decodable {
@@ -28,6 +31,15 @@ public struct CharacterComponents: Sendable {
     // Keyed by scalar, not String: Swift String equality folds compatibility ideographs
     // into their unified twins, which would merge records Dart keeps apart.
     private let records: [Unicode.Scalar: Record]
+
+    /// The characters whose parts come from ``CharacterOverrides``, not the dictionary.
+    /// Empty until ``applying(_:)`` is used.
+    public let overridden: Set<Unicode.Scalar>
+
+    private init(records: [Unicode.Scalar: Record], overridden: Set<Unicode.Scalar>) {
+        self.records = records
+        self.overridden = overridden
+    }
 
     /// Parses the file's newline-delimited JSON. A malformed line, or a character or
     /// radical that is not exactly one scalar, rejects the whole file, as Flutter's parse
@@ -45,9 +57,28 @@ public struct CharacterComponents: Sendable {
                   let radical = line.radical.unicodeScalars.single
             else { throw LoadError(line: number) }
             records[character] = Record(
-                radical: radical, parts: CharacterParts(radical: radical, ids: line.decomposition))
+                radical: radical, parts: CharacterParts(radical: radical, ids: line.decomposition),
+                hasUnknownMarker: line.decomposition.unicodeScalars.contains(Part.unknownScalar))
         }
         self.records = records
+        overridden = []
+    }
+
+    /// A copy with `overrides` laid over the parsed dictionary; this value is not changed.
+    /// An override replaces the parts of a record only when that record exists and still has
+    /// a `？`, so a dictionary that later supplies the part wins. An override whose sequence
+    /// is not valid, or still has a `？`, is ignored, never half applied. The radical is always the dictionary's.
+    public func applying(_ overrides: [CharacterOverrides.Entry]) -> CharacterComponents {
+        var records = records
+        var overridden = Set<Unicode.Scalar>()
+        for entry in overrides {
+            guard let record = records[entry.character], record.hasUnknownMarker,
+                  let parts = CharacterParts(radical: record.radical, ids: entry.ids), !parts.isPartial
+            else { continue }
+            records[entry.character] = Record(radical: record.radical, parts: parts, hasUnknownMarker: false)
+            overridden.insert(entry.character)
+        }
+        return CharacterComponents(records: records, overridden: overridden)
     }
 
     /// Dart's `LineSplitter`: breaks at \n, \r and \r\n (one break), keeps blank lines so the
