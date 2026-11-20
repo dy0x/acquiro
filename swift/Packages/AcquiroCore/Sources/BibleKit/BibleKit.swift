@@ -6,6 +6,10 @@ public struct BibleVersion: RawRepresentable, Hashable, Sendable {
     public init(rawValue: String) { self.rawValue = rawValue }
     public static let cuv = Self(rawValue: "cuv")
     public static let bsb = Self(rawValue: "bsb")
+    /// The King James Version from Project Gutenberg (`assets/data/kjv.txt`). It is the
+    /// Flutter app's default English text. Read it with ``KJVParser``; licence notes are in
+    /// docs/licenses/kjv-text.md.
+    public static let kjv = Self(rawValue: "kjv")
 }
 
 /// References are created only by a loaded Bible, after checking its contents.
