@@ -90,7 +90,7 @@ The override replaces the whole decomposition for the character; the dictionary 
 | 姊 | 63 | `⿰女？` | `⿰女𠂔` | 女 beside 𠂔 (U+20094); Unicode IDS agrees |
 | 卯 | 52 | `⿰？卩` | `⿰𠂎卩` | 𠂎 (U+2008E) beside 卩; strokes 3+2=5; Unicode IDS agrees |
 | 齐 | 61 | `⿱文？` | `⿱文⿰丿丨` | 文 over 丿 and 丨; strokes 4+1+1=6; Unicode IDS agrees |
-| 节 | 267 | `⿱艹？` | `⿱艹⿱𠃌丨` | 艹 over 𠃌 over 丨; strokes 3+1+1=5; Unicode IDS agrees |
+| 节 | 267 | `⿱艹？` | `⿱艹卩` | 艹 over 卩 (U+5369, the part the dictionary also uses in 叩 印 即 卯); strokes 3+2=5 |
 | 足 | 259 | `⿱口？` | `⿱口龰` | 口 over 龰 (U+9FB0); strokes 3+4=7; Unicode IDS agrees |
 | 介 | 6 | `⿱人？` | `⿱人⿰丿丨` | 人 over 丿 and 丨; strokes 2+1+1=4; Unicode IDS agrees |
 | 扁 | 5 | `⿸户？` | `⿸户册` | 户 around 册 (U+518C); strokes 4+5=9; Unicode IDS writes the same shape as 𠕁 (G) or 冊 (T) |
