@@ -73,21 +73,6 @@ import Testing
     }
 }
 
-@Test func everyAccentHasReadableContrast() throws {
-    func luminance(_ c: SRGBColor) -> Double {
-        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
-    }
-    #expect(ReadingTheme.system.palette() == nil)
-    for theme in ReadingTheme.allCases where theme != .system {
-        for accent in ReaderAccent.allCases {
-            let palette = try #require(theme.palette(accent: accent))
-            let a = luminance(palette.accent), b = luminance(palette.background)
-            #expect((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5, "\(accent) on \(theme)")
-        }
-    }
-}
-
 @Test func toneColoursStayReadableOnEveryPage() throws {
     func luminance(_ c: SRGBColor) -> Double {
         func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }

@@ -51,20 +51,30 @@ struct ReaderSettingsSheet: View {
         NavigationStack {
             Form {
                 Section("Appearance") {
-                    SwatchGrid(options: ReadingTheme.allCases, selection: setting(\.theme)) { theme in
+                    SwatchGrid(options: ReadingTheme.allCases, selection: setting(\.theme), rowColor: rowColor(grouped)) { theme in
                         ThemeSwatch(theme: theme)
                     } label: { $0.title }
                 }
                 .listRowBackground(grouped?.row)
 
                 Section {
-                    SwatchGrid(options: ReaderAccent.allCases, selection: setting(\.accent)) { accent in
-                        Circle().fill(accentColor(accent))
-                    } label: { $0.title }
+                    AccentPreview()
+                    ForEach(ReaderAccent.Family.allCases, id: \.self) { family in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(family.title)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(colors.muted)
+                                .accessibilityAddTraits(.isHeader)
+                            SwatchGrid(options: ReaderAccent.members(of: family), selection: setting(\.accent),
+                                       diameter: 32, rowColor: rowColor(grouped)) { accent in
+                                Circle().fill(accentSwatch(accent))
+                            } label: { $0.title }
+                        }
+                    }
                 } header: {
                     Text("Accent")
                 } footer: {
-                    Text("Colours the passage title, selected chapters and active controls.")
+                    Text("Colours the passage title, selected chapters, active controls and the selected word. On light and sepia pages a pastel is shown in a deeper shade so its text stays readable.")
                 }
                 .listRowBackground(grouped?.row)
 
@@ -151,10 +161,14 @@ struct ReaderSettingsSheet: View {
         }
     }
 
-    /// An accent as it appears on the current page: deeper on light and sepia, lighter on dark.
-    private func accentColor(_ accent: ReaderAccent) -> Color {
+    /// An accent's picker chip as it appears on the current page; see `AccentShades`.
+    private func accentSwatch(_ accent: ReaderAccent) -> Color {
         let theme = model.settings.theme == .system ? (colors.isDark ? ReadingTheme.dark : .light) : model.settings.theme
-        return theme.palette(accent: accent).map { Color($0.accent) } ?? colors.accent
+        return theme.accentShades(accent).map { Color($0.swatch) } ?? colors.accent
+    }
+
+    private func rowColor(_ grouped: GroupedColors?) -> Color {
+        grouped?.row ?? Color(uiColor: .secondarySystemGroupedBackground)
     }
 }
 
@@ -176,34 +190,41 @@ struct GroupedColors {
     }
 }
 
-/// A row of round swatches with names beneath. A custom control because a stock picker
-/// cannot show what each page looks like; it wraps to more rows at large text sizes.
+/// Round swatches with names beneath. A custom control because a stock picker cannot show
+/// what each page looks like; it wraps to more rows at large text sizes. The choice is
+/// marked by a ring, a checkmark badge and a bold name, never by colour alone.
 private struct SwatchGrid<Option: Hashable, Swatch: View>: View {
     let options: [Option]
     @Binding var selection: Option
+    var diameter: CGFloat = 40
+    /// The list row's colour, so the checkmark badge is cut out of the swatch cleanly.
+    let rowColor: Color
     @ViewBuilder let swatch: (Option) -> Swatch
     let label: (Option) -> String
     @Environment(\.readerColors) private var colors
     @ScaledMetric(relativeTo: .caption) private var column = 56.0
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 4)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 4)], spacing: 10) {
             ForEach(options, id: \.self) { option in
                 let isSelected = option == selection
                 Button { selection = option } label: {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 5) {
                         swatch(option)
-                            .frame(width: 40, height: 40)
+                            .frame(width: diameter, height: diameter)
                             .clipShape(Circle())
                             .overlay(Circle().strokeBorder(colors.border, lineWidth: 0.5))
                             .padding(3)
                             .overlay(Circle().strokeBorder(isSelected ? colors.accent : .clear, lineWidth: 2))
+                            .overlay(alignment: .bottomTrailing) {
+                                if isSelected { checkmark }
+                            }
                         Text(label(option))
                             .font(.caption)
                             .fontWeight(isSelected ? .semibold : .regular)
                             .foregroundStyle(isSelected ? colors.text : colors.muted)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
@@ -214,6 +235,83 @@ private struct SwatchGrid<Option: Hashable, Swatch: View>: View {
             }
         }
         .padding(.vertical, 6)
+    }
+
+    /// The page colour on the accent, which the accent rule keeps at 4.5:1 or more.
+    private var checkmark: some View {
+        Image(systemName: "checkmark")
+            .font(.caption2.weight(.heavy))
+            .imageScale(.small)
+            .foregroundStyle(colors.background)
+            .frame(width: 16, height: 16)
+            .background(colors.accent, in: Circle())
+            .padding(1.5)
+            .background(rowColor, in: Circle())
+            .offset(x: 2, y: 2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The accent as the reader paints it, on the page colour: the passage title, a selected
+/// chapter chip, and a selected word with its wash and underline. It reads the same
+/// `ReaderColors` the reader does, so it changes with the theme and the accent at once.
+private struct AccentPreview: View {
+    @Environment(\.readerColors) private var colors
+    @Environment(\.readerTypeface) private var typeface
+    @ScaledMetric(relativeTo: .body) private var titleSize = 17.0
+    @ScaledMetric(relativeTo: .body) private var verseSize = 20.0
+    @ScaledMetric(relativeTo: .body) private var chip = 36.0
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { title; chapter; Spacer(minLength: 0); verse }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) { title; chapter }
+                verse
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(colors.background, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(colors.border, lineWidth: 0.5))
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview: the passage title, a selected chapter and a selected word in the accent")
+    }
+
+    private var title: some View {
+        Text("约翰福音").font(typeface.font(size: titleSize)).fontWeight(.semibold)
+            .foregroundStyle(colors.accent)
+            .fixedSize()
+    }
+
+    private var chapter: some View {
+        Text("3")
+            .font(.callout.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(colors.accent)
+            .frame(width: chip, height: chip)
+            .background(colors.accentWash, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.accent.opacity(0.5), lineWidth: 1))
+    }
+
+    /// 神爱世人 with 爱 marked as the reader marks a selected word.
+    private var verse: some View {
+        HStack(spacing: 0) {
+            Text("神")
+            Text("爱")
+                .padding(.horizontal, 2)
+                .padding(.vertical, 1)
+                .background(colors.accentWash, in: RoundedRectangle(cornerRadius: 5))
+                .overlay(alignment: .bottom) {
+                    Capsule().fill(colors.accent.opacity(0.5)).frame(height: 1.5).padding(.horizontal, 2)
+                }
+            Text("世人")
+        }
+        .font(typeface.font(size: verseSize))
+        .foregroundStyle(colors.text)
+        .fixedSize()
     }
 }
 
@@ -298,5 +396,16 @@ private extension ReadingTheme {
 }
 
 private extension ReaderAccent {
+    /// Flutter's five keep their names; the rest are plain colour names.
     var title: String { rawValue.capitalized }
+}
+
+private extension ReaderAccent.Family {
+    var title: String {
+        switch self {
+        case .classic: "Classic"
+        case .standard: "Standard"
+        case .pastel: "Pastel"
+        }
+    }
 }

@@ -9,7 +9,7 @@ See [swift-migration.md](swift-migration.md) for the proposed migration contract
 | Swift key | Swift representation and default | Flutter key and representation |
 | --- | --- | --- |
 | themeMode | string system (default), light, sepia, dark, black | themeMode: index system=0, light=1, sepia=2, dark=3, amoled=4 |
-| accent | string teal (default), ink, plum, umber, slate | accent: same names |
+| accent | string teal (default), ink, plum, umber, slate; Swift only: red, orange, gold, green, blue, indigo, violet, pink, rose, peach, butter, mint, sky, periwinkle, lavender, lilac. An unknown name reads as teal and is not rewritten | accent: same names (Flutter has only the first five) |
 | fontStyle | string system (default), sans, serif | fontStyle: index sans=0 (Flutter default), serif=1 |
 | readingMode | string verse (default), paragraph | readingMode: index verse=0, paragraph=1 |
 | fontSize | number 20, clamped 14...32 | fontSize: double 20 |

@@ -15,8 +15,8 @@ struct ReaderColors {
     var highlight: Color
     var border: Color
     var accent: Color
-    /// The selected-chapter fill: a faint accent, stronger on dark pages.
-    var accentWash: Color { accent.opacity(isDark ? 0.22 : 0.12) }
+    /// The selected-chapter and selected-word fill: a faint accent, stronger on dark pages.
+    var accentWash: Color { accent.opacity(AccentWash.opacity(onDarkPage: isDark)) }
     /// The wash behind a search match in the reader; see `SearchHighlight`.
     var searchHighlight: Color { Color(SearchHighlight.color(onDarkPage: isDark)) }
     var isDark: Bool
