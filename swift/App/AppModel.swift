@@ -6,20 +6,29 @@ import Observation
 import SearchKit
 import SettingsKit
 
-/// The two bundled Bibles and the reader's page order, parsed once at launch.
+/// The Chinese Bible and the reader's page order, parsed once at launch. The English text
+/// is loaded on its own, after the reader opens and again whenever its version changes.
 struct Library: Sendable {
     let chinese: Bible
-    let english: Bible
     let sequence: ReadingSequence
 
     enum LoadError: Error { case missingResource(String) }
 
-    /// Parses both texts in parallel, off the main actor (about 0.3 s each on a Mac).
+    /// Parses the CUV off the main actor (about 0.3 s on a Mac).
     static func loadBundled() async throws -> Library {
-        async let chinese = parse("CUVS", version: .cuv, parser: CUVParser())
-        async let english = parse("bsb", version: .bsb, parser: BSBParser())
-        let cuv = try await chinese
-        return Library(chinese: cuv, english: try await english, sequence: ReadingSequence(cuv))
+        let cuv = try await Task.detached(priority: .userInitiated) { try parse("CUVS", version: .cuv, parser: CUVParser()) }.value
+        return Library(chinese: cuv, sequence: ReadingSequence(cuv))
+    }
+
+    /// Parses one bundled English version off the main actor.
+    static func loadEnglish(_ version: EnglishVersion) async throws -> Bible {
+        try await Task.detached(priority: .userInitiated) {
+            switch version {
+            case .kjv: try parse("kjv", version: .kjv, parser: KJVParser())
+            case .bsb: try parse("bsb", version: .bsb, parser: BSBParser())
+            case .asv, .douayRheims: throw LoadError.missingResource(version.rawValue)
+            }
+        }.value
     }
 
     private static func parse(_ name: String, version: BibleVersion, parser: some BibleParser) throws -> Bible {
@@ -48,6 +57,12 @@ enum BibleRoute: Hashable {
 
     private(set) var phase = Phase.loading
     private(set) var settings: ReaderSettings
+    /// The English version chosen in reader settings; KJV by default, as in Flutter.
+    private(set) var englishVersion = EnglishVersion.kjv
+    /// The English text the reader shows and search covers. Nil while it loads and if it
+    /// cannot be read; the reader then shows Chinese alone. After a version change it holds
+    /// the previous text until the new one is ready, and the line's tag names the text shown.
+    private(set) var english: Bible?
     /// The selected tab. Set it to switch tabs from anywhere, as opening a saved verse does.
     var tab = AppTab.bible {
         // A definition sheet belongs to the reader; it does not follow the reader off its tab.
@@ -89,6 +104,7 @@ enum BibleRoute: Hashable {
     private let extendedSettings: any CodableStore<ExtendedSettings>
     private let makeMigration: @MainActor (Bible?) -> MigrationRunner
     private var migrationRunner: MigrationRunner?
+    private var englishLoad: Task<Void, Never>?
     private var isLoading = false
     /// Set once the status screen has been opened this launch, which clears the dot.
     private var migrationStatusSeen = false
@@ -129,11 +145,12 @@ enum BibleRoute: Hashable {
             migrationRunner = runner
             showMigration(runner.run())
             settings = store.load()
+            englishVersion = storedEnglishVersion()
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
             phase = .ready(library)
-            // Built once in the background; the Search tab shows a short wait if it is opened first.
-            Task { [search] in await search.prepare { SearchIndex(reading: library.chinese, english: library.english) } }
+            // The reader opens with Chinese; the English and the search index follow.
+            loadEnglish(englishVersion, chinese: library.chinese)
             // Reopen where the reader left off, with the book list one step back. A clean
             // install starts on the book list; choosing a chapter sets the page.
             if let chapter = library.chinese.resumeChapter(for: settings.readingPosition) {
@@ -150,8 +167,53 @@ enum BibleRoute: Hashable {
         guard let migrationRunner else { return }
         showMigration(migrationRunner.run())
         settings = store.load()
-        if case .ready(let library) = phase { savedVerses.load(checkingAgainst: library.chinese) }
+        if case .ready(let library) = phase {
+            savedVerses.load(checkingAgainst: library.chinese)
+            let version = storedEnglishVersion()
+            if version != englishVersion {
+                englishVersion = version
+                loadEnglish(version, chinese: library.chinese)
+            }
+        }
         search.loadHistory()
+    }
+
+    /// Shows `version` as the English and saves the choice. The reader and search switch
+    /// without a relaunch. If the settings store cannot be read, the choice holds for this
+    /// launch only: an unreadable store is never written.
+    func chooseEnglish(_ version: EnglishVersion) {
+        guard version != englishVersion, version.bibleVersion != nil, case .ready(let library) = phase else { return }
+        try? EnglishVersionEditor(store: extendedSettings).choose(version)
+        englishVersion = version
+        loadEnglish(version, chinese: library.chinese)
+    }
+
+    private func storedEnglishVersion() -> EnglishVersion {
+        (try? EnglishVersionEditor(store: extendedSettings).current()) ?? .kjv
+    }
+
+    /// Parses `version` in the background, then rebuilds the search index with it, once.
+    /// A newer choice cancels an older load, so a slow parse never replaces a newer text.
+    /// If the text cannot be read, the previous text stays, and the picker goes back to it
+    /// (the saved choice is left, so the next launch tries again). At launch, with no
+    /// previous text, search covers the Chinese alone.
+    private func loadEnglish(_ version: EnglishVersion, chinese: Bible) {
+        englishLoad?.cancel()
+        englishLoad = Task { [weak self] in
+            let loaded = try? await Library.loadEnglish(version)
+            guard !Task.isCancelled, let self else { return }
+            guard let bible = loaded else {
+                if let shown = english.flatMap({ EnglishVersion($0.version) }) {
+                    englishVersion = shown
+                } else {
+                    await search.prepare { SearchIndex(reading: chinese, english: nil) }
+                }
+                return
+            }
+            english = bible
+            // The Search tab shows a short wait if it is opened before the first index is ready.
+            await search.prepare { SearchIndex(reading: chinese, english: bible) }
+        }
     }
 
     /// Accepts a failed or stuck store as it is. The old app's data is never deleted.

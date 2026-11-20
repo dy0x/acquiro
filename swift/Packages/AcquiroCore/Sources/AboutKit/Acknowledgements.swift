@@ -1,10 +1,12 @@
 /// A licence an acknowledged resource is shared under.
 public enum Licence: String, Sendable, CaseIterable {
-    case publicDomain, ccBySA4, ofl11, lgpl3Plus
+    case publicDomain, publicDomainUS, ccBySA4, ofl11, lgpl3Plus
 
     public var name: String {
         switch self {
         case .publicDomain: "Public domain"
+        // The KJV is under Crown rights in the United Kingdom (docs/licenses/kjv-text.md).
+        case .publicDomainUS: "Public domain in the United States"
         case .ccBySA4: "CC BY-SA 4.0"
         case .ofl11: "SIL Open Font License 1.1"
         case .lgpl3Plus: "GNU LGPL 3.0 or later"
@@ -14,7 +16,7 @@ public enum Licence: String, Sendable, CaseIterable {
     /// The licence's own page, for licences the app does not ship as text.
     public var url: String? {
         switch self {
-        case .publicDomain: nil
+        case .publicDomain, .publicDomainUS: nil
         case .ccBySA4: "https://creativecommons.org/licenses/by-sa/4.0/"
         case .ofl11: "https://openfontlicense.org"
         case .lgpl3Plus: "https://www.gnu.org/licenses/lgpl-3.0.html"
@@ -28,7 +30,7 @@ public enum Licence: String, Sendable, CaseIterable {
         case .ofl11: BundledText(name: "ofl-1.1", fileExtension: "txt")
         // The upstream licence file, shipped as is beside the data it covers.
         case .lgpl3Plus: BundledText(name: "LGPL", fileExtension: nil, subdirectory: "character_components")
-        case .publicDomain, .ccBySA4: nil
+        case .publicDomain, .publicDomainUS, .ccBySA4: nil
         }
     }
 }
@@ -66,13 +68,17 @@ public struct Acknowledgement: Identifiable, Sendable {
     public var id: String { title }
 
     /// Everything the Swift app bundles, in the Flutter screen's order. The Flutter app
-    /// also lists texts and dictionaries (KJV, ASV, DRA, Greek) that
+    /// also lists texts and dictionaries (ASV, DRA, Greek) that
     /// this app does not ship yet; they join when their resources do.
     public static let all: [Acknowledgement] = [
         Acknowledgement(
             title: "和合本圣经 (CUV 1919)",
             detail: "Chinese Union Version, 中文和合本. First published 1919.",
             kind: .bible, licence: .publicDomain, files: ["CUVS.txt"]),
+        Acknowledgement(
+            title: "King James Version (KJV)",
+            detail: "The Authorised Version, 1611. Text from Project Gutenberg eBook #10.",
+            kind: .bible, licence: .publicDomainUS, files: ["kjv.txt"]),
         Acknowledgement(
             title: "Berean Standard Bible (BSB)",
             detail: "Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.",
