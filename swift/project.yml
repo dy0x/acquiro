@@ -41,6 +41,13 @@ targets:
         buildPhase: resources
       - path: build/dictionary.sqlite
         buildPhase: resources
+      # Shown in More: the privacy policy and the full OFL text the fonts require.
+      - path: ../assets/legal/privacy_policy.txt
+        group: Resources
+        buildPhase: resources
+      - path: ../docs/licenses/ofl-1.1.txt
+        group: Resources
+        buildPhase: resources
     preBuildScripts:
       - name: Generate offline dictionary
         script: python3 "$SRCROOT/scripts/build-dictionary.py"
@@ -54,6 +61,10 @@ targets:
         product: SettingsKit
       - package: AcquiroCore
         product: MigrationKit
+      - package: AcquiroCore
+        product: LibraryKit
+      - package: AcquiroCore
+        product: AboutKit
     info:
       path: App/Info.plist
       properties:

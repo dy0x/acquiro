@@ -24,7 +24,7 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
     public private(set) var records: [LibraryRecord]
     public let source: StoredValue
     public let diagnostics: [StoredDiagnostic]
-    private let malformedJSON: Bool
+    let malformedJSON: Bool
 
     private init(kind: Kind, source: StoredValue, diagnostics: [StoredDiagnostic]) {
         self.kind = kind; self.source = source; self.diagnostics = diagnostics; records = []

@@ -46,8 +46,21 @@ Contract and proposed slices: [swift-migration.md](swift-migration.md).
 | 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. |
 | 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Gate remains open for owner. |
 
+## Milestone 3: remaining functionality
+
+Grouped milestones, each with its own iPhone gate. Likely groups after group A: other languages and versions; audio and Listen; AI and external lookup; the rest of More.
+
+Group A: search, saved verses and More.
+
+| Slice | Content | Status |
+| --- | --- | --- |
+| 18 search-engine | `SearchKit`: Flutter's verse search over a prebuilt index. Package only. | In progress |
+| 19 saved-verses-ui | Saving a verse from the reader, and the saved verses store's add path. | To do |
+| 20 search-ui | The Search tab. | To do |
+| 21 more-tab | The More tab: app version, Saved Verses list (open, swipe to remove, undo), Reader settings and Data from the old app, Acknowledgements with the full OFL text, Privacy Policy. | This PR |
+
 ## Later milestones
 
-3. **Remaining functionality, in grouped milestones.** Each group gets its own iPhone gate. Likely groups: search and saved verses; other languages and versions; audio and Listen; AI and external lookup; the rest of More.
+3. **The rest of Milestone 3.** The groups after group A, each with its own iPhone gate.
 4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
 5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.

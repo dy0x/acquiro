@@ -43,6 +43,13 @@ Corpus validation is transient: call `resolving(using:)` after loading with the
 selected Bible. This avoids trusting stale resolution against another corpus.
 Malformed nested JSON stays a raw string. All persisted input is revalidated on load.
 
+`removing(id:bible:)` drops a record and every source entry with the same reference,
+so a stored duplicate cannot take its place; other records keep their order, including
+unresolved ones. A malformed collection cannot be edited. `savedVerseRows` gives the
+Saved Verses list's rows: the Chinese book name and verse ("创世记 1:1"), the saved
+text, and a reader location only for references the Chinese Bible has. Records with
+no reference stay in the store but have no row.
+
 `SearchHistory` retains the source list and exposes at most 20 normalized entries.
 `adding` puts a new query first. Folding uses locale-independent lowercase and the
 Flutter single/double quote substitutions, without diacritic folding.

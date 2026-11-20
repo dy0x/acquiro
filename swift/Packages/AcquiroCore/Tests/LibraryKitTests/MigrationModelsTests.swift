@@ -169,3 +169,21 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(loaded == collection)
     #expect(try StoredValue(NSNumber(value: UInt64.max)) == .unsignedInteger(UInt64.max))
 }
+@Test func savedVerseRowsAndRemoval() throws {
+    let json = #"[{"bookAbbr":"John","chapter":3,"verse":16,"text":"神爱世人"},null,{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"copy"},{"bookAbbr":"Foreign","chapter":1,"verse":1,"text":"x"}]"#
+    var saved = ReferenceCollection(json: json, kind: .savedVerses)
+    saved.reorder(ids: ["Gen:1:1", "unresolved:1", "Foreign:1:1", "John:3:16"])
+    let rows = saved.savedVerseRows
+    #expect(rows.map(\.title) == ["创世记 1:1", "Foreign 1:1", "约翰福音 3:16"])
+    #expect(rows.map(\.text) == ["起初", "x", "神爱世人"])
+    #expect(rows[0].location == .init(book: .gen, chapter: 1, verse: 1))
+    #expect(rows[1].location == nil && rows[1].note == "Unknown book")
+
+    // The duplicate John 3:16 goes too, the unreadable entry stays, and order holds.
+    let removed = try #require(saved.removing(id: "John:3:16"))
+    #expect(removed.records.map(\.id) == ["Gen:1:1", "unresolved:0", "Foreign:1:1"])
+    #expect(removed.diagnostics.isEmpty)
+    let reloaded = try JSONDecoder().decode(ReferenceCollection.self, from: JSONEncoder().encode(removed))
+    #expect(reloaded.records.map(\.id) == removed.records.map(\.id))
+    #expect(saved.removing(id: "Exod:1:1") == nil)
+}

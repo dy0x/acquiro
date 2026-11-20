@@ -1,5 +1,6 @@
 import BibleKit
 import Foundation
+import LibraryKit
 import MigrationKit
 import Observation
 import SettingsKit
@@ -34,8 +35,9 @@ enum BibleRoute: Hashable {
     case reader
 }
 
-/// App state for the Bible tab. Views read it and call its intents; persistence goes
-/// through the SettingsKit store, never UserDefaults directly.
+/// App state: the selected tab, the Bible tab's navigation and the reader. Views read it
+/// and call its intents; persistence goes through the package stores, never UserDefaults
+/// directly.
 @Observable @MainActor final class AppModel {
     enum Phase {
         case loading
@@ -45,6 +47,11 @@ enum BibleRoute: Hashable {
 
     private(set) var phase = Phase.loading
     private(set) var settings: ReaderSettings
+    /// The selected tab. Set it to switch tabs from anywhere, as opening a saved verse does.
+    var tab = AppTab.bible {
+        // A definition sheet belongs to the reader; it does not follow the reader off its tab.
+        didSet { if tab != .bible { lookup.dismissIfPresented() } }
+    }
     var path: [BibleRoute] = []
     /// The reader's visible page, bound to the pager's scroll position.
     var page: ReaderPage? {
@@ -61,6 +68,8 @@ enum BibleRoute: Hashable {
     var chromeVisible = true
     /// Tap-to-lookup: the dictionary, segmented verses and the selected word.
     let lookup = LookupModel()
+    /// The Saved Verses list in More. Read after the import, which may bring verses across.
+    let savedVerses: SavedVersesModel
 
     /// What the "Data from the old app" screen shows. Set at every launch.
     private(set) var migration = MigrationStatusSummary(report: nil, extended: nil)
@@ -80,8 +89,10 @@ enum BibleRoute: Hashable {
 
     init(store: SettingsStore = UserDefaultsSettingsStore(),
          extendedSettings: any CodableStore<ExtendedSettings> = UserDefaultsExtendedSettingsStore(key: SwiftStoreKeys.extendedSettings),
+         savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
          migration: @escaping @MainActor (Bible?) -> MigrationRunner = MigrationRunner.live(bible:)) {
         self.store = store
+        self.savedVerses = SavedVersesModel(store: savedVerses)
         self.extendedSettings = extendedSettings
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
@@ -107,6 +118,7 @@ enum BibleRoute: Hashable {
             migrationRunner = runner
             showMigration(runner.run())
             settings = store.load()
+            savedVerses.load(checkingAgainst: library.chinese)
             phase = .ready(library)
             // Reopen where the reader left off, with the book list one step back. A clean
             // install starts on the book list; choosing a chapter sets the page.
@@ -124,6 +136,7 @@ enum BibleRoute: Hashable {
         guard let migrationRunner else { return }
         showMigration(migrationRunner.run())
         settings = store.load()
+        if case .ready(let library) = phase { savedVerses.load(checkingAgainst: library.chinese) }
     }
 
     /// Accepts a failed or stuck store as it is. The old app's data is never deleted.
@@ -155,6 +168,16 @@ enum BibleRoute: Hashable {
     func read(_ chapter: ChapterReference, verse: Int) {
         open(chapter, verse: verse)
         path.append(.reader)
+    }
+
+    /// Shows a verse in the reader on the Bible tab, with the book list one step back, as
+    /// a relaunch does. Nothing happens if the verse is not in the Chinese Bible.
+    func show(_ location: SavedVerseRow.Location) {
+        guard case .ready(let library) = phase,
+              let chapter = library.chinese.chapterReference(book: location.book, number: location.chapter) else { return }
+        open(chapter, verse: location.verse)
+        path = [.reader]
+        tab = .bible
     }
 
     /// Follows the reader's vertical scrolling, as the Flutter shell does: hide on a
