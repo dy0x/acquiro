@@ -21,7 +21,8 @@ the store deliberately does not interpret Flutter enum indexes.
 Chinese CUV and English alongside are the Milestone 1 language scope; language
 and English version selection are deferred. Flutter offers only sans and serif,
 mapped to NotoSansSC and NotoSerifSC family identifiers. System is the new Swift
-default; the app layer resolves it and bundles/maps the Noto fonts later.
+default. The app bundles the Noto files and loads them by PostScript name
+(`ReaderFont.postScriptName(bold:)`); see [licenses/noto-fonts.md](licenses/noto-fonts.md).
 Flutter has no persisted reader line-spacing preference. Its fixed layout
 spacing is an app-layer concern.
 

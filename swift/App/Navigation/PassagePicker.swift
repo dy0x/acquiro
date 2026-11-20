@@ -19,6 +19,8 @@ struct PassagePicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.readerColors) private var colors
+    @Environment(\.readerTypeface) private var typeface
+    @ScaledMetric(relativeTo: .title3) private var bookNameSize = 20.0
     @State private var query = ""
     @State private var expanded: BookID?
 
@@ -87,7 +89,8 @@ struct PassagePicker: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(book.metadata.chineseName)
-                        .font(.title3.weight(isCurrent ? .semibold : .medium))
+                        .font(typeface.font(size: bookNameSize))
+                        .fontWeight(isCurrent ? .semibold : .medium)
                         .foregroundStyle(isCurrent ? colors.accent : colors.text)
                     Text(book.pinyin)
                         .font(.footnote)
