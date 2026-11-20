@@ -28,6 +28,80 @@ func topViewController() -> UIViewController? {
   return top
 }
 
+/// Hosts a SwiftUI sheet in the app theme rather than the phone's appearance.
+///
+/// The sheet's glass background and grabber belong to its presentation, whose
+/// views sit in the window beside this controller's view, so they take their
+/// style from the window, not from this controller's override. While the sheet
+/// is shown the window is held in the app theme too. Flutter and the other
+/// Glass surfaces set their own style, so they do not change.
+final class ThemedSheetHost<Content: View>: UIHostingController<Content> {
+  private var releaseWindow: (() -> Void)?
+
+  init(rootView: Content, dark: Any?) {
+    super.init(rootView: rootView)
+    overrideUserInterfaceStyle = interfaceStyle(dark)
+    modalPresentationStyle = .pageSheet
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) is not used")
+  }
+
+  func present(from top: UIViewController) {
+    if releaseWindow == nil, let window = top.view.window {
+      releaseWindow = WindowStyleHold.hold(window, style: overrideUserInterfaceStyle)
+    }
+    top.present(self, animated: true)
+  }
+
+  /// Gives the window back its own style. Safe to call more than once.
+  func restoreWindowStyle() {
+    releaseWindow?()
+    releaseWindow = nil
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    // Covers every way a sheet closes, including ones Flutter never hears about.
+    if isBeingDismissed || presentingViewController == nil { restoreWindowStyle() }
+  }
+
+  deinit {
+    if let releaseWindow { DispatchQueue.main.async(execute: releaseWindow) }
+  }
+}
+
+/// Counts open themed sheets so the window gets its original style back only
+/// when the last one closes, whatever order they close in.
+private enum WindowStyleHold {
+  private static var count = 0
+  private static var original = UIUserInterfaceStyle.unspecified
+  private static weak var window: UIWindow?
+
+  static func hold(_ target: UIWindow, style: UIUserInterfaceStyle) -> () -> Void {
+    if count == 0 || window !== target {
+      window?.overrideUserInterfaceStyle = original
+      original = target.overrideUserInterfaceStyle
+      window = target
+      count = 0
+    }
+    count += 1
+    target.overrideUserInterfaceStyle = style
+    var released = false
+    return { [weak target] in
+      guard !released else { return }
+      released = true
+      guard let target, target === window else { return }
+      count -= 1
+      if count == 0 {
+        target.overrideUserInterfaceStyle = original
+        window = nil
+      }
+    }
+  }
+}
+
 final class GlassPresenterPlugin: NSObject, FlutterPlugin {
   private var pending: FlutterResult?
   private weak var presented: UIAlertController?
@@ -344,6 +418,7 @@ private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControll
   private var pending: FlutterResult?
   private var model: ListSheetModel?
   private weak var host: UIViewController?
+  private var restoreWindow: (() -> Void)?
 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
@@ -367,13 +442,8 @@ private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControll
     model.send = { [weak self] event, id in self?.channel.invokeMethod(event, arguments: ["id": id]) }
     model.choose = { [weak self] id in self?.close(["action": "select", "id": id]) }
     model.done = { [weak self] in self?.close(["action": "dismissed"]) }
-    let host = UIHostingController(rootView: ListSheetView(model: model)
-      .tint(tintColor(args["tint"]).map(Color.init(uiColor:)))
-      // The sheet's own chrome follows the presenting window, not the hosting
-      // controller's override, so a dark app theme on a light phone needs this.
-      .preferredColorScheme(args["dark"] as? Bool == true ? .dark : .light))
-    host.modalPresentationStyle = .pageSheet
-    host.overrideUserInterfaceStyle = interfaceStyle(args["dark"])
+    let host = ThemedSheetHost(rootView: ListSheetView(model: model)
+      .tint(tintColor(args["tint"]).map(Color.init(uiColor:))), dark: args["dark"])
     host.sheetPresentationController?.detents =
       args["large"] as? Bool == false ? [.medium()] : [.medium(), .large()]
     host.sheetPresentationController?.prefersGrabberVisible = true
@@ -381,7 +451,8 @@ private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControll
     pending = result
     self.model = model
     self.host = host
-    top.present(host, animated: true)
+    restoreWindow = { [weak host] in host?.restoreWindowStyle() }
+    host.present(from: top)
     // UIKit silently drops a presentation while another one is mid-transition.
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak host] in
       guard let self, let host, self.host === host, host.presentingViewController == nil else {
@@ -402,6 +473,8 @@ private final class ListSheetPresenter: NSObject, UIAdaptivePresentationControll
     pending = nil
     model = nil
     host = nil
+    restoreWindow?()
+    restoreWindow = nil
     result?(value)
   }
 

@@ -212,6 +212,7 @@ final class FormSheetPresenter: NSObject, UIAdaptivePresentationControllerDelega
   private var pending: FlutterResult?
   private var model: FormSheetModel?
   private weak var host: UIViewController?
+  private var restoreWindow: (() -> Void)?
 
   init(channel: FlutterMethodChannel) {
     self.channel = channel
@@ -236,13 +237,8 @@ final class FormSheetPresenter: NSObject, UIAdaptivePresentationControllerDelega
       self?.channel.invokeMethod(event, arguments: arguments)
     }
     model.done = { [weak self] in self?.close() }
-    let host = UIHostingController(rootView: FormSheetView(model: model)
-      .tint(tintColor(args["tint"]).map(Color.init(uiColor:)))
-      // The sheet's own chrome follows the presenting window, not the hosting
-      // controller's override, so a dark app theme on a light phone needs this.
-      .preferredColorScheme(args["dark"] as? Bool == true ? .dark : .light))
-    host.modalPresentationStyle = .pageSheet
-    host.overrideUserInterfaceStyle = interfaceStyle(args["dark"])
+    let host = ThemedSheetHost(rootView: FormSheetView(model: model)
+      .tint(tintColor(args["tint"]).map(Color.init(uiColor:))), dark: args["dark"])
     host.sheetPresentationController?.detents =
       args["large"] as? Bool == false ? [.medium()] : [.medium(), .large()]
     host.sheetPresentationController?.prefersGrabberVisible = true
@@ -250,7 +246,8 @@ final class FormSheetPresenter: NSObject, UIAdaptivePresentationControllerDelega
     pending = result
     self.model = model
     self.host = host
-    top.present(host, animated: true)
+    restoreWindow = { [weak host] in host?.restoreWindowStyle() }
+    host.present(from: top)
     // UIKit silently drops a presentation while another one is mid-transition.
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self, weak host] in
       guard let self, let host, self.host === host, host.presentingViewController == nil else {
@@ -271,6 +268,8 @@ final class FormSheetPresenter: NSObject, UIAdaptivePresentationControllerDelega
     pending = nil
     model = nil
     host = nil
+    restoreWindow?()
+    restoreWindow = nil
     result?(value)
   }
 
