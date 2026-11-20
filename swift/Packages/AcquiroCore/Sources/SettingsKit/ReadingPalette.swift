@@ -8,6 +8,12 @@ public struct SRGBColor: Equatable, Sendable {
         green = Double((rgb >> 8) & 255) / 255
         blue = Double(rgb & 255) / 255
     }
+    /// Components outside 0...1 are clamped.
+    public init(red: Double, green: Double, blue: Double) {
+        self.red = min(1, max(0, red))
+        self.green = min(1, max(0, green))
+        self.blue = min(1, max(0, blue))
+    }
 }
 
 public struct ReadingPalette: Equatable, Sendable {
@@ -84,16 +90,6 @@ extension ReadingTheme {
         }
     }
     private func accentColor(_ accent: ReaderAccent) -> SRGBColor {
-        let dark = self == .dark || self == .black
-        let sepia = self == .sepia
-        let rgb: UInt32
-        switch accent {
-        case .ink: rgb = dark ? 0xECECF0 : sepia ? 0x2C1A0E : 0x1C1C1E
-        case .plum: rgb = dark ? 0xD6A2C8 : sepia ? 0x74355F : 0x7A3E6E
-        case .teal: rgb = dark ? 0x7CC6CC : sepia ? 0x155E65 : 0x16676F
-        case .umber: rgb = dark ? 0xE1A57E : sepia ? 0x7C3F20 : 0x8A4A28
-        case .slate: rgb = dark ? 0xAEB8CC : sepia ? 0x454C5C : 0x4A5468
-        }
-        return SRGBColor(rgb: rgb)
+        accent.shades(onDarkPage: self == .dark || self == .black, sepia: self == .sepia).text
     }
 }
