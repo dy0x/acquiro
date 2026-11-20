@@ -24,7 +24,7 @@ public struct SavedVerseRow: Identifiable, Equatable, Sendable {
         guard let reference = record.reference else { return nil }
         let book = BookID(rawValue: reference.bookAbbr)
         id = record.id
-        title = "\(book?.metadata.chineseName ?? reference.bookAbbr) \(reference.chapter):\(reference.verse)"
+        title = reference.chineseTitle
         text = record.originalText ?? ""
         switch record.reason {
         case nil, .unvalidatedCoordinate?:

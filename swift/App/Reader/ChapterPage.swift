@@ -1,4 +1,5 @@
 import BibleKit
+import LibraryKit
 import SettingsKit
 import SwiftUI
 
@@ -70,6 +71,7 @@ struct VerseRow: View {
                     .monospacedDigit()
                     .foregroundStyle(colors.verseNumber)
                     .frame(width: numberWidth, height: lineHeight, alignment: .trailing)
+                    .overlay(alignment: .trailing) { SavedVerseMark(reference: verse.reference, numberSize: metrics.scaled(11)) }
                 LookupVerseText(verse: verse, pointSize: chineseSize, lineHeight: lineHeight, plainTap: toggleEnglish)
                 if parallel { tag("和合本", height: lineHeight) }
             }
@@ -92,8 +94,10 @@ struct VerseRow: View {
             guard !model.lookup.dismissIfPresented() else { return }
             toggleEnglish()
         }
+        .verseActions(verse)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Verse \(verse.reference.number)")
+        .accessibilityLabel(model.savedVerses.isSaved(LibraryReference(verse.reference))
+            ? "Verse \(verse.reference.number), saved" : "Verse \(verse.reference.number)")
         .accessibilityValue((parallel || revealed) && english != nil ? "\(verse.text). English: \(english?.text ?? "")" : verse.text)
         .accessibilityAddTraits(parallel ? [] : .isButton)
         .accessibilityHint(parallel ? "" : revealed ? "Hides the English" : "Shows the English")
