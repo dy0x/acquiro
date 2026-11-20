@@ -34,7 +34,7 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(result.records[0].originalText == "中文 👨‍👩‍👧 é")
     #expect(result.records[2].originalText == "")
     #expect(result.records[2].reason == .unknownBook)
-    #expect(result.records[2].raw == .object(["bookAbbr": .string("Foreign"), "chapter": .number(2), "verse": .number(3), "text": .string("")]))
+    #expect(result.records[2].raw == .object(["bookAbbr": .string("Foreign"), "chapter": .signedInteger(2), "verse": .signedInteger(3), "text": .string("")]))
     #expect(result.records[3].reason == .wrongType && result.records[4].reason == .invalidCoordinate)
     #expect(result.diagnostics.first?.reason == .duplicate)
     #expect(ReferenceCollection(json: "[broken", kind: .savedVerses).source == .string("[broken"))
@@ -105,7 +105,7 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
 @Test func wrongPrimitiveTypesAndEnumEdges() throws {
     let bool = try StoredValue(NSNumber(value: true))
     let number = try StoredValue(NSNumber(value: 1))
-    #expect(bool == .bool(true) && number == .number(1))
+    #expect(bool == .bool(true) && number == .signedInteger(1))
     for i in [-1.0, 0, 1, 2, 1.5] {
         let decoded = LegacyReaderValues.decode(["fontStyle": .number(i), "readingMode": .number(i)])
         #expect(decoded.settings.font == (i == 1 ? .serif : .sans))
@@ -133,4 +133,39 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(SearchHistory(["é", "e\u{301}"]).entries.count == 2)
     #expect(SearchHistory(["\u{FEFF}grace\u{FEFF}", "GRACE"]).entries == ["grace"])
     #expect(SearchHistory.fold("’\u{301}") == "'\u{301}")
+}
+
+@Test @MainActor func stringSourceQuarantineSurvivesPersistence() throws {
+    let name = "acquiro13.strings.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    let store = UserDefaultsReferenceStore(key: "references", defaults: defaults)
+    let json = #"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"original"}]"#
+    let quotedJSON = String(decoding: try JSONEncoder().encode(json), as: UTF8.self)
+    let wrongType = ReferenceCollection(json: quotedJSON, kind: .savedVerses)
+    #expect(wrongType.records.isEmpty && wrongType.diagnostics.first?.reason == .wrongType)
+    try store.save(wrongType)
+    #expect(try store.load() == wrongType)
+
+    let legitimate = ReferenceCollection(json: json, kind: .savedVerses)
+    try store.save(legitimate)
+    #expect(try store.load() == legitimate)
+    #expect(try store.load()?.records.first?.originalText == "original")
+
+    let malformed = ReferenceCollection(json: "[broken", kind: .savedVerses)
+    try store.save(malformed)
+    #expect(try store.load() == malformed)
+}
+
+@Test func largeIntegerReferencesStayDistinct() throws {
+    let json = #"[{"bookAbbr":"Gen","chapter":9007199254740992,"verse":1,"text":"first"},{"bookAbbr":"Gen","chapter":9007199254740993,"verse":1,"text":"second"}]"#
+    let collection = ReferenceCollection(json: json, kind: .savedVerses)
+    #expect(collection.records.count == 2 && collection.diagnostics.isEmpty)
+    #expect(collection.records.map(\.reason) == [.invalidCoordinate, .invalidCoordinate])
+    #expect(collection.records.map { $0.reference?.chapter } == [9007199254740992, 9007199254740993])
+    guard case .object(let fields) = collection.records[1].raw else { Issue.record("missing source"); return }
+    #expect(fields["chapter"] == .signedInteger(9007199254740993))
+    let loaded = try JSONDecoder().decode(ReferenceCollection.self, from: JSONEncoder().encode(collection))
+    #expect(loaded == collection)
+    #expect(try StoredValue(NSNumber(value: UInt64.max)) == .unsignedInteger(UInt64.max))
 }

@@ -48,7 +48,7 @@ public struct ExtendedSettings: Codable, Equatable, Sendable {
         }
         func number(_ key: String, _ fallback: Double) -> Double {
             guard let raw = source[key] else { return fallback }
-            if case .number(let n) = raw, n.isFinite { return n }; issue(key); return fallback
+            if let n = raw.double, n.isFinite { return n }; issue(key); return fallback
         }
         func string(_ key: String, _ fallback: String) -> String {
             guard let raw = source[key] else { return fallback }
@@ -125,7 +125,7 @@ public enum LegacyReaderValues {
         }
         func size(_ key: String, _ fallback: Double) -> TextSize {
             guard let raw = values[key] else { return TextSize(fallback) }
-            guard case .number(let number) = raw, number.isFinite else {
+            guard let number = raw.double, number.isFinite else {
                 diagnostics.append(.init(field: key, reason: .wrongType, raw: raw)); return TextSize(fallback)
             }
             let size = TextSize(number)

@@ -3,12 +3,17 @@ import CoreFoundation
 
 /// Lossless JSON-compatible source values, including wrong types at import boundaries.
 public enum StoredValue: Codable, Equatable, Sendable {
-    case null, bool(Bool), number(Double), string(String), array([StoredValue]), object([String: StoredValue])
+    case null, bool(Bool), signedInteger(Int64), unsignedInteger(UInt64), number(Double)
+    case string(String), array([StoredValue]), object([String: StoredValue])
     public init(_ value: Any) throws {
         switch value {
         case is NSNull: self = .null
         case let n as NSNumber:
-            self = CFGetTypeID(n) == CFBooleanGetTypeID() ? .bool(n.boolValue) : .number(n.doubleValue)
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { self = .bool(n.boolValue) }
+            else if ["f", "d"].contains(String(cString: n.objCType)) { self = .number(n.doubleValue) }
+            else if let integer = Int64(n.stringValue) { self = .signedInteger(integer) }
+            else if let integer = UInt64(n.stringValue) { self = .unsignedInteger(integer) }
+            else { throw CocoaError(.coderInvalidValue) }
         case let s as String: self = .string(s)
         case let a as [Any]: self = .array(try a.map(Self.init))
         case let d as [String: Any]: self = .object(try d.mapValues(Self.init))
@@ -16,7 +21,22 @@ public enum StoredValue: Codable, Equatable, Sendable {
         }
     }
     public var string: String? { if case .string(let s) = self { s } else { nil } }
-    public var integer: Int? { if case .number(let n) = self { Int(exactly: n) } else { nil } }
+    public var integer: Int? {
+        switch self {
+        case .signedInteger(let n): Int(exactly: n)
+        case .unsignedInteger(let n): Int(exactly: n)
+        case .number(let n): Int(exactly: n)
+        default: nil
+        }
+    }
+    public var double: Double? {
+        switch self {
+        case .signedInteger(let n): Double(n)
+        case .unsignedInteger(let n): Double(n)
+        case .number(let n): n
+        default: nil
+        }
+    }
 }
 
 public enum UnresolvedReason: String, Codable, Sendable {

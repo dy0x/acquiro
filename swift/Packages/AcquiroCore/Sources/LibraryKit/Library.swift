@@ -24,9 +24,11 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
     public private(set) var records: [LibraryRecord]
     public let source: StoredValue
     public let diagnostics: [StoredDiagnostic]
+    private let malformedJSON: Bool
 
     private init(kind: Kind, source: StoredValue, diagnostics: [StoredDiagnostic]) {
         self.kind = kind; self.source = source; self.diagnostics = diagnostics; records = []
+        malformedJSON = true
     }
     public init(json: String, kind: Kind, bible: Bible? = nil) {
         let source: StoredValue
@@ -37,7 +39,7 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
         self.init(source: source, kind: kind, bible: bible)
     }
     public init(source: StoredValue, kind: Kind, bible: Bible? = nil) {
-        self.kind = kind; self.source = source
+        self.kind = kind; self.source = source; malformedJSON = false
         guard case .array(let values) = source else {
             records = []; diagnostics = [.init(field: kind.rawValue, reason: .wrongType, raw: source)]; return
         }
@@ -113,12 +115,13 @@ public typealias UserDefaultsSearchHistoryStore = UserDefaultsCodableStore<Searc
 public typealias InMemorySearchHistoryStore = InMemoryCodableStore<SearchHistory>
 
 extension ReferenceCollection {
-    private enum CodingKeys: String, CodingKey { case source, kind, order }
+    private enum CodingKeys: String, CodingKey { case source, kind, order, malformedJSON }
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let kind = try container.decode(Kind.self, forKey: .kind)
         let source = try container.decode(StoredValue.self, forKey: .source)
-        if case .string(let json) = source { self.init(json: json, kind: kind) }
+        if try container.decodeIfPresent(Bool.self, forKey: .malformedJSON) == true,
+           case .string(let json) = source { self.init(json: json, kind: kind) }
         else { self.init(source: source, kind: kind) }
         reorder(ids: try container.decode([String].self, forKey: .order))
     }
@@ -126,11 +129,13 @@ extension ReferenceCollection {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(source, forKey: .source)
         try container.encode(kind, forKey: .kind)
+        try container.encode(malformedJSON, forKey: .malformedJSON)
         try container.encode(records.map(\.id), forKey: .order)
     }
     /// Corpus resolution is transient. Loading revalidates structural fields and marks
     /// coordinates unvalidated until the caller supplies the currently selected Bible.
     public func resolving(using bible: Bible) -> Self {
+        if malformedJSON { return self }
         var result = Self(source: source, kind: kind, bible: bible)
         result.reorder(ids: records.map(\.id))
         return result
