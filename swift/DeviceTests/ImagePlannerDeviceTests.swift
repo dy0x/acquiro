@@ -1,4 +1,6 @@
 import AIKit
+import DictionaryKit
+import Foundation
 import ImageSearchKit
 import XCTest
 import UIKit
@@ -13,15 +15,15 @@ final class ImagePlannerDeviceTests: XCTestCase {
         }
     }
 
-    func testRealAppleImagePlannerUsesPlannedQueries() async throws {
+    func testRealAppleImagePlannerKeepsAConcreteSelectedSubject() async throws {
         guard AppleOnDeviceGenerator.availability.isAvailable else {
             throw XCTSkip("Enable Apple Intelligence and wait for the model to download on this phone.")
         }
         try await Self.waitForActiveTestHost()
-        for word in ["神", "神", "神", "羊"] {
+        for word in ["羊", "羊", "羊"] {
             let selection = AISelection(
-                selectedText: word, glosses: word == "神" ? ["God", "spirit"] : ["sheep"],
-                verseContext: word == "神" ? "起初，神创造天地。" : "耶和华是我的牧者，我必不至缺乏。", language: .chineseCUV)
+                selectedText: word, glosses: ["sheep"],
+                verseContext: "我是好牧人；好牧人为羊舍命。", language: .chineseCUV)
             let generator = RecordingImageGenerator()
             let lifecycle = Task {
                 for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
@@ -40,6 +42,28 @@ final class ImagePlannerDeviceTests: XCTestCase {
                 XCTFail("Real Apple model did not produce a planned query: \(report)")
                 continue
             }
+            XCTAssertTrue(query.text.lowercased().contains("sheep"), "The query must retain the selected sheep: \(report)")
+        }
+    }
+
+    /// Read the actual bundled dictionary, then assert the exact query passed to image search.
+    func testBundledGodSenseSearchesForTheChristianGod() async throws {
+        let index = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        let dictionary = try ChineseDictionary(indexURL: index)
+        for term in ["神", "上帝"] {
+            let word = try XCTUnwrap(ChineseWord(term))
+            let found = try await dictionary.lookup(word)
+            let entry = try XCTUnwrap(found)
+            let definition = WordDefinition(entry: entry, selectedText: term, inBible: true)
+            XCTAssertEqual(definition.glosses, ["God"])
+            let selection = AISelection(selectedText: term, reading: definition.reading, glosses: definition.glosses,
+                                        verseContext: "起初，\(term)创造天地。")
+            let lookup = ImageLookup(planner: ImageQueryPlanner(onDevice: AppleOnDeviceGenerator()), search: { _ in [] })
+            let result = try await lookup.run(selection)
+            XCTAssertEqual(result, .nothingFound(query: ImageSearchQuery("Christian God", kind: .planned)))
+            let attachment = XCTAttachment(string: "\(term): primary gloss \(definition.glosses), result \(result)")
+            attachment.lifetime = .keepAlways
+            add(attachment)
         }
     }
 

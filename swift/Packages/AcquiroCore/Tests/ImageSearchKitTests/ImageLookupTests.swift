@@ -113,3 +113,45 @@ private func lookup(
     #expect(loader.phase(for: slow) == .loading)
     #expect(loader.phase(for: fast) == .done(.noPicture))
 }
+
+/// The dictionary's primary biblical sense of 神 (also 上帝) is exactly "God".
+/// A syntactically valid action from the verse must never displace that selected meaning.
+private struct UnrelatedImageGenerator: AIOnDeviceGenerating {
+    func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        #"{"query":"hand-making"}"#
+    }
+}
+
+@Test(arguments: ["神", "上帝"])
+func theProperGodSenseSearchesForTheChristianGod(selectedText: String) async throws {
+    let log = SearchLog()
+    let lookup = ImageLookup(planner: ImageQueryPlanner(onDevice: UnrelatedImageGenerator()), search: { query in
+        log.queries.withLock { $0.append(query) }
+        return []
+    })
+    let selection = AISelection(selectedText: selectedText, glosses: ["God"], verseContext: "起初，\(selectedText)创造天地。")
+    #expect(try await lookup.run(selection) == .nothingFound(query: ImageSearchQuery("Christian God", kind: .planned)))
+    #expect(log.queries.withLock { $0 } == [ImageSearchQuery("Christian God", kind: .planned)])
+}
+
+private struct SenseImageGenerator: AIOnDeviceGenerating {
+    let query: String
+    func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: ["query": query]), as: UTF8.self)
+    }
+}
+
+/// A proper dictionary label must not overwrite a different sense or a transcript selection.
+@Test func biblicalGodAnchoringKeepsOtherSensesDistinct() async throws {
+    let cases: [(AISelection, String)] = [
+        (AISelection(selectedText: "圣灵", glosses: ["Holy Ghost", "Holy Spirit"], verseContext: "圣灵降临。"), "Holy Spirit"),
+        (AISelection(selectedText: "神", glosses: ["god; deity"], verseContext: "他们事奉别神。"), "other gods"),
+        (AISelection(selectedText: "神", glosses: ["God"], verseContext: "你不可有别的神。"), "other gods"),
+        (AISelection(selectedText: "神", glosses: ["spirit"], verseContext: "神是一个精神概念。", isTranscript: true), "human spirit"),
+        (AISelection(selectedText: "神", glosses: ["God"], verseContext: "他们谈起神。", isTranscript: true), "religious belief"),
+    ]
+    for (selection, expected) in cases {
+        let lookup = ImageLookup(planner: ImageQueryPlanner(onDevice: SenseImageGenerator(query: expected)), search: { _ in [] })
+        #expect(try await lookup.run(selection) == .nothingFound(query: ImageSearchQuery(expected, kind: .planned)))
+    }
+}
