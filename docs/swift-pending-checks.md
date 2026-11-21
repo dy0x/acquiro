@@ -6,6 +6,17 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Paragraph layout (slice 59, branch `swift-rewrite/59-paragraph-reading`, issue #75)
+Reader settings → Layout picks Verse or Paragraph. Block cutting and offsets are tested over every CUV chapter; nothing has been seen on a screen.
+- [ ] Switch to Paragraph: Genesis 1 reads as running text in a few blocks, with small raised verse numbers that do not end a line apart from their verse. Say if the block breaks feel wrong.
+- [ ] Close and reopen the app: Paragraph is still chosen and the same chapter opens. Switch back to Verse: Show English is as you left it.
+- [ ] In Paragraph, tap words in several verses, including the first and last words of a verse and words next to a number: the right word is marked, the sheet shows that verse as its context, Save verse saves that verse, and previous/next crosses verses.
+- [ ] Hold a word and slide across a verse number into the next verse and into the next block: the card follows.
+- [ ] Pinyin and Tone colouring on: readings sit over the right characters in every verse of a block, not shifted.
+- [ ] Save a verse in the sheet: its number turns the accent colour.
+- [ ] Search for a Chinese word and open a result: Paragraph scrolls to it with the match highlighted. Search for an English word: that chapter opens in the verse layout with the English match.
+- [ ] Psalm 119 and a large text size (Chinese at the top size, Pinyin on): scrolling is smooth and no block is blank.
+
 ### Listen (group E, slices 51–57)
 All Listen checks (transcription, recording while reading, transcript lookup, saved transcripts, translation, interruptions, long recordings) are in one list: [swift-gate-5.md](swift-gate-5.md).
 
