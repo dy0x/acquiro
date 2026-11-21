@@ -45,6 +45,9 @@ public struct TranscriptSegment: Equatable, Codable, Sendable {
 /// Reading is as forgiving as Dart's `TranscriptSession.fromMap`: a missing `segments` is
 /// empty and a missing `interrupted` is false. Dates with fractional seconds or an offset
 /// also read. Writing is as strict as the plugin's encoder.
+///
+/// Both dates are whole seconds, because that is all the file holds: the initializer and the
+/// decoder drop the fraction, so a session made with `Date()` equals the one read back.
 public struct TranscriptSession: Equatable, Codable, Sendable {
     /// The file name of a saved session is this UUID, so an id that is not one cannot exist.
     public let id: UUID
@@ -60,8 +63,8 @@ public struct TranscriptSession: Equatable, Codable, Sendable {
         self.id = id
         self.title = title
         self.locale = locale
-        self.startedAt = startedAt
-        self.endedAt = endedAt
+        self.startedAt = Self.wholeSeconds(startedAt)
+        self.endedAt = endedAt.map(Self.wholeSeconds)
         self.segments = segments
         self.interrupted = interrupted
     }
@@ -73,6 +76,23 @@ public struct TranscriptSession: Equatable, Codable, Sendable {
 
     /// The final segments, which are the ones that count as passages and the only ones saved.
     public var finalSegments: [TranscriptSegment] { segments.filter(\.isFinal) }
+
+    /// What the store saves: the same session with only its final segments.
+    public func keepingOnlyFinalSegments() -> TranscriptSession {
+        var result = self
+        result.segments = finalSegments
+        return result
+    }
+
+    /// The session closed at `date`. `interrupted` can only be turned on, so a session that
+    /// was already marked stays marked. This is how the store closes a session the app never
+    /// got to stop (Flutter: `interrupted = true`, `endedAt = now`).
+    public func ending(at date: Date, interrupted: Bool = false) -> TranscriptSession {
+        var result = self
+        result.endedAt = Self.wholeSeconds(date)
+        result.interrupted = self.interrupted || interrupted
+        return result
+    }
 
     /// Adds a segment, or replaces the provisional one with the same id. A final segment is
     /// never replaced: the session comes back unchanged. Segments stay in start order, and
@@ -104,9 +124,9 @@ public struct TranscriptSession: Equatable, Codable, Sendable {
         self.id = id
         title = try container.decode(String.self, forKey: .title)
         locale = try container.decode(TranscriptLocale.self, forKey: .locale)
-        startedAt = try Self.date(container, .startedAt, try container.decode(String.self, forKey: .startedAt))
+        startedAt = Self.wholeSeconds(try Self.date(container, .startedAt, try container.decode(String.self, forKey: .startedAt)))
         endedAt = try container.decodeIfPresent(String.self, forKey: .endedAt)
-            .map { try Self.date(container, .endedAt, $0) }
+            .map { Self.wholeSeconds(try Self.date(container, .endedAt, $0)) }
         segments = try container.decodeIfPresent([TranscriptSegment].self, forKey: .segments) ?? []
         interrupted = try container.decodeIfPresent(Bool.self, forKey: .interrupted) ?? false
     }
@@ -120,6 +140,11 @@ public struct TranscriptSession: Equatable, Codable, Sendable {
         try container.encodeIfPresent(endedAt.map { $0.formatted(Self.writeStyle) }, forKey: .endedAt)
         try container.encode(segments, forKey: .segments)
         try container.encode(interrupted, forKey: .interrupted)
+    }
+
+    /// The ISO 8601 writer drops the fraction, so this is what a save followed by a read gives.
+    private static func wholeSeconds(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
     }
 
     private static let writeStyle = Date.ISO8601FormatStyle()
