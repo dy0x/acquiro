@@ -91,7 +91,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Definition sheet.** The strip stays above the 45% detent and works there; the large detent covers it. The 360 pt bottom content margin under the sheet is unchanged. The hold card (`WordPeekLayer`) needs a top reserve equal to the strip height so it never lands under the chips.
 - **Recording accessory and tab bar.** No overlap. Both live at the bottom; the strip is at the top and does not hide when the tab bar minimizes.
 - **Chapter chevrons.** Unchanged. They hide on scroll down; the strip does not (see open questions).
-- **Paragraph mode.** The anchor is verse-based, so it works in both modes. In paragraph mode the top verse is the verse whose text starts the first visible line. Switching reading mode keeps the verse and resets the fraction to 0.
+- **Paragraph mode.** The anchor is verse-based, so it works in both modes. In paragraph mode the top verse is the first verse of the top paragraph block, or the anchored verse when it is inside that block (so switching back and forth does not drift), with fraction 0; restoring puts the block holding the verse at the top. Switching reading mode keeps the verse and resets the fraction to 0.
 - **Search results and saved verses.** These open in **Reading**, switching to it if a tab was active, so a jump from outside the reader never overwrites a pinned place. The search highlight belongs to Reading and clears on any switch.
 - **Passage picker and book list.** Inside the reader these are reading, so they move the active context.
 - **Leaving the reader.** Popping to the book list keeps the active context; choosing a chapter there moves it.
@@ -140,7 +140,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 
 - **Store.** `library.studyTabs.v2` (`UserDefaultsCodableStore<StudyTabs>`). Add it to `SwiftStoreKeys` and [swift-settings-keys.md](swift-settings-keys.md). Seed from v1 once, when v2 is absent; the app never writes v1.
 - **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约一 约二 约三 犹 启 (the bundled CUV names are 约翰一书 etc., so 一 rather than 壹). Check them against a printed CUV list.
-- **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and a new `ChapterPage` scroll report (`scrollPosition(id:anchor: .top)` on the verse IDs) feed `updateActivePlace`. Restoring reuses the `focusVerse` path with the fraction added.
+- **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and one top-row tracker (`VerseFrames`, row frames in the scroll content, used by both `ChapterPage` and `ParagraphPage`) feed `updateActivePlace`. Restoring goes through `AppModel.focus` (`ReaderFocus`: verse plus fraction), which replaced `focusVerse`; search results, saved verses, tab switches and the verse/paragraph layout switch all use it.
 - **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, move at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
 
 ## Owner decisions (2026-11-21)
