@@ -47,6 +47,8 @@ struct ChineseTextDecoration: Equatable {
     /// The selected word's UTF-16 range, painted with an accent wash and underline.
     var highlight: Range<Int>?
     var accent: UIColor = .tintColor
+    /// The fill behind the selected word, with its opacity; see `AccentWash`.
+    var accentWash: UIColor = .clear
     /// Search matches as UTF-16 ranges, painted behind the characters.
     var searchMatches: [Range<Int>] = []
     var searchColor: UIColor = .clear
@@ -317,13 +319,12 @@ final class ChineseTextView: UIView {
     /// An accent wash behind the word, reaching up over its pinyin, with a thin accent rule
     /// under the characters: the reader's selection mark, never a solid pill.
     private func drawHighlight(_ range: Range<Int>, labelHeight: CGFloat) {
-        let wash = decoration.accent.withAlphaComponent(decoration.darkPage ? 0.22 : 0.12)
         let line = decoration.accent.withAlphaComponent(0.5)
         for box in boxes(for: range) {
             let glyph = lines.glyphBand(in: box)
             let top = decoration.showPinyin ? glyph.minY - labelHeight - 4 : glyph.minY - 3
             let washRect = CGRect(x: box.minX - 2, y: top, width: box.width + 4, height: glyph.maxY + 4 - top)
-            wash.setFill()
+            decoration.accentWash.setFill()
             UIBezierPath(roundedRect: washRect, cornerRadius: 5).fill()
             line.setFill()
             UIBezierPath(roundedRect: CGRect(x: box.minX, y: glyph.maxY + 2, width: box.width, height: 1.5), cornerRadius: 0.75).fill()

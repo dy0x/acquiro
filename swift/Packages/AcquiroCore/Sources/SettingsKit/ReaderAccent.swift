@@ -6,12 +6,13 @@
 /// (say, after a downgrade) reads as the default accent and is not written back.
 ///
 /// The colour rule. An accent has two shades per page kind (light, sepia, dark/black):
-/// - `text` is what the reader paints: title, chapter numbers, control glyphs, and, at
-///   `AccentWash.opacity`, the selected-word and selected-chapter wash. It reaches 4.5:1
-///   on every surface it is drawn on (page, surface, divider, and its own wash), including
-///   the large passage title, so no large-text exception is used.
+/// - `text` is what the reader paints: title, chapter numbers, control glyphs, and the
+///   selected word's underline. It reaches 4.5:1 on the page, the surface and the accent
+///   wash drawn over the page (the divider colour is not a background it is drawn on), including the large passage title, so no
+///   large-text exception is used.
 /// - `swatch` is how the picker shows the choice. Classic and standard accents show their
 ///   text shade. A pastel always shows the pastel itself.
+/// - The wash behind the selected word and chapter is `AccentWash`.
 ///
 /// So a pastel is its own text colour on dark and black pages, where it reads well, and on
 /// light and sepia pages the text is a deepened, softer shade of the same hue: a pure pastel
@@ -86,10 +87,31 @@ extension ReaderAccent {
     }
 }
 
-/// The accent wash's opacity over the page: the selected word in the reader and lookup
-/// (painted in `ChineseVerseText`) and the selected chapter chip.
-public enum AccentWash {
-    public static func opacity(onDarkPage dark: Bool) -> Double { dark ? 0.22 : 0.12 }
+/// The wash behind the selected word in the reader and lookup, and the selected chapter
+/// chip: `color` painted at `opacity` over the page.
+///
+/// A pastel on a light or sepia page washes with the pastel itself, the colour its picker
+/// chip shows. Every other accent, and a pastel on a dark or black page, washes with its
+/// text shade, faint on light pages and stronger on dark ones.
+///
+/// The pastel opacities are the strongest that keep everything readable on the wash: each
+/// tone colour keeps at least the contrast it had on the faintest-reading text-shade wash of
+/// its page, and the accent text keeps 4.5:1. Sepia needs more than light because butter and
+/// the search match's gold sit close on cream: below about 0.68 a selected butter word looks
+/// like a search hit. SettingsKitTests check every accent on every page.
+public struct AccentWash: Equatable, Sendable {
+    public let color: SRGBColor
+    public let opacity: Double
+}
+
+extension ReaderAccent {
+    func wash(onDarkPage dark: Bool, sepia: Bool) -> AccentWash {
+        let shades = shades(onDarkPage: dark, sepia: sepia)
+        if family == .pastel && !dark {
+            return AccentWash(color: shades.swatch, opacity: sepia ? 0.7 : 0.4)
+        }
+        return AccentWash(color: shades.text, opacity: dark ? 0.22 : 0.12)
+    }
 }
 
 extension ReadingTheme {
@@ -101,10 +123,15 @@ extension ReadingTheme {
         self == .system ? nil : accent.shades(onDarkPage: isDarkPage, sepia: self == .sepia)
     }
 
+    /// The accent wash on this page, or nil for System (resolve the appearance first).
+    public func accentWash(_ accent: ReaderAccent) -> AccentWash? {
+        self == .system ? nil : accent.wash(onDarkPage: isDarkPage, sepia: self == .sepia)
+    }
+
     /// The selected-word wash as it shows on this page.
     public func selectionWash(_ accent: ReaderAccent) -> SRGBColor? {
-        guard let palette = palette(accent: accent) else { return nil }
-        return palette.accent.composited(opacity: AccentWash.opacity(onDarkPage: isDarkPage), over: palette.background)
+        guard let palette = palette(accent: accent), let wash = accentWash(accent) else { return nil }
+        return wash.color.composited(opacity: wash.opacity, over: palette.background)
     }
 
     /// The accent text's lowest contrast on the surfaces it is drawn on: the page, surface
