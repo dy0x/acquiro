@@ -9,9 +9,11 @@ Local Flutter commands default to `dev` through `default-flavor` in `pubspec.yam
 
 Both apps can coexist. Settings and bookmarks are separate; existing production data is not migrated into Dev. A local production install replaces the TestFlight installation because they share an identity.
 
-## Root scripts
+## Build scripts
 
-Run `./build-local` to install and launch the Dev release build on iPhone `00008150-000C09C92693401C`. It uses the Dev flavor so it can coexist with TestFlight.
+Swift development targets master. `scripts/build-local` builds and installs Swift Dev on a physical iPhone; `--build-only` skips installation. Root `build-local` and `swift/build-device` forward to it. The Flutter instructions below remain for reference and migration rehearsals.
+
+Run `./scripts/build-flutter-device` to install and launch the Dev release build on iPhone `00008150-000C09C92693401C`. It uses the Dev flavor so it can coexist with TestFlight.
 
 Run `./build-testflight` to build the production IPA. The build number defaults to today's date as `YYYYMMDD`. For a second upload on the same day, run `BUILD_NUMBER=YYYYMMDD.1 ./build-testflight` so the number stays higher than the first. The script does not upload the app. Check the version in `pubspec.yaml` before distribution.
 

@@ -8,7 +8,7 @@ The migration code is verified on the Mac with realistic fixtures. Nothing below
 
 ## Phase A: fill the Flutter Dev app with test data
 
-Claude installs the Flutter Dev build first (it uninstalls the Swift Dev build, then runs `./build-local`). Then, in **Acquiro Dev** on the phone:
+Claude installs the Flutter Dev build first (it uninstalls the Swift Dev build, then runs `./scripts/build-flutter-device`). Then, in **Acquiro Dev** on the phone:
 
 1. **Saved verses.** Hold Genesis 1:1, choose Save verse. Hold John 3:16, choose Save verse. Open More → Saved Verses to confirm both are there.
 2. **Search history.** Search for `grace`, then search for `光`.
