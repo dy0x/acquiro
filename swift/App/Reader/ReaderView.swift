@@ -64,31 +64,74 @@ struct ReaderView: View {
         }
     }
 
-    /// The location as two joined glass buttons, book then chapter, each opening the
-    /// passage sheet its own way. A title page names its book itself, so the bar is empty there.
+    /// The location as one glass capsule split into two buttons, book then chapter, each
+    /// opening the passage sheet its own way. A hairline between the halves shows that they
+    /// are separate buttons. One baseline runs through the whole capsule.
+    /// A title page names its book itself, so the bar is empty there.
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
         if case .chapter(let reference) = model.page {
-            ToolbarItemGroup(placement: .topBarLeading) {
-                Button {
-                    showPicker(PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: true))
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(reference.book.metadata.chineseName).font(typeface.font(size: bookNameSize)).fontWeight(.semibold)
+            let dividerDrop = chapterDividerDrop
+            ToolbarItem(placement: .topBarLeading) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    passageButton(trailingPadding: 10) {
+                        showPicker(PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: true))
+                    } label: {
+                        Text(reference.book.metadata.chineseName)
+                            .font(typeface.font(size: bookNameSize))
+                            .fontWeight(.semibold)
                         Text(reference.book.metadata.englishName)
                             .font(.footnote)
                             .foregroundStyle(colors.muted)
                     }
-                    .lineLimit(1)
+                    .accessibilityLabel("Book, \(reference.book.metadata.chineseName), \(reference.book.metadata.englishName)")
+                    Rectangle()
+                        .fill(colors.muted.opacity(0.35))
+                        .frame(width: 1, height: chapterDividerHeight)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - dividerDrop }
+                        .accessibilityHidden(true)
+                    passageButton(leadingPadding: 10) {
+                        showPicker(PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: false))
+                    } label: {
+                        Text("\(reference.number)")
+                            .font(typeface.font(size: bookNameSize))
+                            .fontWeight(.semibold)
+                            .monospacedDigit()
+                    }
+                    .accessibilityLabel("Chapter \(reference.number)")
                 }
-                .accessibilityLabel("Book, \(reference.book.metadata.chineseName), \(reference.book.metadata.englishName)")
-                Button {
-                    showPicker(PassagePickerRequest(book: reference.book, chapter: reference.number, focusBooks: false))
-                } label: {
-                    Text("\(reference.number)").fontWeight(.semibold).monospacedDigit()
-                }
-                .accessibilityLabel("Chapter \(reference.number)")
+                .lineLimit(1)
+                // A custom toolbar item is offered almost no width; without this the text
+                // shrinks to nothing.
+                .fixedSize()
+                // Fixed width cannot truncate, so cap the text size where the longest book,
+                // 帖撒罗尼迦前书 1 Thessalonians, still clears the settings button on a 375 pt iPhone.
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .padding(.horizontal, 6)
             }
         }
+    }
+
+    @ScaledMetric(relativeTo: .body) private var chapterDividerHeight = 18.0
+    /// How far the hairline reaches below the text baseline, so it sits centred on the glyphs.
+    @ScaledMetric(relativeTo: .body) private var chapterDividerDrop = 4.0
+
+    /// One half of the passage capsule, with a full-height hit area. Plain style, because the
+    /// toolbar's glass is the shared surface.
+    private func passageButton<Label: View>(
+        leadingPadding: CGFloat = 6,
+        trailingPadding: CGFloat = 6,
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) { label() }
+                .foregroundStyle(.tint)
+                .padding(.leading, leadingPadding)
+                .padding(.trailing, trailingPadding)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
