@@ -122,6 +122,8 @@ enum BibleRoute: Hashable {
     /// Word audio: the one speaker and the chosen Mandarin voice, shared by the definition
     /// sheet's pronounce button and More → Audio.
     let wordAudio: WordAudioPlayer
+    /// Listen: owned here, not by the tab, so a recording carries on when the user leaves Listen.
+    let listen = ListenModel()
     /// More → AI API, and what the definition sheet's AI tools will read. Read again after the
     /// import, which may bring the old app's AI choices across.
     let ai: AISettingsModel
@@ -205,6 +207,7 @@ enum BibleRoute: Hashable {
     /// The app came to the foreground. Reads the AI keys again: a launch while the phone was
     /// locked can leave them unreadable, and Apple Intelligence may have been turned on.
     func sceneBecameActive() {
+        Task { await listen.load() }
         ai.reload()
         ai.refreshOnDevice()
     }

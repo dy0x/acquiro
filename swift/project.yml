@@ -2,7 +2,9 @@ name: AcquiroSwift
 options:
   bundleIdPrefix: com.dyox
   deploymentTarget:
-    iOS: "26.0"
+    # 26.4 for Translation's preferredStrategy (Fluent), so no availability fallbacks are needed
+    # (docs/swift-listen.md, owner decision 1).
+    iOS: "26.4"
   createIntermediateGroups: true
 settings:
   base:
@@ -83,6 +85,8 @@ targets:
         product: WordAudioKit
       - package: AcquiroCore
         product: AIKit
+      - package: AcquiroCore
+        product: ListenKit
     info:
       path: App/Info.plist
       properties:
@@ -105,6 +109,12 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSApplicationQueriesSchemes:
           - plecoapi
+        # Listen: the prompt shows at the first Start, never at launch. Flutter's text. No speech
+        # recognition key: SpeechAnalyzer runs on the phone and does not use SFSpeechRecognizer.
+        NSMicrophoneUsageDescription: Acquiro uses the microphone to transcribe Chinese speech while you listen and look up words.
+        # Recording carries on with another app open or the screen locked, until Stop.
+        UIBackgroundModes:
+          - audio
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev
@@ -112,6 +122,17 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: NO
+  AcquiroUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Acquiro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev.uitests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Acquiro:
     build:
@@ -119,5 +140,9 @@ schemes:
         Acquiro: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - AcquiroUITests
     archive:
       config: Release
