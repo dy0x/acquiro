@@ -130,6 +130,8 @@ targets:
     sources:
       - DeviceTests
     dependencies:
+      - package: AcquiroCore
+        product: DictionaryKit
       - target: Acquiro
       - package: AcquiroCore
         product: AIKit
