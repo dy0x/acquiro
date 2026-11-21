@@ -37,6 +37,7 @@ struct StudyTabsStrip: View {
     @Environment(\.readerTypeface) private var typeface
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(ReaderNotice.self) private var notice
     @Namespace private var glass
     @ScaledMetric(relativeTo: .subheadline) private var labelSize = 15.0
     @ScaledMetric(relativeTo: .subheadline) private var chipHeight = 36.0
@@ -123,7 +124,9 @@ struct StudyTabsStrip: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            readingPinActions
             if !model.studyTabs.tabs.isEmpty {
+                Divider()
                 Button("Close All Tabs", systemImage: "xmark", role: .destructive) {
                     withAnimation { model.closeAllTabsWithFade() }
                 }
@@ -133,6 +136,29 @@ struct StudyTabsStrip: View {
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityIdentifier("studyTab.reading")
         .id(chipID(nil))
+    }
+
+    /// Pin Reading's own place, even while a different study tab is selected.
+    @ViewBuilder private var readingPinActions: some View {
+        if let place = model.studyTabs.active == nil ? model.currentPlace : model.readingPlace,
+           let chapter = place.chapter {
+            if let pinned = model.studyTabs.tab(book: place.bookAbbr, chapter: chapter) {
+                Button("Go to Pinned Tab", systemImage: "pin.fill") { model.switchContext(to: pinned.id) }
+            } else if model.studyTabs.isFull {
+                Menu("Replace Tab", systemImage: "pin") {
+                    ForEach(model.studyTabs.tabs) { tab in
+                        Button(tab.place.chineseTitle) {
+                            withAnimation { model.studyTabs.replace(tab.id, with: place) }
+                        }
+                    }
+                }
+            } else {
+                Button("Pin Current Chapter", systemImage: "pin") {
+                    let result = withAnimation { model.studyTabs.pin(place) }
+                    if case .pinned = result { notice.show("Pinned as a tab") }
+                }
+            }
+        }
     }
 
     private func tabChip(_ tab: StudyTab, index: Int) -> some View {
@@ -205,6 +231,7 @@ struct StudyTabsStrip: View {
                 Text(model.readingPlace?.chineseTitle ?? "Reading")
                 Text("Reading")
             }
+            readingPinActions
             Divider()
             ForEach(state.tabs) { tab in
                 Button { model.switchContext(to: tab.id) } label: {
