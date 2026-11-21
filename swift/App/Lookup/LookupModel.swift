@@ -195,23 +195,26 @@ struct PassageRevealRequest: Equatable {
 
     /// Handles a tap at `point` in a verse's text view. Returns false when the tap was not on
     /// a word and nothing was dismissed, so the row can do its own tap (reveal the English).
-    func tap(_ point: CGPoint, in view: ChineseTextView?, verse: Verse, chapter: Chapter?, segmented: SegmentedText?) -> Bool {
+    /// `offset` is where the verse's text starts in the view, which is not 0 in the
+    /// paragraph layout, where one view holds several verses.
+    func tap(_ point: CGPoint, in view: ChineseTextView?, verse: Verse, chapter: Chapter?, segmented: SegmentedText?,
+             offset: Int = 0) -> Bool {
         guard !suspended else { return false }
         guard let view else { return dismissIfPresented() }
         if let segmented {
-            let words = segmented.tokens.map(\.wordRange)
+            let words = Self.words(segmented, offset: offset)
             guard let index = view.wordIndex(at: point, in: words) else { return dismissIfPresented() }
             session.select(token: index, in: verse, chapter: chapter, segmented: segmented)
             requestReveal(verse.reference, for: view, at: point)
             return true
         }
         // Not segmented: the dictionary is opening, failed, or this verse is still in flight.
-        guard let offset = view.characterIndex(at: point),
-              let character = Self.character(in: verse.text, at: offset),
+        guard let index = view.characterIndex(at: point), index >= offset,
+              let character = Self.character(in: verse.text, at: index - offset),
               character.isHan else { return dismissIfPresented() }
         if isReady {
             session.lookUp(in: verse, chapter: chapter) { [weak view] segmented in
-                view?.wordIndex(at: point, in: segmented.tokens.map(\.wordRange))
+                view?.wordIndex(at: point, in: Self.words(segmented, offset: offset))
             }
         } else {
             session.select(WordSelection(verse: verse.reference, verseText: verse.text, range: character.range, text: character.text, entry: nil))
@@ -314,9 +317,10 @@ struct PassageRevealRequest: Equatable {
 
     /// The word with a dictionary entry at `point` in a verse's text view, for a hold.
     /// Nil on punctuation, on a word the dictionary lacks, and before the verse is segmented.
-    func heldWord(at point: CGPoint, in view: ChineseTextView, verse: Verse, segmented: SegmentedText?) -> WordSelection? {
+    func heldWord(at point: CGPoint, in view: ChineseTextView, verse: Verse, segmented: SegmentedText?,
+                  offset: Int = 0) -> WordSelection? {
         guard !suspended, let segmented,
-              let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return nil }
+              let index = view.wordIndex(at: point, in: Self.words(segmented, offset: offset)) else { return nil }
         let token = segmented.tokens[index]
         guard token.entry != nil else { return nil }
         return WordSelection(verse: verse.reference, verseText: verse.text, range: token.wordRange,
@@ -380,6 +384,11 @@ struct PassageRevealRequest: Equatable {
                 reveal = RevealRequest(verse: verse, id: revealCount)
             }
         }
+    }
+
+    /// A verse's word ranges where the verse starts `offset` into its text view.
+    private static func words(_ segmented: SegmentedText, offset: Int) -> [Range<Int>] {
+        segmented.tokens.map { ($0.wordRange.lowerBound + offset)..<($0.wordRange.upperBound + offset) }
     }
 
     /// The character at a UTF-16 offset, with its range.

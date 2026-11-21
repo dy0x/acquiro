@@ -1,4 +1,5 @@
 import BibleKit
+import SearchKit
 import SettingsKit
 import SwiftUI
 
@@ -60,8 +61,22 @@ struct ReaderView: View {
                 showPicker(PassagePickerRequest(book: book, chapter: nil, focusBooks: false))
             }
         case .chapter(let reference):
-            ChapterPage(chinese: library.chinese.chapter(reference)!, english: model.englishBibles)
+            let chinese = library.chinese.chapter(reference)!
+            if model.settings.readingMode == .paragraph && !searchMatchesOnlyEnglish(in: chinese) {
+                ParagraphPage(chinese: chinese)
+            } else {
+                ChapterPage(chinese: chinese, english: model.englishBibles)
+            }
         }
+    }
+
+    /// Whether the search result opened in this chapter matched its English but not its
+    /// Chinese. The paragraph layout has no English, so that chapter opens in the verse
+    /// layout to show the match, as in Flutter.
+    private func searchMatchesOnlyEnglish(in chapter: Chapter) -> Bool {
+        guard let scope = model.searchScope, scope.verse.chapter == chapter.reference,
+              let verse = chapter.verses.first(where: { $0.reference == scope.verse }) else { return false }
+        return scope.ranges(in: verse.text, of: verse.reference).isEmpty
     }
 
     /// The location as one glass capsule split into two buttons, book then chapter, each

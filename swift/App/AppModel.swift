@@ -101,11 +101,15 @@ enum BibleRoute: Hashable {
             guard page != oldValue else { return }
             chromeVisible = true
             lookup.clear()
+            topVerse = nil
             if case .chapter(let reference) = page { remember(reference) }
         }
     }
     /// A verse the reader should scroll to once its chapter is on screen.
     var focusVerse: VerseReference?
+    /// The verse at the top of the visible chapter, so a layout switch can keep the place.
+    /// Nothing draws from it, so scrolling does not redraw the reader.
+    @ObservationIgnored private var topVerse: VerseReference?
     /// The search match the reader highlights: the query, in the one verse opened from the
     /// results. Opening any other passage clears it.
     private(set) var searchScope: SearchMatchScope?
@@ -352,12 +356,26 @@ enum BibleRoute: Hashable {
         if visible != chromeVisible { chromeVisible = visible }
     }
 
+    /// Records the verses of the top row of a chapter page: one verse, or a paragraph
+    /// block. A verse already recorded inside that block is kept, so switching layouts
+    /// back and forth does not drift to the block's start. Pages beside the visible one in
+    /// the pager are ignored.
+    func readerScrolled(toRow verses: [VerseReference]) {
+        guard let first = verses.first, case .chapter(first.chapter) = page else { return }
+        if let topVerse, verses.contains(topVerse) { return }
+        topVerse = first
+    }
+
     /// Changes reader settings and saves the changed fields; the reader and every open
-    /// sheet update at once.
+    /// sheet update at once. A layout switch rebuilds the chapter's scroll view, so it is
+    /// sent back to the verse that was at the top.
     func updateSettings(_ change: (inout ReaderSettings) -> Void) {
         var edited = settings
         change(&edited)
         guard edited != settings else { return }
+        if edited.readingMode != settings.readingMode, let topVerse, case .chapter(topVerse.chapter) = page {
+            focusVerse = topVerse
+        }
         settings = edited
         store.save(edited)
     }
