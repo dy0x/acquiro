@@ -6,6 +6,16 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Images in word lookup (issue #79, branch `t3/swift-image-word-lookup`)
+More → AI API with AI Powered features on, then the Images section in the definition sheet. Planning, search, fallback and parsing are tested on the Mac, and the providers were tried live from the Mac ([swift-images.md](swift-images.md)); nothing has been seen on a screen and the Apple model's plans have not been seen.
+- [ ] Tap 羊, 羔羊, 牧人, 无花果, 橄榄, 饼, 灯, 十字架, 圣殿, 旷野, 方舟, 葡萄园, 鸽子, 荆棘, 神, 义 and a name such as 罗得 or 耶路撒冷, and open Images for each. Note the "Pictures for …" line and whether the pictures fit the verse; say which words gave poor pictures.
+- [ ] Thumbnails appear within a few seconds, the site name sits under each, and the grid scrolls smoothly with the sheet at both heights.
+- [ ] Tap a picture: it opens large; pinch and double-tap zoom and pan; Done and a swipe down close it. View source opens the page in a Safari sheet; Done returns to the picture.
+- [ ] Turn on Airplane Mode and open Images on a new word: the offline message with Retry. Turn it off and press Retry: pictures load.
+- [ ] With Apple Intelligence off (or on a phone without it), tap 羊 (plain meaning: pictures "from the dictionary meaning") and 罗得 (qualified: the "No picture search" message with the reason).
+- [ ] Step with previous and next while Images is open: each word gets its own pictures and an old word's never shows. Switch to AI and back: no long wait the second time.
+- [ ] Light, Sepia, Dark and Black pages and a large text size: the caption, site names, messages and buttons read clearly.
+
 ### Paragraph layout (slice 59, branch `swift-rewrite/59-paragraph-reading`, issue #75)
 Reader settings → Layout picks Verse or Paragraph. Block cutting and offsets are tested over every CUV chapter; nothing has been seen on a screen.
 - [ ] Switch to Paragraph: Genesis 1 reads as running text in a few blocks, with small raised verse numbers that do not end a line apart from their verse. Say if the block breaks feel wrong.
@@ -30,7 +40,7 @@ The lookup rules now run in Core; touch geometry and sheet presentation stay in 
 The phone has the gate 5 build from commit `4e6088c` (everything below, installed as Acquiro Dev; the TestFlight app is untouched).
 
 ### Built from the owner's round 1, to try on the phone
-Every fix from round 1 is built and installed. The sections below say what to look at. Owner decisions open: whether KJV readers should also get the three verses CUV and KJV number differently (Mark 9:44, 9:46, Romans 16:24 show mismatched English in the KJV today); Images (group D) yes or no.
+Every fix from round 1 is built and installed. The sections below say what to look at. Owner decisions open: whether KJV readers should also get the three verses CUV and KJV number differently (Mark 9:44, 9:46, Romans 16:24 show mismatched English in the KJV today). Images was decided by issue #79 (Bing first, then Wikipedia and Wikimedia).
 
 ### Pastel selection wash (slice 46, branch `swift-rewrite/46-pastel-wash`)
 With a pastel accent on Light and Sepia, the selected word and selected chapter are washed with the pastel itself (0.4 on Light, 0.7 on Sepia) instead of a faint deepened shade. Contrast is tested; nothing has been seen on a screen.

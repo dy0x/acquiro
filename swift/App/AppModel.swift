@@ -1,6 +1,7 @@
 import AIKit
 import BibleKit
 import Foundation
+import ImageSearchKit
 import LibraryKit
 import ListenKit
 import MigrationKit
@@ -183,8 +184,12 @@ enum BibleRoute: Hashable {
         transcript = TranscriptSettingsModel(store: extendedSettings, translator: AppleTranslator())
         ai = AISettingsModel(settings: extendedSettings, onDeviceStatus: { AppleOnDeviceGenerator.availability })
         // The app's one AI service, so its answer cache and shared requests cover every word.
-        let service = AIService(transport: URLSessionTransport(), keys: CredentialStoreKeys(), onDevice: AppleOnDeviceGenerator())
-        lookup = LookupModel(ai: ai, answers: AIAnswerLoader(service: service))
+        // Images plan their search with the same on-device model, so the two share its queue
+        // and never generate at once.
+        let onDevice = AppleOnDeviceGenerator()
+        let service = AIService(transport: URLSessionTransport(), keys: CredentialStoreKeys(), onDevice: onDevice)
+        let images = ImageLookup(planner: ImageQueryPlanner(onDevice: onDevice), service: ImageSearchService())
+        lookup = LookupModel(ai: ai, answers: AIAnswerLoader(service: service), images: ImageLookupLoader(lookup: images))
         makeMigration = migration
         // These settings only theme the loading screen. While the import from the Flutter app
         // could still change them, start from defaults; `loadIfNeeded` reads them after it.
