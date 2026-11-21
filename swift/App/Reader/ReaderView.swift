@@ -65,8 +65,8 @@ struct ReaderView: View {
     }
 
     /// The location as one glass capsule split into two buttons, book then chapter, each
-    /// opening the passage sheet its own way. A hairline and a chevron on each half show
-    /// that the halves are separate menus. One baseline runs through the whole capsule.
+    /// opening the passage sheet its own way. A hairline between the halves shows that they
+    /// are separate buttons. One baseline runs through the whole capsule.
     /// A title page names its book itself, so the bar is empty there.
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
         if case .chapter(let reference) = model.page {
@@ -100,6 +100,9 @@ struct ReaderView: View {
                     .accessibilityLabel("Chapter \(reference.number)")
                 }
                 .lineLimit(1)
+                // A custom toolbar item is offered almost no width; without this the text
+                // shrinks to nothing.
+                .fixedSize()
                 .padding(.horizontal, 6)
             }
         }
@@ -109,8 +112,8 @@ struct ReaderView: View {
     /// How far the hairline reaches below the text baseline, so it sits centred on the glyphs.
     @ScaledMetric(relativeTo: .body) private var chapterDividerDrop = 4.0
 
-    /// One half of the passage capsule: its label, then a small chevron, with a full-height
-    /// hit area. Plain style, because the toolbar's glass is the shared surface.
+    /// One half of the passage capsule, with a full-height hit area. Plain style, because the
+    /// toolbar's glass is the shared surface.
     private func passageButton<Label: View>(
         leadingPadding: CGFloat = 6,
         trailingPadding: CGFloat = 6,
@@ -118,12 +121,7 @@ struct ReaderView: View {
         @ViewBuilder label: () -> Label
     ) -> some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                label()
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(colors.muted)
-            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) { label() }
             .foregroundStyle(.tint)
             .padding(.leading, leadingPadding)
             .padding(.trailing, trailingPadding)
