@@ -112,12 +112,12 @@ public actor ImageQueryPlanner {
     var waitingCallers: Int { pending.values.reduce(0) { $0 + $1.waiters.count } }
 
     private static func generate(_ prompt: String, with onDevice: any AIOnDeviceGenerating) async throws -> String {
-        let response = try await onDevice.generate(prompt: prompt, locale: locale, maxTokens: maxTokens)
+        let response = try await onDevice.generateImageQuery(prompt: prompt, locale: locale, maxTokens: maxTokens)
         // A longer phrase is asked for once more, with the limit spelled out.
         if let query = (decode(response) as? [String: Any])?["query"] as? String,
            query.split(whereSeparator: \.isWhitespace).count > 3 {
             try Task.checkCancellation()
-            return try await onDevice.generate(prompt: prompt + "\n" + retryInstruction, locale: locale, maxTokens: maxTokens)
+            return try await onDevice.generateImageQuery(prompt: prompt + "\n" + retryInstruction, locale: locale, maxTokens: maxTokens)
         }
         return response
     }
