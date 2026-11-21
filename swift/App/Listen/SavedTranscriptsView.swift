@@ -184,6 +184,7 @@ struct SavedTranscriptScreen: View {
         }
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inline)
+        .transcriptSettingsButton(locale: loadedLocale)
         .toolbar {
             if case .loaded(let session) = phase {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -223,6 +224,10 @@ struct SavedTranscriptScreen: View {
             get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(deleteError ?? "") }
+    }
+
+    private var loadedLocale: TranscriptLocale? {
+        if case .loaded(let session) = phase { session.locale } else { nil }
     }
 
     private var title: String {
