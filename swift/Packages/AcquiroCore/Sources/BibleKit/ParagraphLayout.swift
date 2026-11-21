@@ -5,7 +5,7 @@
 /// ends a sentence once the block reaches `ParagraphLayout`'s target length, and before a
 /// verse that would take it past the limit. The limit keeps one block short enough to draw
 /// as a single view on a phone. Offsets are UTF-16, matching the text view.
-public struct ParagraphBlock: Sendable {
+public struct ParagraphBlock: Sendable, Identifiable {
     public let verses: [Verse]
     /// "1 太初…。 2 地是…。": each number is followed by a narrow no-break space, so it never
     /// ends a line apart from its verse, and verses are joined by a plain space.
@@ -40,6 +40,12 @@ public struct ParagraphBlock: Sendable {
     public func verseIndex(at offset: Int) -> Int? {
         guard offset >= 0, offset < text.utf16.count else { return nil }
         return numberRanges.lastIndex { $0.lowerBound <= offset }
+    }
+
+    /// The block's first and last verse numbers. A layout at another text size can start a
+    /// block at the same verse and end it elsewhere, so the first number alone does not name it.
+    public var id: ClosedRange<Int> {
+        (verses.first?.reference.number ?? 0)...(verses.last?.reference.number ?? 0)
     }
 
     /// The index of a verse in this block.
@@ -79,6 +85,11 @@ public enum ParagraphLayout {
         }
         if !current.isEmpty { blocks.append(ParagraphBlock(verses: current)) }
         return blocks
+    }
+
+    /// The block in `blocks` that holds `verse`.
+    public static func block(holding verse: VerseReference, in blocks: [ParagraphBlock]) -> ParagraphBlock? {
+        blocks.first { $0.index(of: verse) != nil }
     }
 
     static func endsSentence(_ text: String) -> Bool {
