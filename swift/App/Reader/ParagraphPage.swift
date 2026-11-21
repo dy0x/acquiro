@@ -40,7 +40,7 @@ struct ParagraphPage: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
             }
-            .onScrollTargetVisibilityChange(idType: ClosedRange<Int>.self) { ids in
+            .onScrollTargetVisibilityChange(idType: ClosedRange<Int>.self, threshold: 0.001) { ids in
                 // The top block's verses, kept for a switch to the verse layout.
                 guard let top = ids.min(by: { $0.lowerBound < $1.lowerBound }),
                       let block = blocks.first(where: { $0.id == top }) else { return }

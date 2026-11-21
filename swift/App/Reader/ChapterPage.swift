@@ -36,7 +36,7 @@ struct ChapterPage: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
             }
-            .onScrollTargetVisibilityChange(idType: Int.self) { numbers in
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.001) { numbers in
                 // The top verse, kept for a switch to the paragraph layout.
                 guard let top = numbers.min() else { return }
                 model.readerScrolled(toRow: chinese.verses.filter { $0.reference.number == top }.map(\.reference))
