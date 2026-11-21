@@ -121,6 +121,25 @@ Logic slices use Claude Sonnet 5.5 at high effort; UI slices use Claude Opus 5.5
 | 57 transcript-settings-ui | UI | Transcript settings sheet: font sizes, tone colouring, pinyin, English translation, translation quality, the readiness row with Download and Retry setup through `.translationTask`. The English line under each passage ("Translating…", errors). | 52, 56 |
 | 58 gate-5 | Gate | `swift/build-device` install; group E checks added to [swift-pending-checks.md](swift-pending-checks.md), drawn from [ios-transcription-testing.md](ios-transcription-testing.md) (permission denied, locales shown, airplane mode after setup, revisions not duplicated, Bible while recording, lock screen for ten minutes and a full lecture, call interruption, route change, force quit, delete, word audio during recording, translation download and offline). Left open for the owner. | all |
 
+### Slice 49 as built
+
+`TranscriptStore` and `importLegacySessions(from:)` (`ListenKit/TranscriptStore.swift`, `LegacyTranscriptImport.swift`) follow the row above. Where the build chose or differs from the plan:
+
+- **The caller picks the folder.** The store never builds `Application Support/...` itself, and `init` throws `legacyFolder` for a folder named `Transcripts` (any case), so the migration constraint is enforced and not just documented. The app passes `Application Support/Listen`.
+- **Backups.** The folder and files are left in device backups, per the owner decision below. A test pins that `isExcludedFromBackup` is not set; do not add it. Files keep Flutter's protection (`completeUntilFirstUserAuthentication`, atomic writes); the Mac cannot read protection back, so the test pins what the store asks for.
+- **Ids are `UUID`s.** The ported path-safety test cannot ask for `"../other"`; it checks that no such id can be made and that delete reaches nothing outside the folder. A file whose inner id differs from its name is not a session: `list()` skips it, `read` throws `unreadable`, and it is left on disk.
+- **Call the store off the main actor.** `init` and `list()` read and decode every session synchronously; with hundreds of long lectures that hitches the UI. Slices 50 and 52 must open it and list on a background task.
+- **`list()` is more forgiving than Flutter's.** Flutter's throws on the first bad file; this one skips it. It throws only when the folder cannot be listed.
+- **Whole seconds.** `TranscriptSession` drops the fraction from `startedAt` and `endedAt` in its initializer and decoder, because the file cannot hold it. A session made with `Date()` equals the one read back, so slice 50's tests can compare them. `ending(at:interrupted:)` and `keepingOnlyFinalSegments()` are the model's two new operations, used by the store and meant for slice 50's stop and save.
+- **Newest first** sorts by `startedAt`, then id, so equal starts are stable.
+
+The legacy copy, decided against the slice 48 review:
+
+- **Validation is decoding.** A file is copied when it is named `<UUID>.json`, decodes as `TranscriptSession` and holds the id in its name. This is not `TranscriptInventory`'s count (which ignores the inner id, empty locales, backwards ranges and zone-less dates, and calls a file with no `segments` or `interrupted` malformed). MigrationKit is unchanged; the "readable" count on the status screen can differ from what the copy takes. The report says why each file was skipped: `notASessionFile`, `alreadyPresent`, `previouslyImported`, `unreadable`, `malformed`, `idMismatch`.
+- **Bytes, not re-encoding.** The destination has the original bytes. The one exception is a session with no end time: it is closed as interrupted at the time of the copy, as the Flutter plugin would have done at its next open and as opening the store does, so it never shows as unfinished while nothing is recording.
+- **Never overwrites, and does not resurrect.** An existing Swift file is left alone. The ids copied are kept in `legacy-import.json` in the Listen folder (not a session; `list()` ignores it), so a transcript the owner deletes is not copied again at the next launch. Skipped files are not recorded and are looked at again, which also covers files unreadable before first unlock. If the record itself cannot be read, the worst case is one deleted session returning once.
+- **When to call it.** At launch after the store opens, with `Application Support/Transcripts`. A missing folder is an empty report, a folder that cannot be listed throws (try again next launch), and pointing it at the store's own folder throws `sameFolder`. Not wired into the app yet.
+
 48, 49, 50 and 56 can run in parallel once 48 lands. 53, 54 and 57 can run in parallel after 52.
 
 ### Risks
