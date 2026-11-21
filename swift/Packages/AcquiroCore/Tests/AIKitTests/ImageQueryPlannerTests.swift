@@ -149,3 +149,25 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
     #expect(try await [first, second] == ["open wooden door", "open wooden door"])
     #expect(generator.calls == 1)
 }
+
+/// Leaving one section must not fail an identical lookup that is still on screen.
+@Test func cancellingOneSharedPlanKeepsTheOtherCallerAndAReopenedSectionWorking() async throws {
+    let gate = Gate()
+    let generator = FakeGenerator { _, _ in
+        try await gate.wait()
+        return #"{"query":"garden path"}"#
+    }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    let first = Task { try await planner.plan(for: selection()) }
+    let second = Task { try await planner.plan(for: selection()) }
+    while await planner.waitingCallers < 2 { await Task.yield() }
+    first.cancel()
+    await #expect(throws: CancellationError.self) { try await first.value }
+    let reopened = Task { try await planner.plan(for: selection()) }
+    while await planner.waitingCallers < 2 { await Task.yield() }
+    await gate.open()
+    #expect(try await second.value == "garden path")
+    #expect(try await reopened.value == "garden path")
+    #expect(try await planner.plan(for: selection()) == "garden path")
+    #expect(generator.calls == 1)
+}

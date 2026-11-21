@@ -17,6 +17,8 @@ actor RemoteImageLoader {
     private let session: URLSession
     private var decoded: [Key: UIImage] = [:]
     private var order: [Key] = []
+    private var decodedBytes = 0
+    private static let decodedByteLimit = 32 * 1024 * 1024
 
     private struct Key: Hashable {
         let url: URL
@@ -40,15 +42,36 @@ actor RemoteImageLoader {
     func image(at url: URL, maxPixel: Int) async throws -> UIImage {
         let key = Key(url: url, maxPixel: maxPixel)
         if let image = decoded[key] { return image }
-        let (data, response) = try await session.data(from: url)
+        let (bytes, response) = try await session.bytes(for: URLRequest(url: url))
+        defer { bytes.task.cancel() }
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-              data.count <= Self.byteLimit else { throw Failure.unreadable }
+              response.expectedContentLength <= Int64(Self.byteLimit) else { throw Failure.unreadable }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < Self.byteLimit else { throw Failure.unreadable }
+            data.append(byte)
+        }
         try Task.checkCancellation()
         guard let image = Self.downsample(data, maxPixel: maxPixel) else { throw Failure.unreadable }
-        decoded[key] = image
-        order.append(key)
-        if order.count > 40 { decoded.removeValue(forKey: order.removeFirst()) }
+        // A suspended download may have been completed by another caller for the same key.
+        if let existing = decoded[key] { return existing }
+        let cost = Self.cost(of: image)
+        if cost <= Self.decodedByteLimit {
+            while decodedBytes + cost > Self.decodedByteLimit, !order.isEmpty {
+                if let removed = decoded.removeValue(forKey: order.removeFirst()) {
+                    decodedBytes -= Self.cost(of: removed)
+                }
+            }
+            decoded[key] = image
+            order.append(key)
+            decodedBytes += cost
+        }
         return image
+    }
+
+    private static func cost(of image: UIImage) -> Int {
+        guard let cgImage = image.cgImage else { return decodedByteLimit + 1 }
+        return cgImage.bytesPerRow * cgImage.height
     }
 
     private static func downsample(_ data: Data, maxPixel: Int) -> UIImage? {

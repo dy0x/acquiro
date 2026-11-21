@@ -15,8 +15,9 @@ public enum ImageQueryPlanError: Error, Sendable, Equatable {
 /// validation. Images always plan with the Apple model, whichever AI provider is chosen.
 ///
 /// Valid answers, a deliberate `null` included, are kept (128, as the AI answers are), and
-/// identical requests share one generation. Invalid answers and failures are not kept, so a
-/// retry asks again. Throws `ImageQueryPlanError`, whatever the model throws, or
+/// identical requests share one generation. Cancelling a caller leaves the others running;
+/// cancelling the last caller stops the generation and allows an immediate fresh request.
+/// Invalid answers and failures are not kept, so a retry asks again. Throws `ImageQueryPlanError`, whatever the model throws, or
 /// `CancellationError` when the calling task is cancelled.
 public actor ImageQueryPlanner {
     public static let maxTokens = 64
@@ -24,7 +25,13 @@ public actor ImageQueryPlanner {
 
     private let onDevice: any AIOnDeviceGenerating
     private var cache = AIResultCache()
-    private var pending: [AIRequestKey: (id: Int, task: Task<String, any Error>)] = [:]
+    private struct Flight {
+        let id: Int
+        var task: Task<Void, Never>?
+        var waiters: [Int: CheckedContinuation<String, any Error>]
+    }
+
+    private var pending: [AIRequestKey: Flight] = [:]
     private var nextID = 0
 
     public init(onDevice: any AIOnDeviceGenerating) {
@@ -41,29 +48,68 @@ public actor ImageQueryPlanner {
         let prompt = Self.prompt(for: selection)
         let key = AIRequestKey(provider: "apple-image-query-v1", model: "", task: "image", language: "", prompt: prompt)
         if let cached = cache.answer(for: key) { return try Self.validate(cached) }
-        let flight: (id: Int, task: Task<String, any Error>)
-        if let running = pending[key] {
-            flight = running
+        let waiter = nextID
+        nextID += 1
+        let response = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                join(key, waiter: waiter, continuation: continuation, prompt: prompt)
+            }
+        } onCancel: {
+            Task { await self.leave(key, waiter: waiter) }
+        }
+        try Task.checkCancellation()
+        return try Self.validate(response)
+    }
+
+    private func join(
+        _ key: AIRequestKey, waiter: Int, continuation: CheckedContinuation<String, any Error>, prompt: String
+    ) {
+        guard !Task.isCancelled else {
+            continuation.resume(throwing: CancellationError())
+            return
+        }
+        if pending[key] != nil {
+            pending[key]?.waiters[waiter] = continuation
+            return
+        }
+        let id = nextID
+        nextID += 1
+        let onDevice = onDevice
+        var flight = Flight(id: id, task: nil, waiters: [waiter: continuation])
+        flight.task = Task {
+            let result: Result<String, any Error>
+            do { result = .success(try await Self.generate(prompt, with: onDevice)) }
+            catch { result = .failure(error) }
+            self.finish(key, id: id, result: result)
+        }
+        pending[key] = flight
+    }
+
+    private func finish(_ key: AIRequestKey, id: Int, result: Result<String, any Error>) {
+        guard let flight = pending[key], flight.id == id else { return }
+        pending[key] = nil
+        if case .success(let response) = result {
+            do {
+                _ = try Self.validate(response)
+                cache.store(response, for: key)
+            } catch { /* Invalid answers are returned to callers but never cached. */ }
+        }
+        for continuation in flight.waiters.values { continuation.resume(with: result) }
+    }
+
+    private func leave(_ key: AIRequestKey, waiter: Int) {
+        guard var flight = pending[key], let continuation = flight.waiters.removeValue(forKey: waiter) else { return }
+        continuation.resume(throwing: CancellationError())
+        if flight.waiters.isEmpty {
+            flight.task?.cancel()
+            pending[key] = nil
         } else {
-            let onDevice = onDevice
-            let task = Task { try await Self.generate(prompt, with: onDevice) }
-            flight = (nextID, task)
-            nextID += 1
             pending[key] = flight
         }
-        let response: String
-        do {
-            response = try await withTaskCancellationHandler { try await flight.task.value } onCancel: { flight.task.cancel() }
-        } catch {
-            if pending[key]?.id == flight.id { pending[key] = nil }
-            if Task.isCancelled { throw CancellationError() }
-            throw error
-        }
-        if pending[key]?.id == flight.id { pending[key] = nil }
-        let query = try Self.validate(response)
-        cache.store(response, for: key)
-        return query
     }
+
+    /// Synchronizes cancellation tests without relying on scheduling delays.
+    var waitingCallers: Int { pending.values.reduce(0) { $0 + $1.waiters.count } }
 
     private static func generate(_ prompt: String, with onDevice: any AIOnDeviceGenerating) async throws -> String {
         let response = try await onDevice.generate(prompt: prompt, locale: locale, maxTokens: maxTokens)
@@ -99,11 +145,9 @@ public actor ImageQueryPlanner {
         if value is NSNull { return nil }
         guard let query = value as? String, !query.isEmpty, query.utf16.count <= 80,
               query.split(separator: " ", omittingEmptySubsequences: false).count <= 3,
-              query.wholeMatch(of: queryPattern) != nil else { throw .invalidResponse }
+              query.wholeMatch(of: /[A-Za-z]+(?:['-][A-Za-z]+)*(?: [A-Za-z]+(?:['-][A-Za-z]+)*)*/) != nil else { throw .invalidResponse }
         return query
     }
-
-    nonisolated(unsafe) private static let queryPattern = /[A-Za-z]+(?:['-][A-Za-z]+)*(?: [A-Za-z]+(?:['-][A-Za-z]+)*)*/
 
     private static func decode(_ response: String) -> Any? {
         // A bare number or string is valid JSON, but never a valid answer.
