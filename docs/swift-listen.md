@@ -89,7 +89,7 @@ Listen uses no third-party package. Flutter's pieces map like this:
 | Word audio | `WordAudioKit` (voices, `WordSpeaker` protocol, `WordAudioPlayer`, Flutter's messages), `swift/App/Audio/AVSpeechWordSpeaker.swift`, the pronounce button, More → Audio (`swift/App/More/AudioSettingsView.swift`) | Complete. Nothing to add for Listen. |
 | Audio session | `swift/App/Audio/WordAudioSession.swift` | The comment already reserves this file as the one owner of `AVAudioSession`, and it already leaves a `playAndRecord` session alone. Listen should take it over as the single coordinator so tapping the pronounce button during a recording does not end it. |
 | Tabs | `swift/App/Shell/AppShell.swift` | `AppTab` says Listen goes before More. |
-| Transcript settings | `SettingsKit/ExtendedSettings.swift` | Stored values and decoding exist; setters do not. |
+| Transcript settings | `SettingsKit/ExtendedSettings.swift` | Stored values and decoding exist; setters do not. (Since built: `TranscriptSettingsEditor`, slice 48; `TranscriptSettingsModel` and the sheet, slice 57.) |
 | Legacy transcripts | `MigrationKit/TranscriptInventory.swift` | Validates the Flutter format in place. The decoder struct is private and can serve as the model for the real one. |
 | Lookup | `swift/App/Lookup/LookupModel.swift`, `DefinitionSheet.swift`, `WordPeekCard.swift` | Segmentation, the sheet, and hold-to-peek are reusable, but `WordSelection` requires a `VerseReference` and `verseText`. It needs a source that can be a verse or a transcript passage. |
 | AI | `AIKit/AITypes.swift:35-59`, `AIPrompt.swift:79-81` | `isTranscript` and the "spoken Mandarin" prompt are already ported. |

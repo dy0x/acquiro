@@ -2,6 +2,7 @@ import AIKit
 import BibleKit
 import Foundation
 import LibraryKit
+import ListenKit
 import MigrationKit
 import Observation
 import SearchKit
@@ -124,9 +125,9 @@ enum BibleRoute: Hashable {
     let wordAudio: WordAudioPlayer
     /// Listen: owned here, not by the tab, so a recording carries on when the user leaves Listen.
     let listen = ListenModel()
-    /// The transcript's text settings (size, pinyin, tone colouring). Read after the import,
-    /// which may bring the old app's choices across; the settings sheet comes in slice 57.
-    private(set) var transcriptSettings = ExtendedSettings()
+    /// Transcript settings and on-device translation, applied live. Read again after the
+    /// import, which may bring the old app's choices across.
+    let transcript: TranscriptSettingsModel
     /// More → AI API, and what the definition sheet's AI tools will read. Read again after the
     /// import, which may bring the old app's AI choices across.
     let ai: AISettingsModel
@@ -160,6 +161,7 @@ enum BibleRoute: Hashable {
         self.extendedSettings = extendedSettings
         // Read again after the import, which may bring the old app's voice across.
         wordAudio = WordAudioPlayer(speaker: speaker, store: extendedSettings)
+        transcript = TranscriptSettingsModel(store: extendedSettings, translator: AppleTranslator())
         ai = AISettingsModel(settings: extendedSettings, onDeviceStatus: { AppleOnDeviceGenerator.availability })
         // The app's one AI service, so its answer cache and shared requests cover every word.
         let service = AIService(transport: URLSessionTransport(), keys: CredentialStoreKeys(), onDevice: AppleOnDeviceGenerator())
@@ -190,7 +192,7 @@ enum BibleRoute: Hashable {
             settings = store.load()
             wordAudio.reloadSavedVoice()
             ai.reload()
-            transcriptSettings = ((try? extendedSettings.load()) ?? nil) ?? ExtendedSettings()
+            await transcript.reload()
             englishVersion = storedEnglishVersion()
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
