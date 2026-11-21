@@ -16,6 +16,7 @@ struct AppShell: View {
 
     var body: some View {
         @Bindable var model = model
+        let recording = model.listen.recordingBar(onListenTab: model.tab == .listen)
         TabView(selection: $model.tab) {
             Tab("Bible", systemImage: "book", value: AppTab.bible) {
                 BibleTab()
@@ -32,6 +33,9 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory(isEnabled: recording != nil) {
+            if let recording { RecordingAccessory(bar: recording) }
+        }
         .modifier(ReaderTheming(settings: model.settings))
         .windowAppearance(model.settings.theme)
         .onChange(of: scenePhase) { if scenePhase == .active { model.sceneBecameActive() } }
