@@ -49,6 +49,71 @@ final class ListenUITests: XCTestCase {
         capture("Completed transcript")
     }
 
+    /// Issue 70: the recording bar on other tabs, recording kept while the app is in the background,
+    /// Return to transcript, and Stop from the bar.
+    @MainActor func testRecordingBarAndBackground() throws {
+        let app = try launchAndStartRecording()
+        app.tabBars.buttons["Bible"].tap()
+        let returnButton = app.buttons["recording.return"]
+        XCTAssertTrue(returnButton.waitForExistence(timeout: 10), "No recording bar: \(app.debugDescription)")
+        XCTAssertTrue(returnButton.label.contains("Listening"), returnButton.label)
+        capture("Recording bar on Bible")
+
+        // The background audio mode keeps capture running with another app in front.
+        XCUIDevice.shared.press(.home)
+        wait(seconds: 20)
+        app.activate()
+        XCTAssertTrue(returnButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(returnButton.label.contains("Listening"), "Recording ended in the background: \(returnButton.label)")
+
+        returnButton.tap()
+        XCTAssertTrue(app.buttons["listen.stop"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["recording.return"].exists, "The bar must hide on Listen")
+        capture("Returned to transcript")
+
+        app.tabBars.buttons["Search"].tap()
+        let stop = app.buttons["recording.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        XCTAssertTrue(waitForDisappearance(of: app.buttons["recording.return"], timeout: 25))
+        app.tabBars.buttons["Listen"].tap()
+        XCTAssertTrue(app.buttons["New session"].waitForExistence(timeout: 10))
+        capture("Stopped from the bar")
+    }
+
+    @MainActor private func launchAndStartRecording() throws -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        addTeardownBlock { @MainActor in
+            for id in ["listen.stop", "recording.stop"] where app.buttons[id].exists { app.buttons[id].tap() }
+        }
+        addUIInterruptionMonitor(withDescription: "Microphone permission") { alert in
+            for title in ["Allow", "OK"] where alert.buttons[title].exists { alert.buttons[title].tap(); return true }
+            return false
+        }
+        app.tabBars.buttons["Listen"].tap()
+        let start = app.buttons["listen.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        start.tap()
+        app.tap()
+        XCTAssertTrue(app.buttons["listen.pauseResume"].waitForExistence(timeout: 180),
+                      "Model preparation or microphone start failed: \(app.debugDescription)")
+        wait(seconds: 3)
+        return app
+    }
+
+    @MainActor private func wait(seconds: TimeInterval) {
+        let pause = XCTestExpectation(description: "Wait")
+        pause.isInverted = true
+        _ = XCTWaiter.wait(for: [pause], timeout: seconds)
+    }
+
+    @MainActor private func waitForDisappearance(of element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter.wait(for: [gone], timeout: timeout) == .completed
+    }
+
     @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
