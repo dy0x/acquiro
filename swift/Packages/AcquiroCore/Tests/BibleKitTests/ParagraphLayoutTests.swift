@@ -57,3 +57,30 @@ private func utf16(_ text: String, _ range: Range<Int>) -> String {
     #expect(ParagraphLayout.endsSentence("他说：「要有光。」"))
     #expect(!ParagraphLayout.endsSentence("神说："))
 }
+
+/// Psalm 119 at the sizes the reader uses: the reader names each block by its verses and
+/// finds a verse's block to keep the place across a layout or size change. Some blocks start
+/// at the same verse but end elsewhere at another size, which is why the first verse alone
+/// cannot name a block's view: its segmented words would belong to other verses.
+@Test func paragraphBlocksAreNamedByTheirVersesAcrossSizes() throws {
+    let bible = try bundledCUV()
+    let reference = try #require(bible.chapterReference(book: .ps, number: 119))
+    let psalm = try #require(bible.chapter(reference))
+    let small = ParagraphLayout.blocks(for: psalm, target: 150, limit: 400)
+    let large = ParagraphLayout.blocks(for: psalm, target: 60, limit: 120)
+    for blocks in [small, large] {
+        #expect(Set(blocks.map(\.id)).count == blocks.count)
+        for block in blocks {
+            #expect(block.id == block.verses.first!.reference.number...block.verses.last!.reference.number)
+        }
+        for verse in psalm.verses {
+            let block = try #require(ParagraphLayout.block(holding: verse.reference, in: blocks))
+            #expect(block.id.contains(verse.reference.number))
+        }
+    }
+    let largeByFirst = Dictionary(uniqueKeysWithValues: large.map { ($0.id.lowerBound, $0) })
+    let sharedStartsEndingApart = small.filter { block in
+        largeByFirst[block.id.lowerBound].map { $0.id != block.id } ?? false
+    }
+    #expect(!sharedStartsEndingApart.isEmpty)
+}

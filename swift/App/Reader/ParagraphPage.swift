@@ -20,11 +20,14 @@ struct ParagraphPage: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: lineHeight * 0.35) {
-                    ForEach(blocks, id: \.firstNumber) { block in
+                    // Named by their verses, so a block cut differently at another text size
+                    // is a new view with fresh state.
+                    ForEach(blocks) { block in
                         LookupParagraphText(block: block, pointSize: chineseSize, lineHeight: lineHeight)
-                            .id(block.firstNumber)
+                            .id(block.id)
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -37,14 +40,20 @@ struct ParagraphPage: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
             }
+            .onScrollTargetVisibilityChange(idType: ClosedRange<Int>.self) { ids in
+                // The top block's verses, kept for a switch to the verse layout.
+                guard let top = ids.min(by: { $0.lowerBound < $1.lowerBound }),
+                      let block = blocks.first(where: { $0.id == top }) else { return }
+                model.readerScrolled(toRow: block.verses.map(\.reference))
+            }
             .onChange(of: model.lookup.reveal) { _, request in
                 guard let request, request.verse.chapter == chinese.reference,
-                      let id = Self.block(holding: request.verse, in: blocks) else { return }
+                      let id = ParagraphLayout.block(holding: request.verse, in: blocks)?.id else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             .task(id: model.focusVerse) {
                 guard let focus = model.focusVerse, focus.chapter == chinese.reference else { return }
-                if let id = Self.block(holding: focus, in: blocks) { proxy.scrollTo(id, anchor: .top) }
+                if let id = ParagraphLayout.block(holding: focus, in: blocks)?.id { proxy.scrollTo(id, anchor: .top) }
                 model.focusVerse = nil
             }
         }
@@ -58,13 +67,4 @@ struct ParagraphPage: View {
         let limit = min(400, lines * perLine)
         return ParagraphLayout.blocks(for: chapter, target: min(150, limit / 2), limit: limit)
     }
-
-    private static func block(holding verse: VerseReference, in blocks: [ParagraphBlock]) -> Int? {
-        blocks.first { $0.index(of: verse) != nil }?.firstNumber
-    }
-}
-
-extension ParagraphBlock {
-    /// The first verse's number, which names the block on its page.
-    var firstNumber: Int { verses.first?.reference.number ?? 0 }
 }
