@@ -6,6 +6,13 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Transcript translation core (slice 56, branch `swift-rewrite/56-translation-core`, not installed)
+`AppleTranslator` has no UI until slice 57, so these are checked with that build. Host tests cover the queue and readiness logic.
+- [ ] Before setup: the status row says "Chinese–English download required." and a passage shows the download message, not a crash.
+- [ ] Download through Apple's prompt; cancelling it says "Setup cancelled…". After setup, passages already on screen translate without restarting the app.
+- [ ] Airplane mode after setup: Simplified (zh-CN) and Traditional (zh-TW) passages both translate.
+- [ ] Fast and Fluent both translate; Fluent with Apple Intelligence off still gives English.
+
 ### Word lookup coordination (not installed)
 The lookup rules now run in Core; touch geometry and sheet presentation stay in the app. Host tests cover delayed taps, dismissal, suspension and chapter changes, shared segmentation, and previous/next after cache eviction. A device build still needs these checks:
 - [ ] Tap words near punctuation and at line breaks: the same word is selected as before, with its highlight, definition and pinyin.

@@ -47,8 +47,8 @@ let package = Package(
         .testTarget(name: "WordAudioKitTests", dependencies: ["WordAudioKit", "SettingsKit"]),
         .target(name: "AIKit", dependencies: ["SettingsKit", "CredentialsKit"]),
         .testTarget(name: "AIKitTests", dependencies: ["AIKit", "SettingsKit", "CredentialsKit"], resources: [.copy("Fixtures")]),
-        .target(name: "ListenKit"),
-        .testTarget(name: "ListenKitTests", dependencies: ["ListenKit"], resources: [.copy("Fixtures")]),
+        .target(name: "ListenKit", dependencies: ["SettingsKit"]),
+        .testTarget(name: "ListenKitTests", dependencies: ["ListenKit", "SettingsKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit", "BibleKit"], resources: [.copy("Fixtures")]),
     ]
 )
