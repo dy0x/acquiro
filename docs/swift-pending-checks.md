@@ -101,6 +101,18 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 - [ ] A failed Examples shows "Could not generate example sentences." with a Retry button and no advice to switch tabs. Retry asks again and, when it works, shows the sentences. (Hard to cause on purpose: try many words in a row until one fails.)
 - [ ] Examples with a cloud provider and a throwaway key: a failure to parse shows Retry and does not ask again by itself (the provider's usage page shows one request per tap).
 
+### Look up words in Listen transcripts (slice 53, branch `swift-rewrite/53-transcript-lookup`)
+Nothing here has been seen on a screen. Needs the Listen tab working with real speech.
+- [ ] While listening, tap a Chinese word in the transcript: the definition sheet opens for that word, with "TRANSCRIPT · m:ss" above the passage and no Save verse button and no previous or next word arrows.
+- [ ] Hold a transcript word: the small dictionary popup shows and follows the finger across words, as in the reader. Lifting the finger does not open the sheet.
+- [ ] Tap a word in text that is still being revised (grey): it looks up, and the transcript keeps updating without losing the sheet.
+- [ ] Opening the sheet stops the transcript following new speech; "Return to live" closes the sheet and jumps to the newest text.
+- [ ] A word tapped low on the screen scrolls up so the sheet does not cover it.
+- [ ] AI section on a transcript word (Explain, Sentence): the answer talks about spoken Mandarin and uses only the tapped passage, not the whole session.
+- [ ] A stopped session (still on screen after Stop and save): tapping and holding words still work.
+- [ ] Back in the Bible tab, word lookup, Save verse and the arrows work as before, and the transcript's sheet never appears there (or the reader's on Listen).
+- [ ] Dark mode and a reader theme: the word mark, pinyin and tone colours are readable on the Listen screen.
+
 ### Still to try
 - [ ] Examples tool on several words with Apple on-device: it should answer the first time (it failed once, then worked). Slice 41 changes this.
 - [ ] The Characters tab: the owner found a problem with a character while stepping through words (the 有 in 要有: slice 45 fixes it). Say if any other character looks wrong.

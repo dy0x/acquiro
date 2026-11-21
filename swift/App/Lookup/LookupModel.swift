@@ -3,6 +3,7 @@ import BibleKit
 import ComponentsKit
 import DictionaryKit
 import Foundation
+import ListenKit
 import LookupKit
 import Observation
 import SettingsKit
@@ -10,6 +11,12 @@ import UIKit
 
 struct RevealRequest: Equatable {
     let verse: VerseReference
+    let id: Int
+}
+
+/// Asks the transcript to scroll a passage clear of the sheet, as `RevealRequest` does a verse.
+struct PassageRevealRequest: Equatable {
+    let passageID: String
     let id: Int
 }
 
@@ -37,6 +44,8 @@ struct RevealRequest: Equatable {
     /// Asks the chapter page to scroll a verse clear of the sheet. The counter makes a
     /// repeated request for the same verse still count as a change.
     private(set) var reveal: RevealRequest?
+    /// The same for a transcript passage.
+    private(set) var passageReveal: PassageRevealRequest?
     var canSelectPrevious: Bool { session.canSelectPrevious }
     var canSelectNext: Bool { session.canSelectNext }
     /// The section the sheet shows and the ones it offers. Opening the sheet goes back to
@@ -241,6 +250,66 @@ struct RevealRequest: Equatable {
     func selectPrevious() { step(by: -1) }
     func selectNext() { step(by: 1) }
 
+    // MARK: Transcript
+
+    /// A transcript passage cut into words, shared by every view of the same text.
+    func segmented(passage text: String) async -> SegmentedText? {
+        await session.segmented(text: text)
+    }
+
+    /// `tap(_:in:verse:chapter:segmented:)` for a word in a Listen transcript passage. The
+    /// selection carries only that passage as its context.
+    func tap(_ point: CGPoint, in view: ChineseTextView?, passage: TranscriptSegment, session id: UUID,
+             segmented: SegmentedText?) -> Bool {
+        guard !suspended else { return false }
+        guard let view else { return dismissIfPresented() }
+        if let segmented {
+            guard let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return dismissIfPresented() }
+            let token = segmented.tokens[index]
+            session.select(WordSelection(passage: passage, session: id, range: token.wordRange, entry: token.entry))
+            requestReveal(passage.id, for: view, at: point)
+            return true
+        }
+        guard let offset = view.characterIndex(at: point),
+              let character = Self.character(in: passage.text, at: offset),
+              character.isHan else { return dismissIfPresented() }
+        if isReady {
+            session.lookUp(text: passage.text, tokenAt: { [weak view] segmented in
+                view?.wordIndex(at: point, in: segmented.tokens.map(\.wordRange))
+            }, selection: { segmented, index in
+                WordSelection(passage: passage, session: id, range: segmented.tokens[index].wordRange,
+                              entry: segmented.tokens[index].entry)
+            })
+        } else {
+            session.select(WordSelection(passage: passage, session: id, range: character.range, entry: nil))
+        }
+        requestReveal(passage.id, for: view, at: point)
+        return true
+    }
+
+    /// `heldWord(at:in:verse:segmented:)` for a transcript passage.
+    func heldWord(at point: CGPoint, in view: ChineseTextView, passage: TranscriptSegment, session id: UUID,
+                  segmented: SegmentedText?) -> WordSelection? {
+        guard !suspended, let segmented,
+              let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return nil }
+        let token = segmented.tokens[index]
+        guard token.entry != nil else { return nil }
+        return WordSelection(passage: passage, session: id, range: token.wordRange, entry: token.entry)
+    }
+
+    /// Selects a passage word directly, for its accessibility actions.
+    func lookUp(token index: Int, in passage: TranscriptSegment, session id: UUID, segmented: SegmentedText) {
+        guard segmented.tokens.indices.contains(index) else { return }
+        let token = segmented.tokens[index]
+        session.select(WordSelection(passage: passage, session: id, range: token.wordRange, entry: token.entry))
+    }
+
+    private func requestReveal(_ passageID: String, for view: UIView, at point: CGPoint) {
+        guard let window = view.window, view.convert(point, to: window).y > window.bounds.height * 0.5 else { return }
+        revealCount += 1
+        passageReveal = PassageRevealRequest(passageID: passageID, id: revealCount)
+    }
+
     // MARK: Hold
 
     /// The word with a dictionary entry at `point` in a verse's text view, for a hold.
@@ -289,7 +358,7 @@ struct RevealRequest: Equatable {
     @discardableResult private func publish(_ change: PeekHoldChange) -> PeekHoldChange {
         if peekWord != hold.word {
             peekWord = hold.word
-            peekDefinition = hold.word?.entry.map { WordDefinition(entry: $0, selectedText: hold.word?.text ?? "", inBible: true) }
+            peekDefinition = hold.word.flatMap { word in word.entry.map { WordDefinition(entry: $0, selectedText: word.text, inBible: word.inBible) } }
         }
         return change
     }
@@ -306,9 +375,9 @@ struct RevealRequest: Equatable {
         let work = session.step(by: delta)
         Task {
             guard let selected = await work.value else { return }
-            if selected.verse != previous {
+            if let verse = selected.verse, verse != previous {
                 revealCount += 1
-                reveal = RevealRequest(verse: selected.verse, id: revealCount)
+                reveal = RevealRequest(verse: verse, id: revealCount)
             }
         }
     }
