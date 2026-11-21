@@ -136,29 +136,37 @@ struct StudyTabsStrip: View {
 
     private func tabChip(_ tab: StudyTab, index: Int) -> some View {
         let isActive = model.studyTabs.active == tab.id
-        return Button {
-            // Tapping the active chip does nothing; its close button is the only action on it.
-            if !isActive { model.switchContext(to: tab.id) }
-        } label: {
+        return HStack(spacing: 0) {
+            Button {
+                if !isActive { model.switchContext(to: tab.id) }
+            } label: {
+                chipLabel(tab.place)
+                    .padding(.leading, 14)
+                    .padding(.trailing, isActive ? 0 : 14)
+                    .frame(height: rowHeight)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            if isActive { closeButton(tab) }
+        }
+        .foregroundStyle(isActive ? colors.accent : colors.text)
+        .frame(height: chipHeight)
+        .chipGlass(isActive: isActive, colors: colors, increasedContrast: contrast == .increased)
+        .glassEffectID(tab.id, in: glass)
+        .contentShape(.dragPreview, Capsule())
+        .draggable(tab.id.uuidString) {
             HStack(spacing: 0) {
                 chipLabel(tab.place)
                     .padding(.leading, 14)
                     .padding(.trailing, isActive ? 0 : 14)
-                // Room for the close button's 44 pt zone, inside the chip.
-                if isActive { Color.clear.frame(width: 44, height: 1) }
+                if isActive { closeGlyph.frame(width: 44, height: 44) }
             }
-            .foregroundStyle(isActive ? colors.accent : colors.text)
-            .frame(height: chipHeight)
-            .chipGlass(isActive: isActive, colors: colors, increasedContrast: contrast == .increased)
-            .glassEffectID(tab.id, in: glass)
-            .frame(height: rowHeight)
-            .contentShape(.rect)
+                .foregroundStyle(isActive ? colors.accent : colors.text)
+                .frame(height: chipHeight)
+                .glassEffect(isActive ? .regular.tint(colors.accentWash) : .regular, in: .capsule)
+                .clipShape(.capsule)
         }
-        .buttonStyle(.plain)
-        .overlay(alignment: .trailing) {
-            if isActive { closeButton(tab) }
-        }
-        .draggable(tab.id.uuidString)
+        .frame(height: rowHeight)
         .dropDestination(for: String.self) { items, _ in
             guard items.count == 1, let source = UUID(uuidString: items[0]), source != tab.id,
                   let from = model.studyTabs.tabs.firstIndex(where: { $0.id == source }),
@@ -178,17 +186,21 @@ struct StudyTabsStrip: View {
     /// A high-contrast close glyph on an opaque reader surface, owning a 44 pt zone.
     private func closeButton(_ tab: StudyTab) -> some View {
         Button { withAnimation { model.closeTabWithFade(tab.id) } } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(colors.text)
-                .frame(width: 24, height: 24)
-                .background(colors.background, in: .circle)
+            closeGlyph
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Close \(tab.place.englishTitle) tab")
         .accessibilityIdentifier("studyTab.close")
+    }
+
+    private var closeGlyph: some View {
+        Image(systemName: "xmark")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(colors.text)
+            .frame(width: 24, height: 24)
+            .background(colors.background, in: .circle)
     }
 
     /// `约 3`: the short book name in the reader face, the chapter in SF with fixed digits.
