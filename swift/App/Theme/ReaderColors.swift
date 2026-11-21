@@ -15,8 +15,10 @@ struct ReaderColors {
     var highlight: Color
     var border: Color
     var accent: Color
-    /// The selected-chapter and selected-word fill: a faint accent, stronger on dark pages.
-    var accentWash: Color { accent.opacity(AccentWash.opacity(onDarkPage: isDark)) }
+    /// The selected-chapter and selected-word fill; see `AccentWash`.
+    var accentWash: Color { Color(uiAccentWash) }
+    /// UIKit form of `accentWash`, for the TextKit-backed verse view.
+    var uiAccentWash: UIColor
     /// The wash behind a search match in the reader; see `SearchHighlight`.
     var searchHighlight: Color { Color(SearchHighlight.color(onDarkPage: isDark)) }
     var isDark: Bool
@@ -38,6 +40,7 @@ struct ReaderColors {
             highlight = Color(palette.highlight)
             border = Color(palette.border)
             self.accent = Color(palette.accent)
+            uiAccentWash = UIColor(theme.accentWash(accent)!)
             uiText = UIColor(palette.text)
             paintsBackground = true
             isDark = theme.colorScheme == .dark
@@ -48,7 +51,8 @@ struct ReaderColors {
                 border = border.mix(with: text, by: 0.35)
             }
         } else {
-            let reference = (scheme == .dark ? ReadingTheme.dark : .light).palette(accent: accent)!
+            let referenceTheme: ReadingTheme = scheme == .dark ? .dark : .light
+            let reference = referenceTheme.palette(accent: accent)!
             background = Color(uiColor: .systemBackground)
             surface = Color(uiColor: .secondarySystemBackground)
             text = Color(uiColor: .label)
@@ -58,6 +62,7 @@ struct ReaderColors {
             highlight = Color(uiColor: .tertiarySystemFill)
             border = Color(uiColor: .separator)
             self.accent = Color(reference.accent)
+            uiAccentWash = UIColor(referenceTheme.accentWash(accent)!)
             uiText = .label
             paintsBackground = false
             isDark = scheme == .dark
@@ -83,6 +88,10 @@ extension Color {
 extension UIColor {
     convenience init(_ color: SRGBColor) {
         self.init(red: color.red, green: color.green, blue: color.blue, alpha: 1)
+    }
+
+    convenience init(_ wash: AccentWash) {
+        self.init(red: wash.color.red, green: wash.color.green, blue: wash.color.blue, alpha: wash.opacity)
     }
 }
 
