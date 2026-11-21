@@ -26,8 +26,8 @@ At run time the dictionary wins: an override is ignored once its record has no `
 Measured on the bundled Bible (`CUVS.txt`, 2026-11-21) against the pinned dictionary.
 
 - 203 distinct characters in the Bible have a `？` in the dictionary, 132,044 occurrences: 25 are a bare `？` (人, 一, 又, 心, ... the whole character) and 178 have a `？` among other parts.
-- **61 overrides** cover 61 characters and 33,572 Bible occurrences: 60 of the 178 partly unknown characters, plus 士, which the dictionary leaves as a bare ？ although it is 十 over 一.
-- **118 partly unknown characters stay unknown** (60,670 occurrences), and 24 bare-`？` characters stay as they were (37,802 occurrences). The most frequent that stay partly unknown:
+- **60 overrides** cover 60 characters and 33,368 Bible occurrences: 59 of the 178 partly unknown characters, plus 士, which the dictionary leaves as a bare ？ although it is 十 over 一.
+- **119 partly unknown characters stay unknown** (60,874 occurrences; 鬼 was dropped after review because its parts do not add up to its nine strokes), and 24 bare-`？` characters stay as they were (37,802 occurrences). The most frequent that stay partly unknown:
   不 9,433, 以 8,269, 那 5,604, 也 3,761, 与 2,754, 之 2,497, 面 2,180, 巴 1,669, 己 1,587, 长 1,472, 发 1,372, 年 1,116, 及 955, 经 952, 弟 870, 水 865, 声 801, 今 695, 世 693, 五 667, 书 639, 非 585, 临 561, 马 551, 曾 544, 派 544, 业 527, 乐 524, 奉 520, 气 412, 耳 404, 既 386, 坚 300, 甲 290, 黑 281, 畏 255, 乌 246, 才 240, 臣 229, 令 228.
   The frequent ones were left because a decomposition made of encoded characters could not be confirmed (不, 以, 那, 也, 与, 之, 巴, 己, 长, 发, 年, 水, 今, 世, 五, 书, 非, 马, 曾, 派, 业, 乐, 奉), because Unicode IDS needs a part with no code point (it uses placeholders), or because the only part that fits is one no font draws (声, 步, 后: 𠃜, 𣥂, 𠂋). 面 stays unavailable, as it was, and the existing message for it is unchanged. The bare-`？` characters left are single-piece characters.
 
@@ -84,7 +84,6 @@ The override replaces the whole decomposition for the character; the dictionary 
 | 散 | 233 | `⿰⿱？⺼攵` | `⿰⿱龷⺼攵` | 龷 (U+9FB7) over ⺼, beside 攵; strokes 4+4+4=12; Unicode IDS agrees |
 | 黄 | 46 | `⿱？⿱由八` | `⿱龷⿱由八` | 龷 over 由 over 八; strokes 4+5+2=11; Unicode IDS agrees for G and J |
 | 单 | 231 | `⿱丷？` | `⿱丷⿻甲一` | 丷 over 甲 crossed by 一; strokes 2+5+1=8; Unicode IDS agrees |
-| 鬼 | 204 | `⿸？⿺乚厶` | `⿸甶⿺乚厶` | only the ？ is replaced: 甶 (U+7536) is the top; the dictionary's own 乚 and 厶 are kept; Unicode IDS agrees on 甶 |
 | 番 | 73 | `⿱⿱？米田` | `⿱⿱丿米田` | 釆 is 丿 over 米, then 田; strokes 1+6+5=12; Unicode IDS reads 釆田 |
 | 哉 | 72 | `⿹？口` | `⿹𢦏口` | 𢦏 (U+2298F, 戈 with 十) around 口; strokes 6+3=9; Unicode IDS agrees |
 | 姊 | 63 | `⿰女？` | `⿰女𠂔` | 女 beside 𠂔 (U+20094); Unicode IDS agrees |
