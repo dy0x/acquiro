@@ -1,0 +1,133 @@
+# Swift rewrite plan
+
+Decision: [ADR 0003](adr/0003-native-swift-rewrite.md). Conventions: [swift-conventions.md](swift-conventions.md).
+
+The Swift app replaces the Flutter app at 1:1 functionality, with a similar look built from native components. This is a personal iPhone tool. Android and web are out of scope. iPad works through adaptive layouts first; dedicated iPad features wait until the iPhone version is satisfactory.
+
+## Process
+
+- Work is grouped into milestones. A milestone is a set of slices. The owner tests at the milestone gate, not after each slice.
+- Each slice has its own branch named `swift-rewrite/NN-name`, cut from `swift-native-rewrite`, with its own PR into `swift-native-rewrite`. A slice PR is merged once its checks and review pass. Nothing goes to `master`.
+- The owner tests when convenient. Anything built but not yet seen on a phone is tracked in [swift-pending-checks.md](swift-pending-checks.md), and work continues to the next group without waiting.
+- A gate is a final PR that is left open for the owner: a build installed on the iPhone, what works, automated results, and a checklist of iPhone checks. The owner merges it.
+- UI work is done by Claude Opus 5.5 at medium effort. No simulators. Visual quality, performance and device behaviour are only claimed after they are seen on the device.
+
+## Milestone 1: offline Chinese reader (first iPhone gate)
+
+Goal: an installable app for judging the native reading experience.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 01 foundation | Xcode project, `AcquiroCore` package, verify script, signed install, docs. | #12 |
+| 02 bible-data | Book metadata, CUV and BSB parsing, references, integrity tests against the Flutter app's data. | #14 |
+| 03 dictionary | CC-CEDICT lookup, offline index built at build time, overrides, frequency, pinyin and tones. | #15 |
+| 04 settings-store | Reading position, preferences, theme and font data model, persistence. | #13 |
+| 05 identity | The Swift app uses the Acquiro Dev identity; verify guards the production ID. | #16 |
+| 06 reader-shell | Book and chapter navigation, the reader with Chinese and English, remembered position. | #17 |
+| 07 word-lookup | Tap to look up, definition sheet, pinyin and tone colours. | #19 |
+| 08 reader-settings | System and reading themes, accent, fonts, text size, accessibility. | #18 |
+| 09 gate-1 | Build, install, checklist ([swift-gate-1.md](swift-gate-1.md)). Left open for the owner. | this PR |
+
+Included in Milestone 1: offline Chinese reading, book and chapter navigation, remembered position, English alongside Chinese, tap-to-lookup definitions, pinyin and tone colours, a System theme and the existing reading themes, the system font by default plus reader font choice (including Chinese fonts), text size and Dynamic Type.
+
+Not in Milestone 1 (these exist in the Flutter app and are still to come): search, saved verses, other languages (Greek, Latin) and English versions beyond the first, audio, transcription and the Listen tab, AI features, external dictionary links, character components, word frequency views, images, settings beyond the reader's.
+
+## Milestone 2: migration
+
+Prove early that saved verses, positions, settings and credentials can carry over. Test a real upgrade from the Flutter Dev build to the Swift build, which share `com.dyox.acquiro.dev`, and repeat it under the production identity in a controlled scenario before any cutover. Never touch the daily TestFlight app during ordinary testing. If Keychain credentials cannot move reliably, document why and provide a re-entry path.
+
+Contract and proposed slices: [swift-migration.md](swift-migration.md).
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 12 migration-research | Persistence inventory, Keychain evidence, fixtures and rehearsal protocol. | #23 |
+| 13 migration-models | Saved verses, study tabs, history and remaining settings stores before their Milestone 3 UI. | #25 |
+| 14 credentials-store | Legacy Keychain reader and explicit failure states. | #24 |
+| 15 migration-runner | Recoverable import, checkpoints, conflict handling and transcript adapter. | #26 |
+| 16 migration-status | Inspect counts, unresolved records, retry and credential presence without secrets. Runs at launch; the reader writes only changed settings. | #27 |
+| 17 gate-2 | Owner-run Dev upgrade and rollback; controlled production rehearsal before cutover. Checklist: [swift-gate-2.md](swift-gate-2.md). Rehearsal waived by the owner (no data to keep); not proved on a phone. | this PR |
+
+## Milestone 3: remaining functionality
+
+Grouped milestones, each with its own iPhone gate. Likely groups after group A: other languages and versions; audio and Listen; AI and external lookup; the rest of More.
+
+Slice numbers below follow the branch names (`swift-rewrite/NN-name`); the PR number is the source of truth. The proposed grouping for the word panel comes from [swift-definition-panel.md](swift-definition-panel.md).
+
+Group A: search, saved verses and More. Gate 3, checks in [swift-gate-3.md](swift-gate-3.md).
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 18 search-engine | `SearchKit`: Flutter's verse search over a prebuilt index. Package only. | #29 |
+| 19 saved-verses-ui | Hold a verse to save, remove, copy or share it; a saved mark in the reader. | #31 |
+| 20 search-ui | The Search tab: results with highlighted matches, recent searches, the match highlighted in the opened verse. | #32 |
+| 21 more-tab | The More tab: app version, Saved Verses list, Reader settings, Data from the old app, Acknowledgements, Privacy Policy. | #30 |
+| 22 gate-3 | Checklist and install. | #33 |
+| 23 tab-order | Search second in the tab bar as in Flutter, with its field under the title. | #35 |
+
+English versions. The owner needs only the CUV and the KJV.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 26 kjv-parser | `KJVParser` in `BibleKit`, tested against the Flutter parser's output (identical except Mal 4:6, which drops a stray heading). Licence notes in [licenses/kjv-text.md](licenses/kjv-text.md). | #37 |
+| 30 english-versions-ui | Bundle `kjv.txt`; English version picker in reader settings (KJV default, BSB the alternative); reading and search with the chosen version. One English version at a time; Flutter can show several. | #43 |
+
+Group B: word study, offline. Gate 4: the build is installed and the checks are in [swift-pending-checks.md](swift-pending-checks.md).
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 24 definition-panel-research | Inventory of the Flutter word panel and a grouping of what is left. Documentation only. | #36 |
+| 27 components-data | `ComponentsKit`: character components from the bundled Make Me a Hanzi data (LGPL, shipped unmodified; the public-build assessment is still open). | #40 |
+| 28 word-audio-core | `WordAudioKit`: Mandarin voice rules, a speaker protocol and the `AVSpeechSynthesizer` adapter. | #39 |
+| 29 study-links | External dictionary links (Pleco, Wiktionary, MDBG) and the `plecoapi` query scheme. | #38 |
+| 31 panel-sections | Section state in `LookupModel`, Save verse in the sheet header, External sources under Meaning. | #42 |
+| 32 characters-ui | The Characters section and the Meaning/Characters picker. | #44 |
+| 33 word-audio-ui | The pronounce button and More → Audio. | #45 |
+| 34 gate-4 | Install and the group B device checks. | this PR |
+
+Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md](swift-definition-panel.md) section 3.2.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 35 ai-text-parsers | `AIKit`: labeled sections, sentence breakdown and example pair parsers, and inline bold segments, tested against the Dart output. No provider or network code. | #47 |
+| 36 ai-core | `AIKit`: prompts, OpenAI and DeepSeek requests over an `AITransport`, error messages, the 128-entry cache with shared in-flight requests, keys read through `CredentialsKit`, and `AISettingsEditor` for provider, models and the premium flag. Tested against the Dart request bodies. No UI, no Apple model. Privacy facts in [swift-ai-privacy.md](swift-ai-privacy.md). | #48 |
+| 37 apple-ai | `AppleOnDeviceGenerator` over FoundationModels, and in `AIKit` the availability text, the 360-token cap and a queue that runs one generation at a time. Not wired into the app yet. | #49 |
+| 38 ai-settings-ui | More → AI API: the AI Powered switch, provider, model, key entry into the Swift Keychain service, the explicit "Use the key from the old app" action, a privacy note, and `AIReadiness` for the panel. The Apple row shows slice 37's availability. | #50 |
+| 39 ai-panel-ui | The AI section in the definition sheet: Flutter's tool picker, each tool's answer with bold kept, loading, errors with Retry, setting hints with a way to More → AI API, cancellation when the word, tool or section changes or the sheet closes (`AIAnswerLoader`), the AI-off note in Meaning, and the app's one `AIService` with the Apple model. Keys are read again whenever the app becomes active. | #51 |
+| 40 hold-peek | Hold a word in the reader for a small floating dictionary card (Flutter's `WordDefinitionOverlay`): haptic, the word marked, slide to other words, gone on release. A UIKit long press on the verse text; the verse menu moves to the verse number's column and the English line. Placement maths and the hold's state (`PeekCardPlacement`, `PeekHold`) in `SettingsKit`, tested. | #55 |
+| 41 ai-defaults-retry | From the owner's first phone test of the AI section. AI Powered features is on by default with the Apple on-device model when that model can be used (computed when settings are read, never saved; a saved value always wins; Flutter's default is off, the one deliberate difference). Examples: the on-device model is asked once more by itself when the first answer has no example sentence, `ExampleSentences.parseTolerant` reads the shapes models give instead of `Source:`/`English:` lines (the strict port of Flutter's parser stays for the Dart fixtures), and the failure shows "Could not generate example sentences." with Retry instead of Flutter's "Switch tabs and return to try again." | #54 |
+| 42 accent-palette | From the owner's round 1: sixteen more accents, eight standard and eight pastel, after Flutter's five (unchanged). Each accent has a text shade per page kind that reaches 4.5:1 on every surface it is drawn on, and a picker swatch; a pastel is its own text on dark pages and is deepened on light and sepia ones (`ReaderAccent`, tests over every accent and theme). The picker groups Classic, Standard and Pastel, draws each chip as it shows on the current page, marks the choice with a ring, checkmark and bold name, and has a live preview. No free colour wheel, since contrast could not be guaranteed. | #56 |
+| 43 in-app-safari | From the owner's round 1: Wiktionary and MDBG (and MDBG as Pleco's fallback) open in an in-app `SFSafariViewController` sheet over the definition sheet, dismissed with Done, instead of leaving for Safari. Pleco still opens the Pleco app when it is installed. `ExternalSourceLink.opensInApp` in `DictionaryKit` lets only `http` and `https` through, tested; a plain `.sheet` presents it so the definition sheet below is not disturbed. No bar or control tint, which iOS 26 deprecates. | #57 |
+| 44 kjv-fallback | From the owner's round 1: the BSB follows the critical text and leaves out 16 verses the CUV has (Matt 17:21 and others), which read "BSB verse unavailable." under the Chinese. With a chosen version that lacks a verse, the reader now shows the KJV's text for that verse only (13 of the 16; Mark 9:44, Mark 9:46 and Romans 16:24 stay unavailable because the CUV and KJV number that text differently, `EnglishBibles.versificationMismatches`), tagged KJV (italic, and also when Show English is off and the verse is opened by a tap); a verse the chosen version has is untouched, choosing the KJV never falls back to the BSB, and a verse neither has keeps the old text. `EnglishBibles` in `BibleKit` does the pairing, `EnglishVersion.fallback`, `lineText` and `tag(for:underEveryVerse:)` in `SettingsKit` the text and tag; the app holds the KJV beside the BSB and loads both together. Search covers the chosen version only, and Copy, Share and Save carry the Chinese alone, so none of them changed. Flutter has no fallback. | #59 |
+| 45 missing-parts | From the owner's screenshot of 要有: the dictionary writes `？` for a part with no Unicode character, so 有 showed a bare ？. 60 Bible characters (有 友 右 左 布 灰, 自 用 向 门 万 力 刀, 先 於 羊 ... 33,572 occurrences) get a hand-checked decomposition in the app's own `CharacterOverrides`, laid over the parsed dictionary; `dictionary.txt` stays unmodified, a test fails when an override's record stops having a `？`, and every part is checked against PingFang SC. Parts that stay unknown are drawn as a muted chip of the same size and shape, with the note "Some parts are not in the dictionary's data." and a tap that explains the gap. See [licenses/character-component-overrides.md](licenses/character-component-overrides.md) for the list and what stays unknown. | #58 |
+| 46 pastel-wash | From the owner's round 1: on Light and Sepia pages a pastel accent marks the selected word and the selected chapter with the pastel itself (its picker chip), not its deepened text shade at 12%. `AccentWash` in `SettingsKit` holds the colour and opacity for every accent and page, and the reader's verse view and `ReaderColors` both read it. Pastel opacity is 0.4 on Light and 0.7 on Sepia: the strongest that keeps every tone colour and the muted pinyin at least as readable as on the classic and standard washes and the accent text at 4.5:1, and on Sepia the least that keeps butter apart from a search match's gold. Classic and standard accents, and dark and black pages, are unchanged; the underline stays the accent text shade. | #62 |
+
+Not built from the word panel: slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
+
+Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](swift-listen.md). Logic slices: Claude Sonnet 5.5 at high effort; UI slices: Claude Opus 5.5 at medium effort. Flutter has no Bible or chapter audio, so this group is live transcription; word audio was done in group B.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 47 listen-research | Inventory of Flutter's Listen, transcription and translation, privacy facts and this slice list. Documentation only. | #63 |
+| 48 listen-model | Logic. `ListenKit`: transcript session and segment in Flutter's JSON shape, status labels, passage splitting ported from `transcript_chunks.dart`, `m:ss` and session-date formatting; `TranscriptSettingsEditor` in `SettingsKit` for the six transcript settings. | #64 |
+| 49 listen-store | Logic. `TranscriptStore` in `ListenKit` for a caller-chosen folder (the app passes `Application Support/Listen`, never `Transcripts`): final text only, UUID ids, unfinished sessions marked interrupted, included in backups. `importLegacySessions` copies readable Flutter sessions byte for byte, originals untouched, with a report. | #65 |
+| 50 listen-session | Logic. `ListenSession`, a `@MainActor` recording state machine over a `SpeechEngine` protocol (the seam slice 51 implements), with a fake engine and tests for every transition and failure: prepare, start, pause, resume, stop with the 15 s finalize timeout, failure keeping text, result merging, save before publishing, interruptions and route changes, refusing to delete the active session. `TranscriptStoreHandle` calls the store off the main actor. | #66 |
+| 51 speech-adapter | Logic. `SpeechAnalyzer`/`SpeechTranscriber` engine, model download, microphone permission, one audio-session coordinator shared with word audio; microphone usage text and background audio in `project.yml`. | planned |
+| 52 listen-tab-ui | UI. The Listen tab before More: start, pause, stop, locale menu, preparing and errors, the live transcript with following and Return to live. | planned |
+| 53 transcript-lookup | UI. Tap and hold lookup on transcript words; the selection gets a transcript source (no Save verse, "spoken Mandarin" for AI). | planned |
+| 54 recording-bar | UI. A tab bar accessory while recording elsewhere: status, Return to transcript, Stop. | planned |
+| 55 saved-transcripts-ui | UI. Saved transcripts list and screen with Copy and Delete. | planned |
+| 56 translation-core | Logic. On-device Chinese–English translation queue and cache over Apple's Translation framework, Fast and Fluent. | planned |
+| 57 transcript-settings-ui | UI. Transcript settings sheet, translation download, the English line under each passage. | planned |
+| 58 gate-5 | Install and the group E device checks in [swift-pending-checks.md](swift-pending-checks.md). Left open for the owner. | planned |
+
+Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Listen is group E above. Other languages (Greek, Latin) and the rest of More stay as listed above.
+
+### Before any release
+
+The Privacy Policy shown in More (`assets/legal/privacy_policy.txt`) is the Flutter app's, and it is false for the Swift app: saved verses are kept between launches, API keys will be stored in the Keychain, and the Listen, AI and network features it describes are not built yet. Rewrite it before any release build.
+
+## Later milestones
+
+3. **The rest of Milestone 3.** The groups after group A, each with its own iPhone gate.
+4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
+5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.

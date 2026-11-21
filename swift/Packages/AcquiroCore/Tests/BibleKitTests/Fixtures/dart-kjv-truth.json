@@ -1,0 +1,5503 @@
+{
+ "source": "Output of lib/data/kjv_parser.dart (KjvParser.parse) over assets/data/kjv.txt, in canonical book order with chapters and verses sorted as BibleRepository assembles them.",
+ "total": 31102,
+ "verseCounts": [
+  1533,
+  1213,
+  859,
+  1288,
+  959,
+  658,
+  618,
+  85,
+  810,
+  695,
+  816,
+  719,
+  942,
+  822,
+  280,
+  406,
+  167,
+  1070,
+  2461,
+  915,
+  222,
+  117,
+  1292,
+  1364,
+  154,
+  1273,
+  357,
+  197,
+  73,
+  146,
+  21,
+  48,
+  105,
+  47,
+  56,
+  53,
+  38,
+  211,
+  55,
+  1071,
+  678,
+  1151,
+  879,
+  1007,
+  433,
+  437,
+  257,
+  149,
+  155,
+  104,
+  95,
+  89,
+  47,
+  113,
+  83,
+  46,
+  25,
+  303,
+  108,
+  105,
+  61,
+  105,
+  13,
+  14,
+  25,
+  404
+ ],
+ "chapterVerseCounts": [
+  [
+   31,
+   25,
+   24,
+   26,
+   32,
+   22,
+   24,
+   22,
+   29,
+   32,
+   32,
+   20,
+   18,
+   24,
+   21,
+   16,
+   27,
+   33,
+   38,
+   18,
+   34,
+   24,
+   20,
+   67,
+   34,
+   35,
+   46,
+   22,
+   35,
+   43,
+   55,
+   32,
+   20,
+   31,
+   29,
+   43,
+   36,
+   30,
+   23,
+   23,
+   57,
+   38,
+   34,
+   34,
+   28,
+   34,
+   31,
+   22,
+   33,
+   26
+  ],
+  [
+   22,
+   25,
+   22,
+   31,
+   23,
+   30,
+   25,
+   32,
+   35,
+   29,
+   10,
+   51,
+   22,
+   31,
+   27,
+   36,
+   16,
+   27,
+   25,
+   26,
+   36,
+   31,
+   33,
+   18,
+   40,
+   37,
+   21,
+   43,
+   46,
+   38,
+   18,
+   35,
+   23,
+   35,
+   35,
+   38,
+   29,
+   31,
+   43,
+   38
+  ],
+  [
+   17,
+   16,
+   17,
+   35,
+   19,
+   30,
+   38,
+   36,
+   24,
+   20,
+   47,
+   8,
+   59,
+   57,
+   33,
+   34,
+   16,
+   30,
+   37,
+   27,
+   24,
+   33,
+   44,
+   23,
+   55,
+   46,
+   34
+  ],
+  [
+   54,
+   34,
+   51,
+   49,
+   31,
+   27,
+   89,
+   26,
+   23,
+   36,
+   35,
+   16,
+   33,
+   45,
+   41,
+   50,
+   13,
+   32,
+   22,
+   29,
+   35,
+   41,
+   30,
+   25,
+   18,
+   65,
+   23,
+   31,
+   40,
+   16,
+   54,
+   42,
+   56,
+   29,
+   34,
+   13
+  ],
+  [
+   46,
+   37,
+   29,
+   49,
+   33,
+   25,
+   26,
+   20,
+   29,
+   22,
+   32,
+   32,
+   18,
+   29,
+   23,
+   22,
+   20,
+   22,
+   21,
+   20,
+   23,
+   30,
+   25,
+   22,
+   19,
+   19,
+   26,
+   68,
+   29,
+   20,
+   30,
+   52,
+   29,
+   12
+  ],
+  [
+   18,
+   24,
+   17,
+   24,
+   15,
+   27,
+   26,
+   35,
+   27,
+   43,
+   23,
+   24,
+   33,
+   15,
+   63,
+   10,
+   18,
+   28,
+   51,
+   9,
+   45,
+   34,
+   16,
+   33
+  ],
+  [
+   36,
+   23,
+   31,
+   24,
+   31,
+   40,
+   25,
+   35,
+   57,
+   18,
+   40,
+   15,
+   25,
+   20,
+   20,
+   31,
+   13,
+   31,
+   30,
+   48,
+   25
+  ],
+  [
+   22,
+   23,
+   18,
+   22
+  ],
+  [
+   28,
+   36,
+   21,
+   22,
+   12,
+   21,
+   17,
+   22,
+   27,
+   27,
+   15,
+   25,
+   23,
+   52,
+   35,
+   23,
+   58,
+   30,
+   24,
+   42,
+   15,
+   23,
+   29,
+   22,
+   44,
+   25,
+   12,
+   25,
+   11,
+   31,
+   13
+  ],
+  [
+   27,
+   32,
+   39,
+   12,
+   25,
+   23,
+   29,
+   18,
+   13,
+   19,
+   27,
+   31,
+   39,
+   33,
+   37,
+   23,
+   29,
+   33,
+   43,
+   26,
+   22,
+   51,
+   39,
+   25
+  ],
+  [
+   53,
+   46,
+   28,
+   34,
+   18,
+   38,
+   51,
+   66,
+   28,
+   29,
+   43,
+   33,
+   34,
+   31,
+   34,
+   34,
+   24,
+   46,
+   21,
+   43,
+   29,
+   53
+  ],
+  [
+   18,
+   25,
+   27,
+   44,
+   27,
+   33,
+   20,
+   29,
+   37,
+   36,
+   21,
+   21,
+   25,
+   29,
+   38,
+   20,
+   41,
+   37,
+   37,
+   21,
+   26,
+   20,
+   37,
+   20,
+   30
+  ],
+  [
+   54,
+   55,
+   24,
+   43,
+   26,
+   81,
+   40,
+   40,
+   44,
+   14,
+   47,
+   40,
+   14,
+   17,
+   29,
+   43,
+   27,
+   17,
+   19,
+   8,
+   30,
+   19,
+   32,
+   31,
+   31,
+   32,
+   34,
+   21,
+   30
+  ],
+  [
+   17,
+   18,
+   17,
+   22,
+   14,
+   42,
+   22,
+   18,
+   31,
+   19,
+   23,
+   16,
+   22,
+   15,
+   19,
+   14,
+   19,
+   34,
+   11,
+   37,
+   20,
+   12,
+   21,
+   27,
+   28,
+   23,
+   9,
+   27,
+   36,
+   27,
+   21,
+   33,
+   25,
+   33,
+   27,
+   23
+  ],
+  [
+   11,
+   70,
+   13,
+   24,
+   17,
+   22,
+   28,
+   36,
+   15,
+   44
+  ],
+  [
+   11,
+   20,
+   32,
+   23,
+   19,
+   19,
+   73,
+   18,
+   38,
+   39,
+   36,
+   47,
+   31
+  ],
+  [
+   22,
+   23,
+   15,
+   17,
+   14,
+   14,
+   10,
+   17,
+   32,
+   3
+  ],
+  [
+   22,
+   13,
+   26,
+   21,
+   27,
+   30,
+   21,
+   22,
+   35,
+   22,
+   20,
+   25,
+   28,
+   22,
+   35,
+   22,
+   16,
+   21,
+   29,
+   29,
+   34,
+   30,
+   17,
+   25,
+   6,
+   14,
+   23,
+   28,
+   25,
+   31,
+   40,
+   22,
+   33,
+   37,
+   16,
+   33,
+   24,
+   41,
+   30,
+   24,
+   34,
+   17
+  ],
+  [
+   6,
+   12,
+   8,
+   8,
+   12,
+   10,
+   17,
+   9,
+   20,
+   18,
+   7,
+   8,
+   6,
+   7,
+   5,
+   11,
+   15,
+   50,
+   14,
+   9,
+   13,
+   31,
+   6,
+   10,
+   22,
+   12,
+   14,
+   9,
+   11,
+   12,
+   24,
+   11,
+   22,
+   22,
+   28,
+   12,
+   40,
+   22,
+   13,
+   17,
+   13,
+   11,
+   5,
+   26,
+   17,
+   11,
+   9,
+   14,
+   20,
+   23,
+   19,
+   9,
+   6,
+   7,
+   23,
+   13,
+   11,
+   11,
+   17,
+   12,
+   8,
+   12,
+   11,
+   10,
+   13,
+   20,
+   7,
+   35,
+   36,
+   5,
+   24,
+   20,
+   28,
+   23,
+   10,
+   12,
+   20,
+   72,
+   13,
+   19,
+   16,
+   8,
+   18,
+   12,
+   13,
+   17,
+   7,
+   18,
+   52,
+   17,
+   16,
+   15,
+   5,
+   23,
+   11,
+   13,
+   12,
+   9,
+   9,
+   5,
+   8,
+   28,
+   22,
+   35,
+   45,
+   48,
+   43,
+   13,
+   31,
+   7,
+   10,
+   10,
+   9,
+   8,
+   18,
+   19,
+   2,
+   29,
+   176,
+   7,
+   8,
+   9,
+   4,
+   8,
+   5,
+   6,
+   5,
+   6,
+   8,
+   8,
+   3,
+   18,
+   3,
+   3,
+   21,
+   26,
+   9,
+   8,
+   24,
+   13,
+   10,
+   7,
+   12,
+   15,
+   21,
+   10,
+   20,
+   14,
+   9,
+   6
+  ],
+  [
+   33,
+   22,
+   35,
+   27,
+   23,
+   35,
+   27,
+   36,
+   18,
+   32,
+   31,
+   28,
+   25,
+   35,
+   33,
+   33,
+   28,
+   24,
+   29,
+   30,
+   31,
+   29,
+   35,
+   34,
+   28,
+   28,
+   27,
+   28,
+   27,
+   33,
+   31
+  ],
+  [
+   18,
+   26,
+   22,
+   16,
+   20,
+   12,
+   29,
+   17,
+   18,
+   20,
+   10,
+   14
+  ],
+  [
+   17,
+   17,
+   11,
+   16,
+   16,
+   13,
+   13,
+   14
+  ],
+  [
+   31,
+   22,
+   26,
+   6,
+   30,
+   13,
+   25,
+   22,
+   21,
+   34,
+   16,
+   6,
+   22,
+   32,
+   9,
+   14,
+   14,
+   7,
+   25,
+   6,
+   17,
+   25,
+   18,
+   23,
+   12,
+   21,
+   13,
+   29,
+   24,
+   33,
+   9,
+   20,
+   24,
+   17,
+   10,
+   22,
+   38,
+   22,
+   8,
+   31,
+   29,
+   25,
+   28,
+   28,
+   25,
+   13,
+   15,
+   22,
+   26,
+   11,
+   23,
+   15,
+   12,
+   17,
+   13,
+   12,
+   21,
+   14,
+   21,
+   22,
+   11,
+   12,
+   19,
+   12,
+   25,
+   24
+  ],
+  [
+   19,
+   37,
+   25,
+   31,
+   31,
+   30,
+   34,
+   22,
+   26,
+   25,
+   23,
+   17,
+   27,
+   22,
+   21,
+   21,
+   27,
+   23,
+   15,
+   18,
+   14,
+   30,
+   40,
+   10,
+   38,
+   24,
+   22,
+   17,
+   32,
+   24,
+   40,
+   44,
+   26,
+   22,
+   19,
+   32,
+   21,
+   28,
+   18,
+   16,
+   18,
+   22,
+   13,
+   30,
+   5,
+   28,
+   7,
+   47,
+   39,
+   46,
+   64,
+   34
+  ],
+  [
+   22,
+   22,
+   66,
+   22,
+   22
+  ],
+  [
+   28,
+   10,
+   27,
+   17,
+   17,
+   14,
+   27,
+   18,
+   11,
+   22,
+   25,
+   28,
+   23,
+   23,
+   8,
+   63,
+   24,
+   32,
+   14,
+   49,
+   32,
+   31,
+   49,
+   27,
+   17,
+   21,
+   36,
+   26,
+   21,
+   26,
+   18,
+   32,
+   33,
+   31,
+   15,
+   38,
+   28,
+   23,
+   29,
+   49,
+   26,
+   20,
+   27,
+   31,
+   25,
+   24,
+   23,
+   35
+  ],
+  [
+   21,
+   49,
+   30,
+   37,
+   31,
+   28,
+   28,
+   27,
+   27,
+   21,
+   45,
+   13
+  ],
+  [
+   11,
+   23,
+   5,
+   19,
+   15,
+   11,
+   16,
+   14,
+   17,
+   15,
+   12,
+   14,
+   16,
+   9
+  ],
+  [
+   20,
+   32,
+   21
+  ],
+  [
+   15,
+   16,
+   15,
+   13,
+   27,
+   14,
+   17,
+   14,
+   15
+  ],
+  [
+   21
+  ],
+  [
+   17,
+   10,
+   10,
+   11
+  ],
+  [
+   16,
+   13,
+   12,
+   13,
+   15,
+   16,
+   20
+  ],
+  [
+   15,
+   13,
+   19
+  ],
+  [
+   17,
+   20,
+   19
+  ],
+  [
+   18,
+   15,
+   20
+  ],
+  [
+   15,
+   23
+  ],
+  [
+   21,
+   13,
+   10,
+   14,
+   11,
+   15,
+   14,
+   23,
+   17,
+   12,
+   17,
+   14,
+   9,
+   21
+  ],
+  [
+   14,
+   17,
+   18,
+   6
+  ],
+  [
+   25,
+   23,
+   17,
+   25,
+   48,
+   34,
+   29,
+   34,
+   38,
+   42,
+   30,
+   50,
+   58,
+   36,
+   39,
+   28,
+   27,
+   35,
+   30,
+   34,
+   46,
+   46,
+   39,
+   51,
+   46,
+   75,
+   66,
+   20
+  ],
+  [
+   45,
+   28,
+   35,
+   41,
+   43,
+   56,
+   37,
+   38,
+   50,
+   52,
+   33,
+   44,
+   37,
+   72,
+   47,
+   20
+  ],
+  [
+   80,
+   52,
+   38,
+   44,
+   39,
+   49,
+   50,
+   56,
+   62,
+   42,
+   54,
+   59,
+   35,
+   35,
+   32,
+   31,
+   37,
+   43,
+   48,
+   47,
+   38,
+   71,
+   56,
+   53
+  ],
+  [
+   51,
+   25,
+   36,
+   54,
+   47,
+   71,
+   53,
+   59,
+   41,
+   42,
+   57,
+   50,
+   38,
+   31,
+   27,
+   33,
+   26,
+   40,
+   42,
+   31,
+   25
+  ],
+  [
+   26,
+   47,
+   26,
+   37,
+   42,
+   15,
+   60,
+   40,
+   43,
+   48,
+   30,
+   25,
+   52,
+   28,
+   41,
+   40,
+   34,
+   28,
+   41,
+   38,
+   40,
+   30,
+   35,
+   27,
+   27,
+   32,
+   44,
+   31
+  ],
+  [
+   32,
+   29,
+   31,
+   25,
+   21,
+   23,
+   25,
+   39,
+   33,
+   21,
+   36,
+   21,
+   14,
+   23,
+   33,
+   27
+  ],
+  [
+   31,
+   16,
+   23,
+   21,
+   13,
+   20,
+   40,
+   13,
+   27,
+   33,
+   34,
+   31,
+   13,
+   40,
+   58,
+   24
+  ],
+  [
+   24,
+   17,
+   18,
+   18,
+   21,
+   18,
+   16,
+   24,
+   15,
+   18,
+   33,
+   21,
+   14
+  ],
+  [
+   24,
+   21,
+   29,
+   31,
+   26,
+   18
+  ],
+  [
+   23,
+   22,
+   21,
+   32,
+   33,
+   24
+  ],
+  [
+   30,
+   30,
+   21,
+   23
+  ],
+  [
+   29,
+   23,
+   25,
+   18
+  ],
+  [
+   10,
+   20,
+   13,
+   18,
+   28
+  ],
+  [
+   12,
+   17,
+   18
+  ],
+  [
+   20,
+   15,
+   16,
+   16,
+   25,
+   21
+  ],
+  [
+   18,
+   26,
+   17,
+   22
+  ],
+  [
+   16,
+   15,
+   15
+  ],
+  [
+   25
+  ],
+  [
+   14,
+   18,
+   19,
+   16,
+   14,
+   20,
+   28,
+   13,
+   28,
+   39,
+   40,
+   29,
+   25
+  ],
+  [
+   27,
+   26,
+   18,
+   17,
+   20
+  ],
+  [
+   25,
+   25,
+   22,
+   19,
+   14
+  ],
+  [
+   21,
+   22,
+   18
+  ],
+  [
+   10,
+   29,
+   24,
+   21,
+   21
+  ],
+  [
+   13
+  ],
+  [
+   14
+  ],
+  [
+   25
+  ],
+  [
+   20,
+   29,
+   22,
+   11,
+   14,
+   17,
+   17,
+   13,
+   21,
+   11,
+   19,
+   17,
+   18,
+   20,
+   8,
+   21,
+   18,
+   24,
+   21,
+   15,
+   27,
+   21
+  ]
+ ],
+ "sha256Input": "Every verse as \"<book>\\t<chapter>\\t<verse>\\t<text>\\n\" in canonical order, UTF-8.",
+ "sha256": "a9ba5a2283b61e0b3ff9e3c6f9979cca69269d2db769ffd05b20b2493312f9ff",
+ "sample": [
+  {
+   "book": "Gen",
+   "chapter": 1,
+   "verse": 1,
+   "text": "In the beginning God created the heaven and the earth."
+  },
+  {
+   "book": "Gen",
+   "chapter": 3,
+   "verse": 5,
+   "text": "For God doth know that in the day ye eat thereof, then your eyes shall be opened, and ye shall be as gods, knowing good and evil."
+  },
+  {
+   "book": "Gen",
+   "chapter": 5,
+   "verse": 15,
+   "text": "And Mahalaleel lived sixty and five years, and begat Jared:"
+  },
+  {
+   "book": "Gen",
+   "chapter": 7,
+   "verse": 21,
+   "text": "And all flesh died that moved upon the earth, both of fowl, and of cattle, and of beast, and of every creeping thing that creepeth upon the earth, and every man:"
+  },
+  {
+   "book": "Gen",
+   "chapter": 10,
+   "verse": 6,
+   "text": "And the sons of Ham; Cush, and Mizraim, and Phut, and Canaan."
+  },
+  {
+   "book": "Gen",
+   "chapter": 10,
+   "verse": 14,
+   "text": "And Pathrusim, and Casluhim, (out of whom came Philistim,) and Caphtorim."
+  },
+  {
+   "book": "Gen",
+   "chapter": 12,
+   "verse": 2,
+   "text": "And I will make of thee a great nation, and I will bless thee, and make thy name great; and thou shalt be a blessing:"
+  },
+  {
+   "book": "Gen",
+   "chapter": 14,
+   "verse": 24,
+   "text": "Save only that which the young men have eaten, and the portion of the men which went with me, Aner, Eshcol, and Mamre; let them take their portion."
+  },
+  {
+   "book": "Gen",
+   "chapter": 17,
+   "verse": 23,
+   "text": "And Abraham took Ishmael his son, and all that were born in his house, and all that were bought with his money, every male among the men of Abraham’s house; and circumcised the flesh of their foreskin in the selfsame day, as God had said unto him."
+  },
+  {
+   "book": "Gen",
+   "chapter": 19,
+   "verse": 23,
+   "text": "The sun was risen upon the earth when Lot entered into Zoar."
+  },
+  {
+   "book": "Gen",
+   "chapter": 21,
+   "verse": 27,
+   "text": "And Abraham took sheep and oxen, and gave them unto Abimelech; and both of them made a covenant."
+  },
+  {
+   "book": "Gen",
+   "chapter": 24,
+   "verse": 9,
+   "text": "And the servant put his hand under the thigh of Abraham his master, and sware to him concerning that matter."
+  },
+  {
+   "book": "Gen",
+   "chapter": 25,
+   "verse": 2,
+   "text": "And she bare him Zimran, and Jokshan, and Medan, and Midian, and Ishbak, and Shuah."
+  },
+  {
+   "book": "Gen",
+   "chapter": 26,
+   "verse": 28,
+   "text": "And they said, We saw certainly that the LORD was with thee: and we said, Let there be now an oath betwixt us, even betwixt us and thee, and let us make a covenant with thee;"
+  },
+  {
+   "book": "Gen",
+   "chapter": 28,
+   "verse": 7,
+   "text": "And that Jacob obeyed his father and his mother, and was gone to Padanaram;"
+  },
+  {
+   "book": "Gen",
+   "chapter": 30,
+   "verse": 10,
+   "text": "And Zilpah Leah’s maid bare Jacob a son."
+  },
+  {
+   "book": "Gen",
+   "chapter": 31,
+   "verse": 27,
+   "text": "Wherefore didst thou flee away secretly, and steal away from me; and didst not tell me, that I might have sent thee away with mirth, and with songs, with tabret, and with harp?"
+  },
+  {
+   "book": "Gen",
+   "chapter": 32,
+   "verse": 32,
+   "text": "Therefore the children of Israel eat not of the sinew which shrank, which is upon the hollow of the thigh, unto this day: because he touched the hollow of Jacob’s thigh in the sinew that shrank."
+  },
+  {
+   "book": "Gen",
+   "chapter": 35,
+   "verse": 9,
+   "text": "And God appeared unto Jacob again, when he came out of Padanaram, and blessed him."
+  },
+  {
+   "book": "Gen",
+   "chapter": 36,
+   "verse": 40,
+   "text": "And these are the names of the dukes that came of Esau, according to their families, after their places, by their names; duke Timnah, duke Alvah, duke Jetheth,"
+  },
+  {
+   "book": "Gen",
+   "chapter": 38,
+   "verse": 21,
+   "text": "Then he asked the men of that place, saying, Where is the harlot, that was openly by the way side? And they said, There was no harlot in this place."
+  },
+  {
+   "book": "Gen",
+   "chapter": 41,
+   "verse": 5,
+   "text": "And he slept and dreamed the second time: and, behold, seven ears of corn came up upon one stalk, rank and good."
+  },
+  {
+   "book": "Gen",
+   "chapter": 42,
+   "verse": 8,
+   "text": "And Joseph knew his brethren, but they knew not him."
+  },
+  {
+   "book": "Gen",
+   "chapter": 43,
+   "verse": 30,
+   "text": "And Joseph made haste; for his bowels did yearn upon his brother: and he sought where to weep; and he entered into his chamber, and wept there."
+  },
+  {
+   "book": "Gen",
+   "chapter": 45,
+   "verse": 22,
+   "text": "To all of them he gave each man changes of raiment; but to Benjamin he gave three hundred pieces of silver, and five changes of raiment."
+  },
+  {
+   "book": "Gen",
+   "chapter": 47,
+   "verse": 20,
+   "text": "And Joseph bought all the land of Egypt for Pharaoh; for the Egyptians sold every man his field, because the famine prevailed over them: so the land became Pharaoh’s."
+  },
+  {
+   "book": "Gen",
+   "chapter": 49,
+   "verse": 27,
+   "text": "Benjamin shall ravin as a wolf: in the morning he shall devour the prey, and at night he shall divide the spoil."
+  },
+  {
+   "book": "Gen",
+   "chapter": 50,
+   "verse": 26,
+   "text": "So Joseph died, being an hundred and ten years old: and they embalmed him, and he was put in a coffin in Egypt."
+  },
+  {
+   "book": "Exod",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now these are the names of the children of Israel, which came into Egypt; every man and his household came with Jacob."
+  },
+  {
+   "book": "Exod",
+   "chapter": 2,
+   "verse": 6,
+   "text": "And when she had opened it, she saw the child: and, behold, the babe wept. And she had compassion on him, and said, This is one of the Hebrews’ children."
+  },
+  {
+   "book": "Exod",
+   "chapter": 4,
+   "verse": 19,
+   "text": "And the LORD said unto Moses in Midian, Go, return into Egypt: for all the men are dead which sought thy life."
+  },
+  {
+   "book": "Exod",
+   "chapter": 6,
+   "verse": 25,
+   "text": "And Eleazar Aaron’s son took him one of the daughters of Putiel to wife; and she bare him Phinehas: these are the heads of the fathers of the Levites according to their families."
+  },
+  {
+   "book": "Exod",
+   "chapter": 8,
+   "verse": 30,
+   "text": "And Moses went out from Pharaoh, and intreated the LORD."
+  },
+  {
+   "book": "Exod",
+   "chapter": 10,
+   "verse": 23,
+   "text": "They saw not one another, neither rose any from his place for three days: but all the children of Israel had light in their dwellings."
+  },
+  {
+   "book": "Exod",
+   "chapter": 12,
+   "verse": 44,
+   "text": "But every man’s servant that is bought for money, when thou hast circumcised him, then shall he eat thereof."
+  },
+  {
+   "book": "Exod",
+   "chapter": 14,
+   "verse": 31,
+   "text": "And Israel saw that great work which the LORD did upon the Egyptians: and the people feared the LORD, and believed the LORD, and his servant Moses."
+  },
+  {
+   "book": "Exod",
+   "chapter": 16,
+   "verse": 33,
+   "text": "And Moses said unto Aaron, Take a pot, and put an omer full of manna therein, and lay it up before the LORD, to be kept for your generations."
+  },
+  {
+   "book": "Exod",
+   "chapter": 19,
+   "verse": 14,
+   "text": "And Moses went down from the mount unto the people, and sanctified the people; and they washed their clothes."
+  },
+  {
+   "book": "Exod",
+   "chapter": 21,
+   "verse": 23,
+   "text": "And if any mischief follow, then thou shalt give life for life,"
+  },
+  {
+   "book": "Exod",
+   "chapter": 23,
+   "verse": 16,
+   "text": "And the feast of harvest, the firstfruits of thy labours, which thou hast sown in the field: and the feast of ingathering, which is in the end of the year, when thou hast gathered in thy labours out of the field."
+  },
+  {
+   "book": "Exod",
+   "chapter": 25,
+   "verse": 25,
+   "text": "And thou shalt make unto it a border of an hand breadth round about, and thou shalt make a golden crown to the border thereof round about."
+  },
+  {
+   "book": "Exod",
+   "chapter": 27,
+   "verse": 8,
+   "text": "Hollow with boards shalt thou make it: as it was shewed thee in the mount, so shall they make it."
+  },
+  {
+   "book": "Exod",
+   "chapter": 29,
+   "verse": 4,
+   "text": "And Aaron and his sons thou shalt bring unto the door of the tabernacle of the congregation, and shalt wash them with water."
+  },
+  {
+   "book": "Exod",
+   "chapter": 30,
+   "verse": 18,
+   "text": "Thou shalt also make a laver of brass, and his foot also of brass, to wash withal: and thou shalt put it between the tabernacle of the congregation and the altar, and thou shalt put water therein."
+  },
+  {
+   "book": "Exod",
+   "chapter": 32,
+   "verse": 22,
+   "text": "And Aaron said, Let not the anger of my lord wax hot: thou knowest the people, that they are set on mischief."
+  },
+  {
+   "book": "Exod",
+   "chapter": 32,
+   "verse": 25,
+   "text": "And when Moses saw that the people were naked; (for Aaron had made them naked unto their shame among their enemies:)"
+  },
+  {
+   "book": "Exod",
+   "chapter": 34,
+   "verse": 24,
+   "text": "For I will cast out the nations before thee, and enlarge thy borders: neither shall any man desire thy land, when thou shalt go up to appear before the LORD thy God thrice in the year."
+  },
+  {
+   "book": "Exod",
+   "chapter": 36,
+   "verse": 14,
+   "text": "And he made curtains of goats’ hair for the tent over the tabernacle: eleven curtains he made them."
+  },
+  {
+   "book": "Exod",
+   "chapter": 38,
+   "verse": 7,
+   "text": "And he put the staves into the rings on the sides of the altar, to bear it withal; he made the altar hollow with boards."
+  },
+  {
+   "book": "Exod",
+   "chapter": 39,
+   "verse": 36,
+   "text": "The table, and all the vessels thereof, and the shewbread,"
+  },
+  {
+   "book": "Exod",
+   "chapter": 40,
+   "verse": 38,
+   "text": "For the cloud of the LORD was upon the tabernacle by day, and fire was on it by night, in the sight of all the house of Israel, throughout all their journeys."
+  },
+  {
+   "book": "Lev",
+   "chapter": 1,
+   "verse": 1,
+   "text": "And the LORD called unto Moses, and spake unto him out of the tabernacle of the congregation, saying,"
+  },
+  {
+   "book": "Lev",
+   "chapter": 1,
+   "verse": 15,
+   "text": "And the priest shall bring it unto the altar, and wring off his head, and burn it on the altar; and the blood thereof shall be wrung out at the side of the altar:"
+  },
+  {
+   "book": "Lev",
+   "chapter": 4,
+   "verse": 25,
+   "text": "And the priest shall take of the blood of the sin offering with his finger, and put it upon the horns of the altar of burnt offering, and shall pour out his blood at the bottom of the altar of burnt offering."
+  },
+  {
+   "book": "Lev",
+   "chapter": 7,
+   "verse": 1,
+   "text": "Likewise this is the law of the trespass offering: it is most holy."
+  },
+  {
+   "book": "Lev",
+   "chapter": 8,
+   "verse": 23,
+   "text": "And he slew it; and Moses took of the blood of it, and put it upon the tip of Aaron’s right ear, and upon the thumb of his right hand, and upon the great toe of his right foot."
+  },
+  {
+   "book": "Lev",
+   "chapter": 11,
+   "verse": 3,
+   "text": "Whatsoever parteth the hoof, and is clovenfooted, and cheweth the cud, among the beasts, that shall ye eat."
+  },
+  {
+   "book": "Lev",
+   "chapter": 13,
+   "verse": 8,
+   "text": "And if the priest see that, behold, the scab spreadeth in the skin, then the priest shall pronounce him unclean: it is a leprosy."
+  },
+  {
+   "book": "Lev",
+   "chapter": 14,
+   "verse": 9,
+   "text": "But it shall be on the seventh day, that he shall shave all his hair off his head and his beard and his eyebrows, even all his hair he shall shave off: and he shall wash his clothes, also he shall wash his flesh in water, and he shall be clean."
+  },
+  {
+   "book": "Lev",
+   "chapter": 15,
+   "verse": 12,
+   "text": "And the vessel of earth, that he toucheth which hath the issue, shall be broken: and every vessel of wood shall be rinsed in water."
+  },
+  {
+   "book": "Lev",
+   "chapter": 17,
+   "verse": 5,
+   "text": "To the end that the children of Israel may bring their sacrifices, which they offer in the open field, even that they may bring them unto the LORD, unto the door of the tabernacle of the congregation, unto the priest, and offer them for peace offerings unto the LORD."
+  },
+  {
+   "book": "Lev",
+   "chapter": 19,
+   "verse": 19,
+   "text": "Ye shall keep my statutes. Thou shalt not let thy cattle gender with a diverse kind: thou shalt not sow thy field with mingled seed: neither shall a garment mingled of linen and woollen come upon thee."
+  },
+  {
+   "book": "Lev",
+   "chapter": 21,
+   "verse": 15,
+   "text": "Neither shall he profane his seed among his people: for I the LORD do sanctify him."
+  },
+  {
+   "book": "Lev",
+   "chapter": 23,
+   "verse": 18,
+   "text": "And ye shall offer with the bread seven lambs without blemish of the first year, and one young bullock, and two rams: they shall be for a burnt offering unto the LORD, with their meat offering, and their drink offerings, even an offering made by fire, of sweet savour unto the LORD."
+  },
+  {
+   "book": "Lev",
+   "chapter": 25,
+   "verse": 11,
+   "text": "A jubile shall that fiftieth year be unto you: ye shall not sow, neither reap that which groweth of itself in it, nor gather the grapes in it of thy vine undressed."
+  },
+  {
+   "book": "Lev",
+   "chapter": 26,
+   "verse": 16,
+   "text": "I also will do this unto you; I will even appoint over you terror, consumption, and the burning ague, that shall consume the eyes, and cause sorrow of heart: and ye shall sow your seed in vain, for your enemies shall eat it."
+  },
+  {
+   "book": "Lev",
+   "chapter": 27,
+   "verse": 30,
+   "text": "And all the tithe of the land, whether of the seed of the land, or of the fruit of the tree, is the LORD’s: it is holy unto the LORD."
+  },
+  {
+   "book": "Lev",
+   "chapter": 27,
+   "verse": 34,
+   "text": "These are the commandments, which the LORD commanded Moses for the children of Israel in mount Sinai."
+  },
+  {
+   "book": "Num",
+   "chapter": 1,
+   "verse": 1,
+   "text": "And the LORD spake unto Moses in the wilderness of Sinai, in the tabernacle of the congregation, on the first day of the second month, in the second year after they were come out of the land of Egypt, saying,"
+  },
+  {
+   "book": "Num",
+   "chapter": 2,
+   "verse": 2,
+   "text": "Every man of the children of Israel shall pitch by his own standard, with the ensign of their father’s house: far off about the tabernacle of the congregation shall they pitch."
+  },
+  {
+   "book": "Num",
+   "chapter": 3,
+   "verse": 28,
+   "text": "In the number of all the males, from a month old and upward, were eight thousand and six hundred, keeping the charge of the sanctuary."
+  },
+  {
+   "book": "Num",
+   "chapter": 4,
+   "verse": 37,
+   "text": "These were they that were numbered of the families of the Kohathites, all that might do service in the tabernacle of the congregation, which Moses and Aaron did number according to the commandment of the LORD by the hand of Moses."
+  },
+  {
+   "book": "Num",
+   "chapter": 6,
+   "verse": 17,
+   "text": "And he shall offer the ram for a sacrifice of peace offerings unto the LORD, with the basket of unleavened bread: the priest shall offer also his meat offering, and his drink offering."
+  },
+  {
+   "book": "Num",
+   "chapter": 7,
+   "verse": 50,
+   "text": "One golden spoon of ten shekels, full of incense:"
+  },
+  {
+   "book": "Num",
+   "chapter": 8,
+   "verse": 21,
+   "text": "And the Levites were purified, and they washed their clothes; and Aaron offered them as an offering before the LORD; and Aaron made an atonement for them to cleanse them."
+  },
+  {
+   "book": "Num",
+   "chapter": 10,
+   "verse": 32,
+   "text": "And it shall be, if thou go with us, yea, it shall be, that what goodness the LORD shall do unto us, the same will we do unto thee."
+  },
+  {
+   "book": "Num",
+   "chapter": 13,
+   "verse": 5,
+   "text": "Of the tribe of Simeon, Shaphat the son of Hori."
+  },
+  {
+   "book": "Num",
+   "chapter": 14,
+   "verse": 32,
+   "text": "But as for you, your carcases, they shall fall in this wilderness."
+  },
+  {
+   "book": "Num",
+   "chapter": 16,
+   "verse": 6,
+   "text": "This do; Take you censers, Korah, and all his company;"
+  },
+  {
+   "book": "Num",
+   "chapter": 18,
+   "verse": 3,
+   "text": "And they shall keep thy charge, and the charge of all the tabernacle: only they shall not come nigh the vessels of the sanctuary and the altar, that neither they, nor ye also, die."
+  },
+  {
+   "book": "Num",
+   "chapter": 20,
+   "verse": 9,
+   "text": "And Moses took the rod from before the LORD, as he commanded him."
+  },
+  {
+   "book": "Num",
+   "chapter": 22,
+   "verse": 5,
+   "text": "He sent messengers therefore unto Balaam the son of Beor to Pethor, which is by the river of the land of the children of his people, to call him, saying, Behold, there is a people come out from Egypt: behold, they cover the face of the earth, and they abide over against me:"
+  },
+  {
+   "book": "Num",
+   "chapter": 23,
+   "verse": 24,
+   "text": "Behold, the people shall rise up as a great lion, and lift up himself as a young lion: he shall not lie down until he eat of the prey, and drink the blood of the slain."
+  },
+  {
+   "book": "Num",
+   "chapter": 26,
+   "verse": 11,
+   "text": "Notwithstanding the children of Korah died not."
+  },
+  {
+   "book": "Num",
+   "chapter": 27,
+   "verse": 6,
+   "text": "And the LORD spake unto Moses, saying,"
+  },
+  {
+   "book": "Num",
+   "chapter": 28,
+   "verse": 31,
+   "text": "Ye shall offer them beside the continual burnt offering, and his meat offering, (they shall be unto you without blemish) and their drink offerings."
+  },
+  {
+   "book": "Num",
+   "chapter": 29,
+   "verse": 12,
+   "text": "And on the fifteenth day of the seventh month ye shall have an holy convocation; ye shall do no servile work, and ye shall keep a feast unto the LORD seven days:"
+  },
+  {
+   "book": "Num",
+   "chapter": 31,
+   "verse": 16,
+   "text": "Behold, these caused the children of Israel, through the counsel of Balaam, to commit trespass against the LORD in the matter of Peor, and there was a plague among the congregation of the LORD."
+  },
+  {
+   "book": "Num",
+   "chapter": 32,
+   "verse": 22,
+   "text": "And the land be subdued before the LORD: then afterward ye shall return, and be guiltless before the LORD, and before Israel; and this land shall be your possession before the LORD."
+  },
+  {
+   "book": "Num",
+   "chapter": 33,
+   "verse": 40,
+   "text": "And king Arad the Canaanite, which dwelt in the south in the land of Canaan, heard of the coming of the children of Israel."
+  },
+  {
+   "book": "Num",
+   "chapter": 35,
+   "verse": 15,
+   "text": "These six cities shall be a refuge, both for the children of Israel, and for the stranger, and for the sojourner among them: that every one that killeth any person unawares may flee thither."
+  },
+  {
+   "book": "Num",
+   "chapter": 36,
+   "verse": 13,
+   "text": "These are the commandments and the judgments, which the LORD commanded by the hand of Moses unto the children of Israel in the plains of Moab by Jordan near Jericho."
+  },
+  {
+   "book": "Deut",
+   "chapter": 1,
+   "verse": 1,
+   "text": "These be the words which Moses spake unto all Israel on this side Jordan in the wilderness, in the plain over against the Red sea, between Paran, and Tophel, and Laban, and Hazeroth, and Dizahab."
+  },
+  {
+   "book": "Deut",
+   "chapter": 1,
+   "verse": 28,
+   "text": "Whither shall we go up? our brethren have discouraged our heart, saying, The people is greater and taller than we; the cities are great and walled up to heaven; and moreover we have seen the sons of the Anakims there."
+  },
+  {
+   "book": "Deut",
+   "chapter": 3,
+   "verse": 5,
+   "text": "All these cities were fenced with high walls, gates, and bars; beside unwalled towns a great many."
+  },
+  {
+   "book": "Deut",
+   "chapter": 3,
+   "verse": 9,
+   "text": "(Which Hermon the Sidonians call Sirion; and the Amorites call it Shenir;)"
+  },
+  {
+   "book": "Deut",
+   "chapter": 4,
+   "verse": 36,
+   "text": "Out of heaven he made thee to hear his voice, that he might instruct thee: and upon earth he shewed thee his great fire; and thou heardest his words out of the midst of the fire."
+  },
+  {
+   "book": "Deut",
+   "chapter": 6,
+   "verse": 14,
+   "text": "Ye shall not go after other gods, of the gods of the people which are round about you;"
+  },
+  {
+   "book": "Deut",
+   "chapter": 9,
+   "verse": 3,
+   "text": "Understand therefore this day, that the LORD thy God is he which goeth over before thee; as a consuming fire he shall destroy them, and he shall bring them down before thy face: so shalt thou drive them out, and destroy them quickly, as the LORD hath said unto thee."
+  },
+  {
+   "book": "Deut",
+   "chapter": 11,
+   "verse": 12,
+   "text": "A land which the LORD thy God careth for: the eyes of the LORD thy God are always upon it, from the beginning of the year even unto the end of the year."
+  },
+  {
+   "book": "Deut",
+   "chapter": 13,
+   "verse": 8,
+   "text": "Thou shalt not consent unto him, nor hearken unto him; neither shall thine eye pity him, neither shalt thou spare, neither shalt thou conceal him:"
+  },
+  {
+   "book": "Deut",
+   "chapter": 15,
+   "verse": 21,
+   "text": "And if there be any blemish therein, as if it be lame, or blind, or have any ill blemish, thou shalt not sacrifice it unto the LORD thy God."
+  },
+  {
+   "book": "Deut",
+   "chapter": 18,
+   "verse": 16,
+   "text": "According to all that thou desiredst of the LORD thy God in Horeb in the day of the assembly, saying, Let me not hear again the voice of the LORD my God, neither let me see this great fire any more, that I die not."
+  },
+  {
+   "book": "Deut",
+   "chapter": 21,
+   "verse": 13,
+   "text": "And she shall put the raiment of her captivity from off her, and shall remain in thine house, and bewail her father and her mother a full month: and after that thou shalt go in unto her, and be her husband, and she shall be thy wife."
+  },
+  {
+   "book": "Deut",
+   "chapter": 23,
+   "verse": 20,
+   "text": "Unto a stranger thou mayest lend upon usury; but unto thy brother thou shalt not lend upon usury: that the LORD thy God may bless thee in all that thou settest thine hand to in the land whither thou goest to possess it."
+  },
+  {
+   "book": "Deut",
+   "chapter": 26,
+   "verse": 14,
+   "text": "I have not eaten thereof in my mourning, neither have I taken away ought thereof for any unclean use, nor given ought thereof for the dead: but I have hearkened to the voice of the LORD my God, and have done according to all that thou hast commanded me."
+  },
+  {
+   "book": "Deut",
+   "chapter": 28,
+   "verse": 29,
+   "text": "And thou shalt grope at noonday, as the blind gropeth in darkness, and thou shalt not prosper in thy ways: and thou shalt be only oppressed and spoiled evermore, and no man shall save thee."
+  },
+  {
+   "book": "Deut",
+   "chapter": 29,
+   "verse": 16,
+   "text": "(For ye know how we have dwelt in the land of Egypt; and how we came through the nations which ye passed by;"
+  },
+  {
+   "book": "Deut",
+   "chapter": 29,
+   "verse": 21,
+   "text": "And the LORD shall separate him unto evil out of all the tribes of Israel, according to all the curses of the covenant that are written in this book of the law:"
+  },
+  {
+   "book": "Deut",
+   "chapter": 32,
+   "verse": 2,
+   "text": "My doctrine shall drop as the rain, my speech shall distil as the dew, as the small rain upon the tender herb, and as the showers upon the grass:"
+  },
+  {
+   "book": "Deut",
+   "chapter": 33,
+   "verse": 10,
+   "text": "They shall teach Jacob thy judgments, and Israel thy law: they shall put incense before thee, and whole burnt sacrifice upon thine altar."
+  },
+  {
+   "book": "Deut",
+   "chapter": 34,
+   "verse": 12,
+   "text": "And in all that mighty hand, and in all the great terror which Moses shewed in the sight of all Israel."
+  },
+  {
+   "book": "Josh",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now after the death of Moses the servant of the LORD it came to pass, that the LORD spake unto Joshua the son of Nun, Moses’ minister, saying,"
+  },
+  {
+   "book": "Josh",
+   "chapter": 2,
+   "verse": 11,
+   "text": "And as soon as we had heard these things, our hearts did melt, neither did there remain any more courage in any man, because of you: for the LORD your God, he is God in heaven above, and in earth beneath."
+  },
+  {
+   "book": "Josh",
+   "chapter": 5,
+   "verse": 6,
+   "text": "For the children of Israel walked forty years in the wilderness, till all the people that were men of war, which came out of Egypt, were consumed, because they obeyed not the voice of the LORD: unto whom the LORD sware that he would not shew them the land, which the LORD sware unto their fathers that he would give us, a land that floweth with milk and honey."
+  },
+  {
+   "book": "Josh",
+   "chapter": 7,
+   "verse": 24,
+   "text": "And Joshua, and all Israel with him, took Achan the son of Zerah, and the silver, and the garment, and the wedge of gold, and his sons, and his daughters, and his oxen, and his asses, and his sheep, and his tent, and all that he had: and they brought them unto the valley of Achor."
+  },
+  {
+   "book": "Josh",
+   "chapter": 9,
+   "verse": 23,
+   "text": "Now therefore ye are cursed, and there shall none of you be freed from being bondmen, and hewers of wood and drawers of water for the house of my God."
+  },
+  {
+   "book": "Josh",
+   "chapter": 11,
+   "verse": 13,
+   "text": "But as for the cities that stood still in their strength, Israel burned none of them, save Hazor only; that did Joshua burn."
+  },
+  {
+   "book": "Josh",
+   "chapter": 13,
+   "verse": 26,
+   "text": "And from Heshbon unto Ramathmizpeh, and Betonim; and from Mahanaim unto the border of Debir;"
+  },
+  {
+   "book": "Josh",
+   "chapter": 15,
+   "verse": 38,
+   "text": "And Dilean, and Mizpeh, and Joktheel,"
+  },
+  {
+   "book": "Josh",
+   "chapter": 18,
+   "verse": 7,
+   "text": "But the Levites have no part among you; for the priesthood of the LORD is their inheritance: and Gad, and Reuben, and half the tribe of Manasseh, have received their inheritance beyond Jordan on the east, which Moses the servant of the LORD gave them."
+  },
+  {
+   "book": "Josh",
+   "chapter": 19,
+   "verse": 39,
+   "text": "This is the inheritance of the tribe of the children of Naphtali according to their families, the cities and their villages."
+  },
+  {
+   "book": "Josh",
+   "chapter": 21,
+   "verse": 39,
+   "text": "Heshbon with her suburbs, Jazer with her suburbs; four cities in all."
+  },
+  {
+   "book": "Josh",
+   "chapter": 24,
+   "verse": 4,
+   "text": "And I gave unto Isaac Jacob and Esau: and I gave unto Esau mount Seir, to possess it; but Jacob and his children went down into Egypt."
+  },
+  {
+   "book": "Josh",
+   "chapter": 24,
+   "verse": 33,
+   "text": "And Eleazar the son of Aaron died; and they buried him in a hill that pertained to Phinehas his son, which was given him in mount Ephraim."
+  },
+  {
+   "book": "Judg",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now after the death of Joshua it came to pass, that the children of Israel asked the LORD, saying, Who shall go up for us against the Canaanites first, to fight against them?"
+  },
+  {
+   "book": "Judg",
+   "chapter": 1,
+   "verse": 31,
+   "text": "Neither did Asher drive out the inhabitants of Accho, nor the inhabitants of Zidon, nor of Ahlab, nor of Achzib, nor of Helbah, nor of Aphik, nor of Rehob:"
+  },
+  {
+   "book": "Judg",
+   "chapter": 4,
+   "verse": 1,
+   "text": "And the children of Israel again did evil in the sight of the LORD, when Ehud was dead."
+  },
+  {
+   "book": "Judg",
+   "chapter": 6,
+   "verse": 6,
+   "text": "And Israel was greatly impoverished because of the Midianites; and the children of Israel cried unto the LORD."
+  },
+  {
+   "book": "Judg",
+   "chapter": 8,
+   "verse": 1,
+   "text": "And the men of Ephraim said unto him, Why hast thou served us thus, that thou calledst us not, when thou wentest to fight with the Midianites? And they did chide with him sharply."
+  },
+  {
+   "book": "Judg",
+   "chapter": 9,
+   "verse": 26,
+   "text": "And Gaal the son of Ebed came with his brethren, and went over to Shechem: and the men of Shechem put their confidence in him."
+  },
+  {
+   "book": "Judg",
+   "chapter": 11,
+   "verse": 11,
+   "text": "Then Jephthah went with the elders of Gilead, and the people made him head and captain over them: and Jephthah uttered all his words before the LORD in Mizpeh."
+  },
+  {
+   "book": "Judg",
+   "chapter": 13,
+   "verse": 16,
+   "text": "And the angel of the LORD said unto Manoah, Though thou detain me, I will not eat of thy bread: and if thou wilt offer a burnt offering, thou must offer it unto the LORD. For Manoah knew not that he was an angel of the LORD."
+  },
+  {
+   "book": "Judg",
+   "chapter": 16,
+   "verse": 11,
+   "text": "And he said unto her, If they bind me fast with new ropes that never were occupied, then shall I be weak, and be as another man."
+  },
+  {
+   "book": "Judg",
+   "chapter": 18,
+   "verse": 27,
+   "text": "And they took the things which Micah had made, and the priest which he had, and came unto Laish, unto a people that were at quiet and secure: and they smote them with the edge of the sword, and burnt the city with fire."
+  },
+  {
+   "book": "Judg",
+   "chapter": 20,
+   "verse": 23,
+   "text": "(And the children of Israel went up and wept before the LORD until even, and asked counsel of the LORD, saying, Shall I go up again to battle against the children of Benjamin my brother? And the LORD said, Go up against him.)"
+  },
+  {
+   "book": "Judg",
+   "chapter": 20,
+   "verse": 26,
+   "text": "Then all the children of Israel, and all the people, went up, and came unto the house of God, and wept, and sat there before the LORD, and fasted that day until even, and offered burnt offerings and peace offerings before the LORD."
+  },
+  {
+   "book": "Judg",
+   "chapter": 21,
+   "verse": 25,
+   "text": "In those days there was no king in Israel: every man did that which was right in his own eyes."
+  },
+  {
+   "book": "Ruth",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now it came to pass in the days when the judges ruled, that there was a famine in the land. And a certain man of Bethlehemjudah went to sojourn in the country of Moab, he, and his wife, and his two sons."
+  },
+  {
+   "book": "Ruth",
+   "chapter": 1,
+   "verse": 13,
+   "text": "Would ye tarry for them till they were grown? would ye stay for them from having husbands? nay, my daughters; for it grieveth me much for your sakes that the hand of the LORD is gone out against me."
+  },
+  {
+   "book": "Ruth",
+   "chapter": 4,
+   "verse": 10,
+   "text": "Moreover Ruth the Moabitess, the wife of Mahlon, have I purchased to be my wife, to raise up the name of the dead upon his inheritance, that the name of the dead be not cut off from among his brethren, and from the gate of his place: ye are witnesses this day."
+  },
+  {
+   "book": "Ruth",
+   "chapter": 4,
+   "verse": 22,
+   "text": "And Obed begat Jesse, and Jesse begat David."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now there was a certain man of Ramathaimzophim, of mount Ephraim, and his name was Elkanah, the son of Jeroham, the son of Elihu, the son of Tohu, the son of Zuph, an Ephrathite:"
+  },
+  {
+   "book": "1Sam",
+   "chapter": 2,
+   "verse": 20,
+   "text": "And Eli blessed Elkanah and his wife, and said, The LORD give thee seed of this woman for the loan which is lent to the LORD. And they went unto their own home."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 5,
+   "verse": 1,
+   "text": "And the Philistines took the ark of God, and brought it from Ebenezer unto Ashdod."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 8,
+   "verse": 11,
+   "text": "And he said, This will be the manner of the king that shall reign over you: He will take your sons, and appoint them for himself, for his chariots, and to be his horsemen; and some shall run before his chariots."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 10,
+   "verse": 22,
+   "text": "Therefore they enquired of the LORD further, if the man should yet come thither. And the LORD answered, Behold he hath hid himself among the stuff."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 13,
+   "verse": 15,
+   "text": "And Samuel arose, and gat him up from Gilgal unto Gibeah of Benjamin. And Saul numbered the people that were present with him, about six hundred men."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 14,
+   "verse": 52,
+   "text": "And there was sore war against the Philistines all the days of Saul: and when Saul saw any strong man, or any valiant man, he took him unto him."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 17,
+   "verse": 2,
+   "text": "And Saul and the men of Israel were gathered together, and pitched by the valley of Elah, and set the battle in array against the Philistines."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 18,
+   "verse": 4,
+   "text": "And Jonathan stripped himself of the robe that was upon him, and gave it to David, and his garments, even to his sword, and to his bow, and to his girdle."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 20,
+   "verse": 10,
+   "text": "Then said David to Jonathan, Who shall tell me? or what if thy father answer thee roughly?"
+  },
+  {
+   "book": "1Sam",
+   "chapter": 22,
+   "verse": 13,
+   "text": "And Saul said unto him, Why have ye conspired against me, thou and the son of Jesse, in that thou hast given him bread, and a sword, and hast enquired of God for him, that he should rise against me, to lie in wait, as at this day?"
+  },
+  {
+   "book": "1Sam",
+   "chapter": 24,
+   "verse": 21,
+   "text": "Swear now therefore unto me by the LORD, that thou wilt not cut off my seed after me, and that thou wilt not destroy my name out of my father’s house."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 26,
+   "verse": 15,
+   "text": "And David said to Abner, Art not thou a valiant man? and who is like to thee in Israel? wherefore then hast thou not kept thy lord the king? for there came one of the people in to destroy the king thy lord."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 30,
+   "verse": 2,
+   "text": "And had taken the women captives, that were therein: they slew not any, either great or small, but carried them away, and went on their way."
+  },
+  {
+   "book": "1Sam",
+   "chapter": 31,
+   "verse": 13,
+   "text": "And they took their bones, and buried them under a tree at Jabesh, and fasted seven days."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now it came to pass after the death of Saul, when David was returned from the slaughter of the Amalekites, and David had abode two days in Ziklag;"
+  },
+  {
+   "book": "2Sam",
+   "chapter": 1,
+   "verse": 18,
+   "text": "(Also he bade them teach the children of Judah the use of the bow: behold, it is written in the book of Jasher.)"
+  },
+  {
+   "book": "2Sam",
+   "chapter": 3,
+   "verse": 19,
+   "text": "And Abner also spake in the ears of Benjamin: and Abner went also to speak in the ears of David in Hebron all that seemed good to Israel, and that seemed good to the whole house of Benjamin."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 6,
+   "verse": 3,
+   "text": "And they set the ark of God upon a new cart, and brought it out of the house of Abinadab that was in Gibeah: and Uzzah and Ahio, the sons of Abinadab, drave the new cart."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 8,
+   "verse": 11,
+   "text": "Which also king David did dedicate unto the LORD, with the silver and gold that he had dedicated of all nations which he subdued;"
+  },
+  {
+   "book": "2Sam",
+   "chapter": 11,
+   "verse": 21,
+   "text": "Who smote Abimelech the son of Jerubbesheth? did not a woman cast a piece of a millstone upon him from the wall, that he died in Thebez? why went ye nigh the wall? then say thou, Thy servant Uriah the Hittite is dead also."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 13,
+   "verse": 23,
+   "text": "And it came to pass after two full years, that Absalom had sheepshearers in Baalhazor, which is beside Ephraim: and Absalom invited all the king’s sons."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 15,
+   "verse": 11,
+   "text": "And with Absalom went two hundred men out of Jerusalem, that were called; and they went in their simplicity, and they knew not any thing."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 17,
+   "verse": 11,
+   "text": "Therefore I counsel that all Israel be generally gathered unto thee, from Dan even to Beersheba, as the sand that is by the sea for multitude; and that thou go to battle in thine own person."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 19,
+   "verse": 9,
+   "text": "And all the people were at strife throughout all the tribes of Israel, saying, The king saved us out of the hand of our enemies, and he delivered us out of the hand of the Philistines; and now he is fled out of the land for Absalom."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 20,
+   "verse": 26,
+   "text": "And Ira also the Jairite was a chief ruler about David."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 21,
+   "verse": 2,
+   "text": "And the king called the Gibeonites, and said unto them; (now the Gibeonites were not of the children of Israel, but of the remnant of the Amorites; and the children of Israel had sworn unto them: and Saul sought to slay them in his zeal to the children of Israel and Judah.)"
+  },
+  {
+   "book": "2Sam",
+   "chapter": 22,
+   "verse": 38,
+   "text": "I have pursued mine enemies, and destroyed them; and turned not again until I had consumed them."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 24,
+   "verse": 8,
+   "text": "So when they had gone through all the land, they came to Jerusalem at the end of nine months and twenty days."
+  },
+  {
+   "book": "2Sam",
+   "chapter": 24,
+   "verse": 25,
+   "text": "And David built there an altar unto the LORD, and offered burnt offerings and peace offerings. So the LORD was intreated for the land, and the plague was stayed from Israel."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now king David was old and stricken in years; and they covered him with clothes, but he gat no heat."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 1,
+   "verse": 43,
+   "text": "And Jonathan answered and said to Adonijah, Verily our lord king David hath made Solomon king."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 3,
+   "verse": 4,
+   "text": "And the king went to Gibeon to sacrifice there; for that was the great high place: a thousand burnt offerings did Solomon offer upon that altar."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 5,
+   "verse": 2,
+   "text": "And Solomon sent to Hiram, saying,"
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 7,
+   "verse": 6,
+   "text": "And he made a porch of pillars; the length thereof was fifty cubits, and the breadth thereof thirty cubits: and the porch was before them: and the other pillars and the thick beam were before them."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 8,
+   "verse": 15,
+   "text": "And he said, Blessed be the LORD God of Israel, which spake with his mouth unto David my father, and hath with his hand fulfilled it, saying,"
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 9,
+   "verse": 9,
+   "text": "And they shall answer, Because they forsook the LORD their God, who brought forth their fathers out of the land of Egypt, and have taken hold upon other gods, and have worshipped them, and served them: therefore hath the LORD brought upon them all this evil."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 11,
+   "verse": 12,
+   "text": "Notwithstanding in thy days I will not do it for David thy father’s sake: but I will rend it out of the hand of thy son."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 11,
+   "verse": 32,
+   "text": "(But he shall have one tribe for my servant David’s sake, and for Jerusalem’s sake, the city which I have chosen out of all the tribes of Israel:)"
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 12,
+   "verse": 29,
+   "text": "And he set the one in Bethel, and the other put he in Dan."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 14,
+   "verse": 22,
+   "text": "And Judah did evil in the sight of the LORD, and they provoked him to jealousy with their sins which they had committed, above all that their fathers had done."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 16,
+   "verse": 17,
+   "text": "And Omri went up from Gibbethon, and all Israel with him, and they besieged Tirzah."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 18,
+   "verse": 19,
+   "text": "Now therefore send, and gather to me all Israel unto mount Carmel, and the prophets of Baal four hundred and fifty, and the prophets of the groves four hundred, which eat at Jezebel’s table."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 20,
+   "verse": 12,
+   "text": "And it came to pass, when Benhadad heard this message, as he was drinking, he and the kings in the pavilions, that he said unto his servants, Set yourselves in array. And they set themselves in array against the city."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 21,
+   "verse": 29,
+   "text": "Seest thou how Ahab humbleth himself before me? because he humbleth himself before me, I will not bring the evil in his days: but in his son’s days will I bring the evil upon his house."
+  },
+  {
+   "book": "1Kgs",
+   "chapter": 22,
+   "verse": 53,
+   "text": "For he served Baal, and worshipped him, and provoked to anger the LORD God of Israel, according to all that his father had done."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Then Moab rebelled against Israel after the death of Ahab."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 1,
+   "verse": 7,
+   "text": "And he said unto them, What manner of man was he which came up to meet you, and told you these words?"
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 3,
+   "verse": 24,
+   "text": "And when they came to the camp of Israel, the Israelites rose up and smote the Moabites, so that they fled before them: but they went forward smiting the Moabites, even in their country."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 5,
+   "verse": 13,
+   "text": "And his servants came near, and spake unto him, and said, My father, if the prophet had bid thee do some great thing, wouldest thou not have done it? how much rather then, when he saith to thee, Wash, and be clean?"
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 7,
+   "verse": 13,
+   "text": "And one of his servants answered and said, Let some take, I pray thee, five of the horses that remain, which are left in the city, (behold, they are as all the multitude of Israel that are left in it: behold, I say, they are even as all the multitude of the Israelites that are consumed:) and let us send and see."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 9,
+   "verse": 24,
+   "text": "And Jehu drew a bow with his full strength, and smote Jehoram between his arms, and the arrow went out at his heart, and he sunk down in his chariot."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 11,
+   "verse": 11,
+   "text": "And the guard stood, every man with his weapons in his hand, round about the king, from the right corner of the temple to the left corner of the temple, along by the altar and the temple."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 14,
+   "verse": 4,
+   "text": "Howbeit the high places were not taken away: as yet the people did sacrifice and burnt incense on the high places."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 15,
+   "verse": 35,
+   "text": "Howbeit the high places were not removed: the people sacrificed and burned incense still in the high places. He built the higher gate of the house of the LORD."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 16,
+   "verse": 15,
+   "text": "And king Ahaz commanded Urijah the priest, saying, Upon the great altar burn the morning burnt offering, and the evening meat offering, and the king’s burnt sacrifice, and his meat offering, with the burnt offering of all the people of the land, and their meat offering, and their drink offerings; and sprinkle upon it all the blood of the burnt offering, and all the blood of the sacrifice: and the brasen altar shall be for me to enquire by."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 17,
+   "verse": 37,
+   "text": "And the statutes, and the ordinances, and the law, and the commandment, which he wrote for you, ye shall observe to do for evermore; and ye shall not fear other gods."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 19,
+   "verse": 19,
+   "text": "Now therefore, O LORD our God, I beseech thee, save thou us out of his hand, that all the kingdoms of the earth may know that thou art the LORD God, even thou only."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 21,
+   "verse": 21,
+   "text": "And he walked in all the way that his father walked in, and served the idols that his father served, and worshipped them:"
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 23,
+   "verse": 35,
+   "text": "And Jehoiakim gave the silver and the gold to Pharaoh; but he taxed the land to give the money according to the commandment of Pharaoh: he exacted the silver and the gold of the people of the land, of every one according to his taxation, to give it unto Pharaohnechoh."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 25,
+   "verse": 4,
+   "text": "And the city was broken up, and all the men of war fled by night by the way of the gate between two walls, which is by the king’s garden: (now the Chaldees were against the city round about:) and the king went the way toward the plain."
+  },
+  {
+   "book": "2Kgs",
+   "chapter": 25,
+   "verse": 30,
+   "text": "And his allowance was a continual allowance given him of the king, a daily rate for every day, all the days of his life."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Adam, Sheth, Enosh,"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 1,
+   "verse": 8,
+   "text": "The sons of Ham; Cush, and Mizraim, Put, and Canaan."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 2,
+   "verse": 14,
+   "text": "Nethaneel the fourth, Raddai the fifth,"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 3,
+   "verse": 19,
+   "text": "And the sons of Pedaiah were, Zerubbabel, and Shimei: and the sons of Zerubbabel; Meshullam, and Hananiah, and Shelomith their sister:"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 5,
+   "verse": 12,
+   "text": "Joel the chief, and Shapham the next, and Jaanai, and Shaphat in Bashan."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 6,
+   "verse": 46,
+   "text": "The son of Amzi, the son of Bani, the son of Shamer,"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 7,
+   "verse": 25,
+   "text": "And Rephah was his son, also Resheph, and Telah his son, and Tahan his son."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 9,
+   "verse": 5,
+   "text": "And of the Shilonites; Asaiah the firstborn, and his sons."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 11,
+   "verse": 7,
+   "text": "And David dwelt in the castle; therefore they called it the city of David."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 12,
+   "verse": 20,
+   "text": "As he went to Ziklag, there fell to him of Manasseh, Adnah, and Jozabad, and Jediael, and Michael, and Jozabad, and Elihu, and Zilthai, captains of the thousands that were of Manasseh."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 15,
+   "verse": 9,
+   "text": "Of the sons of Hebron; Eliel the chief, and his brethren fourscore:"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 16,
+   "verse": 40,
+   "text": "To offer burnt offerings unto the LORD upon the altar of the burnt offering continually morning and evening, and to do according to all that is written in the law of the LORD, which he commanded Israel;"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 19,
+   "verse": 13,
+   "text": "Be of good courage, and let us behave ourselves valiantly for our people, and for the cities of our God: and let the LORD do that which is good in his sight."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 22,
+   "verse": 16,
+   "text": "Of the gold, the silver, and the brass, and the iron, there is no number. Arise therefore, and be doing, and the LORD be with thee."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 24,
+   "verse": 25,
+   "text": "The brother of Michah was Isshiah: of the sons of Isshiah; Zechariah."
+  },
+  {
+   "book": "1Chr",
+   "chapter": 26,
+   "verse": 23,
+   "text": "Of the Amramites, and the Izharites, the Hebronites, and the Uzzielites:"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 28,
+   "verse": 17,
+   "text": "Also pure gold for the fleshhooks, and the bowls, and the cups: and for the golden basons he gave gold by weight for every bason; and likewise silver by weight for every bason of silver:"
+  },
+  {
+   "book": "1Chr",
+   "chapter": 29,
+   "verse": 30,
+   "text": "With all his reign and his might, and the times that went over him, and over Israel, and over all the kingdoms of the countries."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 1,
+   "verse": 1,
+   "text": "And Solomon the son of David was strengthened in his kingdom, and the LORD his God was with him, and magnified him exceedingly."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 2,
+   "verse": 9,
+   "text": "Even to prepare me timber in abundance: for the house which I am about to build shall be wonderful great."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 5,
+   "verse": 11,
+   "text": "And it came to pass, when the priests were come out of the holy place: (for all the priests that were present were sanctified, and did not then wait by course:"
+  },
+  {
+   "book": "2Chr",
+   "chapter": 5,
+   "verse": 12,
+   "text": "Also the Levites which were the singers, all of them of Asaph, of Heman, of Jeduthun, with their sons and their brethren, being arrayed in white linen, having cymbals and psalteries and harps, stood at the east end of the altar, and with them an hundred and twenty priests sounding with trumpets:)"
+  },
+  {
+   "book": "2Chr",
+   "chapter": 7,
+   "verse": 16,
+   "text": "For now have I chosen and sanctified this house, that my name may be there for ever: and mine eyes and mine heart shall be there perpetually."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 10,
+   "verse": 5,
+   "text": "And he said unto them, Come again unto me after three days. And the people departed."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 13,
+   "verse": 7,
+   "text": "And there are gathered unto him vain men, the children of Belial, and have strengthened themselves against Rehoboam the son of Solomon, when Rehoboam was young and tenderhearted, and could not withstand them."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 16,
+   "verse": 11,
+   "text": "And, behold, the acts of Asa, first and last, lo, they are written in the book of the kings of Judah and Israel."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 19,
+   "verse": 4,
+   "text": "And Jehoshaphat dwelt at Jerusalem: and he went out again through the people from Beersheba to mount Ephraim, and brought them back unto the LORD God of their fathers."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 21,
+   "verse": 16,
+   "text": "Moreover the LORD stirred up against Jehoram the spirit of the Philistines, and of the Arabians, that were near the Ethiopians:"
+  },
+  {
+   "book": "2Chr",
+   "chapter": 24,
+   "verse": 23,
+   "text": "And it came to pass at the end of the year, that the host of Syria came up against him: and they came to Judah and Jerusalem, and destroyed all the princes of the people from among the people, and sent all the spoil of them unto the king of Damascus."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 27,
+   "verse": 5,
+   "text": "He fought also with the king of the Ammonites, and prevailed against them. And the children of Ammon gave him the same year an hundred talents of silver, and ten thousand measures of wheat, and ten thousand of barley. So much did the children of Ammon pay unto him, both the second year, and the third."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 29,
+   "verse": 29,
+   "text": "And when they had made an end of offering, the king and all that were present with him bowed themselves, and worshipped."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 32,
+   "verse": 5,
+   "text": "Also he strengthened himself, and built up all the wall that was broken, and raised it up to the towers, and another wall without, and repaired Millo in the city of David, and made darts and shields in abundance."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 34,
+   "verse": 7,
+   "text": "And when he had broken down the altars and the groves, and had beaten the graven images into powder, and cut down all the idols throughout all the land of Israel, he returned to Jerusalem."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 34,
+   "verse": 22,
+   "text": "And Hilkiah, and they that the king had appointed, went to Huldah the prophetess, the wife of Shallum the son of Tikvath, the son of Hasrah, keeper of the wardrobe; (now she dwelt in Jerusalem in the college:) and they spake to her to that effect."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 36,
+   "verse": 7,
+   "text": "Nebuchadnezzar also carried of the vessels of the house of the LORD to Babylon, and put them in his temple at Babylon."
+  },
+  {
+   "book": "2Chr",
+   "chapter": 36,
+   "verse": 23,
+   "text": "Thus saith Cyrus king of Persia, All the kingdoms of the earth hath the LORD God of heaven given me; and he hath charged me to build him an house in Jerusalem, which is in Judah. Who is there among you of all his people? The LORD his God be with him, and let him go up."
+  },
+  {
+   "book": "Ezra",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now in the first year of Cyrus king of Persia, that the word of the LORD by the mouth of Jeremiah might be fulfilled, the LORD stirred up the spirit of Cyrus king of Persia, that he made a proclamation throughout all his kingdom, and put it also in writing, saying,"
+  },
+  {
+   "book": "Ezra",
+   "chapter": 2,
+   "verse": 33,
+   "text": "The children of Lod, Hadid, and Ono, seven hundred twenty and five."
+  },
+  {
+   "book": "Ezra",
+   "chapter": 4,
+   "verse": 10,
+   "text": "And the rest of the nations whom the great and noble Asnapper brought over, and set in the cities of Samaria, and the rest that are on this side the river, and at such a time."
+  },
+  {
+   "book": "Ezra",
+   "chapter": 7,
+   "verse": 7,
+   "text": "And there went up some of the children of Israel, and of the priests, and the Levites, and the singers, and the porters, and the Nethinims, unto Jerusalem, in the seventh year of Artaxerxes the king."
+  },
+  {
+   "book": "Ezra",
+   "chapter": 9,
+   "verse": 3,
+   "text": "And when I heard this thing, I rent my garment and my mantle, and plucked off the hair of my head and of my beard, and sat down astonied."
+  },
+  {
+   "book": "Ezra",
+   "chapter": 10,
+   "verse": 44,
+   "text": "All these had taken strange wives: and some of them had wives by whom they had children."
+  },
+  {
+   "book": "Neh",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The words of Nehemiah the son of Hachaliah. And it came to pass in the month Chisleu, in the twentieth year, as I was in Shushan the palace,"
+  },
+  {
+   "book": "Neh",
+   "chapter": 1,
+   "verse": 4,
+   "text": "And it came to pass, when I heard these words, that I sat down and wept, and mourned certain days, and fasted, and prayed before the God of heaven,"
+  },
+  {
+   "book": "Neh",
+   "chapter": 4,
+   "verse": 1,
+   "text": "But it came to pass, that when Sanballat heard that we builded the wall, he was wroth, and took great indignation, and mocked the Jews."
+  },
+  {
+   "book": "Neh",
+   "chapter": 6,
+   "verse": 19,
+   "text": "Also they reported his good deeds before me, and uttered my words to him. And Tobiah sent letters to put me in fear."
+  },
+  {
+   "book": "Neh",
+   "chapter": 7,
+   "verse": 60,
+   "text": "All the Nethinims, and the children of Solomon’s servants, were three hundred ninety and two."
+  },
+  {
+   "book": "Neh",
+   "chapter": 9,
+   "verse": 29,
+   "text": "And testifiedst against them, that thou mightest bring them again unto thy law: yet they dealt proudly, and hearkened not unto thy commandments, but sinned against thy judgments, (which if a man do, he shall live in them;) and withdrew the shoulder, and hardened their neck, and would not hear."
+  },
+  {
+   "book": "Neh",
+   "chapter": 11,
+   "verse": 12,
+   "text": "And their brethren that did the work of the house were eight hundred twenty and two: and Adaiah the son of Jeroham, the son of Pelaliah, the son of Amzi, the son of Zechariah, the son of Pashur, the son of Malchiah."
+  },
+  {
+   "book": "Neh",
+   "chapter": 12,
+   "verse": 36,
+   "text": "And his brethren, Shemaiah, and Azarael, Milalai, Gilalai, Maai, Nethaneel, and Judah, Hanani, with the musical instruments of David the man of God, and Ezra the scribe before them."
+  },
+  {
+   "book": "Neh",
+   "chapter": 13,
+   "verse": 31,
+   "text": "And for the wood offering, at times appointed, and for the firstfruits. Remember me, O my God, for good."
+  },
+  {
+   "book": "Esth",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now it came to pass in the days of Ahasuerus, (this is Ahasuerus which reigned, from India even unto Ethiopia, over an hundred and seven and twenty provinces:)"
+  },
+  {
+   "book": "Esth",
+   "chapter": 1,
+   "verse": 13,
+   "text": "Then the king said to the wise men, which knew the times, (for so was the king’s manner toward all that knew law and judgment:"
+  },
+  {
+   "book": "Esth",
+   "chapter": 1,
+   "verse": 18,
+   "text": "Likewise shall the ladies of Persia and Media say this day unto all the king’s princes, which have heard of the deed of the queen. Thus shall there arise too much contempt and wrath."
+  },
+  {
+   "book": "Esth",
+   "chapter": 3,
+   "verse": 12,
+   "text": "Then were the king’s scribes called on the thirteenth day of the first month, and there was written according to all that Haman had commanded unto the king’s lieutenants, and to the governors that were over every province, and to the rulers of every people of every province according to the writing thereof, and to every people after their language; in the name of king Ahasuerus was it written, and sealed with the king’s ring."
+  },
+  {
+   "book": "Esth",
+   "chapter": 5,
+   "verse": 1,
+   "text": "Now it came to pass on the third day, that Esther put on her royal apparel, and stood in the inner court of the king’s house, over against the king’s house: and the king sat upon his royal throne in the royal house, over against the gate of the house."
+  },
+  {
+   "book": "Esth",
+   "chapter": 8,
+   "verse": 9,
+   "text": "Then were the king’s scribes called at that time in the third month, that is, the month Sivan, on the three and twentieth day thereof; and it was written according to all that Mordecai commanded unto the Jews, and to the lieutenants, and the deputies and rulers of the provinces which are from India unto Ethiopia, an hundred twenty and seven provinces, unto every province according to the writing thereof, and unto every people after their language, and to the Jews according to their writing, and according to their language."
+  },
+  {
+   "book": "Esth",
+   "chapter": 9,
+   "verse": 6,
+   "text": "And in Shushan the palace the Jews slew and destroyed five hundred men."
+  },
+  {
+   "book": "Esth",
+   "chapter": 10,
+   "verse": 3,
+   "text": "For Mordecai the Jew was next unto king Ahasuerus, and great among the Jews, and accepted of the multitude of his brethren, seeking the wealth of his people, and speaking peace to all his seed."
+  },
+  {
+   "book": "Job",
+   "chapter": 1,
+   "verse": 1,
+   "text": "There was a man in the land of Uz, whose name was Job; and that man was perfect and upright, and one that feared God, and eschewed evil."
+  },
+  {
+   "book": "Job",
+   "chapter": 2,
+   "verse": 9,
+   "text": "Then said his wife unto him, Dost thou still retain thine integrity? curse God, and die."
+  },
+  {
+   "book": "Job",
+   "chapter": 5,
+   "verse": 9,
+   "text": "Which doeth great things and unsearchable; marvellous things without number:"
+  },
+  {
+   "book": "Job",
+   "chapter": 7,
+   "verse": 12,
+   "text": "Am I a sea, or a whale, that thou settest a watch over me?"
+  },
+  {
+   "book": "Job",
+   "chapter": 9,
+   "verse": 29,
+   "text": "If I be wicked, why then labour I in vain?"
+  },
+  {
+   "book": "Job",
+   "chapter": 12,
+   "verse": 12,
+   "text": "With the ancient is wisdom; and in length of days understanding."
+  },
+  {
+   "book": "Job",
+   "chapter": 14,
+   "verse": 19,
+   "text": "The waters wear the stones: thou washest away the things which grow out of the dust of the earth; and thou destroyest the hope of man."
+  },
+  {
+   "book": "Job",
+   "chapter": 16,
+   "verse": 22,
+   "text": "When a few years are come, then I shall go the way whence I shall not return."
+  },
+  {
+   "book": "Job",
+   "chapter": 19,
+   "verse": 23,
+   "text": "Oh that my words were now written! oh that they were printed in a book!"
+  },
+  {
+   "book": "Job",
+   "chapter": 21,
+   "verse": 25,
+   "text": "And another dieth in the bitterness of his soul, and never eateth with pleasure."
+  },
+  {
+   "book": "Job",
+   "chapter": 24,
+   "verse": 4,
+   "text": "They turn the needy out of the way: the poor of the earth hide themselves together."
+  },
+  {
+   "book": "Job",
+   "chapter": 27,
+   "verse": 19,
+   "text": "The rich man shall lie down, but he shall not be gathered: he openeth his eyes, and he is not."
+  },
+  {
+   "book": "Job",
+   "chapter": 30,
+   "verse": 3,
+   "text": "For want and famine they were solitary; fleeing into the wilderness in former time desolate and waste."
+  },
+  {
+   "book": "Job",
+   "chapter": 31,
+   "verse": 32,
+   "text": "The stranger did not lodge in the street: but I opened my doors to the traveller."
+  },
+  {
+   "book": "Job",
+   "chapter": 33,
+   "verse": 30,
+   "text": "To bring back his soul from the pit, to be enlightened with the light of the living."
+  },
+  {
+   "book": "Job",
+   "chapter": 36,
+   "verse": 4,
+   "text": "For truly my words shall not be false: he that is perfect in knowledge is with thee."
+  },
+  {
+   "book": "Job",
+   "chapter": 38,
+   "verse": 7,
+   "text": "When the morning stars sang together, and all the sons of God shouted for joy?"
+  },
+  {
+   "book": "Job",
+   "chapter": 39,
+   "verse": 26,
+   "text": "Doth the hawk fly by thy wisdom, and stretch her wings toward the south?"
+  },
+  {
+   "book": "Job",
+   "chapter": 41,
+   "verse": 32,
+   "text": "He maketh a path to shine after him; one would think the deep to be hoary."
+  },
+  {
+   "book": "Job",
+   "chapter": 42,
+   "verse": 17,
+   "text": "So Job died, being old and full of days."
+  },
+  {
+   "book": "Ps",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Blessed is the man that walketh not in the counsel of the ungodly, nor standeth in the way of sinners, nor sitteth in the seat of the scornful."
+  },
+  {
+   "book": "Ps",
+   "chapter": 5,
+   "verse": 7,
+   "text": "But as for me, I will come into thy house in the multitude of thy mercy: and in thy fear will I worship toward thy holy temple."
+  },
+  {
+   "book": "Ps",
+   "chapter": 9,
+   "verse": 19,
+   "text": "Arise, O LORD; let not man prevail: let the heathen be judged in thy sight."
+  },
+  {
+   "book": "Ps",
+   "chapter": 16,
+   "verse": 8,
+   "text": "I have set the LORD always before me: because he is at my right hand, I shall not be moved."
+  },
+  {
+   "book": "Ps",
+   "chapter": 18,
+   "verse": 42,
+   "text": "Then did I beat them small as the dust before the wind: I did cast them out as the dirt in the streets."
+  },
+  {
+   "book": "Ps",
+   "chapter": 22,
+   "verse": 16,
+   "text": "For dogs have compassed me: the assembly of the wicked have inclosed me: they pierced my hands and my feet."
+  },
+  {
+   "book": "Ps",
+   "chapter": 23,
+   "verse": 1,
+   "text": "The LORD is my shepherd; I shall not want."
+  },
+  {
+   "book": "Ps",
+   "chapter": 26,
+   "verse": 7,
+   "text": "That I may publish with the voice of thanksgiving, and tell of all thy wondrous works."
+  },
+  {
+   "book": "Ps",
+   "chapter": 31,
+   "verse": 9,
+   "text": "Have mercy upon me, O LORD, for I am in trouble: mine eye is consumed with grief, yea, my soul and my belly."
+  },
+  {
+   "book": "Ps",
+   "chapter": 34,
+   "verse": 12,
+   "text": "What man is he that desireth life, and loveth many days, that he may see good?"
+  },
+  {
+   "book": "Ps",
+   "chapter": 37,
+   "verse": 10,
+   "text": "For yet a little while, and the wicked shall not be: yea, thou shalt diligently consider his place, and it shall not be."
+  },
+  {
+   "book": "Ps",
+   "chapter": 39,
+   "verse": 8,
+   "text": "Deliver me from all my transgressions: make me not the reproach of the foolish."
+  },
+  {
+   "book": "Ps",
+   "chapter": 44,
+   "verse": 9,
+   "text": "But thou hast cast off, and put us to shame; and goest not forth with our armies."
+  },
+  {
+   "book": "Ps",
+   "chapter": 48,
+   "verse": 6,
+   "text": "Fear took hold upon them there, and pain, as of a woman in travail."
+  },
+  {
+   "book": "Ps",
+   "chapter": 49,
+   "verse": 8,
+   "text": "(For the redemption of their soul is precious, and it ceaseth for ever:)"
+  },
+  {
+   "book": "Ps",
+   "chapter": 51,
+   "verse": 9,
+   "text": "Hide thy face from my sins, and blot out all mine iniquities."
+  },
+  {
+   "book": "Ps",
+   "chapter": 56,
+   "verse": 5,
+   "text": "Every day they wrest my words: all their thoughts are against me for evil."
+  },
+  {
+   "book": "Ps",
+   "chapter": 61,
+   "verse": 1,
+   "text": "Hear my cry, O God; attend unto my prayer."
+  },
+  {
+   "book": "Ps",
+   "chapter": 66,
+   "verse": 7,
+   "text": "He ruleth by his power for ever; his eyes behold the nations: let not the rebellious exalt themselves. Selah."
+  },
+  {
+   "book": "Ps",
+   "chapter": 69,
+   "verse": 5,
+   "text": "O God, thou knowest my foolishness; and my sins are not hid from thee."
+  },
+  {
+   "book": "Ps",
+   "chapter": 71,
+   "verse": 24,
+   "text": "My tongue also shall talk of thy righteousness all the day long: for they are confounded, for they are brought unto shame, that seek my hurt."
+  },
+  {
+   "book": "Ps",
+   "chapter": 74,
+   "verse": 12,
+   "text": "For God is my King of old, working salvation in the midst of the earth."
+  },
+  {
+   "book": "Ps",
+   "chapter": 78,
+   "verse": 7,
+   "text": "That they might set their hope in God, and not forget the works of God, but keep his commandments:"
+  },
+  {
+   "book": "Ps",
+   "chapter": 78,
+   "verse": 67,
+   "text": "Moreover he refused the tabernacle of Joseph, and chose not the tribe of Ephraim:"
+  },
+  {
+   "book": "Ps",
+   "chapter": 82,
+   "verse": 7,
+   "text": "But ye shall die like men, and fall like one of the princes."
+  },
+  {
+   "book": "Ps",
+   "chapter": 86,
+   "verse": 16,
+   "text": "O turn unto me, and have mercy upon me; give thy strength unto thy servant, and save the son of thine handmaid."
+  },
+  {
+   "book": "Ps",
+   "chapter": 89,
+   "verse": 34,
+   "text": "My covenant will I not break, nor alter the thing that is gone out of my lips."
+  },
+  {
+   "book": "Ps",
+   "chapter": 92,
+   "verse": 9,
+   "text": "For, lo, thine enemies, O LORD, for, lo, thine enemies shall perish; all the workers of iniquity shall be scattered."
+  },
+  {
+   "book": "Ps",
+   "chapter": 97,
+   "verse": 2,
+   "text": "Clouds and darkness are round about him: righteousness and judgment are the habitation of his throne."
+  },
+  {
+   "book": "Ps",
+   "chapter": 102,
+   "verse": 19,
+   "text": "For he hath looked down from the height of his sanctuary; from heaven did the LORD behold the earth;"
+  },
+  {
+   "book": "Ps",
+   "chapter": 104,
+   "verse": 29,
+   "text": "Thou hidest thy face, they are troubled: thou takest away their breath, they die, and return to their dust."
+  },
+  {
+   "book": "Ps",
+   "chapter": 106,
+   "verse": 9,
+   "text": "He rebuked the Red sea also, and it was dried up: so he led them through the depths, as through the wilderness."
+  },
+  {
+   "book": "Ps",
+   "chapter": 107,
+   "verse": 21,
+   "text": "Oh that men would praise the LORD for his goodness, and for his wonderful works to the children of men!"
+  },
+  {
+   "book": "Ps",
+   "chapter": 109,
+   "verse": 25,
+   "text": "I became also a reproach unto them: when they looked upon me they shaked their heads."
+  },
+  {
+   "book": "Ps",
+   "chapter": 115,
+   "verse": 10,
+   "text": "O house of Aaron, trust in the LORD: he is their help and their shield."
+  },
+  {
+   "book": "Ps",
+   "chapter": 119,
+   "verse": 2,
+   "text": "Blessed are they that keep his testimonies, and that seek him with the whole heart."
+  },
+  {
+   "book": "Ps",
+   "chapter": 119,
+   "verse": 62,
+   "text": "At midnight I will rise to give thanks unto thee because of thy righteous judgments."
+  },
+  {
+   "book": "Ps",
+   "chapter": 119,
+   "verse": 122,
+   "text": "Be surety for thy servant for good: let not the proud oppress me."
+  },
+  {
+   "book": "Ps",
+   "chapter": 120,
+   "verse": 6,
+   "text": "My soul hath long dwelt with him that hateth peace."
+  },
+  {
+   "book": "Ps",
+   "chapter": 129,
+   "verse": 8,
+   "text": "Neither do they which go by say, The blessing of the LORD be upon you: we bless you in the name of the LORD."
+  },
+  {
+   "book": "Ps",
+   "chapter": 136,
+   "verse": 4,
+   "text": "To him who alone doeth great wonders: for his mercy endureth for ever."
+  },
+  {
+   "book": "Ps",
+   "chapter": 139,
+   "verse": 21,
+   "text": "Do not I hate them, O LORD, that hate thee? and am not I grieved with those that rise up against thee?"
+  },
+  {
+   "book": "Ps",
+   "chapter": 144,
+   "verse": 15,
+   "text": "Happy is that people, that is in such a case: yea, happy is that people, whose God is the LORD."
+  },
+  {
+   "book": "Ps",
+   "chapter": 148,
+   "verse": 9,
+   "text": "Mountains, and all hills; fruitful trees, and all cedars:"
+  },
+  {
+   "book": "Ps",
+   "chapter": 150,
+   "verse": 6,
+   "text": "Let every thing that hath breath praise the LORD. Praise ye the LORD."
+  },
+  {
+   "book": "Prov",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The proverbs of Solomon the son of David, king of Israel;"
+  },
+  {
+   "book": "Prov",
+   "chapter": 2,
+   "verse": 7,
+   "text": "He layeth up sound wisdom for the righteous: he is a buckler to them that walk uprightly."
+  },
+  {
+   "book": "Prov",
+   "chapter": 4,
+   "verse": 10,
+   "text": "Hear, O my son, and receive my sayings; and the years of thy life shall be many."
+  },
+  {
+   "book": "Prov",
+   "chapter": 6,
+   "verse": 20,
+   "text": "My son, keep thy father’s commandment, and forsake not the law of thy mother:"
+  },
+  {
+   "book": "Prov",
+   "chapter": 8,
+   "verse": 18,
+   "text": "Riches and honour are with me; yea, durable riches and righteousness."
+  },
+  {
+   "book": "Prov",
+   "chapter": 10,
+   "verse": 24,
+   "text": "The fear of the wicked, it shall come upon him: but the desire of the righteous shall be granted."
+  },
+  {
+   "book": "Prov",
+   "chapter": 12,
+   "verse": 21,
+   "text": "There shall no evil happen to the just: but the wicked shall be filled with mischief."
+  },
+  {
+   "book": "Prov",
+   "chapter": 14,
+   "verse": 28,
+   "text": "In the multitude of people is the king’s honour: but in the want of people is the destruction of the prince."
+  },
+  {
+   "book": "Prov",
+   "chapter": 16,
+   "verse": 20,
+   "text": "He that handleth a matter wisely shall find good: and whoso trusteth in the LORD, happy is he."
+  },
+  {
+   "book": "Prov",
+   "chapter": 18,
+   "verse": 19,
+   "text": "A brother offended is harder to be won than a strong city: and their contentions are like the bars of a castle."
+  },
+  {
+   "book": "Prov",
+   "chapter": 20,
+   "verse": 26,
+   "text": "A wise king scattereth the wicked, and bringeth the wheel over them."
+  },
+  {
+   "book": "Prov",
+   "chapter": 22,
+   "verse": 25,
+   "text": "Lest thou learn his ways, and get a snare to thy soul."
+  },
+  {
+   "book": "Prov",
+   "chapter": 24,
+   "verse": 21,
+   "text": "My son, fear thou the LORD and the king: and meddle not with them that are given to change:"
+  },
+  {
+   "book": "Prov",
+   "chapter": 26,
+   "verse": 19,
+   "text": "So is the man that deceiveth his neighbour, and saith, Am not I in sport?"
+  },
+  {
+   "book": "Prov",
+   "chapter": 28,
+   "verse": 24,
+   "text": "Whoso robbeth his father or his mother, and saith, It is no transgression; the same is the companion of a destroyer."
+  },
+  {
+   "book": "Prov",
+   "chapter": 30,
+   "verse": 29,
+   "text": "There be three things which go well, yea, four are comely in going:"
+  },
+  {
+   "book": "Prov",
+   "chapter": 31,
+   "verse": 31,
+   "text": "Give her of the fruit of her hands; and let her own works praise her in the gates."
+  },
+  {
+   "book": "Eccl",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The words of the Preacher, the son of David, king in Jerusalem."
+  },
+  {
+   "book": "Eccl",
+   "chapter": 2,
+   "verse": 7,
+   "text": "I got me servants and maidens, and had servants born in my house; also I had great possessions of great and small cattle above all that were in Jerusalem before me:"
+  },
+  {
+   "book": "Eccl",
+   "chapter": 5,
+   "verse": 3,
+   "text": "For a dream cometh through the multitude of business; and a fool’s voice is known by multitude of words."
+  },
+  {
+   "book": "Eccl",
+   "chapter": 8,
+   "verse": 2,
+   "text": "I counsel thee to keep the king’s commandment, and that in regard of the oath of God."
+  },
+  {
+   "book": "Eccl",
+   "chapter": 11,
+   "verse": 7,
+   "text": "Truly the light is sweet, and a pleasant thing it is for the eyes to behold the sun:"
+  },
+  {
+   "book": "Eccl",
+   "chapter": 12,
+   "verse": 14,
+   "text": "For God shall bring every work into judgment, with every secret thing, whether it be good, or whether it be evil."
+  },
+  {
+   "book": "Song",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The song of songs, which is Solomon’s."
+  },
+  {
+   "book": "Song",
+   "chapter": 3,
+   "verse": 9,
+   "text": "King Solomon made himself a chariot of the wood of Lebanon."
+  },
+  {
+   "book": "Song",
+   "chapter": 7,
+   "verse": 13,
+   "text": "The mandrakes give a smell, and at our gates are all manner of pleasant fruits, new and old, which I have laid up for thee, O my beloved."
+  },
+  {
+   "book": "Song",
+   "chapter": 8,
+   "verse": 14,
+   "text": "Make haste, my beloved, and be thou like to a roe or to a young hart upon the mountains of spices."
+  },
+  {
+   "book": "Isa",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The vision of Isaiah the son of Amoz, which he saw concerning Judah and Jerusalem in the days of Uzziah, Jotham, Ahaz, and Hezekiah, kings of Judah."
+  },
+  {
+   "book": "Isa",
+   "chapter": 2,
+   "verse": 15,
+   "text": "And upon every high tower, and upon every fenced wall,"
+  },
+  {
+   "book": "Isa",
+   "chapter": 5,
+   "verse": 21,
+   "text": "Woe unto them that are wise in their own eyes, and prudent in their own sight!"
+  },
+  {
+   "book": "Isa",
+   "chapter": 8,
+   "verse": 13,
+   "text": "Sanctify the LORD of hosts himself; and let him be your fear, and let him be your dread."
+  },
+  {
+   "book": "Isa",
+   "chapter": 10,
+   "verse": 30,
+   "text": "Lift up thy voice, O daughter of Gallim: cause it to be heard unto Laish, O poor Anathoth."
+  },
+  {
+   "book": "Isa",
+   "chapter": 14,
+   "verse": 12,
+   "text": "How art thou fallen from heaven, O Lucifer, son of the morning! how art thou cut down to the ground, which didst weaken the nations!"
+  },
+  {
+   "book": "Isa",
+   "chapter": 18,
+   "verse": 3,
+   "text": "All ye inhabitants of the world, and dwellers on the earth, see ye, when he lifteth up an ensign on the mountains; and when he bloweth a trumpet, hear ye."
+  },
+  {
+   "book": "Isa",
+   "chapter": 22,
+   "verse": 8,
+   "text": "And he discovered the covering of Judah, and thou didst look in that day to the armour of the house of the forest."
+  },
+  {
+   "book": "Isa",
+   "chapter": 25,
+   "verse": 2,
+   "text": "For thou hast made of a city an heap; of a defenced city a ruin: a palace of strangers to be no city; it shall never be built."
+  },
+  {
+   "book": "Isa",
+   "chapter": 28,
+   "verse": 16,
+   "text": "Therefore thus saith the Lord GOD, Behold, I lay in Zion for a foundation a stone, a tried stone, a precious corner stone, a sure foundation: he that believeth shall not make haste."
+  },
+  {
+   "book": "Isa",
+   "chapter": 30,
+   "verse": 23,
+   "text": "Then shall he give the rain of thy seed, that thou shalt sow the ground withal; and bread of the increase of the earth, and it shall be fat and plenteous: in that day shall thy cattle feed in large pastures."
+  },
+  {
+   "book": "Isa",
+   "chapter": 33,
+   "verse": 21,
+   "text": "But there the glorious LORD will be unto us a place of broad rivers and streams; wherein shall go no galley with oars, neither shall gallant ship pass thereby."
+  },
+  {
+   "book": "Isa",
+   "chapter": 37,
+   "verse": 8,
+   "text": "So Rabshakeh returned, and found the king of Assyria warring against Libnah: for he had heard that he was departed from Lachish."
+  },
+  {
+   "book": "Isa",
+   "chapter": 39,
+   "verse": 8,
+   "text": "Then said Hezekiah to Isaiah, Good is the word of the LORD which thou hast spoken. He said moreover, For there shall be peace and truth in my days."
+  },
+  {
+   "book": "Isa",
+   "chapter": 41,
+   "verse": 29,
+   "text": "Behold, they are all vanity; their works are nothing: their molten images are wind and confusion."
+  },
+  {
+   "book": "Isa",
+   "chapter": 44,
+   "verse": 7,
+   "text": "And who, as I, shall call, and shall declare it, and set it in order for me, since I appointed the ancient people? and the things that are coming, and shall come, let them shew unto them."
+  },
+  {
+   "book": "Isa",
+   "chapter": 47,
+   "verse": 1,
+   "text": "Come down, and sit in the dust, O virgin daughter of Babylon, sit on the ground: there is no throne, O daughter of the Chaldeans: for thou shalt no more be called tender and delicate."
+  },
+  {
+   "book": "Isa",
+   "chapter": 49,
+   "verse": 24,
+   "text": "Shall the prey be taken from the mighty, or the lawful captive delivered?"
+  },
+  {
+   "book": "Isa",
+   "chapter": 53,
+   "verse": 9,
+   "text": "And he made his grave with the wicked, and with the rich in his death; because he had done no violence, neither was any deceit in his mouth."
+  },
+  {
+   "book": "Isa",
+   "chapter": 57,
+   "verse": 15,
+   "text": "For thus saith the high and lofty One that inhabiteth eternity, whose name is Holy; I dwell in the high and holy place, with him also that is of a contrite and humble spirit, to revive the spirit of the humble, and to revive the heart of the contrite ones."
+  },
+  {
+   "book": "Isa",
+   "chapter": 60,
+   "verse": 19,
+   "text": "The sun shall be no more thy light by day; neither for brightness shall the moon give light unto thee: but the LORD shall be unto thee an everlasting light, and thy God thy glory."
+  },
+  {
+   "book": "Isa",
+   "chapter": 65,
+   "verse": 3,
+   "text": "A people that provoketh me to anger continually to my face; that sacrificeth in gardens, and burneth incense upon altars of brick;"
+  },
+  {
+   "book": "Isa",
+   "chapter": 66,
+   "verse": 24,
+   "text": "And they shall go forth, and look upon the carcases of the men that have transgressed against me: for their worm shall not die, neither shall their fire be quenched; and they shall be an abhorring unto all flesh."
+  },
+  {
+   "book": "Jer",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The words of Jeremiah the son of Hilkiah, of the priests that were in Anathoth in the land of Benjamin:"
+  },
+  {
+   "book": "Jer",
+   "chapter": 1,
+   "verse": 14,
+   "text": "Then the LORD said unto me, Out of the north an evil shall break forth upon all the inhabitants of the land."
+  },
+  {
+   "book": "Jer",
+   "chapter": 3,
+   "verse": 18,
+   "text": "In those days the house of Judah shall walk with the house of Israel, and they shall come together out of the land of the north to the land that I have given for an inheritance unto your fathers."
+  },
+  {
+   "book": "Jer",
+   "chapter": 5,
+   "verse": 22,
+   "text": "Fear ye not me? saith the LORD: will ye not tremble at my presence, which have placed the sand for the bound of the sea by a perpetual decree, that it cannot pass it: and though the waves thereof toss themselves, yet can they not prevail; though they roar, yet can they not pass over it?"
+  },
+  {
+   "book": "Jer",
+   "chapter": 7,
+   "verse": 21,
+   "text": "Thus saith the LORD of hosts, the God of Israel; Put your burnt offerings unto your sacrifices, and eat flesh."
+  },
+  {
+   "book": "Jer",
+   "chapter": 9,
+   "verse": 25,
+   "text": "Behold, the days come, saith the LORD, that I will punish all them which are circumcised with the uncircumcised;"
+  },
+  {
+   "book": "Jer",
+   "chapter": 12,
+   "verse": 11,
+   "text": "They have made it desolate, and being desolate it mourneth unto me; the whole land is made desolate, because no man layeth it to heart."
+  },
+  {
+   "book": "Jer",
+   "chapter": 15,
+   "verse": 5,
+   "text": "For who shall have pity upon thee, O Jerusalem? or who shall bemoan thee? or who shall go aside to ask how thou doest?"
+  },
+  {
+   "book": "Jer",
+   "chapter": 17,
+   "verse": 23,
+   "text": "But they obeyed not, neither inclined their ear, but made their neck stiff, that they might not hear, nor receive instruction."
+  },
+  {
+   "book": "Jer",
+   "chapter": 20,
+   "verse": 18,
+   "text": "Wherefore came I forth out of the womb to see labour and sorrow, that my days should be consumed with shame?"
+  },
+  {
+   "book": "Jer",
+   "chapter": 21,
+   "verse": 7,
+   "text": "And afterward, saith the LORD, I will deliver Zedekiah king of Judah, and his servants, and the people, and such as are left in this city from the pestilence, from the sword, and from the famine, into the hand of Nebuchadrezzar king of Babylon, and into the hand of their enemies, and into the hand of those that seek their life: and he shall smite them with the edge of the sword; he shall not spare them, neither have pity, nor have mercy."
+  },
+  {
+   "book": "Jer",
+   "chapter": 23,
+   "verse": 16,
+   "text": "Thus saith the LORD of hosts, Hearken not unto the words of the prophets that prophesy unto you: they make you vain: they speak a vision of their own heart, and not out of the mouth of the LORD."
+  },
+  {
+   "book": "Jer",
+   "chapter": 25,
+   "verse": 26,
+   "text": "And all the kings of the north, far and near, one with another, and all the kingdoms of the world, which are upon the face of the earth: and the king of Sheshach shall drink after them."
+  },
+  {
+   "book": "Jer",
+   "chapter": 28,
+   "verse": 2,
+   "text": "Thus speaketh the LORD of hosts, the God of Israel, saying, I have broken the yoke of the king of Babylon."
+  },
+  {
+   "book": "Jer",
+   "chapter": 30,
+   "verse": 13,
+   "text": "There is none to plead thy cause, that thou mayest be bound up: thou hast no healing medicines."
+  },
+  {
+   "book": "Jer",
+   "chapter": 32,
+   "verse": 9,
+   "text": "And I bought the field of Hanameel my uncle’s son, that was in Anathoth, and weighed him the money, even seventeen shekels of silver."
+  },
+  {
+   "book": "Jer",
+   "chapter": 33,
+   "verse": 25,
+   "text": "Thus saith the LORD; If my covenant be not with day and night, and if I have not appointed the ordinances of heaven and earth;"
+  },
+  {
+   "book": "Jer",
+   "chapter": 36,
+   "verse": 18,
+   "text": "Then Baruch answered them, He pronounced all these words unto me with his mouth, and I wrote them with ink in the book."
+  },
+  {
+   "book": "Jer",
+   "chapter": 38,
+   "verse": 25,
+   "text": "But if the princes hear that I have talked with thee, and they come unto thee, and say unto thee, Declare unto us now what thou hast said unto the king, hide it not from us, and we will not put thee to death; also what the king said unto thee:"
+  },
+  {
+   "book": "Jer",
+   "chapter": 42,
+   "verse": 5,
+   "text": "Then they said to Jeremiah, The LORD be a true and faithful witness between us, if we do not even according to all things for the which the LORD thy God shall send thee to us."
+  },
+  {
+   "book": "Jer",
+   "chapter": 44,
+   "verse": 30,
+   "text": "Thus saith the LORD; Behold, I will give Pharaohhophra king of Egypt into the hand of his enemies, and into the hand of them that seek his life; as I gave Zedekiah king of Judah into the hand of Nebuchadrezzar king of Babylon, his enemy, and that sought his life."
+  },
+  {
+   "book": "Jer",
+   "chapter": 48,
+   "verse": 20,
+   "text": "Moab is confounded; for it is broken down: howl and cry; tell ye it in Arnon, that Moab is spoiled,"
+  },
+  {
+   "book": "Jer",
+   "chapter": 49,
+   "verse": 33,
+   "text": "And Hazor shall be a dwelling for dragons, and a desolation for ever: there shall no man abide there, nor any son of man dwell in it."
+  },
+  {
+   "book": "Jer",
+   "chapter": 51,
+   "verse": 8,
+   "text": "Babylon is suddenly fallen and destroyed: howl for her; take balm for her pain, if so be she may be healed."
+  },
+  {
+   "book": "Jer",
+   "chapter": 52,
+   "verse": 4,
+   "text": "And it came to pass in the ninth year of his reign, in the tenth month, in the tenth day of the month, that Nebuchadrezzar king of Babylon came, he and all his army, against Jerusalem, and pitched against it, and built forts against it round about."
+  },
+  {
+   "book": "Jer",
+   "chapter": 52,
+   "verse": 7,
+   "text": "Then the city was broken up, and all the men of war fled, and went forth out of the city by night by the way of the gate between the two walls, which was by the king’s garden; (now the Chaldeans were by the city round about:) and they went by the way of the plain."
+  },
+  {
+   "book": "Jer",
+   "chapter": 52,
+   "verse": 34,
+   "text": "And for his diet, there was a continual diet given him of the king of Babylon, every day a portion until the day of his death, all the days of his life."
+  },
+  {
+   "book": "Lam",
+   "chapter": 1,
+   "verse": 1,
+   "text": "How doth the city sit solitary, that was full of people! how is she become as a widow! she that was great among the nations, and princess among the provinces, how is she become tributary!"
+  },
+  {
+   "book": "Lam",
+   "chapter": 2,
+   "verse": 8,
+   "text": "The LORD hath purposed to destroy the wall of the daughter of Zion: he hath stretched out a line, he hath not withdrawn his hand from destroying: therefore he made the rampart and the wall to lament; they languished together."
+  },
+  {
+   "book": "Lam",
+   "chapter": 3,
+   "verse": 46,
+   "text": "All our enemies have opened their mouths against us."
+  },
+  {
+   "book": "Lam",
+   "chapter": 5,
+   "verse": 18,
+   "text": "Because of the mountain of Zion, which is desolate, the foxes walk upon it."
+  },
+  {
+   "book": "Lam",
+   "chapter": 5,
+   "verse": 22,
+   "text": "But thou hast utterly rejected us; thou art very wroth against us."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now it came to pass in the thirtieth year, in the fourth month, in the fifth day of the month, as I was among the captives by the river of Chebar, that the heavens were opened, and I saw visions of God."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 3,
+   "verse": 18,
+   "text": "When I say unto the wicked, Thou shalt surely die; and thou givest him not warning, nor speakest to warn the wicked from his wicked way, to save his life; the same wicked man shall die in his iniquity; but his blood will I require at thine hand."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 7,
+   "verse": 3,
+   "text": "Now is the end come upon thee, and I will send mine anger upon thee, and will judge thee according to thy ways, and will recompense upon thee all thine abominations."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 10,
+   "verse": 7,
+   "text": "And one cherub stretched forth his hand from between the cherubims unto the fire that was between the cherubims, and took thereof, and put it into the hands of him that was clothed with linen: who took it, and went out."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 12,
+   "verse": 20,
+   "text": "And the cities that are inhabited shall be laid waste, and the land shall be desolate; and ye shall know that I am the LORD."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 15,
+   "verse": 6,
+   "text": "Therefore thus saith the Lord GOD; As the vine tree among the trees of the forest, which I have given to the fire for fuel, so will I give the inhabitants of Jerusalem."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 16,
+   "verse": 58,
+   "text": "Thou hast borne thy lewdness and thine abominations, saith the LORD."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 18,
+   "verse": 31,
+   "text": "Cast away from you all your transgressions, whereby ye have transgressed; and make you a new heart and a new spirit: for why will ye die, O house of Israel?"
+  },
+  {
+   "book": "Ezek",
+   "chapter": 20,
+   "verse": 45,
+   "text": "Moreover the word of the LORD came unto me, saying,"
+  },
+  {
+   "book": "Ezek",
+   "chapter": 22,
+   "verse": 24,
+   "text": "Son of man, say unto her, Thou art the land that is not cleansed, nor rained upon in the day of indignation."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 24,
+   "verse": 4,
+   "text": "Gather the pieces thereof into it, even every good piece, the thigh, and the shoulder; fill it with the choice bones."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 26,
+   "verse": 20,
+   "text": "When I shall bring thee down with them that descend into the pit, with the people of old time, and shall set thee in the low parts of the earth, in places desolate of old, with them that go down to the pit, that thou be not inhabited; and I shall set glory in the land of the living;"
+  },
+  {
+   "book": "Ezek",
+   "chapter": 28,
+   "verse": 23,
+   "text": "For I will send into her pestilence, and blood into her streets; and the wounded shall be judged in the midst of her by the sword upon her on every side; and they shall know that I am the LORD."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 31,
+   "verse": 10,
+   "text": "Therefore thus saith the Lord GOD; Because thou hast lifted up thyself in height, and he hath shot up his top among the thick boughs, and his heart is lifted up in his height;"
+  },
+  {
+   "book": "Ezek",
+   "chapter": 33,
+   "verse": 20,
+   "text": "Yet ye say, The way of the Lord is not equal. O ye house of Israel, I will judge you every one after his ways."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 36,
+   "verse": 1,
+   "text": "Also, thou son of man, prophesy unto the mountains of Israel, and say, Ye mountains of Israel, hear the word of the LORD:"
+  },
+  {
+   "book": "Ezek",
+   "chapter": 37,
+   "verse": 23,
+   "text": "Neither shall they defile themselves any more with their idols, nor with their detestable things, nor with any of their transgressions: but I will save them out of all their dwellingplaces, wherein they have sinned, and will cleanse them: so shall they be my people, and I will be their God."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 40,
+   "verse": 3,
+   "text": "And he brought me thither, and, behold, there was a man, whose appearance was like the appearance of brass, with a line of flax in his hand, and a measuring reed; and he stood in the gate."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 41,
+   "verse": 14,
+   "text": "Also the breadth of the face of the house, and of the separate place toward the east, an hundred cubits."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 44,
+   "verse": 1,
+   "text": "Then he brought me back the way of the gate of the outward sanctuary which looketh toward the east; and it was shut."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 46,
+   "verse": 5,
+   "text": "And the meat offering shall be an ephah for a ram, and the meat offering for the lambs as he shall be able to give, and an hin of oil to an ephah."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 48,
+   "verse": 18,
+   "text": "And the residue in length over against the oblation of the holy portion shall be ten thousand eastward, and ten thousand westward: and it shall be over against the oblation of the holy portion; and the increase thereof shall be for food unto them that serve the city."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 48,
+   "verse": 21,
+   "text": "And the residue shall be for the prince, on the one side and on the other of the holy oblation, and of the possession of the city, over against the five and twenty thousand of the oblation toward the east border, and westward over against the five and twenty thousand toward the west border, over against the portions for the prince: and it shall be the holy oblation; and the sanctuary of the house shall be in the midst thereof."
+  },
+  {
+   "book": "Ezek",
+   "chapter": 48,
+   "verse": 35,
+   "text": "It was round about eighteen thousand measures: and the name of the city from that day shall be, The LORD is there."
+  },
+  {
+   "book": "Dan",
+   "chapter": 1,
+   "verse": 1,
+   "text": "In the third year of the reign of Jehoiakim king of Judah came Nebuchadnezzar king of Babylon unto Jerusalem, and besieged it."
+  },
+  {
+   "book": "Dan",
+   "chapter": 2,
+   "verse": 22,
+   "text": "He revealeth the deep and secret things: he knoweth what is in the darkness, and the light dwelleth with him."
+  },
+  {
+   "book": "Dan",
+   "chapter": 4,
+   "verse": 3,
+   "text": "How great are his signs! and how mighty are his wonders! his kingdom is an everlasting kingdom, and his dominion is from generation to generation."
+  },
+  {
+   "book": "Dan",
+   "chapter": 5,
+   "verse": 26,
+   "text": "This is the interpretation of the thing: MENE; God hath numbered thy kingdom, and finished it."
+  },
+  {
+   "book": "Dan",
+   "chapter": 7,
+   "verse": 27,
+   "text": "And the kingdom and dominion, and the greatness of the kingdom under the whole heaven, shall be given to the people of the saints of the most High, whose kingdom is an everlasting kingdom, and all dominions shall serve and obey him."
+  },
+  {
+   "book": "Dan",
+   "chapter": 10,
+   "verse": 5,
+   "text": "Then I lifted up mine eyes, and looked, and behold a certain man clothed in linen, whose loins were girded with fine gold of Uphaz:"
+  },
+  {
+   "book": "Dan",
+   "chapter": 11,
+   "verse": 44,
+   "text": "But tidings out of the east and out of the north shall trouble him: therefore he shall go forth with great fury to destroy, and utterly to make away many."
+  },
+  {
+   "book": "Dan",
+   "chapter": 12,
+   "verse": 13,
+   "text": "But go thou thy way till the end be: for thou shalt rest, and stand in thy lot at the end of the days."
+  },
+  {
+   "book": "Hos",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The word of the LORD that came unto Hosea, the son of Beeri, in the days of Uzziah, Jotham, Ahaz, and Hezekiah, kings of Judah, and in the days of Jeroboam the son of Joash, king of Israel."
+  },
+  {
+   "book": "Hos",
+   "chapter": 4,
+   "verse": 7,
+   "text": "As they were increased, so they sinned against me: therefore will I change their glory into shame."
+  },
+  {
+   "book": "Hos",
+   "chapter": 8,
+   "verse": 6,
+   "text": "For from Israel was it also: the workman made it; therefore it is not God: but the calf of Samaria shall be broken in pieces."
+  },
+  {
+   "book": "Hos",
+   "chapter": 12,
+   "verse": 8,
+   "text": "And Ephraim said, Yet I am become rich, I have found me out substance: in all my labours they shall find none iniquity in me that were sin."
+  },
+  {
+   "book": "Hos",
+   "chapter": 14,
+   "verse": 9,
+   "text": "Who is wise, and he shall understand these things? prudent, and he shall know them? for the ways of the LORD are right, and the just shall walk in them: but the transgressors shall fall therein."
+  },
+  {
+   "book": "Joel",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The word of the LORD that came to Joel the son of Pethuel."
+  },
+  {
+   "book": "Joel",
+   "chapter": 2,
+   "verse": 9,
+   "text": "They shall run to and fro in the city; they shall run upon the wall, they shall climb up upon the houses; they shall enter in at the windows like a thief."
+  },
+  {
+   "book": "Joel",
+   "chapter": 3,
+   "verse": 21,
+   "text": "For I will cleanse their blood that I have not cleansed: for the LORD dwelleth in Zion."
+  },
+  {
+   "book": "Amos",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The words of Amos, who was among the herdmen of Tekoa, which he saw concerning Israel in the days of Uzziah king of Judah, and in the days of Jeroboam the son of Joash king of Israel, two years before the earthquake."
+  },
+  {
+   "book": "Amos",
+   "chapter": 2,
+   "verse": 1,
+   "text": "Thus saith the LORD; For three transgressions of Moab, and for four, I will not turn away the punishment thereof; because he burned the bones of the king of Edom into lime:"
+  },
+  {
+   "book": "Amos",
+   "chapter": 5,
+   "verse": 17,
+   "text": "And in all vineyards shall be wailing: for I will pass through thee, saith the LORD."
+  },
+  {
+   "book": "Amos",
+   "chapter": 9,
+   "verse": 5,
+   "text": "And the Lord GOD of hosts is he that toucheth the land, and it shall melt, and all that dwell therein shall mourn: and it shall rise up wholly like a flood; and shall be drowned, as by the flood of Egypt."
+  },
+  {
+   "book": "Amos",
+   "chapter": 9,
+   "verse": 15,
+   "text": "And I will plant them upon their land, and they shall no more be pulled up out of their land which I have given them, saith the LORD thy God."
+  },
+  {
+   "book": "Obad",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The vision of Obadiah. Thus saith the Lord GOD concerning Edom; We have heard a rumour from the LORD, and an ambassador is sent among the heathen, Arise ye, and let us rise up against her in battle."
+  },
+  {
+   "book": "Obad",
+   "chapter": 1,
+   "verse": 21,
+   "text": "And saviours shall come up on mount Zion to judge the mount of Esau; and the kingdom shall be the LORD’s."
+  },
+  {
+   "book": "Jonah",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Now the word of the LORD came unto Jonah the son of Amittai, saying,"
+  },
+  {
+   "book": "Jonah",
+   "chapter": 3,
+   "verse": 2,
+   "text": "Arise, go unto Nineveh, that great city, and preach unto it the preaching that I bid thee."
+  },
+  {
+   "book": "Jonah",
+   "chapter": 4,
+   "verse": 11,
+   "text": "And should not I spare Nineveh, that great city, wherein are more than sixscore thousand persons that cannot discern between their right hand and their left hand; and also much cattle?"
+  },
+  {
+   "book": "Mic",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The word of the LORD that came to Micah the Morasthite in the days of Jotham, Ahaz, and Hezekiah, kings of Judah, which he saw concerning Samaria and Jerusalem."
+  },
+  {
+   "book": "Mic",
+   "chapter": 3,
+   "verse": 12,
+   "text": "Therefore shall Zion for your sake be plowed as a field, and Jerusalem shall become heaps, and the mountain of the house as the high places of the forest."
+  },
+  {
+   "book": "Mic",
+   "chapter": 7,
+   "verse": 16,
+   "text": "The nations shall see and be confounded at all their might: they shall lay their hand upon their mouth, their ears shall be deaf."
+  },
+  {
+   "book": "Mic",
+   "chapter": 7,
+   "verse": 20,
+   "text": "Thou wilt perform the truth to Jacob, and the mercy to Abraham, which thou hast sworn unto our fathers from the days of old."
+  },
+  {
+   "book": "Nah",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The burden of Nineveh. The book of the vision of Nahum the Elkoshite."
+  },
+  {
+   "book": "Nah",
+   "chapter": 3,
+   "verse": 19,
+   "text": "There is no healing of thy bruise; thy wound is grievous: all that hear the bruit of thee shall clap the hands over thee: for upon whom hath not thy wickedness passed continually?"
+  },
+  {
+   "book": "Hab",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The burden which Habakkuk the prophet did see."
+  },
+  {
+   "book": "Hab",
+   "chapter": 1,
+   "verse": 9,
+   "text": "They shall come all for violence: their faces shall sup up as the east wind, and they shall gather the captivity as the sand."
+  },
+  {
+   "book": "Hab",
+   "chapter": 3,
+   "verse": 19,
+   "text": "The LORD God is my strength, and he will make my feet like hinds’ feet, and he will make me to walk upon mine high places. To the chief singer on my stringed instruments."
+  },
+  {
+   "book": "Zeph",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The word of the LORD which came unto Zephaniah the son of Cushi, the son of Gedaliah, the son of Amariah, the son of Hizkiah, in the days of Josiah the son of Amon, king of Judah."
+  },
+  {
+   "book": "Zeph",
+   "chapter": 1,
+   "verse": 13,
+   "text": "Therefore their goods shall become a booty, and their houses a desolation: they shall also build houses, but not inhabit them; and they shall plant vineyards, but not drink the wine thereof."
+  },
+  {
+   "book": "Zeph",
+   "chapter": 3,
+   "verse": 20,
+   "text": "At that time will I bring you again, even in the time that I gather you: for I will make you a name and a praise among all people of the earth, when I turn back your captivity before your eyes, saith the LORD."
+  },
+  {
+   "book": "Hag",
+   "chapter": 1,
+   "verse": 1,
+   "text": "In the second year of Darius the king, in the sixth month, in the first day of the month, came the word of the LORD by Haggai the prophet unto Zerubbabel the son of Shealtiel, governor of Judah, and to Joshua the son of Josedech, the high priest, saying,"
+  },
+  {
+   "book": "Hag",
+   "chapter": 2,
+   "verse": 5,
+   "text": "According to the word that I covenanted with you when ye came out of Egypt, so my spirit remaineth among you: fear ye not."
+  },
+  {
+   "book": "Hag",
+   "chapter": 2,
+   "verse": 23,
+   "text": "In that day, saith the LORD of hosts, will I take thee, O Zerubbabel, my servant, the son of Shealtiel, saith the LORD, and will make thee as a signet: for I have chosen thee, saith the LORD of hosts."
+  },
+  {
+   "book": "Zech",
+   "chapter": 1,
+   "verse": 1,
+   "text": "In the eighth month, in the second year of Darius, came the word of the LORD unto Zechariah, the son of Berechiah, the son of Iddo the prophet, saying,"
+  },
+  {
+   "book": "Zech",
+   "chapter": 3,
+   "verse": 8,
+   "text": "Hear now, O Joshua the high priest, thou, and thy fellows that sit before thee: for they are men wondered at: for, behold, I will bring forth my servant the BRANCH."
+  },
+  {
+   "book": "Zech",
+   "chapter": 8,
+   "verse": 4,
+   "text": "Thus saith the LORD of hosts; There shall yet old men and old women dwell in the streets of Jerusalem, and every man with his staff in his hand for very age."
+  },
+  {
+   "book": "Zech",
+   "chapter": 11,
+   "verse": 12,
+   "text": "And I said unto them, If ye think good, give me my price; and if not, forbear. So they weighed for my price thirty pieces of silver."
+  },
+  {
+   "book": "Zech",
+   "chapter": 14,
+   "verse": 21,
+   "text": "Yea, every pot in Jerusalem and in Judah shall be holiness unto the LORD of hosts: and all they that sacrifice shall come and take of them, and seethe therein: and in that day there shall be no more the Canaanite in the house of the LORD of hosts."
+  },
+  {
+   "book": "Mal",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The burden of the word of the LORD to Israel by Malachi."
+  },
+  {
+   "book": "Mal",
+   "chapter": 1,
+   "verse": 11,
+   "text": "For from the rising of the sun even unto the going down of the same my name shall be great among the Gentiles; and in every place incense shall be offered unto my name, and a pure offering: for my name shall be great among the heathen, saith the LORD of hosts."
+  },
+  {
+   "book": "Mal",
+   "chapter": 4,
+   "verse": 6,
+   "text": "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible"
+  },
+  {
+   "book": "Matt",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The book of the generation of Jesus Christ, the son of David, the son of Abraham."
+  },
+  {
+   "book": "Matt",
+   "chapter": 1,
+   "verse": 16,
+   "text": "And Jacob begat Joseph the husband of Mary, of whom was born Jesus, who is called Christ."
+  },
+  {
+   "book": "Matt",
+   "chapter": 4,
+   "verse": 11,
+   "text": "Then the devil leaveth him, and, behold, angels came and ministered unto him."
+  },
+  {
+   "book": "Matt",
+   "chapter": 5,
+   "verse": 46,
+   "text": "For if ye love them which love you, what reward have ye? do not even the publicans the same?"
+  },
+  {
+   "book": "Matt",
+   "chapter": 7,
+   "verse": 24,
+   "text": "Therefore whosoever heareth these sayings of mine, and doeth them, I will liken him unto a wise man, which built his house upon a rock:"
+  },
+  {
+   "book": "Matt",
+   "chapter": 9,
+   "verse": 21,
+   "text": "For she said within herself, If I may but touch his garment, I shall be whole."
+  },
+  {
+   "book": "Matt",
+   "chapter": 11,
+   "verse": 1,
+   "text": "And it came to pass, when Jesus had made an end of commanding his twelve disciples, he departed thence to teach and to preach in their cities."
+  },
+  {
+   "book": "Matt",
+   "chapter": 12,
+   "verse": 31,
+   "text": "Wherefore I say unto you, All manner of sin and blasphemy shall be forgiven unto men: but the blasphemy against the Holy Ghost shall not be forgiven unto men."
+  },
+  {
+   "book": "Matt",
+   "chapter": 13,
+   "verse": 41,
+   "text": "The Son of man shall send forth his angels, and they shall gather out of his kingdom all things that offend, and them which do iniquity;"
+  },
+  {
+   "book": "Matt",
+   "chapter": 15,
+   "verse": 7,
+   "text": "Ye hypocrites, well did Esaias prophesy of you, saying,"
+  },
+  {
+   "book": "Matt",
+   "chapter": 16,
+   "verse": 28,
+   "text": "Verily I say unto you, There be some standing here, which shall not taste of death, till they see the Son of man coming in his kingdom."
+  },
+  {
+   "book": "Matt",
+   "chapter": 18,
+   "verse": 33,
+   "text": "Shouldest not thou also have had compassion on thy fellowservant, even as I had pity on thee?"
+  },
+  {
+   "book": "Matt",
+   "chapter": 20,
+   "verse": 28,
+   "text": "Even as the Son of man came not to be ministered unto, but to minister, and to give his life a ransom for many."
+  },
+  {
+   "book": "Matt",
+   "chapter": 22,
+   "verse": 8,
+   "text": "Then saith he to his servants, The wedding is ready, but they which were bidden were not worthy."
+  },
+  {
+   "book": "Matt",
+   "chapter": 23,
+   "verse": 22,
+   "text": "And he that shall swear by heaven, sweareth by the throne of God, and by him that sitteth thereon."
+  },
+  {
+   "book": "Matt",
+   "chapter": 24,
+   "verse": 43,
+   "text": "But know this, that if the goodman of the house had known in what watch the thief would come, he would have watched, and would not have suffered his house to be broken up."
+  },
+  {
+   "book": "Matt",
+   "chapter": 26,
+   "verse": 6,
+   "text": "Now when Jesus was in Bethany, in the house of Simon the leper,"
+  },
+  {
+   "book": "Matt",
+   "chapter": 26,
+   "verse": 66,
+   "text": "What think ye? They answered and said, He is guilty of death."
+  },
+  {
+   "book": "Matt",
+   "chapter": 27,
+   "verse": 51,
+   "text": "And, behold, the veil of the temple was rent in twain from the top to the bottom; and the earth did quake, and the rocks rent;"
+  },
+  {
+   "book": "Matt",
+   "chapter": 28,
+   "verse": 20,
+   "text": "Teaching them to observe all things whatsoever I have commanded you: and, lo, I am with you alway, even unto the end of the world. Amen."
+  },
+  {
+   "book": "Mark",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The beginning of the gospel of Jesus Christ, the Son of God;"
+  },
+  {
+   "book": "Mark",
+   "chapter": 1,
+   "verse": 25,
+   "text": "And Jesus rebuked him, saying, Hold thy peace, and come out of him."
+  },
+  {
+   "book": "Mark",
+   "chapter": 3,
+   "verse": 12,
+   "text": "And he straitly charged them that they should not make him known."
+  },
+  {
+   "book": "Mark",
+   "chapter": 4,
+   "verse": 37,
+   "text": "And there arose a great storm of wind, and the waves beat into the ship, so that it was now full."
+  },
+  {
+   "book": "Mark",
+   "chapter": 5,
+   "verse": 13,
+   "text": "And forthwith Jesus gave them leave. And the unclean spirits went out, and entered into the swine: and the herd ran violently down a steep place into the sea, (they were about two thousand;) and were choked in the sea."
+  },
+  {
+   "book": "Mark",
+   "chapter": 6,
+   "verse": 13,
+   "text": "And they cast out many devils, and anointed with oil many that were sick, and healed them."
+  },
+  {
+   "book": "Mark",
+   "chapter": 7,
+   "verse": 17,
+   "text": "And when he was entered into the house from the people, his disciples asked him concerning the parable."
+  },
+  {
+   "book": "Mark",
+   "chapter": 9,
+   "verse": 2,
+   "text": "And after six days Jesus taketh with him Peter, and James, and John, and leadeth them up into an high mountain apart by themselves: and he was transfigured before them."
+  },
+  {
+   "book": "Mark",
+   "chapter": 10,
+   "verse": 12,
+   "text": "And if a woman shall put away her husband, and be married to another, she committeth adultery."
+  },
+  {
+   "book": "Mark",
+   "chapter": 11,
+   "verse": 20,
+   "text": "And in the morning, as they passed by, they saw the fig tree dried up from the roots."
+  },
+  {
+   "book": "Mark",
+   "chapter": 13,
+   "verse": 3,
+   "text": "And as he sat upon the mount of Olives over against the temple, Peter and James and John and Andrew asked him privately,"
+  },
+  {
+   "book": "Mark",
+   "chapter": 14,
+   "verse": 26,
+   "text": "And when they had sung an hymn, they went out into the mount of Olives."
+  },
+  {
+   "book": "Mark",
+   "chapter": 15,
+   "verse": 14,
+   "text": "Then Pilate said unto them, Why, what evil hath he done? And they cried out the more exceedingly, Crucify him."
+  },
+  {
+   "book": "Mark",
+   "chapter": 16,
+   "verse": 9,
+   "text": "Now when Jesus was risen early the first day of the week, he appeared first to Mary Magdalene, out of whom he had cast seven devils."
+  },
+  {
+   "book": "Mark",
+   "chapter": 16,
+   "verse": 20,
+   "text": "And they went forth, and preached every where, the Lord working with them, and confirming the word with signs following. Amen."
+  },
+  {
+   "book": "Luke",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Forasmuch as many have taken in hand to set forth in order a declaration of those things which are most surely believed among us,"
+  },
+  {
+   "book": "Luke",
+   "chapter": 1,
+   "verse": 7,
+   "text": "And they had no child, because that Elisabeth was barren, and they both were now well stricken in years."
+  },
+  {
+   "book": "Luke",
+   "chapter": 1,
+   "verse": 67,
+   "text": "And his father Zacharias was filled with the Holy Ghost, and prophesied, saying,"
+  },
+  {
+   "book": "Luke",
+   "chapter": 2,
+   "verse": 47,
+   "text": "And all that heard him were astonished at his understanding and answers."
+  },
+  {
+   "book": "Luke",
+   "chapter": 3,
+   "verse": 23,
+   "text": "And Jesus himself began to be about thirty years of age, being (as was supposed) the son of Joseph, which was the son of Heli,"
+  },
+  {
+   "book": "Luke",
+   "chapter": 3,
+   "verse": 25,
+   "text": "Which was the son of Mattathias, which was the son of Amos, which was the son of Naum, which was the son of Esli, which was the son of Nagge,"
+  },
+  {
+   "book": "Luke",
+   "chapter": 4,
+   "verse": 17,
+   "text": "And there was delivered unto him the book of the prophet Esaias. And when he had opened the book, he found the place where it was written,"
+  },
+  {
+   "book": "Luke",
+   "chapter": 5,
+   "verse": 33,
+   "text": "And they said unto him, Why do the disciples of John fast often, and make prayers, and likewise the disciples of the Pharisees; but thine eat and drink?"
+  },
+  {
+   "book": "Luke",
+   "chapter": 7,
+   "verse": 5,
+   "text": "For he loveth our nation, and he hath built us a synagogue."
+  },
+  {
+   "book": "Luke",
+   "chapter": 8,
+   "verse": 15,
+   "text": "But that on the good ground are they, which in an honest and good heart, having heard the word, keep it, and bring forth fruit with patience."
+  },
+  {
+   "book": "Luke",
+   "chapter": 9,
+   "verse": 19,
+   "text": "They answering said, John the Baptist; but some say, Elias; and others say, that one of the old prophets is risen again."
+  },
+  {
+   "book": "Luke",
+   "chapter": 10,
+   "verse": 17,
+   "text": "And the seventy returned again with joy, saying, Lord, even the devils are subject unto us through thy name."
+  },
+  {
+   "book": "Luke",
+   "chapter": 11,
+   "verse": 35,
+   "text": "Take heed therefore that the light which is in thee be not darkness."
+  },
+  {
+   "book": "Luke",
+   "chapter": 12,
+   "verse": 41,
+   "text": "Then Peter said unto him, Lord, speakest thou this parable unto us, or even to all?"
+  },
+  {
+   "book": "Luke",
+   "chapter": 14,
+   "verse": 7,
+   "text": "And he put forth a parable to those which were bidden, when he marked how they chose out the chief rooms; saying unto them,"
+  },
+  {
+   "book": "Luke",
+   "chapter": 15,
+   "verse": 32,
+   "text": "It was meet that we should make merry, and be glad: for this thy brother was dead, and is alive again; and was lost, and is found."
+  },
+  {
+   "book": "Luke",
+   "chapter": 17,
+   "verse": 29,
+   "text": "But the same day that Lot went out of Sodom it rained fire and brimstone from heaven, and destroyed them all."
+  },
+  {
+   "book": "Luke",
+   "chapter": 19,
+   "verse": 9,
+   "text": "And Jesus said unto him, This day is salvation come to this house, forsomuch as he also is a son of Abraham."
+  },
+  {
+   "book": "Luke",
+   "chapter": 20,
+   "verse": 21,
+   "text": "And they asked him, saying, Master, we know that thou sayest and teachest rightly, neither acceptest thou the person of any, but teachest the way of God truly:"
+  },
+  {
+   "book": "Luke",
+   "chapter": 21,
+   "verse": 34,
+   "text": "And take heed to yourselves, lest at any time your hearts be overcharged with surfeiting, and drunkenness, and cares of this life, and so that day come upon you unawares."
+  },
+  {
+   "book": "Luke",
+   "chapter": 22,
+   "verse": 56,
+   "text": "But a certain maid beheld him as he sat by the fire, and earnestly looked upon him, and said, This man was also with him."
+  },
+  {
+   "book": "Luke",
+   "chapter": 23,
+   "verse": 45,
+   "text": "And the sun was darkened, and the veil of the temple was rent in the midst."
+  },
+  {
+   "book": "Luke",
+   "chapter": 24,
+   "verse": 49,
+   "text": "And, behold, I send the promise of my Father upon you: but tarry ye in the city of Jerusalem, until ye be endued with power from on high."
+  },
+  {
+   "book": "Luke",
+   "chapter": 24,
+   "verse": 53,
+   "text": "And were continually in the temple, praising and blessing God. Amen."
+  },
+  {
+   "book": "John",
+   "chapter": 1,
+   "verse": 1,
+   "text": "In the beginning was the Word, and the Word was with God, and the Word was God."
+  },
+  {
+   "book": "John",
+   "chapter": 1,
+   "verse": 38,
+   "text": "Then Jesus turned, and saw them following, and saith unto them, What seek ye? They said unto him, Rabbi, (which is to say, being interpreted, Master,) where dwellest thou?"
+  },
+  {
+   "book": "John",
+   "chapter": 2,
+   "verse": 5,
+   "text": "His mother saith unto the servants, Whatsoever he saith unto you, do it."
+  },
+  {
+   "book": "John",
+   "chapter": 3,
+   "verse": 16,
+   "text": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+  },
+  {
+   "book": "John",
+   "chapter": 4,
+   "verse": 4,
+   "text": "And he must needs go through Samaria."
+  },
+  {
+   "book": "John",
+   "chapter": 5,
+   "verse": 10,
+   "text": "The Jews therefore said unto him that was cured, It is the sabbath day: it is not lawful for thee to carry thy bed."
+  },
+  {
+   "book": "John",
+   "chapter": 6,
+   "verse": 23,
+   "text": "(Howbeit there came other boats from Tiberias nigh unto the place where they did eat bread, after that the Lord had given thanks:)"
+  },
+  {
+   "book": "John",
+   "chapter": 7,
+   "verse": 12,
+   "text": "And there was much murmuring among the people concerning him: for some said, He is a good man: others said, Nay; but he deceiveth the people."
+  },
+  {
+   "book": "John",
+   "chapter": 7,
+   "verse": 53,
+   "text": "And every man went unto his own house."
+  },
+  {
+   "book": "John",
+   "chapter": 8,
+   "verse": 19,
+   "text": "Then said they unto him, Where is thy Father? Jesus answered, Ye neither know me, nor my Father: if ye had known me, ye should have known my Father also."
+  },
+  {
+   "book": "John",
+   "chapter": 9,
+   "verse": 20,
+   "text": "His parents answered them and said, We know that this is our son, and that he was born blind:"
+  },
+  {
+   "book": "John",
+   "chapter": 10,
+   "verse": 39,
+   "text": "Therefore they sought again to take him: but he escaped out of their hand,"
+  },
+  {
+   "book": "John",
+   "chapter": 11,
+   "verse": 2,
+   "text": "(It was that Mary which anointed the Lord with ointment, and wiped his feet with her hair, whose brother Lazarus was sick.)"
+  },
+  {
+   "book": "John",
+   "chapter": 11,
+   "verse": 57,
+   "text": "Now both the chief priests and the Pharisees had given a commandment, that, if any man knew where he were, he should shew it, that they might take him."
+  },
+  {
+   "book": "John",
+   "chapter": 13,
+   "verse": 10,
+   "text": "Jesus saith to him, He that is washed needeth not save to wash his feet, but is clean every whit: and ye are clean, but not all."
+  },
+  {
+   "book": "John",
+   "chapter": 15,
+   "verse": 1,
+   "text": "I am the true vine, and my Father is the husbandman."
+  },
+  {
+   "book": "John",
+   "chapter": 17,
+   "verse": 1,
+   "text": "These words spake Jesus, and lifted up his eyes to heaven, and said, Father, the hour is come; glorify thy Son, that thy Son also may glorify thee:"
+  },
+  {
+   "book": "John",
+   "chapter": 18,
+   "verse": 35,
+   "text": "Pilate answered, Am I a Jew? Thine own nation and the chief priests have delivered thee unto me: what hast thou done?"
+  },
+  {
+   "book": "John",
+   "chapter": 20,
+   "verse": 13,
+   "text": "And they say unto her, Woman, why weepest thou? She saith unto them, Because they have taken away my LORD, and I know not where they have laid him."
+  },
+  {
+   "book": "John",
+   "chapter": 21,
+   "verse": 25,
+   "text": "And there are also many other things which Jesus did, the which, if they should be written every one, I suppose that even the world itself could not contain the books that should be written. Amen."
+  },
+  {
+   "book": "Acts",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The former treatise have I made, O Theophilus, of all that Jesus began both to do and teach,"
+  },
+  {
+   "book": "Acts",
+   "chapter": 1,
+   "verse": 17,
+   "text": "For he was numbered with us, and had obtained part of this ministry."
+  },
+  {
+   "book": "Acts",
+   "chapter": 3,
+   "verse": 4,
+   "text": "And Peter, fastening his eyes upon him with John, said, Look on us."
+  },
+  {
+   "book": "Acts",
+   "chapter": 5,
+   "verse": 1,
+   "text": "But a certain man named Ananias, with Sapphira his wife, sold a possession,"
+  },
+  {
+   "book": "Acts",
+   "chapter": 7,
+   "verse": 4,
+   "text": "Then came he out of the land of the Chaldaeans, and dwelt in Charran: and from thence, when his father was dead, he removed him into this land, wherein ye now dwell."
+  },
+  {
+   "book": "Acts",
+   "chapter": 8,
+   "verse": 4,
+   "text": "Therefore they that were scattered abroad went every where preaching the word."
+  },
+  {
+   "book": "Acts",
+   "chapter": 9,
+   "verse": 24,
+   "text": "But their laying await was known of Saul. And they watched the gates day and night to kill him."
+  },
+  {
+   "book": "Acts",
+   "chapter": 10,
+   "verse": 36,
+   "text": "The word which God sent unto the children of Israel, preaching peace by Jesus Christ: (he is Lord of all:)"
+  },
+  {
+   "book": "Acts",
+   "chapter": 10,
+   "verse": 41,
+   "text": "Not to all the people, but unto witnesses chosen before God, even to us, who did eat and drink with him after he rose from the dead."
+  },
+  {
+   "book": "Acts",
+   "chapter": 12,
+   "verse": 23,
+   "text": "And immediately the angel of the Lord smote him, because he gave not God the glory: and he was eaten of worms, and gave up the ghost."
+  },
+  {
+   "book": "Acts",
+   "chapter": 14,
+   "verse": 6,
+   "text": "They were ware of it, and fled unto Lystra and Derbe, cities of Lycaonia, and unto the region that lieth round about:"
+  },
+  {
+   "book": "Acts",
+   "chapter": 15,
+   "verse": 38,
+   "text": "But Paul thought not good to take him with them, who departed from them from Pamphylia, and went not with them to the work."
+  },
+  {
+   "book": "Acts",
+   "chapter": 17,
+   "verse": 17,
+   "text": "Therefore disputed he in the synagogue with the Jews, and with the devout persons, and in the market daily with them that met with him."
+  },
+  {
+   "book": "Acts",
+   "chapter": 19,
+   "verse": 15,
+   "text": "And the evil spirit answered and said, Jesus I know, and Paul I know; but who are ye?"
+  },
+  {
+   "book": "Acts",
+   "chapter": 20,
+   "verse": 34,
+   "text": "Yea, ye yourselves know, that these hands have ministered unto my necessities, and to them that were with me."
+  },
+  {
+   "book": "Acts",
+   "chapter": 22,
+   "verse": 16,
+   "text": "And now why tarriest thou? arise, and be baptized, and wash away thy sins, calling on the name of the Lord."
+  },
+  {
+   "book": "Acts",
+   "chapter": 24,
+   "verse": 11,
+   "text": "Because that thou mayest understand, that there are yet but twelve days since I went up to Jerusalem for to worship."
+  },
+  {
+   "book": "Acts",
+   "chapter": 26,
+   "verse": 17,
+   "text": "Delivering thee from the people, and from the Gentiles, unto whom now I send thee,"
+  },
+  {
+   "book": "Acts",
+   "chapter": 28,
+   "verse": 1,
+   "text": "And when they were escaped, then they knew that the island was called Melita."
+  },
+  {
+   "book": "Acts",
+   "chapter": 28,
+   "verse": 31,
+   "text": "Preaching the kingdom of God, and teaching those things which concern the Lord Jesus Christ, with all confidence, no man forbidding him."
+  },
+  {
+   "book": "Rom",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, a servant of Jesus Christ, called to be an apostle, separated unto the gospel of God,"
+  },
+  {
+   "book": "Rom",
+   "chapter": 1,
+   "verse": 13,
+   "text": "Now I would not have you ignorant, brethren, that oftentimes I purposed to come unto you, (but was let hitherto,) that I might have some fruit among you also, even as among other Gentiles."
+  },
+  {
+   "book": "Rom",
+   "chapter": 1,
+   "verse": 30,
+   "text": "Backbiters, haters of God, despiteful, proud, boasters, inventors of evil things, disobedient to parents,"
+  },
+  {
+   "book": "Rom",
+   "chapter": 3,
+   "verse": 29,
+   "text": "Is he the God of the Jews only? is he not also of the Gentiles? Yes, of the Gentiles also:"
+  },
+  {
+   "book": "Rom",
+   "chapter": 6,
+   "verse": 12,
+   "text": "Let not sin therefore reign in your mortal body, that ye should obey it in the lusts thereof."
+  },
+  {
+   "book": "Rom",
+   "chapter": 8,
+   "verse": 24,
+   "text": "For we are saved by hope: but hope that is seen is not hope: for what a man seeth, why doth he yet hope for?"
+  },
+  {
+   "book": "Rom",
+   "chapter": 10,
+   "verse": 6,
+   "text": "But the righteousness which is of faith speaketh on this wise, Say not in thine heart, Who shall ascend into heaven? (that is, to bring Christ down from above:)"
+  },
+  {
+   "book": "Rom",
+   "chapter": 10,
+   "verse": 12,
+   "text": "For there is no difference between the Jew and the Greek: for the same Lord over all is rich unto all that call upon him."
+  },
+  {
+   "book": "Rom",
+   "chapter": 12,
+   "verse": 15,
+   "text": "Rejoice with them that do rejoice, and weep with them that weep."
+  },
+  {
+   "book": "Rom",
+   "chapter": 15,
+   "verse": 17,
+   "text": "I have therefore whereof I may glory through Jesus Christ in those things which pertain to God."
+  },
+  {
+   "book": "Rom",
+   "chapter": 16,
+   "verse": 27,
+   "text": "To God only wise, be glory through Jesus Christ for ever. Amen."
+  },
+  {
+   "book": "1Cor",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, called to be an apostle of Jesus Christ through the will of God, and Sosthenes our brother,"
+  },
+  {
+   "book": "1Cor",
+   "chapter": 1,
+   "verse": 17,
+   "text": "For Christ sent me not to baptize, but to preach the gospel: not with wisdom of words, lest the cross of Christ should be made of none effect."
+  },
+  {
+   "book": "1Cor",
+   "chapter": 4,
+   "verse": 7,
+   "text": "For who maketh thee to differ from another? and what hast thou that thou didst not receive? now if thou didst receive it, why dost thou glory, as if thou hadst not received it?"
+  },
+  {
+   "book": "1Cor",
+   "chapter": 7,
+   "verse": 13,
+   "text": "And the woman which hath an husband that believeth not, and if he be pleased to dwell with her, let her not leave him."
+  },
+  {
+   "book": "1Cor",
+   "chapter": 9,
+   "verse": 20,
+   "text": "And unto the Jews I became as a Jew, that I might gain the Jews; to them that are under the law, as under the law, that I might gain them that are under the law;"
+  },
+  {
+   "book": "1Cor",
+   "chapter": 11,
+   "verse": 20,
+   "text": "When ye come together therefore into one place, this is not to eat the Lord’s supper."
+  },
+  {
+   "book": "1Cor",
+   "chapter": 14,
+   "verse": 2,
+   "text": "For he that speaketh in an unknown tongue speaketh not unto men, but unto God: for no man understandeth him; howbeit in the spirit he speaketh mysteries."
+  },
+  {
+   "book": "1Cor",
+   "chapter": 15,
+   "verse": 22,
+   "text": "For as in Adam all die, even so in Christ shall all be made alive."
+  },
+  {
+   "book": "1Cor",
+   "chapter": 16,
+   "verse": 24,
+   "text": "My love be with you all in Christ Jesus. Amen."
+  },
+  {
+   "book": "2Cor",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, an apostle of Jesus Christ by the will of God, and Timothy our brother, unto the church of God which is at Corinth, with all the saints which are in all Achaia:"
+  },
+  {
+   "book": "2Cor",
+   "chapter": 4,
+   "verse": 1,
+   "text": "Therefore seeing we have this ministry, as we have received mercy, we faint not;"
+  },
+  {
+   "book": "2Cor",
+   "chapter": 7,
+   "verse": 4,
+   "text": "Great is my boldness of speech toward you, great is my glorying of you: I am filled with comfort, I am exceeding joyful in all our tribulation."
+  },
+  {
+   "book": "2Cor",
+   "chapter": 9,
+   "verse": 4,
+   "text": "Lest haply if they of Macedonia come with me, and find you unprepared, we (that we say not, ye) should be ashamed in this same confident boasting."
+  },
+  {
+   "book": "2Cor",
+   "chapter": 10,
+   "verse": 9,
+   "text": "That I may not seem as if I would terrify you by letters."
+  },
+  {
+   "book": "2Cor",
+   "chapter": 12,
+   "verse": 18,
+   "text": "I desired Titus, and with him I sent a brother. Did Titus make a gain of you? walked we not in the same spirit? walked we not in the same steps?"
+  },
+  {
+   "book": "2Cor",
+   "chapter": 13,
+   "verse": 14,
+   "text": "The grace of the Lord Jesus Christ, and the love of God, and the communion of the Holy Ghost, be with you all. Amen."
+  },
+  {
+   "book": "Gal",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, an apostle, (not of men, neither by man, but by Jesus Christ, and God the Father, who raised him from the dead;)"
+  },
+  {
+   "book": "Gal",
+   "chapter": 2,
+   "verse": 8,
+   "text": "(For he that wrought effectually in Peter to the apostleship of the circumcision, the same was mighty in me toward the Gentiles:)"
+  },
+  {
+   "book": "Gal",
+   "chapter": 2,
+   "verse": 19,
+   "text": "For I through the law am dead to the law, that I might live unto God."
+  },
+  {
+   "book": "Gal",
+   "chapter": 4,
+   "verse": 29,
+   "text": "But as then he that was born after the flesh persecuted him that was born after the Spirit, even so it is now."
+  },
+  {
+   "book": "Gal",
+   "chapter": 6,
+   "verse": 18,
+   "text": "Brethren, the grace of our Lord Jesus Christ be with your spirit. Amen."
+  },
+  {
+   "book": "Eph",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, an apostle of Jesus Christ by the will of God, to the saints which are at Ephesus, and to the faithful in Christ Jesus:"
+  },
+  {
+   "book": "Eph",
+   "chapter": 1,
+   "verse": 14,
+   "text": "Which is the earnest of our inheritance until the redemption of the purchased possession, unto the praise of his glory."
+  },
+  {
+   "book": "Eph",
+   "chapter": 4,
+   "verse": 8,
+   "text": "Wherefore he saith, When he ascended up on high, he led captivity captive, and gave gifts unto men."
+  },
+  {
+   "book": "Eph",
+   "chapter": 6,
+   "verse": 3,
+   "text": "That it may be well with thee, and thou mayest live long on the earth."
+  },
+  {
+   "book": "Eph",
+   "chapter": 6,
+   "verse": 24,
+   "text": "Grace be with all them that love our Lord Jesus Christ in sincerity. Amen."
+  },
+  {
+   "book": "Phil",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul and Timotheus, the servants of Jesus Christ, to all the saints in Christ Jesus which are at Philippi, with the bishops and deacons:"
+  },
+  {
+   "book": "Phil",
+   "chapter": 2,
+   "verse": 9,
+   "text": "Wherefore God also hath highly exalted him, and given him a name which is above every name:"
+  },
+  {
+   "book": "Phil",
+   "chapter": 4,
+   "verse": 18,
+   "text": "But I have all, and abound: I am full, having received of Epaphroditus the things which were sent from you, an odour of a sweet smell, a sacrifice acceptable, wellpleasing to God."
+  },
+  {
+   "book": "Phil",
+   "chapter": 4,
+   "verse": 23,
+   "text": "The grace of our Lord Jesus Christ be with you all. Amen."
+  },
+  {
+   "book": "Col",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, an apostle of Jesus Christ by the will of God, and Timotheus our brother,"
+  },
+  {
+   "book": "Col",
+   "chapter": 3,
+   "verse": 3,
+   "text": "For ye are dead, and your life is hid with Christ in God."
+  },
+  {
+   "book": "Col",
+   "chapter": 4,
+   "verse": 18,
+   "text": "The salutation by the hand of me Paul. Remember my bonds. Grace be with you. Amen."
+  },
+  {
+   "book": "1Thess",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, and Silvanus, and Timotheus, unto the church of the Thessalonians which is in God the Father and in the Lord Jesus Christ: Grace be unto you, and peace, from God our Father, and the Lord Jesus Christ."
+  },
+  {
+   "book": "1Thess",
+   "chapter": 2,
+   "verse": 10,
+   "text": "Ye are witnesses, and God also, how holily and justly and unblameably we behaved ourselves among you that believe:"
+  },
+  {
+   "book": "1Thess",
+   "chapter": 5,
+   "verse": 19,
+   "text": "Quench not the Spirit."
+  },
+  {
+   "book": "1Thess",
+   "chapter": 5,
+   "verse": 28,
+   "text": "The grace of our Lord Jesus Christ be with you. Amen."
+  },
+  {
+   "book": "2Thess",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, and Silvanus, and Timotheus, unto the church of the Thessalonians in God our Father and the Lord Jesus Christ:"
+  },
+  {
+   "book": "2Thess",
+   "chapter": 3,
+   "verse": 18,
+   "text": "The grace of our Lord Jesus Christ be with you all. Amen."
+  },
+  {
+   "book": "1Tim",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, an apostle of Jesus Christ by the commandment of God our Saviour, and Lord Jesus Christ, which is our hope;"
+  },
+  {
+   "book": "1Tim",
+   "chapter": 1,
+   "verse": 4,
+   "text": "Neither give heed to fables and endless genealogies, which minister questions, rather than godly edifying which is in faith: so do."
+  },
+  {
+   "book": "1Tim",
+   "chapter": 2,
+   "verse": 7,
+   "text": "Whereunto I am ordained a preacher, and an apostle, (I speak the truth in Christ, and lie not;) a teacher of the Gentiles in faith and verity."
+  },
+  {
+   "book": "1Tim",
+   "chapter": 4,
+   "verse": 13,
+   "text": "Till I come, give attendance to reading, to exhortation, to doctrine."
+  },
+  {
+   "book": "1Tim",
+   "chapter": 6,
+   "verse": 21,
+   "text": "Which some professing have erred concerning the faith. Grace be with thee. Amen."
+  },
+  {
+   "book": "2Tim",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, an apostle of Jesus Christ by the will of God, according to the promise of life which is in Christ Jesus,"
+  },
+  {
+   "book": "2Tim",
+   "chapter": 1,
+   "verse": 11,
+   "text": "Whereunto I am appointed a preacher, and an apostle, and a teacher of the Gentiles."
+  },
+  {
+   "book": "2Tim",
+   "chapter": 4,
+   "verse": 10,
+   "text": "For Demas hath forsaken me, having loved this present world, and is departed unto Thessalonica; Crescens to Galatia, Titus unto Dalmatia."
+  },
+  {
+   "book": "2Tim",
+   "chapter": 4,
+   "verse": 22,
+   "text": "The Lord Jesus Christ be with thy spirit. Grace be with you. Amen."
+  },
+  {
+   "book": "Titus",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, a servant of God, and an apostle of Jesus Christ, according to the faith of God’s elect, and the acknowledging of the truth which is after godliness;"
+  },
+  {
+   "book": "Titus",
+   "chapter": 3,
+   "verse": 15,
+   "text": "All that are with me salute thee. Greet them that love us in the faith. Grace be with you all. Amen."
+  },
+  {
+   "book": "Phlm",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Paul, a prisoner of Jesus Christ, and Timothy our brother, unto Philemon our dearly beloved, and fellowlabourer,"
+  },
+  {
+   "book": "Phlm",
+   "chapter": 1,
+   "verse": 2,
+   "text": "And to our beloved Apphia, and Archippus our fellowsoldier, and to the church in thy house:"
+  },
+  {
+   "book": "Phlm",
+   "chapter": 1,
+   "verse": 25,
+   "text": "The grace of our Lord Jesus Christ be with your spirit. Amen."
+  },
+  {
+   "book": "Heb",
+   "chapter": 1,
+   "verse": 1,
+   "text": "God, who at sundry times and in divers manners spake in time past unto the fathers by the prophets,"
+  },
+  {
+   "book": "Heb",
+   "chapter": 3,
+   "verse": 5,
+   "text": "And Moses verily was faithful in all his house, as a servant, for a testimony of those things which were to be spoken after;"
+  },
+  {
+   "book": "Heb",
+   "chapter": 6,
+   "verse": 16,
+   "text": "For men verily swear by the greater: and an oath for confirmation is to them an end of all strife."
+  },
+  {
+   "book": "Heb",
+   "chapter": 9,
+   "verse": 15,
+   "text": "And for this cause he is the mediator of the new testament, that by means of death, for the redemption of the transgressions that were under the first testament, they which are called might receive the promise of eternal inheritance."
+  },
+  {
+   "book": "Heb",
+   "chapter": 11,
+   "verse": 8,
+   "text": "By faith Abraham, when he was called to go out into a place which he should after receive for an inheritance, obeyed; and he went out, not knowing whither he went."
+  },
+  {
+   "book": "Heb",
+   "chapter": 12,
+   "verse": 20,
+   "text": "(For they could not endure that which was commanded, And if so much as a beast touch the mountain, it shall be stoned, or thrust through with a dart:"
+  },
+  {
+   "book": "Heb",
+   "chapter": 12,
+   "verse": 28,
+   "text": "Wherefore we receiving a kingdom which cannot be moved, let us have grace, whereby we may serve God acceptably with reverence and godly fear:"
+  },
+  {
+   "book": "Heb",
+   "chapter": 13,
+   "verse": 25,
+   "text": "Grace be with you all. Amen."
+  },
+  {
+   "book": "Jas",
+   "chapter": 1,
+   "verse": 1,
+   "text": "James, a servant of God and of the Lord Jesus Christ, to the twelve tribes which are scattered abroad, greeting."
+  },
+  {
+   "book": "Jas",
+   "chapter": 2,
+   "verse": 7,
+   "text": "Do not they blaspheme that worthy name by the which ye are called?"
+  },
+  {
+   "book": "Jas",
+   "chapter": 5,
+   "verse": 6,
+   "text": "Ye have condemned and killed the just; and he doth not resist you."
+  },
+  {
+   "book": "Jas",
+   "chapter": 5,
+   "verse": 20,
+   "text": "Let him know, that he which converteth the sinner from the error of his way shall save a soul from death, and shall hide a multitude of sins."
+  },
+  {
+   "book": "1Pet",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Peter, an apostle of Jesus Christ, to the strangers scattered throughout Pontus, Galatia, Cappadocia, Asia, and Bithynia,"
+  },
+  {
+   "book": "1Pet",
+   "chapter": 2,
+   "verse": 21,
+   "text": "For even hereunto were ye called: because Christ also suffered for us, leaving us an example, that ye should follow his steps:"
+  },
+  {
+   "book": "1Pet",
+   "chapter": 5,
+   "verse": 14,
+   "text": "Greet ye one another with a kiss of charity. Peace be with you all that are in Christ Jesus. Amen."
+  },
+  {
+   "book": "2Pet",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Simon Peter, a servant and an apostle of Jesus Christ, to them that have obtained like precious faith with us through the righteousness of God and our Saviour Jesus Christ:"
+  },
+  {
+   "book": "2Pet",
+   "chapter": 3,
+   "verse": 18,
+   "text": "But grow in grace, and in the knowledge of our Lord and Saviour Jesus Christ. To him be glory both now and for ever. Amen."
+  },
+  {
+   "book": "1John",
+   "chapter": 1,
+   "verse": 1,
+   "text": "That which was from the beginning, which we have heard, which we have seen with our eyes, which we have looked upon, and our hands have handled, of the Word of life;"
+  },
+  {
+   "book": "1John",
+   "chapter": 3,
+   "verse": 21,
+   "text": "Beloved, if our heart condemn us not, then have we confidence toward God."
+  },
+  {
+   "book": "1John",
+   "chapter": 5,
+   "verse": 7,
+   "text": "For there are three that bear record in heaven, the Father, the Word, and the Holy Ghost: and these three are one."
+  },
+  {
+   "book": "1John",
+   "chapter": 5,
+   "verse": 21,
+   "text": "Little children, keep yourselves from idols. Amen."
+  },
+  {
+   "book": "2John",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The elder unto the elect lady and her children, whom I love in the truth; and not I only, but also all they that have known the truth;"
+  },
+  {
+   "book": "2John",
+   "chapter": 1,
+   "verse": 13,
+   "text": "The children of thy elect sister greet thee. Amen."
+  },
+  {
+   "book": "3John",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The elder unto the wellbeloved Gaius, whom I love in the truth."
+  },
+  {
+   "book": "3John",
+   "chapter": 1,
+   "verse": 2,
+   "text": "Beloved, I wish above all things that thou mayest prosper and be in health, even as thy soul prospereth."
+  },
+  {
+   "book": "3John",
+   "chapter": 1,
+   "verse": 14,
+   "text": "But I trust I shall shortly see thee, and we shall speak face to face. Peace be to thee. Our friends salute thee. Greet the friends by name."
+  },
+  {
+   "book": "Jude",
+   "chapter": 1,
+   "verse": 1,
+   "text": "Jude, the servant of Jesus Christ, and brother of James, to them that are sanctified by God the Father, and preserved in Jesus Christ, and called:"
+  },
+  {
+   "book": "Jude",
+   "chapter": 1,
+   "verse": 25,
+   "text": "To the only wise God our Saviour, be glory and majesty, dominion and power, both now and ever. Amen."
+  },
+  {
+   "book": "Rev",
+   "chapter": 1,
+   "verse": 1,
+   "text": "The Revelation of Jesus Christ, which God gave unto him, to shew unto his servants things which must shortly come to pass; and he sent and signified it by his angel unto his servant John:"
+  },
+  {
+   "book": "Rev",
+   "chapter": 2,
+   "verse": 3,
+   "text": "And hast borne, and hast patience, and for my name’s sake hast laboured, and hast not fainted."
+  },
+  {
+   "book": "Rev",
+   "chapter": 5,
+   "verse": 1,
+   "text": "And I saw in the right hand of him that sat on the throne a book written within and on the backside, sealed with seven seals."
+  },
+  {
+   "book": "Rev",
+   "chapter": 8,
+   "verse": 13,
+   "text": "And I beheld, and heard an angel flying through the midst of heaven, saying with a loud voice, Woe, woe, woe, to the inhabiters of the earth by reason of the other voices of the trumpet of the three angels, which are yet to sound!"
+  },
+  {
+   "book": "Rev",
+   "chapter": 12,
+   "verse": 9,
+   "text": "And the great dragon was cast out, that old serpent, called the Devil, and Satan, which deceiveth the whole world: he was cast out into the earth, and his angels were cast out with him."
+  },
+  {
+   "book": "Rev",
+   "chapter": 16,
+   "verse": 6,
+   "text": "For they have shed the blood of saints and prophets, and thou hast given them blood to drink; for they are worthy."
+  },
+  {
+   "book": "Rev",
+   "chapter": 19,
+   "verse": 3,
+   "text": "And again they said, Alleluia. And her smoke rose up for ever and ever."
+  },
+  {
+   "book": "Rev",
+   "chapter": 21,
+   "verse": 27,
+   "text": "And there shall in no wise enter into it any thing that defileth, neither whatsoever worketh abomination, or maketh a lie: but they which are written in the Lamb’s book of life."
+  },
+  {
+   "book": "Rev",
+   "chapter": 22,
+   "verse": 20,
+   "text": "He which testifieth these things saith, Surely I come quickly. Amen. Even so, come, Lord Jesus."
+  },
+  {
+   "book": "Rev",
+   "chapter": 22,
+   "verse": 21,
+   "text": "The grace of our Lord Jesus Christ be with you all. Amen."
+  }
+ ]
+}

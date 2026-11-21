@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# The one repeatable check for the Swift app. Host only: no simulator, no device.
+# Usage: swift/verify          package tests + unsigned iOS device build
+#        swift/verify --fast   package tests only
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+# The production ID belongs to TestFlight. The Swift app must never take it before the
+# migration milestone, or a local install would replace the daily app.
+if grep -qE 'PRODUCT_BUNDLE_IDENTIFIER: com\.dyox\.acquiro$' project.yml; then
+  echo "project.yml uses the production bundle ID com.dyox.acquiro" >&2; exit 1
+fi
+
+python3 scripts/build-dictionary.py
+
+echo "==> Package tests (macOS host)"
+(cd Packages/AcquiroCore && swift test)
+
+[[ "${1:-}" == "--fast" ]] && exit 0
+
+echo "==> Generate Xcode project"
+xcodegen generate --quiet
+
+echo "==> Build for iOS device (unsigned compile check)"
+xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
+  -destination 'generic/platform=iOS' -configuration Debug \
+  CODE_SIGNING_ALLOWED=NO build -quiet
+echo "OK"

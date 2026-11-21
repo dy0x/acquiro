@@ -1,0 +1,121 @@
+name: AcquiroSwift
+options:
+  bundleIdPrefix: com.dyox
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: HB9AQ5KD6B
+    CODE_SIGN_STYLE: Automatic
+packages:
+  AcquiroCore:
+    path: Packages/AcquiroCore
+targets:
+  Acquiro:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      # Bible texts are read from assets/data, never copied (docs/swift-conventions.md).
+      - path: ../assets/data/CUVS.txt
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/data/bsb.txt
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/data/kjv.txt
+        group: Resources
+        buildPhase: resources
+      # Reader fonts, shared with the Flutter app (SIL OFL 1.1, docs/licenses/noto-fonts.md).
+      - path: ../assets/fonts/NotoSansSC-Regular.ttf
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/fonts/NotoSansSC-Bold.ttf
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/fonts/NotoSerifSC-Regular.ttf
+        group: Resources
+        buildPhase: resources
+      - path: ../assets/fonts/NotoSerifSC-Bold.ttf
+        group: Resources
+        buildPhase: resources
+      - path: build/dictionary.sqlite
+        buildPhase: resources
+      # Shown in More: the privacy policy and the full OFL text the fonts require.
+      - path: ../assets/legal/privacy_policy.txt
+        group: Resources
+        buildPhase: resources
+      - path: ../docs/licenses/ofl-1.1.txt
+        group: Resources
+        buildPhase: resources
+      # Make Me a Hanzi (LGPL-3.0-or-later), unmodified, with its notices. One folder reference
+      # so the files stay together and their bare names (COPYING, GPL) cannot collide.
+      - path: ../assets/data/character_components
+        type: folder
+        buildPhase: resources
+    preBuildScripts:
+      - name: Generate offline dictionary
+        script: python3 "$SRCROOT/scripts/build-dictionary.py"
+        basedOnDependencyAnalysis: false
+    dependencies:
+      - package: AcquiroCore
+        product: BibleKit
+      - package: AcquiroCore
+        product: DictionaryKit
+      - package: AcquiroCore
+        product: SettingsKit
+      - package: AcquiroCore
+        product: MigrationKit
+      - package: AcquiroCore
+        product: LibraryKit
+      - package: AcquiroCore
+        product: AboutKit
+      - package: AcquiroCore
+        product: ComponentsKit
+      - package: AcquiroCore
+        product: SearchKit
+      - package: AcquiroCore
+        product: WordAudioKit
+      - package: AcquiroCore
+        product: AIKit
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Acquiro Dev
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIAppFonts:
+          - NotoSansSC-Regular.ttf
+          - NotoSansSC-Bold.ttf
+          - NotoSerifSC-Regular.ttf
+          - NotoSerifSC-Bold.ttf
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes:
+          - plecoapi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  Acquiro:
+    build:
+      targets:
+        Acquiro: all
+    run:
+      config: Debug
+    archive:
+      config: Release
