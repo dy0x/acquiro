@@ -1,6 +1,6 @@
 # Acquiro
 
-An iOS-first Bible reader for language learners, with bundled lookup that works offline. This glossary covers the language used to talk about how the interface is built.
+An iOS-first Bible reader for language learners, with bundled lookup that works offline. This glossary covers the language used to talk about how the interface is built. The Glass, Flutter and Bridge terms describe the Flutter app; the Swift rewrite has no Bridge ([ADR 0003](docs/adr/0003-native-swift-rewrite.md)).
 
 ## Language
 
@@ -23,3 +23,15 @@ _Avoid_: Chrome, scaffold, frame
 **Bridge**:
 The contract through which Flutter asks iOS to show a Glass surface and receives its events back.
 _Avoid_: Plugin, platform channel, native plugin
+
+**Slice**:
+A branch-sized piece of the Swift rewrite with its own PR into `swift-native-rewrite`.
+_Avoid_: Task, ticket
+
+**Gate**:
+The end of a milestone: a build on the owner's iPhone, a checklist, and a PR left open for the owner to merge.
+_Avoid_: Release, checkpoint
+
+**Core**:
+The `AcquiroCore` Swift package: domain logic with no UI imports.
+_Avoid_: Backend, model layer

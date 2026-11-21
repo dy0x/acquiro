@@ -24,7 +24,7 @@ Readers browse scripture by verse or paragraph, consult English translations, an
 
 ## Capabilities and constraints
 
-- iOS 26 or later is the current focus. Android is a live target for Google Play once an Android phone is available; desktop web is a future target.
+- iOS 26 or later only. The app is being rebuilt in native Swift ([ADR 0003](docs/adr/0003-native-swift-rewrite.md)). Android and web are out of scope; a separate native Kotlin app is the route if Android is wanted later.
 - Bible texts and bundled dictionaries support offline reading and lookup. Optional AI services and external dictionary links can use the network.
 - Chinese reading uses the CUV 1919 and CC-CEDICT. The app also includes Greek and Latin texts and dictionaries, plus several English translations.
 - Readers can adjust the font, theme, and reading mode.
