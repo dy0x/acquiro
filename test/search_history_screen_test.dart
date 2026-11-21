@@ -7,6 +7,7 @@ import 'package:acquiro/theme/app_theme.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +59,61 @@ void main() {
     await tester.pumpAndSettle();
     return container;
   }
+
+  testWidgets(
+    'iOS search targets are 44 points and clear cancels history dwell',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final container = await openSearch(tester, [
+        for (var i = 0; i < 12; i++) 'q$i',
+      ]);
+      for (final label in [
+        'q0',
+        'Show all recent searches',
+        'Clear all recent searches',
+      ]) {
+        final size = tester.getSize(find.bySemanticsLabel(label));
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
+      }
+      for (final label in ['q0', 'Show all recent searches']) {
+        final pill = find.descendant(
+          of: find.bySemanticsLabel(label),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container && widget.decoration is BoxDecoration,
+          ),
+        );
+        expect(tester.getSize(pill).height, lessThanOrEqualTo(34));
+      }
+      final target = tester.getRect(find.bySemanticsLabel('q0'));
+      await tester.tapAt(Offset(target.center.dx, target.top + 1));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'q0',
+      );
+      await tester.enterText(find.byType(TextField), '神');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      final clear = find.ancestor(
+        of: find.byIcon(CupertinoIcons.xmark_circle_fill),
+        matching: find.byType(CupertinoButton),
+      );
+      expect(tester.getSize(clear).width, greaterThanOrEqualTo(44));
+      expect(tester.getSize(clear).height, greaterThanOrEqualTo(44));
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(find.byType(RecentSearches), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(container.read(searchHistoryProvider), isNot(contains('神')));
+    },
+  );
 
   testWidgets('empty history keeps the empty state', (tester) async {
     await openSearch(tester, const []);

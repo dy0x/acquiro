@@ -14,6 +14,8 @@ import 'package:acquiro/widgets/transcript_settings_sheet.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:acquiro/widgets/platform_skin.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,6 +152,63 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'iOS Listen uses an inline title and separates listening controls',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final service = _Speech();
+      addTearDown(service.bus.close);
+      await mount(tester, service);
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byType(CupertinoSliverNavigationBar), findsNothing);
+      expect(find.byTooltip('Transcript settings'), findsOneWidget);
+      expect(find.byTooltip('Saved transcripts'), findsOneWidget);
+      await tester.tap(find.text('Start listening'));
+      await tester.pumpAndSettle();
+      final pause = find.widgetWithText(SkinButton, 'Pause listening');
+      final stop = find.widgetWithText(SkinButton, 'Stop and save');
+      expect(
+        tester.getTopLeft(stop).dy - tester.getBottomLeft(pause).dy,
+        greaterThanOrEqualTo(12),
+      );
+      await tester.tap(find.text('Pause listening'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resume listening'), findsOneWidget);
+      await tester.tap(find.text('Stop and save'));
+      await tester.pumpAndSettle();
+      expect(service.stops, 1);
+    },
+  );
+
+  testWidgets('preparing shows Stop without an empty pause button gap', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final service = _Speech();
+    addTearDown(service.bus.close);
+    await mount(tester, service);
+    service.status = 'preparing';
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ListenScreen)),
+    );
+    await container.read(transcriptionProvider.notifier).refresh();
+    await tester.pump();
+    expect(find.text('Pause listening'), findsNothing);
+    expect(find.text('Resume listening'), findsNothing);
+    final stop = find.widgetWithText(SkinButton, 'Stop and save');
+    expect(stop, findsOneWidget);
+    final controls = tester.widget<Column>(
+      find.ancestor(of: stop, matching: find.byType(Column)).first,
+    );
+    final preceding =
+        controls.children[controls.children.indexOf(tester.widget(stop)) - 1]
+            as SizedBox;
+    expect(preceding.height, 10);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'saved transcript retries only on request and preserves recording',

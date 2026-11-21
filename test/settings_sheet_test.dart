@@ -5,6 +5,8 @@ import 'package:acquiro/widgets/settings_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:acquiro/widgets/platform_skin.dart';
 
 void main() {
   for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
@@ -12,6 +14,8 @@ void main() {
       testWidgets('reader settings at $mode and text scale $scale', (
         tester,
       ) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
@@ -43,6 +47,11 @@ void main() {
         await tester.tap(find.text('Settings'));
         await tester.pumpAndSettle();
         expect(find.text('Languages & versions'), findsOneWidget);
+        expect(find.byType(SkinGroup), findsWidgets);
+        expect(
+          tester.getSize(find.byType(SkinTile).first).height,
+          greaterThanOrEqualTo(44),
+        );
         expect(find.byType(ReaderGuidance), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.scrollUntilVisible(
@@ -63,7 +72,7 @@ void main() {
           150,
           scrollable: find.byType(Scrollable).first,
         );
-        final help = find.widgetWithText(TextButton, 'How to read');
+        final help = find.widgetWithText(SkinButton, 'How to read');
         expect(tester.getSize(help).height, greaterThanOrEqualTo(44));
         await tester.tap(help);
         await tester.pumpAndSettle();

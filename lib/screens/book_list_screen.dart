@@ -10,6 +10,7 @@ import '../models/language.dart';
 import '../theme/app_theme.dart';
 import '../widgets/passage_selector_status.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/platform_skin.dart';
 
 class BookListScreen extends ConsumerWidget {
   const BookListScreen({super.key});
@@ -32,13 +33,11 @@ class BookListScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(targetLang == TargetLanguage.chineseCUV ? '圣经' : 'Bible'),
           actions: [
-            IconButton(
+            SkinIconButton(
+              icon: CupertinoIcons.slider_horizontal_3,
+              size: 20,
+              color: colors.muted,
               tooltip: 'Settings',
-              icon: Icon(
-                CupertinoIcons.slider_horizontal_3,
-                size: 20,
-                color: colors.muted,
-              ),
               onPressed: () => showSettingsSheet(context),
             ),
             const SizedBox(width: 4),
@@ -139,6 +138,7 @@ class _BookTile extends StatelessWidget {
     return InkWell(
       onTap: () => context.push('/bible/book/${book.abbreviation}'),
       child: Container(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: colors.divider, width: 0.5)),

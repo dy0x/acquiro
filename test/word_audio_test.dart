@@ -12,6 +12,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  test('voice labels remove only repeated quality', () {
+    expect(
+      audioVoiceLabel('Han (Premium) · zh-CN · Male · Premium'),
+      'Han (Premium) · zh-CN · Male',
+    );
+    expect(
+      audioVoiceLabel('Ting (Enhanced) · zh-CN · Enhanced'),
+      'Ting (Enhanced) · zh-CN',
+    );
+    expect(audioVoiceLabel('Han · zh-CN · Premium'), 'Han · zh-CN · Premium');
+    expect(
+      audioVoiceLabel('Han (Premium) · zh-CN · Enhanced'),
+      'Han (Premium) · zh-CN · Enhanced',
+    );
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   final calls = <MethodCall>[];
   String? voice;
@@ -97,12 +112,15 @@ void main() {
       await tester.pumpWidget(
         _AudioTestApp(home: const Scaffold(body: WordAudioView())),
       );
-      await tester.tap(find.byType(NativeMenuButton<String?>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Male voice · zh-TW · Male').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Checking Mandarin voices…'), findsNothing);
-      pending.complete([]);
+      expect(find.text('Checking voices…'), findsOneWidget);
+      pending.complete([
+        {
+          'id': 'male',
+          'name': 'Male voice',
+          'language': 'zh-TW',
+          'gender': 'Male',
+        },
+      ]);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Preview voice'));
       await tester.pumpAndSettle();
@@ -146,18 +164,30 @@ void main() {
     expect(await WordAudioService().selectedVoiceId(), 'male');
   });
 
-  testWidgets(
-    'missing voice disables playback and provides download guidance',
-    (tester) async {
-      voice = null;
-      await showAudio(tester);
-      expect(find.text('No Mandarin voice installed.'), findsOneWidget);
-      await tester.tap(find.byTooltip('Play word'));
-      expect(calls.where((call) => call.method == 'speak'), isEmpty);
-      expect(find.text('Open Settings'), findsNothing);
-      expect(find.text('Check again'), findsNothing);
-    },
-  );
+  testWidgets('missing voice disables playback and provides download guidance', (
+    tester,
+  ) async {
+    voice = null;
+    await showAudio(tester);
+    expect(find.text('No Mandarin voice installed'), findsOneWidget);
+    await tester.tap(find.byTooltip('Play word'));
+    expect(calls.where((call) => call.method == 'speak'), isEmpty);
+    expect(find.text('Add more voices'), findsOneWidget);
+    expect(find.byTooltip('Preview voice'), findsNothing);
+    await tester.tap(find.text('Add more voices'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a Mandarin voice'), findsOneWidget);
+    expect(
+      find.text(
+        'Open Settings › Accessibility › Read & Speak › Voices › Chinese, then download a Mandarin voice. Come back here and reopen this screen.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Settings'), findsNothing);
+    expect(find.text('Check again'), findsNothing);
+  });
   testWidgets('selects installed voice, saves it and previews a sentence', (
     tester,
   ) async {

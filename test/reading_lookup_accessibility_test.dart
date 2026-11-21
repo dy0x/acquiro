@@ -56,10 +56,13 @@ void main() {
       final node = tester.getSemantics(finder);
       final actionId = node.getSemanticsData().customSemanticsActionIds!.single;
       expect(CustomSemanticsAction.getAction(actionId)!.label, 'Look up 神');
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(
-        node.id,
-        SemanticsAction.customAction,
-        actionId,
+      tester.binding.performSemanticsAction(
+        SemanticsActionEvent(
+          type: SemanticsAction.customAction,
+          viewId: tester.view.viewId,
+          nodeId: node.id,
+          arguments: actionId,
+        ),
       );
       await tester.pumpAndSettle();
       expect(

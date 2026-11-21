@@ -8,6 +8,8 @@ import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/app_shell.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:acquiro/widgets/native_tab_bar.dart';
 import 'package:acquiro/widgets/reader_chrome_slide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,6 +106,36 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('iOS recording capsule returns to Listen and stops recording', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final service = _RecordingService();
+    final navigation = router('/bible');
+    addTearDown(service.stream.close);
+    addTearDown(navigation.dispose);
+    await mount(tester, navigation, service);
+    expect(find.byType(ListTile), findsNothing);
+    final stop = find.ancestor(
+      of: find.byIcon(CupertinoIcons.stop_fill),
+      matching: find.byType(CupertinoButton),
+    );
+    expect(tester.getSize(stop).width, greaterThanOrEqualTo(44));
+    expect(tester.getSize(stop).height, greaterThanOrEqualTo(44));
+    await tester.tap(find.text('Return to transcript'));
+    await tester.pumpAndSettle();
+    expect(navigation.routeInformationProvider.value.uri.path, '/listen');
+    expect(find.text('Return to transcript'), findsNothing);
+    expect(service.stopCalls, 0);
+    navigation.go('/bible');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Stop and save transcript'));
+    await tester.pumpAndSettle();
+    expect(service.stopCalls, 1);
+    expect(find.text('Return to transcript'), findsNothing);
+  });
+
   testWidgets(
     'iOS reserves Listen space and slides reader tabs on vertical drag',
     (tester) async {
@@ -144,20 +176,28 @@ void main() {
       );
       navigation.go('/bible');
       await tester.pumpAndSettle();
-      expect(tester.widget<Scaffold>(find.byType(Scaffold)).extendBody, isFalse);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).extendBody,
+        isFalse,
+      );
       navigation.go('/bible/book/John/3/16');
       await tester.pumpAndSettle();
       expect(tester.widget<Scaffold>(find.byType(Scaffold)).extendBody, isTrue);
       expect(find.byType(NativeTabBar), findsOneWidget);
       final context = tester.element(find.text('Bible reader'));
-      final controller = ProviderScope.containerOf(context)
-          .read(definitionPanelControllerProvider.notifier);
+      final controller = ProviderScope.containerOf(
+        context,
+      ).read(definitionPanelControllerProvider.notifier);
       final tabState = tester.state(find.byType(NativeTabBar));
       controller.setSelectionContext(
         DefinitionSelectionContext(
           selections: [
             ReaderSelection(
-              entry: DictionaryEntry(term: '神', reading: 'shén', glosses: ['God']),
+              entry: DictionaryEntry(
+                term: '神',
+                reading: 'shén',
+                glosses: ['God'],
+              ),
               selectedText: '神',
               verseContext: '神爱世人',
               bookAbbr: 'John',

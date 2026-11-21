@@ -6,6 +6,7 @@ import '../data/preferences.dart';
 import 'reader_guidance.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
+import 'platform_skin.dart';
 
 void showSettingsSheet(BuildContext context) {
   showModalBottomSheet(
@@ -161,43 +162,52 @@ class _SettingsSheet extends ConsumerWidget {
             onChanged: (value) =>
                 ref.read(readingModeProvider.notifier).state = value,
           ),
-          if (readingMode == ReadingMode.verse)
-            _SwitchRow(
-              title: 'Show English',
-              subtitle:
-                  'Under every verse. Or tap a verse number for just that verse.',
-              value: parallelMode,
-              colors: colors,
-              onChanged: (value) =>
-                  ref.read(parallelModeProvider.notifier).state = value,
+          if (readingMode == ReadingMode.verse ||
+              target == TargetLanguage.chineseCUV)
+            SkinGroup(
+              label: 'READING AIDS',
+              onSheet: true,
+              children: [
+                if (readingMode == ReadingMode.verse)
+                  _SwitchRow(
+                    title: 'Show English',
+                    subtitle:
+                        'Under every verse. Or tap a verse number for just that verse.',
+                    value: parallelMode,
+                    colors: colors,
+                    onChanged: (value) =>
+                        ref.read(parallelModeProvider.notifier).state = value,
+                  ),
+                if (readingMode == ReadingMode.verse && parallelMode)
+                  _SwitchRow(
+                    title: 'Blur English until tapped',
+                    subtitle: 'Read first, then check yourself.',
+                    value: blurTranslation,
+                    colors: colors,
+                    onChanged: (value) =>
+                        ref.read(blurTranslationProvider.notifier).state =
+                            value,
+                  ),
+                if (target == TargetLanguage.chineseCUV) ...[
+                  _SwitchRow(
+                    title: 'Pinyin',
+                    subtitle: 'Show pronunciation above Chinese characters',
+                    value: ref.watch(showPinyinProvider),
+                    colors: colors,
+                    onChanged: (value) =>
+                        ref.read(showPinyinProvider.notifier).state = value,
+                  ),
+                  _SwitchRow(
+                    title: 'Tone colouring',
+                    subtitleWidget: _ToneSwatches(colors: colors),
+                    value: ref.watch(toneColoringProvider),
+                    colors: colors,
+                    onChanged: (value) =>
+                        ref.read(toneColoringProvider.notifier).state = value,
+                  ),
+                ],
+              ],
             ),
-          if (readingMode == ReadingMode.verse && parallelMode)
-            _SwitchRow(
-              title: 'Blur English until tapped',
-              subtitle: 'Read first, then check yourself.',
-              value: blurTranslation,
-              colors: colors,
-              onChanged: (value) =>
-                  ref.read(blurTranslationProvider.notifier).state = value,
-            ),
-          if (target == TargetLanguage.chineseCUV) ...[
-            _SwitchRow(
-              title: 'Pinyin',
-              subtitle: 'Show pronunciation above Chinese characters',
-              value: ref.watch(showPinyinProvider),
-              colors: colors,
-              onChanged: (value) =>
-                  ref.read(showPinyinProvider.notifier).state = value,
-            ),
-            _SwitchRow(
-              title: 'Tone colouring',
-              subtitleWidget: _ToneSwatches(colors: colors),
-              value: ref.watch(toneColoringProvider),
-              colors: colors,
-              onChanged: (value) =>
-                  ref.read(toneColoringProvider.notifier).state = value,
-            ),
-          ],
           _ChoiceRow<WordsOfJesusMode>(
             label: 'Words of Jesus',
             value: wordsOfJesus,
@@ -221,14 +231,10 @@ class _SettingsSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.center,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: colors.muted,
-                minimumSize: const Size(44, 44),
-                textStyle: const TextStyle(fontSize: 13),
-              ),
-              icon: const Icon(CupertinoIcons.question_circle, size: 16),
-              label: const Text('How to read'),
+            child: SkinButton(
+              style: SkinButtonStyle.plain,
+              foreground: colors.muted,
+              icon: CupertinoIcons.question_circle,
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (context) => AlertDialog(
@@ -246,6 +252,7 @@ class _SettingsSheet extends ConsumerWidget {
                   ],
                 ),
               ),
+              child: const Text('How to read', style: TextStyle(fontSize: 13)),
             ),
           ),
         ],
@@ -292,14 +299,12 @@ class _LanguagesPage extends ConsumerWidget {
           Row(
             children: [
               const SizedBox(width: 4),
-              TextButton.icon(
+              SkinButton(
+                style: SkinButtonStyle.plain,
+                foreground: colors.text,
                 onPressed: onBack,
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.text,
-                  minimumSize: const Size(44, 44),
-                ),
-                icon: const Icon(CupertinoIcons.chevron_back, size: 20),
-                label: const Text('Settings', style: TextStyle(fontSize: 16)),
+                icon: CupertinoIcons.chevron_back,
+                child: const Text('Settings', style: TextStyle(fontSize: 16)),
               ),
             ],
           ),
@@ -396,20 +401,17 @@ class _NavigationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-      minTileHeight: 56,
-      title: Text(title, style: TextStyle(fontSize: 16, color: colors.text)),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(fontSize: 13, color: colors.muted),
-      ),
-      trailing: Icon(
-        CupertinoIcons.chevron_right,
-        size: 18,
-        color: colors.verseNumber,
-      ),
-      onTap: onTap,
+    return SkinGroup(
+      label: 'LANGUAGES',
+      onSheet: true,
+      children: [
+        SkinTile(
+          icon: CupertinoIcons.globe,
+          label: title,
+          subtitle: subtitle,
+          onTap: onTap,
+        ),
+      ],
     );
   }
 }
@@ -433,21 +435,29 @@ class _SwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SwitchListTile.adaptive(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-      title: Text(title, style: TextStyle(fontSize: 16, color: colors.text)),
-      subtitle:
-          subtitleWidget ??
-          (subtitle == null
-              ? null
-              : Text(
-                  subtitle!,
-                  style: TextStyle(color: colors.muted, fontSize: 13),
-                )),
-      activeTrackColor: colors.accent,
-      inactiveThumbColor: colors.muted,
-      value: value,
-      onChanged: onChanged,
+    return Column(
+      children: [
+        SkinTile(
+          icon: CupertinoIcons.textformat,
+          label: title,
+          subtitle: subtitle,
+          onTap: () => onChanged(!value),
+          trailing: SizedBox(
+            height: 44,
+            child: Switch.adaptive(
+              activeTrackColor: colors.accent,
+              inactiveThumbColor: colors.muted,
+              value: value,
+              onChanged: onChanged,
+            ),
+          ),
+        ),
+        if (subtitleWidget != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(50, 0, 16, 12),
+            child: subtitleWidget,
+          ),
+      ],
     );
   }
 }
@@ -517,17 +527,19 @@ class _ChoiceRow<T extends Object> extends StatelessWidget {
           thumbColor: colors.background,
           children: {
             for (final entry in options.entries)
-              entry.key: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                child: Text(
-                  entry.value.$1,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontFamily: entry.value.$2,
-                    fontWeight: entry.key == value
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    color: colors.text,
+              entry.key: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                child: Center(
+                  child: Text(
+                    entry.value.$1,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: entry.value.$2,
+                      fontWeight: entry.key == value
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: colors.text,
+                    ),
                   ),
                 ),
               ),

@@ -49,6 +49,9 @@ void main() {
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      final resultSize = tester.getSize(find.byType(InkWell).first);
+      expect(resultSize.width, greaterThanOrEqualTo(44));
+      expect(resultSize.height, greaterThanOrEqualTo(44));
       await tester.tap(find.byType(InkWell).first);
       await tester.pumpAndSettle();
       expect(find.text('reader'), findsOneWidget);
