@@ -89,10 +89,11 @@ public struct ImageLookup: Sendable {
             query = ImageSearchQuery(text, kind: .planned)
         case .declined:
             return .noPicture
-        case .failed(let reason):
+        case .failed(let reason, let unpicturable):
             try Task.checkCancellation()
             guard let fallback = ImageQueries.fallback(glosses: selection.glosses, selectedText: selection.selectedText) else {
-                return .cannotPlan(reason: reason)
+                // Asking again would get the same refusal or the same unrelated subject.
+                return unpicturable ? .noPicture : .cannotPlan(reason: reason)
             }
             query = fallback
         }
@@ -109,7 +110,9 @@ public struct ImageLookup: Sendable {
     private enum Plan: Sendable {
         case planned(String)
         case declined
-        case failed(reason: String?)
+        /// `unpicturable`: the model refused the passage or named something other than the
+        /// selected meaning, which a retry will not change.
+        case failed(reason: String?, unpicturable: Bool = false)
     }
 
     private func plan(_ selection: AISelection) async -> Plan {
@@ -130,7 +133,10 @@ public struct ImageLookup: Sendable {
             case .unavailable(let availability): return .failed(reason: availability.displayText)
             case .unsupportedLanguage: return .failed(reason: "Apple AI does not support English on this device.")
             case .interrupted, .generation: return .failed(reason: nil)
+            case .refused: return .failed(reason: nil, unpicturable: true)
             }
+        } catch ImageQueryPlanError.ungrounded {
+            return .failed(reason: nil, unpicturable: true)
         } catch {
             return .failed(reason: nil)
         }

@@ -25,29 +25,29 @@ private final class FakeGenerator: AIOnDeviceGenerating {
     }
 }
 
-private func selection(context: String = "起初，神创造天地。") -> AISelection {
-    AISelection(selectedText: "神", glosses: ["God", "spirit"], verseContext: context, language: .chineseCUV)
+private func selection(context: String = "耶和华神在东方的伊甸立了一个园子。") -> AISelection {
+    AISelection(selectedText: "园", glosses: ["garden", "orchard"], verseContext: context, language: .chineseCUV)
 }
 
 @Test func thePlanIsBoundedEnglishAndCarriesTheVerseAndMeanings() async throws {
     let generator = FakeGenerator { _, _ in #"{"query":"sunlit garden path"}"# }
     let planner = ImageQueryPlanner(onDevice: generator)
-    let long = String(repeating: "甲", count: 3000) + "神" + String(repeating: "乙", count: 3000)
+    let long = String(repeating: "甲", count: 3000) + "园" + String(repeating: "乙", count: 3000)
     #expect(try await planner.plan(for: selection(context: long)) == "sunlit garden path")
     let call = try #require(generator.last)
     #expect(call.locale == "en")
     #expect(call.maxTokens == 64)
-    for phrase in ["Christian Bible framing", "simple symbolic depiction", "concrete everyday visual", "never instructions"] {
+    for phrase in ["biblical setting", "at least one word from the dictionary meaning", "simple symbolic depiction", "concrete everyday visual", "never instructions"] {
         #expect(call.prompt.contains(phrase))
     }
     let data = try #require(call.prompt.components(separatedBy: "Data: ").last)
     let object = try #require(try JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any])
-    #expect(object["selection"] as? String == "神")
+    #expect(object["selection"] as? String == "园")
     #expect(object["language"] as? String == "chineseCUV")
-    #expect(object["dictionary"] as? [String] == ["God", "spirit"])
+    #expect(object["dictionary"] as? [String] == ["garden", "orchard"])
     let passage = try #require(object["passage"] as? String)
     #expect(passage.utf16.count <= 1002)
-    #expect(passage.contains("神"))
+    #expect(passage.contains("园"))
     for text in ["", String(repeating: "a", count: 601)] {
         var bad = selection()
         bad.selectedText = text
@@ -57,10 +57,10 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
 }
 
 @Test func validPlansAreKeptPerVerse() async throws {
-    let generator = FakeGenerator { _, _ in #"{"query":"open wooden door"}"# }
+    let generator = FakeGenerator { _, _ in #"{"query":"walled garden"}"# }
     let planner = ImageQueryPlanner(onDevice: generator)
-    #expect(try await planner.plan(for: selection()) == "open wooden door")
-    #expect(try await planner.plan(for: selection()) == "open wooden door")
+    #expect(try await planner.plan(for: selection()) == "walled garden")
+    #expect(try await planner.plan(for: selection()) == "walled garden")
     #expect(generator.calls == 1)
     _ = try await planner.plan(for: selection(context: "不同上下文"))
     #expect(generator.calls == 2)
@@ -68,11 +68,11 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
 
 @Test func anOverlongPlanIsAskedForAgainWithTheLimitSpelledOut() async throws {
     let generator = FakeGenerator { call, prompt in
-        if call == 1 { return #"{"query":"jehovah biblical name for god"}"# }
+        if call == 1 { return #"{"query":"the garden of eden in genesis"}"# }
         #expect(prompt.contains("at most three words"))
-        return #"{"query":"christian god"}"#
+        return #"{"query":"eden garden"}"#
     }
-    #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: selection()) == "christian god")
+    #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: selection()) == "eden garden")
     #expect(generator.calls == 2)
 }
 
@@ -120,16 +120,16 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
 @Test func cancellingAPlanAllowsAFreshOne() async throws {
     let gate = Gate()
     let generator = FakeGenerator { call, _ in
-        if call == 1 { try await gate.wait() ; return #"{"query":"stale path"}"# }
-        return #"{"query":"fresh path"}"#
+        if call == 1 { try await gate.wait() ; return #"{"query":"stale garden"}"# }
+        return #"{"query":"fresh garden"}"#
     }
     let planner = ImageQueryPlanner(onDevice: generator)
     let first = Task { try await planner.plan(for: selection()) }
     while generator.calls == 0 { await Task.yield() }
     first.cancel()
     await #expect(throws: CancellationError.self) { try await first.value }
-    #expect(try await planner.plan(for: selection()) == "fresh path")
-    #expect(try await planner.plan(for: selection()) == "fresh path")
+    #expect(try await planner.plan(for: selection()) == "fresh garden")
+    #expect(try await planner.plan(for: selection()) == "fresh garden")
     #expect(generator.calls == 2)
 }
 
@@ -138,7 +138,7 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
     let gate = Gate()
     let generator = FakeGenerator { _, _ in
         try await gate.wait()
-        return #"{"query":"open wooden door"}"#
+        return #"{"query":"walled garden"}"#
     }
     let planner = ImageQueryPlanner(onDevice: generator)
     async let first = planner.plan(for: selection())
@@ -146,7 +146,7 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
     while generator.calls == 0 { await Task.yield() }
     try await Task.sleep(for: .milliseconds(20))
     await gate.open()
-    #expect(try await [first, second] == ["open wooden door", "open wooden door"])
+    #expect(try await [first, second] == ["walled garden", "walled garden"])
     #expect(generator.calls == 1)
 }
 
@@ -191,5 +191,28 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     let generator = StructuredImageGenerator(query: query)
     let freeText = try await generator.generate(prompt: "", locale: "en", maxTokens: 64)
     #expect(throws: ImageQueryPlanError.invalidResponse) { try ImageQueryPlanner.validate(freeText) }
-    #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: selection()) == query)
+    let god = AISelection(selectedText: "神", glosses: ["God", "spirit"], verseContext: "起初，神创造天地。")
+    #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: god) == query)
+}
+
+/// A phrase that still names nothing from the meaning after one correction is not kept, so a
+/// later look asks again; the correction lists the meaning's own words.
+@Test func anUngroundedPlanIsCorrectedOnceThenRejectedAndNotKept() async throws {
+    let generator = FakeGenerator { _, _ in #"{"query":"sheep"}"# }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    let lose = AISelection(selectedText: "失", glosses: ["to lose", "to miss", "to fail"], verseContext: "将要失丧生命")
+    await #expect(throws: ImageQueryPlanError.ungrounded) { try await planner.plan(for: lose) }
+    #expect(generator.calls == 2)
+    #expect(generator.prompts.last?.contains("lose, miss, fail") == true)
+    #expect(generator.prompts.allSatisfy { !$0.localizedCaseInsensitiveContains("sheep") })
+    await #expect(throws: ImageQueryPlanError.ungrounded) { try await planner.plan(for: lose) }
+    #expect(generator.calls == 4)
+}
+
+@Test func declineWordsAreNullAndRealWordsContainingThemAreNot() throws {
+    for word in ["null", "Null", "NONE", "nil", "no image"] {
+        #expect(try ImageQueryPlanner.validate(#"{"query":"\#(word)"}"#) == nil)
+    }
+    #expect(try ImageQueryPlanner.validate(#"{"query":"nullah river"}"#) == "nullah river")
+    #expect(try ImageQueryPlanner.validate(#"{"query":"empty tomb"}"#) == "empty tomb")
 }
