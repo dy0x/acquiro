@@ -2,6 +2,7 @@ import BibleKit
 import LibraryKit
 import SettingsKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension AppModel {
     /// Switches the reader to `id` (nil: Reading) with a 0.2 s crossfade instead of paging
@@ -136,71 +137,44 @@ struct StudyTabsStrip: View {
 
     private func tabChip(_ tab: StudyTab, index: Int) -> some View {
         let isActive = model.studyTabs.active == tab.id
-        return HStack(spacing: 0) {
-            Button {
-                if !isActive { model.switchContext(to: tab.id) }
-            } label: {
-                chipLabel(tab.place)
-                    .padding(.leading, 14)
-                    .padding(.trailing, isActive ? 0 : 14)
-                    .frame(height: rowHeight)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            if isActive { closeButton(tab) }
+        return Button {
+            if !isActive { model.switchContext(to: tab.id) }
+        } label: {
+            chipLabel(tab.place)
+                .padding(.horizontal, 14)
+                .frame(height: rowHeight)
+                .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .foregroundStyle(isActive ? colors.accent : colors.text)
         .frame(height: chipHeight)
         .chipGlass(isActive: isActive, colors: colors, increasedContrast: contrast == .increased)
         .glassEffectID(tab.id, in: glass)
         .contentShape(.dragPreview, Capsule())
         .draggable(tab.id.uuidString) {
-            HStack(spacing: 0) {
-                chipLabel(tab.place)
-                    .padding(.leading, 14)
-                    .padding(.trailing, isActive ? 0 : 14)
-                if isActive { closeGlyph.frame(width: 44, height: 44) }
-            }
+            chipLabel(tab.place)
+                .padding(.horizontal, 14)
                 .foregroundStyle(isActive ? colors.accent : colors.text)
                 .frame(height: chipHeight)
                 .glassEffect(isActive ? .regular.tint(colors.accentWash) : .regular, in: .capsule)
                 .clipShape(.capsule)
         }
         .frame(height: rowHeight)
-        .dropDestination(for: String.self) { items, _ in
-            guard items.count == 1, let source = UUID(uuidString: items[0]), source != tab.id,
-                  let from = model.studyTabs.tabs.firstIndex(where: { $0.id == source }),
-                  let to = model.studyTabs.tabs.firstIndex(where: { $0.id == tab.id }) else { return false }
-            withAnimation { model.studyTabs.move(source, by: to - from) }
-            return true
+        .onDrop(of: [.plainText], delegate: TabReorderDropDelegate(model: model, target: tab.id))
+        .contentShape(.contextMenuPreview, Capsule())
+        .contextMenu {
+            Button("Close Tab", systemImage: "xmark", role: .destructive) {
+                withAnimation { model.closeTabWithFade(tab.id) }
+            }
         }
         .accessibilityAction(named: "Move Left") { model.studyTabs.move(tab.id, by: -1) }
         .accessibilityAction(named: "Move Right") { model.studyTabs.move(tab.id, by: 1) }
         .accessibilityAction(named: "Close Tab") { withAnimation { model.closeTabWithFade(tab.id) } }
+        .accessibilityHint("Hold for tab options, or hold and drag to reorder")
         .accessibilityLabel("\(tab.place.englishTitle), tab")
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityIdentifier("studyTab.\(index)")
         .id(chipID(tab.id))
-    }
-
-    /// A high-contrast close glyph on an opaque reader surface, owning a 44 pt zone.
-    private func closeButton(_ tab: StudyTab) -> some View {
-        Button { withAnimation { model.closeTabWithFade(tab.id) } } label: {
-            closeGlyph
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Close \(tab.place.englishTitle) tab")
-        .accessibilityIdentifier("studyTab.close")
-    }
-
-    private var closeGlyph: some View {
-        Image(systemName: "xmark")
-            .font(.system(size: 12, weight: .bold))
-            .foregroundStyle(colors.text)
-            .frame(width: 24, height: 24)
-            .background(colors.background, in: .circle)
     }
 
     /// `约 3`: the short book name in the reader face, the chapter in SF with fixed digits.
@@ -242,6 +216,12 @@ struct StudyTabsStrip: View {
             if let active = state.active {
                 Divider()
                 Button("Close Tab", systemImage: "xmark", role: .destructive) { withAnimation { model.closeTabWithFade(active) } }
+                if let index = state.tabs.firstIndex(where: { $0.id == active }) {
+                    Button("Move Left", systemImage: "arrow.left") { state.move(active, by: -1) }
+                        .disabled(index == 0)
+                    Button("Move Right", systemImage: "arrow.right") { state.move(active, by: 1) }
+                        .disabled(index == state.tabs.count - 1)
+                }
             }
         } label: {
             HStack(spacing: 8) {
@@ -264,6 +244,31 @@ struct StudyTabsStrip: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A reorder is a move, never the default copy operation (the green + badge).
+private struct TabReorderDropDelegate: DropDelegate {
+    let model: AppModel
+    let target: StudyTab.ID
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let providers = info.itemProviders(for: [.plainText])
+        guard providers.count == 1 else { return false }
+        let model = model
+        let target = target
+        _ = providers[0].loadObject(ofClass: NSString.self) { object, _ in
+            guard let value = object as? String, let source = UUID(uuidString: value) else { return }
+            Task { @MainActor in
+                guard source != target,
+                      let from = model.studyTabs.tabs.firstIndex(where: { $0.id == source }),
+                      let to = model.studyTabs.tabs.firstIndex(where: { $0.id == target }) else { return }
+                withAnimation { model.studyTabs.move(source, by: to - from) }
+            }
+        }
+        return true
     }
 }
 
