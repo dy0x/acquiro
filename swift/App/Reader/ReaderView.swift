@@ -103,6 +103,9 @@ struct ReaderView: View {
                 // A custom toolbar item is offered almost no width; without this the text
                 // shrinks to nothing.
                 .fixedSize()
+                // Fixed width cannot truncate, so cap the text size where the longest book,
+                // 帖撒罗尼迦前书 1 Thessalonians, still clears the settings button on a 375 pt iPhone.
+                .dynamicTypeSize(...DynamicTypeSize.large)
                 .padding(.horizontal, 6)
             }
         }
