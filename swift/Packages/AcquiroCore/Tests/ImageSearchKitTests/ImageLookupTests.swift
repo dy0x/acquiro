@@ -50,7 +50,7 @@ private func lookup(
     let log = SearchLog()
     let outcome = try await lookup(planner: { nil }, log: log).run(word(["sheep"]))
     #expect(outcome == .noPicture)
-    #expect(outcome.message == "This meaning is hard to show in a picture.")
+    #expect(outcome.message == "This meaning is hard to show clearly in a picture.")
     #expect(!outcome.canRetry)
     #expect(log.queries.withLock { $0 }.isEmpty)
 }
@@ -144,7 +144,7 @@ private struct SenseImageGenerator: AIOnDeviceGenerating {
 /// A proper dictionary label must not overwrite a different sense or a transcript selection.
 @Test func biblicalGodAnchoringKeepsOtherSensesDistinct() async throws {
     let cases: [(AISelection, String)] = [
-        (AISelection(selectedText: "圣灵", glosses: ["Holy Ghost", "Holy Spirit"], verseContext: "圣灵降临。"), "Holy Spirit"),
+        (AISelection(selectedText: "圣灵", glosses: ["holy spirit"], verseContext: "圣灵降临。"), "Holy Spirit"),
         (AISelection(selectedText: "神", glosses: ["god; deity"], verseContext: "他们事奉别神。"), "other gods"),
         (AISelection(selectedText: "神", glosses: ["God"], verseContext: "你不可有别的神。"), "other gods"),
         (AISelection(selectedText: "神", glosses: ["spirit"], verseContext: "神是一个精神概念。", isTranscript: true), "human spirit"),
@@ -221,20 +221,34 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
 }
 
 /// 丧生 "to die": Apple's guardrail refused the death verse (4 of 4), and the dictionary
-/// fallback stripped "to" so "die" found dice. A verb meaning is never searched bare.
-@Test func aRefusedVerbMeaningShowsNoPictureInsteadOfAnAmbiguousNoun() async throws {
+/// fallback stripped "to" so "die" found dice. Asked again without the verse, the model can
+/// name the action; refused again, a verb meaning is never searched bare.
+@Test func aRefusedVerbMeaningIsAskedWithoutTheVerseAndNeverSearchedBare() async throws {
     let die = AISelection(selectedText: "丧生", glosses: ["to die", "to lose one's life"], verseContext: matthew10v39)
-    let result = try await run(die, [.failure(.refused)])
-    #expect(result.searched.isEmpty)
-    #expect(result.outcome == .noPicture)
+    let retried = try await run(die, [.failure(.refused), .success("person dying")])
+    #expect(retried.searched == [ImageSearchQuery("person dying", kind: .planned)])
+    #expect(!retried.prompts[1].contains("失丧生命"))
+    let refused = try await run(die, [.failure(.refused), .failure(.refused)])
+    #expect(refused.searched.isEmpty)
+    #expect(refused.outcome == .noPicture)
 }
 
-/// 十字架, the owner's correct control: the same verse is refused, and the plain noun
-/// meaning "cross" is still searched from the dictionary.
+/// 十字架, the owner's correct control: when the verse and the bare word are both refused,
+/// the plain noun meaning "cross" is still searched from the dictionary.
 @Test func aRefusedConcreteNounStillSearchesItsDictionaryMeaning() async throws {
     let cross = AISelection(selectedText: "十字架", glosses: ["cross", "crucifix", "yoke one has to endure"], verseContext: matthew10v38)
-    let result = try await run(cross, [.failure(.refused)])
+    let result = try await run(cross, [.failure(.refused), .failure(.refused)])
     #expect(result.searched == [ImageSearchQuery("cross", kind: .dictionary)])
+}
+
+/// An abstract meaning the model cannot name finds namesakes when searched bare ("pride"
+/// found rainbow flags, "honor" found Honor phones), so it shows no useful picture instead.
+@Test func anUngroundedPlanDoesNotFallBackToABareDictionaryWord() async throws {
+    let pride = AISelection(selectedText: "骄傲", glosses: ["pride", "arrogance", "conceited"], verseContext: "那骄傲、狂妄")
+    let result = try await run(pride, [.success("rainbow flag"), .success("rainbow flag")])
+    #expect(result.searched.isEmpty)
+    #expect(result.outcome == .noPicture)
+    #expect(result.outcome.title == "No useful picture")
 }
 
 /// Grounding is about meaning, not one character: varied concrete, action, abstract and
@@ -248,12 +262,12 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
         ("光", ["light; ray (CL:道[dào])", "bright; shiny"], "sunlight"),
         ("恩典", ["favor", "grace"], "divine grace"),
         ("门徒", ["disciple"], "disciples"),
-        ("摩西", ["Moses"], "Moses staff"),
+        ("喂", ["to feed"], "feed lambs"),
         ("船", ["boat", "vessel", "ship"], "fishing boat"),
     ]
     for (word, glosses, query) in grounded {
         let result = try await run(AISelection(selectedText: word, glosses: glosses, verseContext: word), [.success(query)])
-        #expect(result.searched == [ImageSearchQuery(query, kind: .planned)], "\(word)")
+        #expect(result.searched == [ImageSearchQuery(query, kind: .planned)], "\(word) \(query)")
     }
     let unrelated: [(String, [String], String)] = [
         ("接待", ["to receive; to entertain; to host (guests, visitors or clients)"], "sheep"),
@@ -261,6 +275,8 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
         ("爱", ["to love; to be fond of; to like", "affection"], "to love"),
         ("恩典", ["favor", "grace"], "open hands"),
         ("跟从", ["to follow"], "shepherd"),
+        ("失", ["to lose", "to miss", "to fail"], "life lost"),
+        ("爱", ["to love; to be fond of; to like", "affection"], "God's affection"),
     ]
     for (word, glosses, query) in unrelated {
         let result = try await run(AISelection(selectedText: word, glosses: glosses, verseContext: word), [.success(query), .success(query)])
