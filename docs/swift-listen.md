@@ -134,6 +134,8 @@ Logic slices use Claude Sonnet 5.5 at high effort; UI slices use Claude Opus 5.5
 
 ## 5. Owner decisions
 
+**Decided 2026-11-21 (orchestrator, owner's phone runs iOS 27.2.1):** both recommendations are taken: raise the deployment target to iOS 26.4 (done in slice 51, with the conventions note updated), and include the Swift `Listen` folder in backups (slice 49).
+
 Everything else follows Flutter. Two choices are worth asking about.
 
 1. **Fluent translation needs iOS 26.4.** `TranslationSession`'s `preferredStrategy` is iOS 26.4 and later, but the app's minimum is iOS 26.0, and [swift-conventions.md](swift-conventions.md) says there are no availability fallbacks. Recommendation: raise the deployment target to iOS 26.4. Why: this is a personal app, iOS 26.4 shipped in spring 2026, so if the owner's phone runs 26.4 or later nothing is lost, and it keeps the no-fallback rule true instead of adding the app's first `#available`. The alternative is one written exception in slice 56.

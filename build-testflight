@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BUILD_NUMBER=2
+# Today's date (YYYYMMDD) by default. For a second upload on the same day,
+# run with BUILD_NUMBER=YYYYMMDD.1 so it still sorts above the first.
+BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d)}"
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 printf 'Building TestFlight IPA with build number %s\n' "$BUILD_NUMBER"
