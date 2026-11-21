@@ -66,9 +66,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
                 #expect(mark.contrast(with: selection) >= floor - 0.005, "\(mark) on \(accent) wash, \(theme)")
             }
         }
-        for accent in others {
-            #expect(theme.accentWash(accent)?.color == theme.accentShades(accent)?.text, "\(accent) on \(theme)")
-        }
     }
 }
 

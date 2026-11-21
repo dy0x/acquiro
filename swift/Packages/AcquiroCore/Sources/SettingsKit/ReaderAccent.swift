@@ -7,8 +7,8 @@
 ///
 /// The colour rule. An accent has two shades per page kind (light, sepia, dark/black):
 /// - `text` is what the reader paints: title, chapter numbers, control glyphs, and the
-///   selected word's underline. It reaches 4.5:1 on every surface it is drawn on (page,
-///   surface, divider, and the accent wash), including the large passage title, so no
+///   selected word's underline. It reaches 4.5:1 on the page, the surface and the accent
+///   wash drawn over the page (the divider colour is not a background it is drawn on), including the large passage title, so no
 ///   large-text exception is used.
 /// - `swatch` is how the picker shows the choice. Classic and standard accents show their
 ///   text shade. A pastel always shows the pastel itself.

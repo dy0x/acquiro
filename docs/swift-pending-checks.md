@@ -16,6 +16,7 @@ With a pastel accent on Light and Sepia, the selected word and selected chapter 
 - [ ] Light and Sepia, each pastel (rose to lilac): tap a word. The wash looks like the picker chip's pastel, the word, its pinyin and tone colours read clearly on it, and the underline is the darker accent shade.
 - [ ] Same page: the selected chapter in the passage picker and the sample in Reader settings use the same pastel wash.
 - [ ] Sepia with butter: run a search, open a hit and tap a different word: the selected word and the gold search match look different.
+- [ ] Tap a word that is also a search match, on Sepia with a pastel: the selection wash now sits over the gold and mostly covers it (before, the gold showed through). Say if you would rather the search gold stayed visible there.
 - [ ] System light with a pastel matches Light. Dark and Black, and any classic or standard accent, look as before.
 
 ### KJV fallback for omitted verses (slice 44, branch `swift-rewrite/44-kjv-fallback`)
