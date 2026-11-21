@@ -93,8 +93,9 @@ import SettingsKit
     /// Saves `current` into the context being left, then makes `id` active (nil: Reading).
     func select(_ id: StudyTab.ID?, saving current: ReaderPlace?) {
         dropLive()
+        // A held (unavailable) place shows a fallback; leaving must not save that fallback over it.
+        state.select(id, saving: held ? nil : current)
         held = false
-        state.select(id, saving: current)
         save()
     }
 
