@@ -257,9 +257,11 @@ private extension View {
     /// "Delete transcript?" with a destructive Delete, as Flutter's alert asks.
     func confirmDeletion(of row: Binding<SavedTranscriptRow?>,
                          perform: @escaping (SavedTranscriptRow) async -> Void) -> some View {
-        confirmationDialog("Delete transcript?", isPresented: Binding(
+        // An alert, as Flutter asks: a confirmationDialog anchors to the row or toolbar button
+        // on iPhone and floated over the list at gate 5.
+        alert("Delete transcript?", isPresented: Binding(
             get: { row.wrappedValue != nil }, set: { if !$0 { row.wrappedValue = nil } }),
-                           titleVisibility: .visible, presenting: row.wrappedValue) { target in
+              presenting: row.wrappedValue) { target in
             Button("Delete", role: .destructive) { Task { await perform(target) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in

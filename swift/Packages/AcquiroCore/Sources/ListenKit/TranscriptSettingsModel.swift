@@ -33,6 +33,8 @@ import SettingsKit
     @ObservationIgnored private let store: any CodableStore<ExtendedSettings>
     @ObservationIgnored private let editor: TranscriptSettingsEditor
     @ObservationIgnored private let translator: any Translator
+    @ObservationIgnored private var lastCheck: [TranslationSource: TranslationReadiness] = [:]
+    @ObservationIgnored private var checkCount = 0
 
     public init(store: any CodableStore<ExtendedSettings>, translator: any Translator,
                 clock: any Clock<Duration> = ContinuousClock()) {
@@ -102,9 +104,21 @@ import SettingsKit
     public func checkReadiness(for locale: TranscriptLocale) async {
         guard readiness != .preparing else { return }
         readiness = .checking
-        let checked = await TranslationReadiness.check(translator, source: TranslationSource(locale))
-        // Setup may have begun meanwhile; its outcome wins.
-        if readiness == .checking { readiness = checked }
+        checkCount += 1
+        let mine = checkCount
+        let source = TranslationSource(locale)
+        let checked = await TranslationReadiness.check(translator, source: source)
+        // Setup may have begun, or a later check started (the sheet was reopened): theirs wins.
+        guard readiness == .checking, mine == checkCount else { return }
+        readiness = checked
+        // Installed outside setup (Settings, another app, an earlier run): lines that said
+        // "download required" must be made again, or they contradict this row.
+        let before = lastCheck[source]
+        lastCheck[source] = checked
+        if checked == .ready, before != .ready {
+            await queue.setupSucceeded()
+            translationRevision += 1
+        }
     }
 
     /// The Download or Retry button. Returns whether the sheet should start Apple's prompt.

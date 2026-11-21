@@ -90,3 +90,17 @@ Fill this in yourself. It is kept apart from anything automation checked.
 
 - [ ] Accept gate 5 as it is
 - What to change before accepting:
+
+## Owner results (2026-11-21, build 4e6088c)
+
+Passed: sections 1, 2 (apart from the speed), 4 (apart from the delete popups), 6 (first four items), 9 (dark mode). Not tested by the owner: the rest of section 5, section 6 lock-screen and Stop-from-Search, sections 7 and 8, largest text.
+
+Found, fixed in slice 59 and to be rechecked on the phone:
+- Text took too long to appear while listening. Now asks the recognizer for `.fastResults`.
+- Holding a word did nothing in Listen (tap worked), live and saved. A zero-distance drag gesture on the transcript's scroll view is the suspect; it is replaced by a scroll-phase check.
+- With a short transcript the sheet covered the tapped word. The transcript now has room under it while the sheet is open.
+- Delete confirmation appeared as a floating popup in the wrong place. Now an alert.
+- A passage said to download Chinese–English while Settings said ready. Lines are now made again when the check finds it installed, and a "not installed" error from a language that is installed no longer says to download. The likely root cause (found by a GPT-6.2 Sol review): the readiness check asked about Apple's default models while Fast translation needs the fast model, so Settings could say ready with the fast model missing. The check and the Download button now both use the fast model. Not yet confirmed on the phone.
+- Sentence breakdown ran on in one block when the model separated the labels with commas. Commas now split the labels too, but only when Flutter's rules find nothing (Flutter splits on semicolons only).
+
+Not fixed: Explain's wording and the AI's own mistakes (for example calling 你 an informal form of 您) come from the model.

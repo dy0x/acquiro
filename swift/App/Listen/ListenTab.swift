@@ -125,6 +125,7 @@ struct LiveTranscriptView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var following = TranscriptFollowing()
     private var finalCount: Int { session.segments.filter(\.isFinal).count }
+    private var sheetOpen: Bool { app.lookup.isPresented && app.lookup.selection?.transcriptPassage != nil }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -161,13 +162,18 @@ struct LiveTranscriptView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Color.clear.frame(height: 1).id("live-end")
+                        // Room under the text for the definition sheet (45% of the screen), so a
+                        // word in a short transcript can still scroll up clear of it.
+                        Color.clear.containerRelativeFrame(.vertical) { height, _ in sheetOpen ? height * 0.5 : 0 }
                     }
                     .padding(20)
                 }
                 .accessibilityIdentifier("listen.transcript")
-                .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in
-                    following.stop(finalCount: finalCount, isLive: isLive)
-                })
+                // The reader's own drag stops following. This is not a zero-distance DragGesture on
+                // the scroll view: that took touches from the words' hold recogniser at gate 5.
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { following.stop(finalCount: finalCount, isLive: isLive) }
+                }
                 .onChange(of: session.segments) {
                     if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
                 }
