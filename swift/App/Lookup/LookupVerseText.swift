@@ -41,6 +41,7 @@ struct LookupVerseText: View {
                 pinyinColor: UIColor(colors.muted),
                 highlight: highlight,
                 accent: UIColor(colors.accent),
+                accentWash: colors.uiAccentWash,
                 searchMatches: model.searchScope?.ranges(in: verse.text, of: verse.reference) ?? [],
                 searchColor: UIColor(colors.searchHighlight)),
             probe: probe,

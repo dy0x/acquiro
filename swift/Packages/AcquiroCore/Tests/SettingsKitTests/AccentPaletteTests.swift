@@ -26,8 +26,8 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
 }
 
 /// The selected word stays findable and readable: its wash stands off the page and from a
-/// search match, body text keeps 4.5:1 on it, and tone colours keep at least the 3.5:1 the
-/// classic accents gave them (ink on sepia is the lowest, at 3.59).
+/// search match, body text keeps 4.5:1 on it, and tone colours keep at least
+/// the 3.5:1 the classic accents gave them (ink on sepia is the lowest, at 3.59).
 @Test func selectedWordWashStaysVisibleOnEveryPage() throws {
     for accent in ReaderAccent.allCases {
         for theme in pages {
@@ -41,6 +41,33 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
                 let colour = try #require(ToneColors.color(tone: tone, onDarkPage: theme.isDarkPage))
                 #expect(colour.contrast(with: wash) >= 3.5, "tone \(tone) on \(accent) wash, \(theme)")
             }
+        }
+    }
+}
+
+/// On light and sepia pages a pastel washes the selected word in the pastel itself, as its
+/// picker chip shows it, and that stronger wash is no harder to read on than the classic and
+/// standard washes: every tone colour and the muted pinyin keep at least the contrast they
+/// have on the faintest-reading of those on the same page. Elsewhere the wash is the text
+/// shade, as before.
+@Test func pastelWashIsThePastelAndKeepsToneColoursReadable() throws {
+    for theme in pages {
+        let palette = try #require(theme.palette())
+        let others = ReaderAccent.allCases.filter { $0.family != .pastel }
+        let otherWashes = try others.map { try #require(theme.selectionWash($0)) }
+        for accent in ReaderAccent.members(of: .pastel) {
+            let shades = try #require(theme.accentShades(accent))
+            let wash = try #require(theme.accentWash(accent))
+            #expect(wash.color == (theme.isDarkPage ? shades.text : shades.swatch), "\(accent) on \(theme)")
+            let selection = try #require(theme.selectionWash(accent))
+            let marks = [palette.muted] + (1...5).compactMap { ToneColors.color(tone: $0, onDarkPage: theme.isDarkPage) }
+            for mark in marks {
+                let floor = try #require(otherWashes.map(mark.contrast(with:)).min())
+                #expect(mark.contrast(with: selection) >= floor - 0.005, "\(mark) on \(accent) wash, \(theme)")
+            }
+        }
+        for accent in others {
+            #expect(theme.accentWash(accent)?.color == theme.accentShades(accent)?.text, "\(accent) on \(theme)")
         }
     }
 }
