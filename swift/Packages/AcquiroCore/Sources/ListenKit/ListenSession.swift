@@ -473,6 +473,11 @@ public final class ListenSession {
         timer.cancel()
         switch outcome {
         case .drained:
+            // A cancel that lost the race to `.drained` must not start the engine.
+            if Task.isCancelled {
+                await preparationEnded(by: CancellationError(), gen)
+                return false
+            }
             return true
         case .timedOut:
             await fail(.engine(.audioUnavailable("The previous recording is still releasing the microphone. Try again in a moment.")), gen)
@@ -560,6 +565,9 @@ public final class ListenSession {
             if generation == gen { isTransitioning = false }
             finished()
             await call.value
+            // A call that answered late may have re-engaged capture after `fail` cancelled the
+            // engine. The lane is still held, so cancelling again cannot hit a later session.
+            if case .timedOut = outcome { await engine.cancel() }
         }
     }
 
