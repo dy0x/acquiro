@@ -195,6 +195,7 @@ final class FakeTranslator: Translator, @unchecked Sendable {
     private var log: [Request] = []
     private var failingTexts: Set<String> = []
     private var heldGate: Gate?
+    private var status = TranslationResourceStatus.installed
 
     struct Request: Equatable {
         let text: String
@@ -207,7 +208,8 @@ final class FakeTranslator: Translator, @unchecked Sendable {
     func fail(on text: String) { lock.withLock { _ = failingTexts.insert(text) } }
     func hold(with gate: Gate) { lock.withLock { heldGate = gate } }
 
-    func resourceStatus(for source: TranslationSource) async throws -> TranslationResourceStatus { .installed }
+    func setResourceStatus(_ value: TranslationResourceStatus) { lock.withLock { status = value } }
+    func resourceStatus(for source: TranslationSource) async throws -> TranslationResourceStatus { lock.withLock { status } }
 
     func translate(_ text: String, from source: TranslationSource, mode: TranscriptTranslationMode) async throws -> String {
         let gate: Gate? = lock.withLock {
