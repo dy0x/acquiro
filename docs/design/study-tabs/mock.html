@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393">
+<title>Study Tabs Mock</title>
+<!-- Static mock source for docs/swift-study-tabs-design.md. Render one scene per URL hash
+     (#light, #sepia, #limit, #large, #undo) at 393x852 with a headless browser. -->
+<style>
+@font-face { font-family: "Noto Serif SC"; src: url("../../../assets/fonts/NotoSerifSC-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Noto Serif SC"; src: url("../../../assets/fonts/NotoSerifSC-Bold.ttf"); font-weight: 700; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 393px; height: 852px; overflow: hidden; background: var(--bg); }
+body { font-family: -apple-system, system-ui, "SF Pro Text", sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+.light { --bg:#FFFFFF; --text:#1C1C1E; --muted:#68686D; --border:#E5E5EA; --divider:#F2F2F7;
+  --glass: rgba(255,255,255,.72); --glass-edge: rgba(255,255,255,.9); --glass-shadow: 0 6px 20px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.06);
+  --t1:#BD3038; --t2:#866700; --t3:#287A3D; --t4:#2864BC; --t5:#68686C; --sheet:#F7F7F9; --dim: rgba(0,0,0,.18); }
+.sepia { --bg:#F5EDD6; --text:#2C1A0E; --muted:#70583E; --border:#D9C89A; --divider:#E3D5B5;
+  --glass: rgba(250,244,228,.74); --glass-edge: rgba(255,250,236,.9); --glass-shadow: 0 6px 20px rgba(80,50,10,.12), 0 1px 2px rgba(80,50,10,.08);
+  --t1:#BD3038; --t2:#866700; --t3:#287A3D; --t4:#2864BC; --t5:#68686C; --sheet:#EFE4C5; --dim: rgba(40,20,0,.16); }
+.dark { --bg:#0E0E10; --text:#ECECF0; --muted:#99999E; --border:#2C2C2E; --divider:#2C2C2E;
+  --glass: rgba(44,44,48,.62); --glass-edge: rgba(255,255,255,.14); --glass-shadow: 0 6px 22px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.4);
+  --t1:#FF7878; --t2:#FFD65A; --t3:#74D68A; --t4:#7DB5FF; --t5:#AAAAAE; --sheet:#1C1C1E; --dim: rgba(0,0,0,.45); }
+
+.phone { position: relative; width: 393px; height: 852px; overflow: hidden; background: var(--bg); color: var(--text); }
+.glass { background: var(--glass); backdrop-filter: blur(14px) saturate(1.7); -webkit-backdrop-filter: blur(14px) saturate(1.7);
+  box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge); }
+svg.i { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* status bar */
+.status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 46px; font: 600 17px/1 -apple-system, system-ui; z-index: 30; }
+.status .r { display: flex; gap: 6px; align-items: center; }
+.island { position: absolute; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; background: #000; border-radius: 20px; z-index: 31; }
+
+/* navigation bar */
+.nav { position: absolute; top: 54px; left: 16px; right: 16px; height: 52px; display: flex; align-items: center; justify-content: space-between; z-index: 20; }
+.passage { height: 44px; border-radius: 22px; display: flex; align-items: baseline; padding: 0 6px; color: var(--accent); }
+.passage .half { display: flex; align-items: baseline; gap: 6px; height: 44px; line-height: 44px; padding: 0 10px 0 6px; }
+.passage .half + .half { padding: 0 6px 0 10px; }
+.passage .zh { font: 700 17px/44px "Noto Serif SC", serif; }
+.passage .en { font-size: 13px; color: var(--muted); }
+.passage .num { font: 700 17px/44px "Noto Serif SC", serif; font-variant-numeric: tabular-nums; }
+.passage .rule { width: 1px; height: 18px; background: color-mix(in srgb, var(--muted) 35%, transparent); align-self: center; }
+.round { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--accent); font-size: 19px; }
+
+/* study tab strip */
+.strip { position: absolute; top: 108px; left: 0; right: 0; height: 44px; display: flex; gap: 8px; padding: 0 16px; z-index: 20; align-items: center; }
+.chip { flex-shrink: 0; height: 36px; border-radius: 18px; display: flex; align-items: center; gap: 6px; padding: 0 14px; white-space: nowrap; color: var(--text);
+  font: 600 15px/1 "Noto Serif SC", serif; }
+.chip .n { font-family: -apple-system, system-ui; font-variant-numeric: tabular-nums; font-weight: 600; }
+.chip .ic { font-size: 15px; color: var(--muted); }
+.chip.on { color: var(--accent); background: color-mix(in srgb, var(--wash) var(--washpct), var(--glass)); }
+.chip.on .ic { color: var(--accent); }
+.chip .x { width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; font-size: 10px; margin-right: -6px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.chip.icononly { padding: 0; width: 44px; justify-content: center; }
+.chip.icononly .ic { font-size: 17px; }
+
+/* scroll edge effect under the bars */
+.edge { position: absolute; top: 0; left: 0; right: 0; height: 172px; z-index: 10;
+  background: linear-gradient(var(--bg) 0, var(--bg) 52%, color-mix(in srgb, var(--bg) 70%, transparent) 78%, transparent 100%); }
+
+/* reader content */
+.content { position: absolute; top: 150px; left: 0; right: 0; bottom: 0; padding: 0 20px; }
+.verse { display: grid; grid-template-columns: 28px 1fr auto; column-gap: 14px; padding: 5px 0; }
+.vn { font: 500 11px/1 -apple-system, system-ui; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; padding-top: var(--vnpad); }
+.zhv { font-family: "Noto Serif SC", serif; font-size: 22px; line-height: var(--lh); color: var(--text); }
+.zhv ruby { ruby-position: over; }
+.zhv rt { font: 500 10px/1 -apple-system, system-ui; color: var(--muted); letter-spacing: 0; padding-bottom: 3px; }
+.tag { font-size: 11px; color: var(--muted); letter-spacing: .3px; line-height: var(--lh); }
+.env { grid-column: 2 / 3; font-size: 16px; line-height: 1.4; color: var(--text); padding: 2px 0 8px; }
+.env + .tag { grid-column: 3; line-height: 1.6; padding-top: 2px; }
+.sel { background: color-mix(in srgb, var(--wash) var(--washpct), transparent); border-bottom: 2px solid var(--accent); border-radius: 3px; }
+
+/* floating chapter buttons and tab bar */
+.chev { position: absolute; bottom: 104px; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--accent); font-size: 18px; z-index: 20; }
+.tabbar { position: absolute; left: 21px; right: 21px; bottom: 25px; height: 62px; border-radius: 31px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px; z-index: 20; }
+.tabbar .t { display: flex; flex-direction: column; align-items: center; gap: 3px; font: 500 10px/1 -apple-system, system-ui; color: var(--text); width: 76px; padding: 7px 0; border-radius: 26px; }
+.tabbar .t svg { font-size: 22px; }
+.tabbar .t.on { color: var(--accent); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.home { position: absolute; bottom: 8px; left: 50%; width: 140px; height: 5px; margin-left: -70px; border-radius: 3px; background: var(--text); opacity: .9; z-index: 40; }
+
+/* definition sheet */
+.sheet { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 372px; border-radius: 34px 34px 40px 40px; z-index: 25; padding: 10px 22px 0; background: color-mix(in srgb, var(--sheet) 86%, transparent); backdrop-filter: blur(20px); box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge); }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .45; margin: 0 auto 14px; }
+.shead { display: flex; align-items: flex-start; justify-content: space-between; }
+.copy { display: flex; gap: 6px; }
+.tz { width: 54px; height: 54px; border: 1px solid color-mix(in srgb, var(--t1) 55%, transparent); position: relative; display: grid; place-items: center; font: 400 36px/1 "Noto Serif SC", serif; }
+.tz::before, .tz::after { content: ""; position: absolute; border: 0 dashed color-mix(in srgb, var(--t1) 35%, transparent); }
+.tz::before { left: 50%; top: 0; bottom: 0; border-left-width: 1px; }
+.tz::after { top: 50%; left: 0; right: 0; border-top-width: 1px; }
+.sbtn { display: flex; gap: 8px; }
+.sbtn .round { width: 38px; height: 38px; font-size: 15px; color: var(--text); }
+.reading { margin-top: 12px; font: 600 18px/1.2 -apple-system, system-ui; display: flex; gap: 8px; align-items: center; }
+.freq { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.seg { margin-top: 14px; display: flex; gap: 6px; }
+.seg span { font: 600 13px/1 -apple-system, system-ui; padding: 8px 12px; border-radius: 16px; color: var(--muted); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.seg span.on { color: var(--accent); background: color-mix(in srgb, var(--wash) var(--washpct), transparent); }
+.mean { margin-top: 16px; font-size: 17px; line-height: 1.45; }
+.mean li { margin-left: 22px; padding-left: 2px; }
+.mean li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* context menu at the limit */
+.veil { position: absolute; inset: 0; z-index: 24; background: var(--dim); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.preview { position: absolute; left: 36px; width: 320px; top: 170px; z-index: 26; border-radius: 16px; padding: 20px; background: var(--bg); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.preview .ref { font: 600 15px/1.3 -apple-system, system-ui; color: var(--muted); }
+.preview .txt { margin-top: 8px; font-size: 17px; line-height: 1.4; }
+.menu { position: absolute; left: 36px; width: 262px; top: 352px; z-index: 26; border-radius: 22px; overflow: hidden; }
+.menu .hd { padding: 12px 16px 10px; display: flex; gap: 10px; align-items: center; font: 600 15px/1.2 -apple-system, system-ui; }
+.menu .hd svg { color: var(--accent); font-size: 15px; }
+.menu .sub { padding: 0 16px 10px 41px; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.menu .it { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 46px; font-size: 17px; border-top: .5px solid color-mix(in srgb, var(--text) 12%, transparent); }
+.menu .it .zh { font-family: "Noto Serif SC", serif; }
+.menu .it .en { font-size: 13px; color: var(--muted); margin-left: 6px; }
+.menu .it svg { font-size: 17px; color: var(--muted); }
+.menu .gap { height: 8px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.menu .ck { width: 18px; color: var(--accent); }
+
+/* large type: collapsed strip with its menu */
+.lg .chip { font-size: 21px; height: 46px; border-radius: 23px; }
+.lg .strip { height: 56px; top: 110px; }
+.lg .zhv { font-size: 30px; }
+.lg .env { font-size: 23px; }
+.lg .passage .zh, .lg .passage .num { font-size: 21px; }
+
+/* undo notice: the tappable variant of the reader's notice */
+.notice { position: absolute; left: 50%; transform: translateX(-50%); bottom: 162px; z-index: 22; height: 48px; border-radius: 24px; display: flex; align-items: center; gap: 14px; padding: 0 8px 0 20px; white-space: nowrap; font: 500 15px/1 -apple-system, system-ui; }
+.notice .zh { font-family: "Noto Serif SC", serif; font-weight: 700; }
+.notice .undo { color: var(--accent); font-weight: 600; padding: 0 12px; height: 44px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const I = {
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/>',
+  bookfill: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" fill="currentColor"/><path d="M12 6.5v13" stroke="var(--bg)"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>',
+  left: '<path d="M15 4 7 12l8 8" stroke-width="2.6"/>',
+  right: '<path d="m9 4 8 8-8 8" stroke-width="2.6"/>',
+  slider: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  ear: '<path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.5"/><path d="M10 10a2 2 0 0 1 4 0c0 1.2-1 1.6-1.6 2.2"/>',
+  dots: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
+  pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/><path d="M12 14v7"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.6"/>',
+  down: '<path d="m6 9 6 6 6-6" stroke-width="2.6"/>',
+  speaker: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  chevup: '<path d="m6 15 6-6 6 6" stroke-width="2.6"/>',
+  xs: '<path d="M7 7l10 10M17 7 7 17" stroke-width="2.4"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+};
+const ic = (n, cls='') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+const toneColour = t => `var(--t${t})`;
+// [char, pinyin, tone] triples; punctuation has no reading.
+function zh(text, readings, pinyin) {
+  if (!pinyin) return text;
+  let i = 0, out = '';
+  for (const ch of text) {
+    if (/[，。；：、]/.test(ch)) { out += ch; continue; }
+    const r = readings[i++] || ['', 5];
+    out += `<ruby>${ch}<rt style="color:${toneColour(r[1])}">${r[0]}</rt></ruby>`;
+  }
+  return out;
+}
+const R = s => s.split(' ').map(p => [p.replace(/\d/, ''), +(p.match(/\d/) || [5])[0]]);
+
+const john = [
+  [16, '神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不至灭亡，反得永生。',
+   R('shén2 ài4 shì4 rén2 shèn4 zhì4 jiāng1 tā1 de5 dú2 shēng1 zǐ3 cì4 gěi3 tā1 men5 jiào4 yī1 qiè4 xìn4 tā1 de5 bù4 zhì4 miè4 wáng2 fǎn3 dé2 yǒng3 shēng1'),
+   'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.'],
+  [17, '因为神差他的儿子降世，不是要定世人的罪，乃是要叫世人因他得救。',
+   R('yīn1 wèi4 shén2 chāi1 tā1 de5 ér2 zi5 jiàng4 shì4 bù4 shì4 yào4 dìng4 shì4 rén2 de5 zuì4 nǎi3 shì4 yào4 jiào4 shì4 rén2 yīn1 tā1 dé2 jiù4'),
+   'For God sent not his Son into the world to condemn the world; but that the world through him might be saved.'],
+  [18, '信他的人，不被定罪；不信的人，罪已经定了，因为他不信神独生子的名。',
+   R('xìn4 tā1 de5 rén2 bù4 bèi4 dìng4 zuì4 bù4 xìn4 de5 rén2 zuì4 yǐ3 jīng1 dìng4 le5 yīn1 wèi4 tā1 bù4 xìn4 shén2 dú2 shēng1 zǐ3 de5 míng2'),
+   'He that believeth on him is not condemned: but he that believeth not is condemned already, because he hath not believed in the name of the only begotten Son of God.'],
+];
+const psalm = [
+  [1, '耶和华是我的<span class="sel">牧者</span>，我必不致缺乏。', null, 'The LORD is my shepherd; I shall not want.'],
+  [2, '他使我躺卧在青草地上，领我在可安歇的水边。', null, 'He maketh me to lie down in green pastures: he leadeth me beside the still waters.'],
+  [3, '他使我的灵魂苏醒，为自己的名引导我走义路。', null, 'He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.'],
+  [4, '我虽然行过死荫的幽谷，也不怕遭害，因为你与我同在；你的杖，你的竿，都安慰我。', null, 'Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.'],
+];
+
+const S = {
+  light: { theme: 'light', accent: '#16676F', wash: '#16676F', washpct: '12%', pinyin: true,
+    passage: ['约翰福音', 'John', 3], verses: john, tab: 'bible',
+    chips: [['main', '创', 12], ['tab', '约', 3, true], ['tab', '罗', 8], ['tab', '诗', 23], ['tab', '赛', 53], ['tab', '太', 5]] },
+  sepia: { theme: 'sepia', accent: '#7C3F20', wash: '#7C3F20', washpct: '12%', pinyin: false,
+    passage: ['诗篇', 'Psalms', 23], verses: psalm, sheet: true,
+    chips: [['main', '', 0, false, true], ['tab', '约', 3], ['tab', '罗', 8], ['tab', '诗', 23, true], ['tab', '赛', 53]] },
+  limit: { theme: 'dark', accent: '#D6A2C8', wash: '#D6A2C8', washpct: '22%', pinyin: false,
+    passage: ['约翰福音', 'John', 3], verses: john, menu: true,
+    chips: [['main', '', 0, true, true], ['tab', '太', 5], ['tab', '罗', 8], ['tab', '诗', 23], ['tab', '赛', 53], ['tab', '可', 1], ['tab', '路', 24], ['tab', '来', 11], ['tab', '创', 22]] },
+  large: { theme: 'light', accent: '#0C69BB', wash: '#0C69BB', washpct: '12%', pinyin: false, large: true,
+    passage: ['约翰福音', '', 3], verses: john.slice(0, 2), bigmenu: true },
+  undo: { theme: 'dark', accent: '#7CC6CC', wash: '#7CC6CC', washpct: '22%', pinyin: true,
+    passage: ['创世记', 'Genesis', 12], verses: null, undo: true,
+    chips: [['main', '创', 12, true], ['tab', '约', 3], ['tab', '诗', 23]] },
+};
+
+const genesis = [
+  [1, '耶和华对亚伯兰说：你要离开本地、本族、父家，往我所要指示你的地去。',
+   R('yē1 hé2 huá2 duì4 yà4 bó2 lán2 shuō1 nǐ3 yào4 lí2 kāi1 běn3 dì4 běn3 zú2 fù4 jiā1 wǎng3 wǒ3 suǒ3 yào4 zhǐ3 shì4 nǐ3 de5 dì4 qù4'),
+   'Now the LORD had said unto Abram, Get thee out of thy country, and from thy kindred, and from thy father’s house, unto a land that I will shew thee:'],
+  [2, '我必叫你成为大国。我必赐福给你，叫你的名为大；你也要叫别人得福。',
+   R('wǒ3 bì4 jiào4 nǐ3 chéng2 wéi2 dà4 guó2 wǒ3 bì4 cì4 fú2 gěi3 nǐ3 jiào4 nǐ3 de5 míng2 wéi2 dà4 nǐ3 yě3 yào4 jiào4 bié2 rén2 dé2 fú2'),
+   'And I will make of thee a great nation, and I will bless thee, and make thy name great; and thou shalt be a blessing:'],
+  [3, '为你祝福的，我必赐福与他；那咒诅你的，我必咒诅他。地上的万族都要因你得福。',
+   R('wèi4 nǐ3 zhù4 fú2 de5 wǒ3 bì4 cì4 fú2 yǔ3 tā1 nà4 zhòu4 zǔ3 nǐ3 de5 wǒ3 bì4 zhòu4 zǔ3 tā1 dì4 shàng4 de5 wàn4 zú2 dōu1 yào4 yīn1 nǐ3 dé2 fú2'),
+   'And I will bless them that bless thee, and curse him that curseth thee: and in thee shall all families of the earth be blessed.'],
+];
+
+function chip([kind, book, ch, on, iconOnly]) {
+  const icon = kind === 'main' ? ic(on ? 'bookfill' : 'book', 'ic') : '';
+  if (iconOnly) return `<div class="chip glass icononly ${on ? 'on' : ''}">${icon}</div>`;
+  const x = kind === 'tab' && on ? `<span class="x">${ic('x')}</span>` : '';
+  return `<div class="chip glass ${on ? 'on' : ''}">${icon}<span>${book}</span><span class="n">${ch}</span>${x}</div>`;
+}
+
+function render(name) {
+  const s = S[name] || S.light;
+  const lh = s.pinyin ? '62px' : '42px';
+  const root = document.getElementById('root');
+  const verses = (s.verses || genesis).map(([n, text, read, en]) => `
+    <div class="verse"><div class="vn">${n}</div><div class="zhv">${zh(text, read, s.pinyin)}</div><div class="tag">和合本</div>
+    <div class="env">${en}</div><div class="tag">KJV</div></div>`).join('');
+  const strip = s.bigmenu
+    ? `<div class="chip glass on">${ic('pin', 'ic')}<span>约翰福音</span><span class="n">3</span><span class="ic" style="font-size:14px;margin-left:2px">${ic('down')}</span></div>`
+    : (s.chips || []).map(chip).join('');
+  root.innerHTML = `
+  <div class="phone ${s.theme} ${s.large ? 'lg' : ''}" style="--accent:${s.accent};--wash:${s.wash};--washpct:${s.washpct};--lh:${lh};--vnpad:${s.pinyin ? '34px' : '15px'}">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span><span class="r">
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="25" y="4.5" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".4"/></svg></span></div>
+    <div class="content" style="top:${s.large ? 168 : 152}px">${verses}</div>
+    <div class="edge" style="height:${s.large ? 184 : 172}px"></div>
+    <div class="nav">
+      <div class="passage glass"><div class="half"><span class="zh">${s.passage[0]}</span>${s.passage[1] ? `<span class="en">${s.passage[1]}</span>` : ''}</div><div class="rule"></div><div class="half"><span class="num">${s.passage[2]}</span></div></div>
+      <div class="round glass">${ic('slider')}</div>
+    </div>
+    <div class="strip">${strip}</div>
+    ${s.sheet ? '' : `<div class="chev glass" style="left:24px">${ic('left')}</div><div class="chev glass" style="right:24px">${ic('right')}</div>`}
+    <div class="tabbar glass">
+      <div class="t on">${ic('book')}<span>Bible</span></div><div class="t">${ic('search')}<span>Search</span></div>
+      <div class="t">${ic('ear')}<span>Listen</span></div><div class="t">${ic('dots')}<span>More</span></div></div>
+    ${s.sheet ? sheet() : ''}
+    ${s.menu ? limitMenu() : ''}
+    ${s.bigmenu ? bigMenu() : ''}
+    ${s.undo ? `<div class="notice glass"><span>Closed <span class="zh">罗马书 8</span></span><span class="undo">Undo</span></div>` : ''}
+    <div class="home"></div>
+  </div>`;
+}
+
+function sheet() {
+  return `<div class="sheet"><div class="grab"></div>
+    <div class="shead"><div class="copy"><div class="tz">牧</div><div class="tz">者</div></div>
+      <div class="sbtn"><div class="round glass">${ic('chevup')}</div><div class="round glass" style="transform:rotate(180deg)">${ic('chevup')}</div><div class="round glass">${ic('xs')}</div></div></div>
+    <div class="reading"><span style="color:var(--t4)">mù</span><span style="color:var(--t3)">zhě</span><span style="color:var(--accent);font-size:18px">${ic('speaker')}</span></div>
+    <div class="freq">Bible #1,284 · Daily life #18,902</div>
+    <div class="seg"><span class="on">Meaning</span><span>Characters</span><span>Images</span><span>AI</span></div>
+    <ol class="mean"><li>shepherd</li><li>herdsman; one who tends a flock</li></ol>
+  </div>`;
+}
+
+function limitMenu() {
+  return `<div class="veil"></div>
+  <div class="preview" style="top:120px"><div class="ref">约翰福音 3:16</div><div class="txt">神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不至灭亡，反得永生。</div></div>
+  <div class="menu glass" style="top:274px;background:color-mix(in srgb, var(--sheet) 82%, transparent)">
+    <div class="hd">${ic('pin')}<span>Pin as Tab</span></div>
+    <div class="sub">Eight tabs are pinned. Choose one to replace with 约翰福音 3:16.</div>
+    <div class="it"><span><span class="zh">马太福音 5</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">罗马书 8</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">诗篇 23</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">以赛亚书 53</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">马可福音 1</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">路加福音 24</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">希伯来书 11</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">创世记 22</span></span>${ic('pin')}</div>
+  </div>`;
+}
+
+function bigMenu() {
+  const row = (icon, zhName, en, on, extra='') => `<div class="it" style="height:${en ? 74 : 58}px;font-size:22px"><span style="display:flex;align-items:center;gap:12px"><span class="ck">${on ? ic('check') : ''}</span><span style="display:flex;flex-direction:column;gap:4px"><span class="zh">${zhName}</span>${en ? `<span style="font-size:17px;color:var(--muted)">${en}</span>` : ''}</span></span><span style="font-size:20px;color:var(--muted)">${ic(icon)}</span></div>`;
+  return `<div class="veil" style="background:transparent;backdrop-filter:none"></div>
+  <div class="menu glass" style="top:174px;left:16px;width:330px;background:color-mix(in srgb, var(--sheet) 88%, transparent)">
+    ${row('book', '创世记 12', 'Reading', false)}
+    <div class="gap"></div>
+    ${row('pin', '约翰福音 3', '', true)}
+    ${row('pin', '罗马书 8', '', false)}
+    ${row('pin', '诗篇 23', '', false)}
+    <div class="gap"></div>
+    <div class="it" style="height:58px;font-size:22px;color:#D70015"><span style="display:flex;align-items:center;gap:12px"><span class="ck"></span>Close Tab</span><span style="font-size:20px">${ic('x')}</span></div>
+  </div>`;
+}
+
+render(location.hash.slice(1));
+</script>
+</body>
+</html>
