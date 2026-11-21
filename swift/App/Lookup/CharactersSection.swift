@@ -1,3 +1,4 @@
+import LookupKit
 import ComponentsKit
 import CoreText
 import DictionaryKit

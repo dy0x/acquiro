@@ -35,3 +35,7 @@ _Avoid_: Release, checkpoint
 **Core**:
 The `AcquiroCore` Swift package: domain logic with no UI imports.
 _Avoid_: Backend, model layer
+
+**Word lookup**:
+Inspecting a word from reading text in the bundled dictionary, with the surrounding text kept as context. In the Bible reader, previous and next move between known words in the chapter.
+_Avoid_: Translation (that means showing text in another language)
