@@ -197,7 +197,14 @@ private struct ImageViewer: View {
                 case .loaded(let image):
                     ZoomableImage(image: image, label: result.title)
                 case .failed:
-                    FailedPicture()
+                    VStack(spacing: 0) {
+                        RemoteImage(url: result.thumbnailURL, maxPixel: 600) { thumbnail in
+                            if case .loaded(let image) = thumbnail {
+                                ZoomableImage(image: image, label: result.title)
+                            }
+                        }
+                        FailedPicture()
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -249,7 +256,7 @@ private struct FailedPicture: View {
                 .font(.title2)
                 .foregroundStyle(colors.muted)
                 .accessibilityHidden(true)
-            Text("This picture could not be loaded from its site.")
+            Text("The full-size picture could not be loaded from its site.")
                 .font(.callout)
                 .foregroundStyle(colors.muted)
                 .multilineTextAlignment(.center)
@@ -258,6 +265,6 @@ private struct FailedPicture: View {
                 .tint(colors.accent)
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
     }
 }

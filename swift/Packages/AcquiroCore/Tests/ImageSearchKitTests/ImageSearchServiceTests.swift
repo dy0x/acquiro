@@ -244,7 +244,13 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
         default: return (200, emptyCommons)
         }
     }
-    #expect(try await ImageSearchService(transport: transport).search(ImageSearchQuery("sheep", kind: .dictionary)).isEmpty)
+    let service = ImageSearchService(transport: transport)
+    let query = ImageSearchQuery("sheep", kind: .dictionary)
+    if wikipediaFails {
+        await #expect(throws: ImageSearchError.unavailable) { try await service.search(query) }
+    } else {
+        #expect(try await service.search(query).isEmpty)
+    }
 }
 
 // MARK: Failures the reader sees
@@ -266,7 +272,7 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
     #expect(ImageSearchError.offline.message.contains("internet connection"))
 }
 
-/// One source failing is not an error: the other's results, even none, are the answer.
+/// One source failing still allows useful results from the other.
 @Test func oneWikimediaSourceFailingStillShowsTheOther() async throws {
     let transport = FakeTransport { url in
         switch url.host() {
@@ -299,4 +305,24 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
     #expect(anchors.count == 2)
     #expect(anchors[0]["class"] == "iusc")
     #expect(anchors[0]["href"] == "x")
+}
+
+/// An empty response cannot settle the search while another source is temporarily unavailable.
+@Test(arguments: ["en.wikipedia.org", "commons.wikimedia.org"])
+func aPartialEmptySearchCanBeRetried(failingHost: String) async throws {
+    let failing = Mutex(true)
+    let transport = FakeTransport { url in
+        if url.host() == "www.bing.com" { return (200, "") }
+        if failing.withLock({ $0 }), url.host() == failingHost { throw URLError(.timedOut) }
+        if !failing.withLock({ $0 }), url.host() == "commons.wikimedia.org" {
+            return (200, json(["query": ["pages": ["1": commonsPage("Sheep.jpg")]]]))
+        }
+        return (200, url.host() == "en.wikipedia.org" ? emptyWikipedia : emptyCommons)
+    }
+    let service = ImageSearchService(transport: transport)
+    let query = ImageSearchQuery("sheep", kind: .dictionary)
+    await #expect(throws: ImageSearchError.timedOut) { try await service.search(query) }
+    failing.withLock { $0 = false }
+    #expect(try await service.search(query).map(\.title) == ["Sheep.jpg"])
+    #expect(transport.requests.count == 6)
 }

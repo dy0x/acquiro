@@ -10,7 +10,7 @@ public protocol ImageSearchTransport: Sendable {
 
 /// A search that found nothing usable because the sources could not be reached. Bing's
 /// trouble alone is never one: Wikipedia and Commons are tried next, and this is thrown only
-/// when both of them fail too.
+/// when a fallback fails and the other finds nothing usable.
 public enum ImageSearchError: Error, Sendable, Equatable {
     /// No connection.
     case offline
@@ -40,7 +40,7 @@ public enum ImageSearchError: Error, Sendable, Equatable {
         switch self {
         case .offline: "Images need an internet connection. Check your connection and try again."
         case .timedOut: "The image search took too long to answer. Try again."
-        case .unavailable: "Bing, Wikipedia and Wikimedia Commons could not be searched right now. Try again later."
+        case .unavailable: "The image sources could not complete the search right now. Try again later."
         }
     }
 }
@@ -50,7 +50,7 @@ public enum ImageSearchError: Error, Sendable, Equatable {
 /// and then matching Wikimedia Commons files. Results are kept in memory by query and kind,
 /// so a planned query never reuses a dictionary query's stricter results. Failures are not kept.
 ///
-/// Throws `ImageSearchError` when neither Wikipedia nor Commons could be searched, or
+/// Throws `ImageSearchError` when a fallback fails and neither returns pictures, or
 /// `CancellationError` when the calling task is cancelled.
 public actor ImageSearchService {
     /// Flutter waits 10 seconds for each source.
@@ -78,13 +78,11 @@ public actor ImageSearchService {
         var results: [ImageResult] = []
         var seen: Set<URL> = []
         var lastError: ImageSearchError?
-        var succeeded = false
         for source in [Source.wikipedia, .commons] {
             do {
                 for result in try await search(source, query) where seen.insert(result.imageURL).inserted {
                     results.append(result)
                 }
-                succeeded = true
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -92,9 +90,9 @@ public actor ImageSearchService {
                 lastError = ImageSearchError(error)
             }
         }
-        if !succeeded, let lastError { throw lastError }
+        if results.isEmpty, let lastError { throw lastError }
         let limited = Array(results.prefix(ImageProviders.limit))
-        store(limited, for: key)
+        if lastError == nil { store(limited, for: key) }
         return limited
     }
 

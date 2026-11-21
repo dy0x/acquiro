@@ -6,8 +6,10 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-### Images in word lookup (issue #79, branch `t3/swift-image-word-lookup`)
+### Images in word lookup (issue #79, branch `swift-rewrite/61-word-images`)
 More → AI API with AI Powered features on, then the Images section in the definition sheet. Planning, search, fallback and parsing are tested on the Mac, and the providers were tried live from the Mac ([swift-images.md](swift-images.md)); nothing has been seen on a screen and the Apple model's plans have not been seen.
+- [ ] Force Bing search to fail (a debug transport or blocked Bing host), then open a concrete word: Wikipedia or Wikimedia Commons pictures appear, and View source opens the matching source page with its licence.
+- [ ] Open a result whose full original fails while its thumbnail succeeds: the viewer keeps the thumbnail, says the original could not load, offers Retry and still opens View source.
 - [ ] Tap 羊, 羔羊, 牧人, 无花果, 橄榄, 饼, 灯, 十字架, 圣殿, 旷野, 方舟, 葡萄园, 鸽子, 荆棘, 神, 义 and a name such as 罗得 or 耶路撒冷, and open Images for each. Note the "Pictures for …" line and whether the pictures fit the verse; say which words gave poor pictures.
 - [ ] Thumbnails appear within a few seconds, the site name sits under each, and the grid scrolls smoothly with the sheet at both heights.
 - [ ] Tap a picture: it opens large; pinch and double-tap zoom and pan; Done and a swipe down close it. View source opens the page in a Safari sheet; Done returns to the picture.
