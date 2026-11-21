@@ -1,3 +1,4 @@
+import LookupKit
 import DictionaryKit
 import SettingsKit
 import SwiftUI

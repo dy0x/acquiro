@@ -3,21 +3,10 @@ import BibleKit
 import ComponentsKit
 import DictionaryKit
 import Foundation
+import LookupKit
 import Observation
 import SettingsKit
 import UIKit
-
-/// The selected word: where it is, what was tapped and what the dictionary says.
-struct WordSelection: Equatable {
-    let verse: VerseReference
-    /// The verse text, shown as context in the sheet.
-    let verseText: String
-    /// The word's UTF-16 range in the verse, which the reader highlights.
-    let range: Range<Int>
-    let text: String
-    /// Nil when the word is unknown or the dictionary could not be opened.
-    let entry: DictionaryEntry?
-}
 
 struct RevealRequest: Equatable {
     let verse: VerseReference
@@ -35,18 +24,21 @@ struct RevealRequest: Equatable {
     }
 
     private(set) var status = Status.opening
-    private(set) var selection: WordSelection?
+    var selection: WordSelection? { session.selection }
     /// Bound to the definition sheet.
-    var isPresented = false
+    var isPresented: Bool {
+        get { session.isPresented }
+        set { session.isPresented = newValue }
+    }
     /// True while another sheet that leaves the reader live is up; taps do not look up then.
     var suspended = false {
-        didSet { if suspended { tapGeneration += 1; endHold() } }
+        didSet { session.suspended = suspended; if suspended { endHold() } }
     }
     /// Asks the chapter page to scroll a verse clear of the sheet. The counter makes a
     /// repeated request for the same verse still count as a change.
     private(set) var reveal: RevealRequest?
-    private(set) var canSelectPrevious = false
-    private(set) var canSelectNext = false
+    var canSelectPrevious: Bool { session.canSelectPrevious }
+    var canSelectNext: Bool { session.canSelectNext }
     /// The section the sheet shows and the ones it offers. Opening the sheet goes back to
     /// Meaning; another word while it is open keeps the reader's choice, as in Flutter.
     private(set) var sections = SectionState(available: DefinitionSection.available(isChinese: true, aiEnabled: false))
@@ -78,16 +70,7 @@ struct RevealRequest: Equatable {
     private let componentsStore = Bundle.main
         .url(forResource: "dictionary", withExtension: "txt", subdirectory: "character_components")
         .map(CharacterComponentsStore.init(url:))
-    @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
-    @ObservationIgnored private var pending: [VerseReference: Task<SegmentedText?, Never>] = [:]
-    @ObservationIgnored private var chapter: Chapter?
-    /// Bumped whenever a pending asynchronous tap must be dropped: a newer tap, dismissal,
-    /// a chapter change or another sheet opening.
-    @ObservationIgnored private var tapGeneration = 0
-    /// A step waiting on segmentation; further steps are ignored until it lands.
-    @ObservationIgnored private var stepInFlight = false
-    /// Every known word in the selected word's chapter, in reading order, for previous/next.
-    @ObservationIgnored private var words: [(verse: Verse, token: Int, range: Range<Int>)] = []
+    @ObservationIgnored private lazy var session = makeSession()
     @ObservationIgnored private var afterDismiss: (() -> Void)?
     @ObservationIgnored private var revealCount = 0
     /// Not observed: touch-downs change it, and no view draws from it.
@@ -96,6 +79,20 @@ struct RevealRequest: Equatable {
     init(ai: AISettingsModel, answers: AIAnswerLoader) {
         self.ai = ai
         self.answers = answers
+    }
+
+    private func makeSession() -> WordLookupSession {
+        WordLookupSession(
+            cacheLimit: 3000,
+            segment: { [weak self] text in
+                guard let dictionary = self?.dictionary else { return nil }
+                return try? await dictionary.segmented(text)
+            },
+            didSelect: { [weak self] wasPresented in
+                guard let self else { return }
+                let offered = DefinitionSection.available(isChinese: true, aiEnabled: ai.settings.premiumEnabled)
+                if wasPresented { sections.moved(offering: offered) } else { sections.opened(offering: offered) }
+            })
     }
 
     var isReady: Bool { status == .ready }
@@ -182,18 +179,7 @@ struct RevealRequest: Equatable {
 
     /// The verse cut into words, from the cache or segmented on the dictionary's actor.
     func segmented(_ verse: Verse) async -> SegmentedText? {
-        if let cached = cache[verse.reference] { return cached }
-        guard let dictionary else { return nil }
-        if let running = pending[verse.reference] { return await running.value }
-        let text = verse.text
-        let task = Task { try? await dictionary.segmented(text) }
-        pending[verse.reference] = task
-        let result = await task.value
-        pending[verse.reference] = nil
-        // Segmented verses hold their dictionary entries; a few thousand is plenty for paging.
-        if cache.count > 3000 { cache.removeAll(keepingCapacity: true) }
-        cache[verse.reference] = result
-        return result
+        await session.segmented(verse)
     }
 
     // MARK: Taps
@@ -202,12 +188,11 @@ struct RevealRequest: Equatable {
     /// a word and nothing was dismissed, so the row can do its own tap (reveal the English).
     func tap(_ point: CGPoint, in view: ChineseTextView?, verse: Verse, chapter: Chapter?, segmented: SegmentedText?) -> Bool {
         guard !suspended else { return false }
-        tapGeneration += 1
         guard let view else { return dismissIfPresented() }
         if let segmented {
             let words = segmented.tokens.map(\.wordRange)
             guard let index = view.wordIndex(at: point, in: words) else { return dismissIfPresented() }
-            select(token: index, in: verse, chapter: chapter, segmented: segmented)
+            session.select(token: index, in: verse, chapter: chapter, segmented: segmented)
             requestReveal(verse.reference, for: view, at: point)
             return true
         }
@@ -216,16 +201,11 @@ struct RevealRequest: Equatable {
               let character = Self.character(in: verse.text, at: offset),
               character.isHan else { return dismissIfPresented() }
         if isReady {
-            let generation = tapGeneration
-            Task {
-                guard let segmented = await self.segmented(verse) else { return }
-                guard generation == self.tapGeneration, !self.suspended else { return }
-                if let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) {
-                    self.select(token: index, in: verse, chapter: chapter, segmented: segmented)
-                }
+            session.lookUp(in: verse, chapter: chapter) { [weak view] segmented in
+                view?.wordIndex(at: point, in: segmented.tokens.map(\.wordRange))
             }
         } else {
-            show(WordSelection(verse: verse.reference, verseText: verse.text, range: character.range, text: character.text, entry: nil))
+            session.select(WordSelection(verse: verse.reference, verseText: verse.text, range: character.range, text: character.text, entry: nil))
         }
         requestReveal(verse.reference, for: view, at: point)
         return true
@@ -233,27 +213,20 @@ struct RevealRequest: Equatable {
 
     /// Closes the sheet if it is open. Returns whether it was.
     @discardableResult func dismissIfPresented() -> Bool {
-        tapGeneration += 1
-        guard isPresented else { return false }
-        isPresented = false
-        return true
+        session.dismiss()
     }
 
     /// Closes the sheet, then runs `action` once it has gone, so another sheet can present.
     func dismiss(then action: @escaping () -> Void) {
-        tapGeneration += 1
-        guard isPresented else { action(); return }
+        guard isPresented else { session.dismiss(); action(); return }
         afterDismiss = action
-        isPresented = false
+        session.dismiss()
     }
 
     /// Called by the sheet when it has finished dismissing.
     func sheetDismissed() {
-        tapGeneration += 1
         sheetTop = nil
-        selection = nil
-        canSelectPrevious = false
-        canSelectNext = false
+        session.clear()
         let action = afterDismiss
         afterDismiss = nil
         action?()
@@ -261,11 +234,8 @@ struct RevealRequest: Equatable {
 
     /// Clears the selection without animation, for a chapter change.
     func clear() {
-        tapGeneration += 1
         endHold()
-        guard selection != nil || isPresented else { return }
-        isPresented = false
-        selection = nil
+        session.clear()
     }
 
     func selectPrevious() { step(by: -1) }
@@ -328,74 +298,18 @@ struct RevealRequest: Equatable {
 
     /// Selects a word directly, for the verse's accessibility actions.
     func lookUp(token index: Int, in verse: Verse, chapter: Chapter?, segmented: SegmentedText) {
-        select(token: index, in: verse, chapter: chapter, segmented: segmented)
-    }
-
-    private func select(token index: Int, in verse: Verse, chapter: Chapter?, segmented: SegmentedText) {
-        let token = segmented.tokens[index]
-        show(WordSelection(verse: verse.reference, verseText: verse.text, range: token.wordRange,
-                           text: segmented.substring(token.wordRange), entry: token.entry))
-        if let chapter, self.chapter?.reference != chapter.reference {
-            self.chapter = chapter
-            words = []
-            Task { await collectWords(in: chapter) }
-        } else {
-            updateSteps()
-        }
-    }
-
-    private func show(_ selection: WordSelection) {
-        // Every Swift selection is Chinese for now. AI follows the AI Powered switch alone.
-        let offered = DefinitionSection.available(isChinese: true, aiEnabled: ai.settings.premiumEnabled)
-        if isPresented { sections.moved(offering: offered) } else { sections.opened(offering: offered) }
-        self.selection = selection
-        isPresented = true
-        updateSteps()
-    }
-
-    /// Segments the whole chapter so previous/next can cross verses, as the Flutter panel does.
-    private func collectWords(in chapter: Chapter) async {
-        var collected: [(verse: Verse, token: Int, range: Range<Int>)] = []
-        for verse in chapter.verses {
-            guard let segmented = await segmented(verse) else { continue }
-            for (index, token) in segmented.tokens.enumerated() where token.entry != nil {
-                collected.append((verse, index, token.wordRange))
-            }
-        }
-        guard self.chapter?.reference == chapter.reference else { return }
-        words = collected
-        updateSteps()
-    }
-
-    private func currentWordIndex() -> Int? {
-        guard let selection else { return nil }
-        // Compares stored ranges, not the cache, which may have been evicted since.
-        return words.firstIndex { $0.verse.reference == selection.verse && $0.range == selection.range }
-    }
-
-    private func updateSteps() {
-        let index = currentWordIndex()
-        canSelectPrevious = index.map { $0 > 0 } ?? false
-        canSelectNext = index.map { $0 < words.count - 1 } ?? false
+        session.select(token: index, in: verse, chapter: chapter, segmented: segmented)
     }
 
     private func step(by delta: Int) {
-        guard let index = currentWordIndex(), words.indices.contains(index + delta) else { return }
-        guard !stepInFlight else { return }
-        let word = words[index + delta]
-        let from = selection
-        let generation = tapGeneration
-        stepInFlight = true
+        let previous = selection?.verse
+        let work = session.step(by: delta)
         Task {
-            defer { self.stepInFlight = false }
-            // The destination verse may have left the cache; segment it again if so.
-            guard let segmented = await self.segmented(word.verse), word.token < segmented.tokens.count,
-                  generation == self.tapGeneration, self.isPresented, !self.suspended, self.selection == from else { return }
-            let token = segmented.tokens[word.token]
-            let changesVerse = word.verse.reference != from?.verse
-            self.show(WordSelection(verse: word.verse.reference, verseText: word.verse.text, range: token.wordRange,
-                                    text: segmented.substring(token.wordRange), entry: token.entry))
-            if changesVerse { self.revealCount += 1; self.reveal = RevealRequest(verse: word.verse.reference, id: self.revealCount) }
+            guard let selected = await work.value else { return }
+            if selected.verse != previous {
+                revealCount += 1
+                reveal = RevealRequest(verse: selected.verse, id: revealCount)
+            }
         }
     }
 
