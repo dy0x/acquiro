@@ -5,7 +5,7 @@ import SettingsKit
 import SwiftUI
 
 /// One chapter in verse mode: a vertical list of verses, Chinese with English alongside.
-/// Paragraph mode will be a sibling of this view chosen by `ReaderSettings.readingMode`.
+/// `ParagraphPage` is the paragraph layout's sibling, chosen by `ReaderSettings.readingMode`.
 struct ChapterPage: View {
     let chinese: Chapter
     /// The English shown: the chosen version, with the KJV behind it for verses it leaves out.
@@ -25,6 +25,7 @@ struct ChapterPage: View {
                             .id(row.verse.reference.number)
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
             }
@@ -34,6 +35,11 @@ struct ChapterPage: View {
             .contentMargins(.bottom, model.lookup.isPresented ? 76 + 360 : 76, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
+            }
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.001) { numbers in
+                // The top verse, kept for a switch to the paragraph layout.
+                guard let top = numbers.min() else { return }
+                model.readerScrolled(toRow: chinese.verses.filter { $0.reference.number == top }.map(\.reference))
             }
             .onChange(of: model.lookup.reveal) { _, request in
                 guard let request, request.verse.chapter == chinese.reference else { return }

@@ -16,6 +16,8 @@ struct ChineseVerseText: UIViewRepresentable {
     let lineHeight: CGFloat
     let color: UIColor
     var typeface = ReaderTypeface()
+    /// Verse numbers set inside the text, as in the paragraph layout.
+    var numbers: [VerseNumberRun] = []
     var decoration = ChineseTextDecoration()
     /// Gives the row a handle on the view for hit-testing taps.
     var probe: ChineseTextProbe?
@@ -27,7 +29,7 @@ struct ChineseVerseText: UIViewRepresentable {
     func updateUIView(_ view: ChineseTextView, context: Context) {
         probe?.view = view
         view.holdTarget = hold
-        let attributed = ChineseTextView.attributed(text, pointSize: pointSize, lineHeight: lineHeight, color: color, typeface: typeface)
+        let attributed = ChineseTextView.attributed(text, pointSize: pointSize, lineHeight: lineHeight, color: color, typeface: typeface, numbers: numbers)
         view.update(attributed, pointSize: pointSize, lineHeight: lineHeight, decoration: decoration)
     }
 
@@ -35,6 +37,13 @@ struct ChineseVerseText: UIViewRepresentable {
         guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
         return CGSize(width: width, height: uiView.height(forWidth: width))
     }
+}
+
+/// A verse number inside running text: small, raised and coloured like the verse layout's
+/// number column, in place of a separate column.
+struct VerseNumberRun: Equatable {
+    let range: Range<Int>
+    let color: UIColor
 }
 
 /// What is drawn on top of the plain verse: pinyin, tone colours and the selected word.
@@ -119,7 +128,8 @@ final class ChineseTextView: UIView {
         self.decoration = decoration
         self.pointSize = pointSize
         if relayout {
-            let font = attributed.length > 0 ? attributed.attribute(.font, at: 0, effectiveRange: nil) as? UIFont : nil
+            // The text's font from its last character: paragraph text starts with a verse number.
+            let font = attributed.length > 0 ? attributed.attribute(.font, at: attributed.length - 1, effectiveRange: nil) as? UIFont : nil
             lines.configure(lineHeight: lineHeight, font: font ?? .systemFont(ofSize: pointSize))
             let text = NSMutableAttributedString(attributedString: attributed)
             if decoration.toneColors {
@@ -247,6 +257,13 @@ final class ChineseTextView: UIView {
         return candidates.first { words[$0].lowerBound <= caret && caret <= words[$0].upperBound } ?? candidates.first
     }
 
+    /// The UTF-16 offset of the character nearest `point`, wherever it falls, so a tap in
+    /// running text can be given to the verse it is in before any word is matched.
+    func nearestCharacterIndex(at point: CGPoint) -> Int? {
+        guard storage.length > 0 else { return nil }
+        return min(layoutManager.characterIndex(for: point, in: container, fractionOfDistanceBetweenInsertionPoints: nil), storage.length - 1)
+    }
+
     /// The UTF-16 offset of the character whose box holds `point`, for taps that come before
     /// the verse has been segmented.
     func characterIndex(at point: CGPoint) -> Int? {
@@ -361,18 +378,26 @@ final class ChineseTextView: UIView {
     /// glyph placement come from `ChineseLineLayout`, which centres the glyphs in each line
     /// like Flutter's `height`.
     static func attributed(_ text: String, pointSize: CGFloat, lineHeight: CGFloat, color: UIColor,
-                           typeface: ReaderTypeface = ReaderTypeface()) -> NSAttributedString {
+                           typeface: ReaderTypeface = ReaderTypeface(), numbers: [VerseNumberRun] = []) -> NSAttributedString {
         let font = typeface.uiFont(size: pointSize)
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = lineHeight
         paragraph.maximumLineHeight = lineHeight
         paragraph.lineBreakStrategy = .standard
-        return NSAttributedString(string: text, attributes: [
+        let result = NSMutableAttributedString(string: text, attributes: [
             .font: font,
             .foregroundColor: color,
             .paragraphStyle: paragraph,
             .kern: 0.1,
         ])
+        // Flutter's paragraph numbers are 0.55 of the text size; raised so they read as
+        // markers, not as part of the sentence.
+        let numberFont = UIFont.monospacedDigitSystemFont(ofSize: pointSize * 0.55, weight: .semibold)
+        for number in numbers where number.range.upperBound <= result.length {
+            result.addAttributes([.font: numberFont, .foregroundColor: number.color, .baselineOffset: pointSize * 0.3],
+                                 range: NSRange(number.range))
+        }
+        return result
     }
 }
 

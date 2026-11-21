@@ -110,3 +110,21 @@ import Testing
         #expect(wash != palette.highlight)
     }
 }
+
+/// Switching layout saves only the layout, under Flutter's key and value, and leaves Show
+/// English as it was, so switching back to verses brings the English back.
+@Test @MainActor func switchingLayoutKeepsShowEnglish() throws {
+    try isolated { defaults, store in
+        var settings = store.load()
+        settings.showEnglish = true
+        store.save(settings)
+        settings.readingMode = .paragraph
+        store.save(settings)
+        #expect(defaults.string(forKey: "readingMode") == "paragraph")
+        let reloaded = UserDefaultsSettingsStore(defaults: defaults).load()
+        #expect(reloaded.readingMode == .paragraph && reloaded.showEnglish)
+        settings.readingMode = .verse
+        store.save(settings)
+        #expect(store.load().readingMode == .verse && store.load().showEnglish)
+    }
+}
