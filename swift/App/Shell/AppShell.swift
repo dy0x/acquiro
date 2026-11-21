@@ -38,7 +38,9 @@ struct AppShell: View {
         }
         .modifier(ReaderTheming(settings: model.settings))
         .windowAppearance(model.settings.theme)
-        .onChange(of: scenePhase) { if scenePhase == .active { model.sceneBecameActive() } }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { model.sceneBecameActive() } else { model.sceneLeftForeground() }
+        }
     }
 }
 

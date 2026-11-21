@@ -12,6 +12,13 @@ struct ChapterPage: View {
     /// Nil while no English text is loaded.
     let english: EnglishBibles?
     @Environment(AppModel.self) private var model
+    /// Each verse row's frame in the scroll content, for the top verse and its fraction: the
+    /// study tabs' scroll anchor, which a verse/paragraph layout switch also returns to.
+    @State private var frames = VerseFrames()
+    /// The verse and fraction a restore is scrolling to; its row carries the marker.
+    @State private var marker: ReaderFocus?
+
+    private var isCurrent: Bool { model.page == .chapter(chinese.reference) }
 
     var body: some View {
         // Verses pair by number, as in Flutter: the Chinese verses set the list.
@@ -21,13 +28,19 @@ struct ChapterPage: View {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(rows, id: \.verse.reference.number) { row in
+                        let number = row.verse.reference.number
                         VerseRow(verse: row.verse, englishVersion: version, english: row.line)
-                            .id(row.verse.reference.number)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(VerseFrames.space)) } action: { frames.rows[number] = $0 }
+                            .overlay {
+                                if let marker, marker.verse.number == number { AnchorMarker(fraction: marker.fraction) }
+                            }
+                            .id(number)
                     }
                 }
-                .scrollTargetLayout()
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
+                // Frames in the content's own space do not change while it scrolls.
+                .coordinateSpace(.named(VerseFrames.space))
             }
             .environment(\.lookupChapter, chinese)
             // Room for the floating chapter buttons below the last verse, and with a
@@ -35,22 +48,77 @@ struct ChapterPage: View {
             .contentMargins(.bottom, model.lookup.isPresented ? 76 + 360 : 76, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
+                frames.top = new
+                reportAnchor(byUser: true)
             }
-            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.001) { numbers in
-                // The top verse, kept for a switch to the paragraph layout.
-                guard let top = numbers.min() else { return }
-                model.readerScrolled(toRow: chinese.verses.filter { $0.reference.number == top }.map(\.reference))
+            // A page kept from earlier may come back scrolled; its context is wherever it shows.
+            .onChange(of: isCurrent) { _, current in
+                if current { reportAnchor(byUser: false) }
             }
             .onChange(of: model.lookup.reveal) { _, request in
                 guard let request, request.verse.chapter == chinese.reference else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.verse.number, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
-            .task(id: model.focusVerse) {
-                guard let focus = model.focusVerse, focus.chapter == chinese.reference else { return }
-                proxy.scrollTo(focus.number, anchor: .top)
-                model.focusVerse = nil
+            .task(id: model.focus) {
+                guard let focus = model.focus, focus.verse.chapter == chinese.reference else { return }
+                proxy.scrollTo(focus.verse.number, anchor: .top)
+                // The fraction: once the row is laid out, put the marker at that depth in it
+                // at the top edge. Coordinate-free, so insets and the tab strip need no maths.
+                if focus.fraction > 0.01 {
+                    marker = focus
+                    do { try await Task.sleep(for: .milliseconds(60)) } catch { marker = nil; return }
+                    proxy.scrollTo(AnchorMarker.id, anchor: .top)
+                    marker = nil
+                }
+                if model.focus == focus { model.focus = nil }
             }
         }
+    }
+}
+
+extension ChapterPage {
+    /// Reports the top visible verse and how far it has scrolled past the top edge. Only the
+    /// page on screen reports, and not while a restore is still on its way to this chapter.
+    private func reportAnchor(byUser: Bool) {
+        guard isCurrent, model.focus?.verse.chapter != chinese.reference, marker == nil,
+              let (verse, fraction) = frames.anchor() else { return }
+        model.readerAnchorChanged(ReaderPlace(bookAbbr: chinese.reference.book.rawValue, chapter: chinese.reference.number,
+                                              verse: verse, verseOffset: fraction), byUser: byUser)
+    }
+}
+
+/// Verse rows' frames in the chapter's scroll content, and the visible top edge in the same
+/// space. A plain class, not observed: it changes every frame while scrolling.
+final class VerseFrames {
+    static let space = "chapterContent"
+    var rows: [Int: CGRect] = [:]
+    var top: CGFloat = 0
+
+    /// The first verse whose bottom is below the top edge, and the fraction of it above the edge.
+    func anchor() -> (verse: Int, fraction: Double)? {
+        let ordered = rows.sorted { $0.key < $1.key }
+        guard let row = ordered.first(where: { $0.value.maxY > top + 0.5 }) ?? ordered.last else { return nil }
+        let height = max(row.value.height, 1)
+        let fraction = min(0.99, max(0, (top - row.value.minY) / height))
+        // Two decimals are finer than a line of text and keep the stored value tidy.
+        return (row.key, (fraction * 100).rounded() / 100)
+    }
+}
+
+/// A one-point line at `fraction` of the row's height, for `scrollTo` to put at the top edge.
+private struct AnchorMarker: View {
+    static let id = "studyTabs.anchorMarker"
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            Color.clear
+                .frame(width: 1, height: 1)
+                .id(Self.id)
+                .position(x: 0.5, y: proxy.size.height * fraction + 0.5)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -133,6 +201,7 @@ struct VerseRow: View {
         .accessibilityValue(showsEnglish ? "\(verse.text). \(englishSpeechLabel): \(englishLine)" : verse.text)
         .accessibilityAddTraits(togglesEnglish ? .isButton : [])
         .accessibilityHint(togglesEnglish ? revealed ? "Hides the English" : "Shows the English" : "")
+        .accessibilityIdentifier("verse.\(verse.reference.number)")
     }
 
     /// English that matched the search opened here shows, highlighted, as in Flutter. Only the

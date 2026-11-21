@@ -23,7 +23,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Tab chip.** Label only, no icon: short Chinese book name plus chapter, such as `约 3`, `罗 8`, `诗 119`, `林前 13`. A tab resting on a title page shows the book name alone.
 - **Label type.** The book name in the reader typeface (Noto Serif SC or Sans SC, or the system font, as the passage capsule uses), semibold. The chapter in SF with monospaced digits. Size follows `.subheadline` through `@ScaledMetric`.
 - **Inactive chip.** `.glassEffect(.regular.interactive(), in: .capsule)`, label in `colors.text`, icon in `colors.muted`.
-- **Active chip.** The same glass tinted with `colors.accentWash` (from `AccentWash`, so pastel accents use their pastel on Light and Sepia), label and icon in `colors.accent`. An active tab, not Reading, also shows a close button: `xmark` at 10 pt bold in a 20 pt circle of the accent at 16%.
+- **Active chip.** The same glass tinted with `colors.accentWash` (from `AccentWash`, so pastel accents use their pastel on Light and Sepia), label and icon in `colors.accent`. Pinned tabs have no inline close button. Hold without dragging opens a Close Tab menu; hold and drag reorders.
 - **Chip size.** 36 pt visual height, 14 pt horizontal padding, 18 pt corner radius (capsule). The hit area is the full 44 pt row height.
 
 ## States
@@ -67,9 +67,9 @@ Study tabs are up to eight extra reading places that each live on their own. The
 
 ### Reorder
 
-- **Tab chip context menu.** Close Tab, Move Left, Move Right. A move is disabled at the end of the row; Reading never moves.
+- **Pinned tab reordering.** Hold and drag a pinned chip onto another pinned chip to move it there. The native drop proposal is Move, so the drag does not advertise copying with a green +. VoiceOver offers Move Left, Move Right and Close Tab actions. Reading is neither a drag source nor a drop target.
 - **Menu preview.** Shows the tab's reference and its top verse, as the verse menu's preview does.
-- **No drag reorder.** Drag-to-reorder from Flutter is dropped (see open questions).
+- **Reading hold menu.** Holding Reading offers Pin Current Chapter (using Reading's own place), or Go to Pinned Tab when already pinned and Replace Tab at the eight-tab limit. It retains Close All Tabs. Reading stays first.
 
 ## What a context remembers, and when
 
@@ -91,7 +91,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Definition sheet.** The strip stays above the 45% detent and works there; the large detent covers it. The 360 pt bottom content margin under the sheet is unchanged. The hold card (`WordPeekLayer`) needs a top reserve equal to the strip height so it never lands under the chips.
 - **Recording accessory and tab bar.** No overlap. Both live at the bottom; the strip is at the top and does not hide when the tab bar minimizes.
 - **Chapter chevrons.** Unchanged. They hide on scroll down; the strip does not (see open questions).
-- **Paragraph mode.** The anchor is verse-based, so it works in both modes. In paragraph mode the top verse is the verse whose text starts the first visible line. Switching reading mode keeps the verse and resets the fraction to 0.
+- **Paragraph mode.** The anchor is verse-based, so it works in both modes. In paragraph mode the top verse is the first verse of the top paragraph block, or the anchored verse when it is inside that block (so switching back and forth does not drift), with fraction 0; restoring puts the block holding the verse at the top. Switching reading mode keeps the verse and resets the fraction to 0.
 - **Search results and saved verses.** These open in **Reading**, switching to it if a tab was active, so a jump from outside the reader never overwrites a pinned place. The search highlight belongs to Reading and clears on any switch.
 - **Passage picker and book list.** Inside the reader these are reading, so they move the active context.
 - **Leaving the reader.** Popping to the book list keeps the active context; choosing a chapter there moves it.
@@ -139,8 +139,8 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 ```
 
 - **Store.** `library.studyTabs.v2` (`UserDefaultsCodableStore<StudyTabs>`). Add it to `SwiftStoreKeys` and [swift-settings-keys.md](swift-settings-keys.md). Seed from v1 once, when v2 is absent; the app never writes v1.
-- **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约壹 约贰 约叁 犹 启. Check them against a printed CUV list.
-- **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and a new `ChapterPage` scroll report (`scrollPosition(id:anchor: .top)` on the verse IDs) feed `updateActivePlace`. Restoring reuses the `focusVerse` path with the fraction added.
+- **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约一 约二 约三 犹 启 (the bundled CUV names are 约翰一书 etc., so 一 rather than 壹). Check them against a printed CUV list.
+- **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and one top-row tracker (`VerseFrames`, row frames in the scroll content, used by both `ChapterPage` and `ParagraphPage`) feed `updateActivePlace`. Restoring goes through `AppModel.focus` (`ReaderFocus`: verse plus fraction), which replaced `focusVerse`; search results, saved verses, tab switches and the verse/paragraph layout switch all use it.
 - **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, move at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
 
 ## Owner decisions (2026-11-21)
@@ -150,7 +150,7 @@ The owner accepted the design and every recommendation, with one change: a highe
 1. Reading stays as a permanent main context; tabs are not all equal as in Safari. Pinning never moves you.
 2. Search results and saved verses open into Reading.
 3. Pinning at the limit shows a Replace submenu with Undo.
-4. No drag reorder; Move Left and Move Right in the chip menu.
+4. Hold and drag pinned tabs to reorder; Reading stays fixed and keeps its hold menu. Move Left and Move Right remain VoiceOver actions.
 5. Chip labels use Chinese short names (`罗 8`); menus show full Chinese and English names.
 6. The strip does not hide on scroll.
 7. Closing the active tab goes to Reading.
