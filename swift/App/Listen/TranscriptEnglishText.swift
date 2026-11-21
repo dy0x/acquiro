@@ -38,6 +38,8 @@ struct TranscriptEnglishText: View {
                 guard !Task.isCancelled else { return }
                 line.finished(.success(english))
             } catch {
+                // An error from a request already replaced must not hide the English on screen.
+                guard !Task.isCancelled else { return }
                 line.finished(.failure(error))
             }
         }
