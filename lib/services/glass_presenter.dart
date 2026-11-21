@@ -19,6 +19,33 @@ class GlassTheme {
   Map<String, Object> toMap() => {'dark': dark, 'tint': tint.toARGB32()};
 }
 
+/// Solid colours for a native list or form sheet, so it matches a Flutter
+/// bottom sheet in the app theme rather than showing glass: the sheet is
+/// painted `surface` and its rows sit on the `SkinGroup(onSheet: true)` card.
+/// [muted] keeps 4.5:1 on both, which `test/sheet_colors_contrast_test.dart`
+/// checks.
+class GlassSheetColors {
+  final Color background;
+  final Color card;
+  final Color text;
+  final Color muted;
+
+  GlassSheetColors(AppColors colors)
+    : background = colors.surface,
+      card = colors.divider,
+      text = colors.text,
+      muted = colors.muted;
+
+  GlassSheetColors.of(BuildContext context) : this(AppColors.of(context));
+
+  Map<String, Object> toMap() => {
+    'background': background.toARGB32(),
+    'card': card.toARGB32(),
+    'text': text.toARGB32(),
+    'muted': muted.toARGB32(),
+  };
+}
+
 enum GlassActionStyle { normal, cancel, destructive }
 
 class GlassAction {

@@ -6,6 +6,8 @@ import 'package:acquiro/screens/reader_screen.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/copybook_cell.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -93,6 +95,26 @@ void main() {
     await tester.pumpAndSettle();
     return router;
   }
+
+  testWidgets('iOS picker keeps system actions and 44pt chapter targets', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await openPicker(tester);
+    final close = find.byTooltip('Close passage picker');
+    expect(
+      find.descendant(of: close, matching: find.byType(CupertinoButton)),
+      findsOneWidget,
+    );
+    final chapter = find.byKey(const ValueKey('passage-chapter-Gen-1'));
+    final size = tester.getSize(chapter);
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
+    await tester.tap(chapter);
+    await tester.pumpAndSettle();
+    expect(find.text('Gen 1:1'), findsOneWidget);
+  });
 
   testWidgets('opens at current book and selects a chapter directly', (
     tester,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/platform_skin.dart';
 
 class PrivacyPolicyScreen extends StatefulWidget {
   const PrivacyPolicyScreen({super.key});
@@ -32,7 +33,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
             );
           }
           if (!snapshot.hasData) {
-            return Center(child: CircularProgressIndicator(color: colors.text));
+            return const Center(child: SkinSpinner());
           }
           final paragraphs = snapshot.data!.trim().split('\n\n');
           return SelectionArea(

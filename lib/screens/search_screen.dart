@@ -16,6 +16,7 @@ import '../models/verse.dart';
 import '../services/glass_presenter.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/platform_skin.dart';
 import '../data/search_text.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -148,13 +149,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(
         title: const Text('Search'),
         actions: [
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.slider_horizontal_3,
+            size: 20,
+            color: colors.muted,
             tooltip: 'Settings',
-            icon: Icon(
-              CupertinoIcons.slider_horizontal_3,
-              size: 20,
-              color: colors.muted,
-            ),
             onPressed: () => showSettingsSheet(context),
           ),
           const SizedBox(width: 4),
@@ -193,13 +192,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     size: 20,
                   ),
                   suffixIcon: _query.isNotEmpty
-                      ? GestureDetector(
-                          onTap: _clear,
-                          child: Icon(
-                            CupertinoIcons.xmark_circle_fill,
-                            color: colors.muted,
-                            size: 18,
-                          ),
+                      ? SkinIconButton(
+                          icon: CupertinoIcons.xmark_circle_fill,
+                          size: 18,
+                          color: colors.muted,
+                          tooltip: 'Clear search',
+                          onPressed: _clear,
                         )
                       : null,
                   border: InputBorder.none,
@@ -221,12 +219,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           onSelect: _searchFromHistory,
                         )
                 : _loading
-                ? Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.5,
-                      color: colors.text,
-                    ),
-                  )
+                ? const Center(child: SkinSpinner())
                 : _results.isEmpty
                 ? _NoResults(query: _query, colors: colors)
                 : SearchResultsList(
@@ -322,6 +315,7 @@ class SearchResultsList extends StatelessWidget {
             );
           },
           child: Container(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
               border: Border(
@@ -578,8 +572,9 @@ class _RecentSearchesState extends ConsumerState<RecentSearches> {
           curve: Curves.easeOut,
           alignment: Alignment.topLeft,
           child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            // The chips carry their own touch padding, so the gaps come from it.
+            spacing: 0,
+            runSpacing: 0,
             children: [
               for (final query in visible)
                 _HistoryChip(
@@ -637,23 +632,27 @@ class _HistoryChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         onLongPress: onRemove,
-        child: Container(
-          constraints: BoxConstraints(minHeight: 36, maxWidth: maxWidth),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: colors.groupedFill,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: colors.border, width: 0.5),
-          ),
-          child: Text(
-            query,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              color: colors.text,
-              fontFamilyFallback: const ['NotoSansSC'],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Container(
+            constraints: BoxConstraints(minWidth: 32, maxWidth: maxWidth),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: colors.groupedFill,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: colors.border, width: 0.5),
+            ),
+            child: Text(
+              query,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: colors.text,
+                fontFamilyFallback: const ['NotoSansSC'],
+              ),
             ),
           ),
         ),
@@ -688,22 +687,25 @@ class _ExpandButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: colors.groupedFill,
-            shape: BoxShape.circle,
-            border: Border.all(color: colors.border, width: 0.5),
-          ),
-          child: AnimatedRotation(
-            turns: expanded ? 0.5 : 0,
-            duration: duration,
-            curve: Curves.easeOut,
-            child: Icon(
-              CupertinoIcons.chevron_down,
-              size: 16,
-              color: colors.muted,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colors.groupedFill,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.border, width: 0.5),
+            ),
+            child: AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: duration,
+              curve: Curves.easeOut,
+              child: Icon(
+                CupertinoIcons.chevron_down,
+                size: 16,
+                color: colors.muted,
+              ),
             ),
           ),
         ),

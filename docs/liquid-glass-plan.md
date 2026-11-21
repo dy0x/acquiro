@@ -20,7 +20,7 @@ Decisions are in [ADR 0001](adr/0001-flutter-host-with-glass-bridge.md) and [ADR
 Each slice is its own commit series on the overhaul branch.
 
 1. **Dependencies and imports.** Replace `package:flutter/material.dart` and `cupertino.dart` with `material_ui` and `cupertino_ui` (95 warnings). Check that third-party packages work, add a compatibility bridge if needed, and verify existing screens on iPhone.
-2. **iOS 26 floor.** Raise the deployment target in the Xcode project and Podfile. Verify the build on iPhone.
+2. **iOS 26 floor.** Raise the deployment target in the Xcode project. Verify the build on iPhone.
 3. **Decision docs.** Commit GLOSSARY.md, the ADRs and this plan. Update PRODUCT.md (Android on Play, iOS 26) and `docs/agent-conventions.md`. The floor landed in slice 2.
 4. **Proof of concept (gate).** Disposable, on iPhone. An anchored menu from a Flutter sheet and a destructive alert from a branch route. Check navigating away, cancelling, an open keyboard, large text and repeated presentation. If it fails, stop and fall back to Flutter-only styling. *Result (iPhone log): alerts work from root, branch and nested routes and from a sheet, including the busy path and leaving a screen mid-alert; the platform-view menu button works inside a sheet; opening a menu from code does not.*
 5. **Bridge foundation.** Inventory every popup site first. Then a thin presenter with typed requests and results. Android falls back to Material.

@@ -16,6 +16,7 @@ import '../services/segmentation_service.dart';
 import '../services/transcript_chunks.dart';
 import '../theme/app_theme.dart';
 import '../widgets/native_menu_button.dart';
+import '../widgets/platform_skin.dart';
 import '../widgets/tappable_chinese_text.dart';
 import '../widgets/transcript_settings_sheet.dart';
 
@@ -54,18 +55,20 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
       appBar: AppBar(
         title: const Text('Listen'),
         actions: [
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.slider_horizontal_3,
+            size: 24,
             tooltip: 'Transcript settings',
             onPressed: () => showTranscriptSettingsSheet(
               context,
               locale: session?.locale ?? selectedLocale ?? 'zh-CN',
             ),
-            icon: const Icon(CupertinoIcons.slider_horizontal_3),
           ),
-          IconButton(
+          SkinIconButton(
+            icon: CupertinoIcons.clock,
+            size: 24,
             tooltip: 'Saved transcripts',
             onPressed: () => context.push('/listen/sessions'),
-            icon: const Icon(CupertinoIcons.clock),
           ),
         ],
       ),
@@ -90,7 +93,7 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
             ),
           Expanded(
             child: state.loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: SkinSpinner())
                 : session != null
                 ? TranscriptView(
                     key: ValueKey(session.id),
@@ -131,8 +134,9 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                   ],
                   const SizedBox(height: 10),
                   if (state.status == TranscriptionStatus.recording ||
-                      state.status == TranscriptionStatus.paused)
-                    OutlinedButton.icon(
+                      state.status == TranscriptionStatus.paused) ...[
+                    SkinButton(
+                      style: SkinButtonStyle.tinted,
                       onPressed: state.busy
                           ? null
                           : () {
@@ -145,23 +149,23 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                                 controller.pause();
                               }
                             },
-                      icon: Icon(
-                        state.status == TranscriptionStatus.paused
-                            ? CupertinoIcons.mic
-                            : CupertinoIcons.pause_fill,
-                      ),
-                      label: Text(
+                      icon: state.status == TranscriptionStatus.paused
+                          ? CupertinoIcons.mic
+                          : CupertinoIcons.pause_fill,
+                      child: Text(
                         state.status == TranscriptionStatus.paused
                             ? 'Resume listening'
                             : 'Pause listening',
                       ),
                     ),
-                  FilledButton.icon(
+                    const SizedBox(height: 12),
+                  ],
+                  SkinButton(
                     onPressed: state.busy
                         ? null
                         : ref.read(transcriptionProvider.notifier).stop,
-                    icon: const Icon(CupertinoIcons.stop_fill),
-                    label: const Text('Stop and save'),
+                    icon: CupertinoIcons.stop_fill,
+                    child: const Text('Stop and save'),
                   ),
                 ] else ...[
                   if (selectedLocale != null)
@@ -176,14 +180,14 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
                       onSelected: (locale) => setState(() => _locale = locale),
                     ),
                   const SizedBox(height: 12),
-                  FilledButton.icon(
+                  SkinButton(
                     onPressed: selectedLocale == null || state.busy
                         ? null
                         : () => ref
                               .read(transcriptionProvider.notifier)
                               .start(selectedLocale),
-                    icon: const Icon(CupertinoIcons.mic),
-                    label: Text(
+                    icon: CupertinoIcons.mic,
+                    child: Text(
                       session == null ? 'Start listening' : 'New session',
                     ),
                   ),
@@ -408,7 +412,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
         if (widget.live && !_following)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton.icon(
+            child: SkinButton(
+              style: SkinButtonStyle.tinted,
               onPressed: () {
                 ref
                     .read(definitionPanelControllerProvider.notifier)
@@ -416,8 +421,8 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
                 setState(() => _following = true);
                 _followLatest();
               },
-              icon: const Icon(CupertinoIcons.arrow_down_to_line),
-              label: Text(
+              icon: CupertinoIcons.arrow_down_to_line,
+              child: Text(
                 _finalCount > _countAtPause
                     ? 'Return to live · ${_finalCount - _countAtPause} new'
                     : 'Return to live',
@@ -444,7 +449,7 @@ class TranscriptHistoryScreen extends ConsumerWidget {
         .toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Saved transcripts')),
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: ref.read(transcriptionProvider.notifier).refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -549,15 +554,18 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
           actions: session == null
               ? null
               : [
-                  IconButton(
+                  SkinIconButton(
+                    icon: CupertinoIcons.slider_horizontal_3,
+                    size: 24,
                     tooltip: 'Transcript settings',
                     onPressed: () => showTranscriptSettingsSheet(
                       context,
                       locale: session.locale,
                     ),
-                    icon: const Icon(CupertinoIcons.slider_horizontal_3),
                   ),
-                  IconButton(
+                  SkinIconButton(
+                    icon: CupertinoIcons.doc_on_doc,
+                    size: 24,
                     tooltip: 'Copy transcript',
                     onPressed: () async {
                       await Clipboard.setData(
@@ -569,17 +577,17 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
                         );
                       }
                     },
-                    icon: const Icon(CupertinoIcons.doc_on_doc),
                   ),
-                  IconButton(
+                  SkinIconButton(
+                    icon: CupertinoIcons.trash,
+                    size: 24,
                     tooltip: 'Delete transcript',
                     onPressed: _delete,
-                    icon: const Icon(CupertinoIcons.trash),
                   ),
                 ],
         ),
         body: snapshot.connectionState != ConnectionState.done
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: SkinSpinner())
             : session == null
             ? Center(
                 child: Column(
@@ -591,7 +599,8 @@ class _SavedTranscriptScreenState extends ConsumerState<SavedTranscriptScreen> {
                           : 'Transcript not found.',
                     ),
                     if (snapshot.hasError)
-                      TextButton(
+                      SkinButton(
+                        style: SkinButtonStyle.plain,
                         onPressed: () => setState(() {
                           _session = ref
                               .read(transcriptionProvider.notifier)
@@ -632,7 +641,11 @@ class _Notice extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            SkinButton(
+              style: SkinButtonStyle.plain,
+              onPressed: onRetry,
+              child: const Text('Retry'),
+            ),
         ],
       ),
     );

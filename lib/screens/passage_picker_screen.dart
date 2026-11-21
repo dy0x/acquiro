@@ -9,6 +9,7 @@ import '../models/book.dart';
 import '../models/language.dart';
 import '../theme/app_theme.dart';
 import '../widgets/passage_selector_status.dart';
+import '../widgets/platform_skin.dart';
 
 /// A local book search and chapter chooser for the reader.
 class PassagePickerScreen extends ConsumerStatefulWidget {
@@ -146,9 +147,10 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
             automaticallyImplyLeading: false,
             title: const Text('Choose passage'),
             actions: [
-              IconButton(
+              SkinIconButton(
+                icon: CupertinoIcons.xmark,
+                size: 24,
                 tooltip: 'Close passage picker',
-                icon: const Icon(CupertinoIcons.xmark),
                 onPressed: () => context.pop(),
               ),
               const SizedBox(width: 4),
@@ -174,12 +176,10 @@ class _PassagePickerScreenState extends ConsumerState<PassagePickerScreen> {
                     ),
                     suffixIcon: _query.isEmpty
                         ? null
-                        : IconButton(
+                        : SkinIconButton(
+                            icon: CupertinoIcons.xmark,
+                            color: colors.muted,
                             tooltip: 'Clear book search',
-                            icon: Icon(
-                              CupertinoIcons.xmark,
-                              color: colors.muted,
-                            ),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
@@ -560,7 +560,7 @@ class _ExpandableState extends State<_Expandable>
     if (_controller.isDismissed) return const SizedBox(width: double.infinity);
     return SizeTransition(
       sizeFactor: _size,
-      axisAlignment: -1,
+      alignment: AlignmentDirectional.topStart,
       child: FadeTransition(opacity: _size, child: widget.child),
     );
   }

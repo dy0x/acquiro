@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 
 import 'native_tab_bar.dart';
+import 'platform_skin.dart';
 import 'reader_chrome_slide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,36 +71,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (showRecording)
-                    SafeArea(
-                      bottom: inReader,
-                      top: false,
-                      child: Material(
-                        color: colors.highlight,
-                        shape: Border(top: BorderSide(color: colors.border)),
-                        child: ListTile(
-                          dense: true,
-                          leading: Icon(
-                            CupertinoIcons.mic_fill,
-                            color: colors.text,
-                          ),
-                          title: Text(
-                            status.label,
-                            style: TextStyle(color: colors.text),
-                          ),
-                          subtitle: Text(
-                            'Return to transcript',
-                            style: TextStyle(color: colors.muted),
-                          ),
-                          onTap: () => context.go('/listen'),
-                          trailing: IconButton(
-                            tooltip: 'Stop and save transcript',
-                            onPressed: busy
-                                ? null
-                                : ref.read(transcriptionProvider.notifier).stop,
-                            icon: const Icon(CupertinoIcons.stop_fill),
-                          ),
-                        ),
-                      ),
+                    _RecordingBar(
+                      label: status.label,
+                      busy: busy,
+                      native: native,
+                      inReader: inReader,
+                      onStop: ref.read(transcriptionProvider.notifier).stop,
                     ),
                   if (showTabs)
                     (defaultTargetPlatform == TargetPlatform.iOS
@@ -118,6 +95,106 @@ class _AppShellState extends ConsumerState<AppShell> {
                       },
                     ),
                 ],
+              ),
+            ),
+    );
+  }
+}
+
+/// The strip above the tab bar while a transcript is recording. On iOS it is
+/// a capsule row; elsewhere a Material strip.
+class _RecordingBar extends StatelessWidget {
+  final String label;
+  final bool busy;
+  final bool native;
+  final bool inReader;
+  final VoidCallback onStop;
+
+  const _RecordingBar({
+    required this.label,
+    required this.busy,
+    required this.native,
+    required this.inReader,
+    required this.onStop,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    void openTranscript() => context.go('/listen');
+    final stop = SkinIconButton(
+      icon: CupertinoIcons.stop_fill,
+      tooltip: 'Stop and save transcript',
+      color: busy ? colors.muted : colors.accent,
+      onPressed: busy ? null : onStop,
+    );
+    return SafeArea(
+      bottom: inReader,
+      top: false,
+      child: native
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Container(
+                decoration: ShapeDecoration(
+                  color: colors.highlight,
+                  shape: const StadiumBorder(),
+                ),
+                padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(44, 44),
+                        onPressed: openTranscript,
+                        child: Row(
+                          children: [
+                            Icon(CupertinoIcons.mic_fill, color: colors.text),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: colors.text),
+                                  ),
+                                  Text(
+                                    'Return to transcript',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: colors.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    stop,
+                  ],
+                ),
+              ),
+            )
+          : Material(
+              color: colors.highlight,
+              shape: Border(top: BorderSide(color: colors.border)),
+              child: ListTile(
+                dense: true,
+                leading: Icon(CupertinoIcons.mic_fill, color: colors.text),
+                title: Text(label, style: TextStyle(color: colors.text)),
+                subtitle: Text(
+                  'Return to transcript',
+                  style: TextStyle(color: colors.muted),
+                ),
+                onTap: openTranscript,
+                trailing: stop,
               ),
             ),
     );
