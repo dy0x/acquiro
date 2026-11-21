@@ -5,7 +5,7 @@ import SettingsKit
 import SwiftUI
 
 /// The AI section: Flutter's tool picker (Explain, Examples, Sentence, Translate) and the
-/// answer for the selected word in its verse. A tool asks as soon as it shows, as Flutter's
+/// answer for the selected word in its verse or transcript passage. A tool asks as soon as it shows, as Flutter's
 /// does. The request runs in a task tied to the word, the tool and the settings, so another
 /// word, another tool, leaving the section or closing the sheet cancels it; `AIAnswerLoader`
 /// keeps a late answer off screen. What to show for a missing setting or a failure comes from
@@ -107,18 +107,6 @@ struct AISection: View {
             attempt = UUID()
         case .recheckOnDevice: lookup.ai.refreshOnDevice()
         }
-    }
-}
-
-extension AISelection {
-    /// The selected word as Flutter's `ReaderSelection` hands it to `AiService`: the
-    /// dictionary reading and meanings (圣经's scriptural sense first), and the whole verse
-    /// with where the word starts in it.
-    init(_ word: WordSelection) {
-        let definition = word.entry.map { WordDefinition(entry: $0, selectedText: word.text, inBible: true) }
-        self.init(selectedText: word.text, reading: definition?.reading ?? "", glosses: definition?.glosses ?? [],
-                  verseContext: word.verseText, verseContextSelectionStart: word.range.lowerBound,
-                  language: .chineseCUV, isTranscript: false)
     }
 }
 

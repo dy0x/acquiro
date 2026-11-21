@@ -23,8 +23,8 @@ let package = Package(
         .library(name: "ListenKit", targets: ["ListenKit"]),
     ],
     targets: [
-        .target(name: "LookupKit", dependencies: ["BibleKit", "DictionaryKit"]),
-        .testTarget(name: "LookupKitTests", dependencies: ["LookupKit", "BibleKit", "DictionaryKit"]),
+        .target(name: "LookupKit", dependencies: ["BibleKit", "DictionaryKit", "ListenKit", "AIKit"]),
+        .testTarget(name: "LookupKitTests", dependencies: ["LookupKit", "BibleKit", "DictionaryKit", "ListenKit", "AIKit"]),
         .target(name: "ComponentsKit"),
         .testTarget(name: "ComponentsKitTests", dependencies: ["ComponentsKit"], resources: [.copy("Fixtures")]),
         .target(name: "CredentialsKit"),

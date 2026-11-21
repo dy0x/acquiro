@@ -3,23 +3,6 @@ import DictionaryKit
 import Foundation
 import Observation
 
-/// The selected word and its context. Ranges are UTF-16, matching the reader's text view.
-public struct WordSelection: Equatable, Sendable {
-    public let verse: VerseReference
-    public let verseText: String
-    public let range: Range<Int>
-    public let text: String
-    public let entry: DictionaryEntry?
-
-    public init(verse: VerseReference, verseText: String, range: Range<Int>, text: String, entry: DictionaryEntry?) {
-        self.verse = verse
-        self.verseText = verseText
-        self.range = range
-        self.text = text
-        self.entry = entry
-    }
-}
-
 /// Selection, shared segmentation and chapter stepping without screen geometry.
 /// The app supplies dictionary work and a token resolver that preserves its hit testing.
 @Observable @MainActor public final class WordLookupSession {
@@ -38,6 +21,9 @@ public struct WordSelection: Equatable, Sendable {
     private let cacheLimit: Int
     @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
     @ObservationIgnored private var pending: [VerseReference: Task<SegmentedText?, Never>] = [:]
+    /// Transcript passages, keyed by text: a live passage's id stays while its words change.
+    @ObservationIgnored private var passageCache: [String: SegmentedText] = [:]
+    @ObservationIgnored private var passagePending: [String: Task<SegmentedText?, Never>] = [:]
     private var words: [(verse: Verse, range: Range<Int>)] = []
     @ObservationIgnored private var chapter: ChapterReference?
     @ObservationIgnored private var chapterGeneration = 0
@@ -64,6 +50,19 @@ public struct WordSelection: Equatable, Sendable {
         return result
     }
 
+    /// A transcript passage cut into words, shared by every view showing the same text.
+    public func segmented(text: String) async -> SegmentedText? {
+        if let cached = passageCache[text] { return cached }
+        if let running = passagePending[text] { return await running.value }
+        let task = Task { await segment(text) }
+        passagePending[text] = task
+        let result = await task.value
+        passagePending[text] = nil
+        if passageCache.count > cacheLimit { passageCache.removeAll(keepingCapacity: true) }
+        passageCache[text] = result
+        return result
+    }
+
     /// Starts synchronously so a dismissal before the task gets CPU time still invalidates it.
     /// Geometry remains in the app's resolver, invoked only while this lookup is current.
     @discardableResult public func lookUp(in verse: Verse, chapter: Chapter?,
@@ -75,6 +74,22 @@ public struct WordSelection: Equatable, Sendable {
                   request == generation, !suspended, !Task.isCancelled,
                   let index = tokenAt(segmented) else { return }
             select(token: index, in: verse, chapter: chapter, segmented: segmented)
+        }
+    }
+
+    /// `lookUp(in:chapter:tokenAt:)` for text outside the Bible (a transcript passage): the
+    /// same stale-result rules, with the caller making the selection from the chosen token.
+    @discardableResult public func lookUp(text: String,
+        tokenAt: @escaping @MainActor (SegmentedText) -> Int?,
+        selection: @escaping @MainActor (SegmentedText, Int) -> WordSelection?) -> Task<Void, Never> {
+        generation += 1
+        let request = generation
+        return Task {
+            guard !suspended, let segmented = await segmented(text: text),
+                  request == generation, !suspended, !Task.isCancelled,
+                  let index = tokenAt(segmented), segmented.tokens.indices.contains(index),
+                  let word = selection(segmented, index) else { return }
+            select(word)
         }
     }
 
