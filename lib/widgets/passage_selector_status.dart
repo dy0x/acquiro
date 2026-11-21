@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keeps the current selector route and its back button available during reloads.
 class PassageSelectorStatus extends StatelessWidget {

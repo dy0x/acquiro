@@ -4,7 +4,8 @@ import 'package:acquiro/models/ai_configuration.dart';
 import 'package:acquiro/screens/ai_api_screen.dart';
 import 'package:acquiro/services/ai_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:acquiro/widgets/native_menu_button.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(premiumEnabledProvider), isTrue);
     expect(find.text('AI Powered features'), findsOneWidget);
-    await tester.tap(find.byType(DropdownButtonFormField<AiProvider>));
+    await tester.tap(find.byType(NativeMenuButton<AiProvider>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('DeepSeek').last);
     await tester.pumpAndSettle();
@@ -69,7 +70,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(deepSeekApiKeyProvider), 'deepseek-test-key');
     expect(container.read(openAiApiKeyProvider), isEmpty);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(NativeMenuButton<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('deepseek-v4-pro').last);
     await tester.pumpAndSettle();

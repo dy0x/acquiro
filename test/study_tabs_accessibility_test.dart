@@ -2,7 +2,7 @@ import 'package:acquiro/data/reader_bookmarks_provider.dart';
 import 'package:acquiro/models/reader_bookmark.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/study_tabs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

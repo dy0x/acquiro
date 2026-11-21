@@ -2,8 +2,7 @@ import 'search_match_scope.dart';
 import '../data/words_of_jesus.dart';
 import 'dart:ui';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart' show Share;
@@ -18,6 +17,7 @@ import '../models/reader_bookmark.dart';
 import '../models/saved_verse.dart';
 import '../models/verse.dart';
 import '../models/language.dart';
+import '../services/glass_presenter.dart';
 import '../services/segmentation_service.dart';
 import '../theme/app_theme.dart';
 import 'tappable_chinese_text.dart';
@@ -124,51 +124,31 @@ class _VerseWidgetState extends ConsumerState<VerseWidget>
     final reference =
         '${bookMetaForAbbr(verse.bookAbbr).titleFor(targetLang)} '
         '${verse.chapter}:${verse.verse}';
-    final colors = widget.colors;
-    final brightness = Theme.of(context).brightness;
-
-    Widget action(String value, String label, {bool destructive = false}) =>
-        CupertinoActionSheetAction(
-          isDestructiveAction: destructive,
-          onPressed: () => Navigator.of(context).pop(value),
-          child: Text(
-            label,
-            style: destructive ? null : TextStyle(color: colors.text),
-          ),
-        );
-
-    final result = await showCupertinoModalPopup<String>(
-      context: context,
-      builder: (context) => CupertinoTheme(
-        data: CupertinoThemeData(brightness: brightness),
-        child: CupertinoActionSheet(
-          title: Text(reference),
-          message: Text(
-            verse.text,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontFamily: widget.fontFamily, fontSize: 15),
-          ),
-          actions: [
-            action('copy', 'Copy verse'),
-            action('share', 'Share'),
-            action('bookmarkTab', 'Pin as tab'),
-            isSaved
-                ? action('save', 'Remove from saved', destructive: true)
-                : action('save', 'Save verse'),
-          ],
-          cancelButton: CupertinoActionSheetAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text('Cancel', style: TextStyle(color: colors.text)),
-          ),
-        ),
+    final text = verse.text.characters;
+    final result = await GlassPresenter.showActionSheet(
+      context,
+      GlassAlert(
+        title: reference,
+        message: text.length > 120 ? '${text.take(119)}…' : verse.text,
+        actions: [
+          const GlassAction('copy', 'Copy verse'),
+          const GlassAction('share', 'Share'),
+          const GlassAction('bookmarkTab', 'Pin as tab'),
+          isSaved
+              ? const GlassAction(
+                  'save',
+                  'Remove from saved',
+                  style: .destructive,
+                )
+              : const GlassAction('save', 'Save verse'),
+          const GlassAction('cancel', 'Cancel', style: .cancel),
+        ],
       ),
     );
 
-    if (!mounted) return;
+    if (!mounted || result is! GlassChosen) return;
 
-    switch (result) {
+    switch (result.id) {
       case 'copy':
         final targetLang = ref.read(targetLanguageProvider);
         final meta = bookMetaForAbbr(verse.bookAbbr);

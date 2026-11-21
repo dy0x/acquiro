@@ -2,7 +2,7 @@ import 'package:acquiro/data/preferences.dart';
 import 'package:acquiro/screens/more_screen.dart';
 import 'package:acquiro/screens/privacy_policy_screen.dart';
 import 'package:acquiro/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

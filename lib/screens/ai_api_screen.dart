@@ -1,11 +1,12 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/preferences.dart';
 import '../models/ai_configuration.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/native_menu_button.dart';
 import '../services/credential_store.dart';
 
 class AiApiScreen extends ConsumerWidget {
@@ -64,24 +65,15 @@ class AiApiScreen extends ConsumerWidget {
             style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<AiProvider>(
-            initialValue: provider,
-            dropdownColor: colors.surface,
-            style: TextStyle(
-              color: colors.text,
-              fontFamily: 'NotoSansSC',
-              fontSize: 15,
-            ),
-            decoration: const InputDecoration(labelText: 'Provider'),
+          NativeMenuButton(
+            label: 'Provider',
+            selected: provider,
             items: [
               for (final option in AiProvider.values)
-                DropdownMenuItem(value: option, child: Text(option.label)),
+                NativeMenuItem(option, option.label),
             ],
-            onChanged: (value) {
-              if (value != null) {
-                ref.read(aiProviderProvider.notifier).state = value;
-              }
-            },
+            onSelected: (value) =>
+                ref.read(aiProviderProvider.notifier).state = value,
           ),
           const SizedBox(height: 16),
           if (provider == AiProvider.apple) ...[
@@ -149,22 +141,13 @@ class AiApiScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: ValueKey('${provider.name}:$model'),
-              initialValue: model,
-              dropdownColor: colors.surface,
-              style: TextStyle(
-                color: colors.text,
-                fontFamily: 'NotoSansSC',
-                fontSize: 15,
-              ),
-              decoration: const InputDecoration(labelText: 'Model'),
-              items: [
-                for (final name in models)
-                  DropdownMenuItem(value: name, child: Text(name)),
-              ],
-              onChanged: (value) {
-                if (value == null) return;
+            Text('Model', style: TextStyle(color: colors.muted)),
+            const SizedBox(height: 8),
+            NativeMenuButton(
+              label: 'Model',
+              selected: model,
+              items: [for (final name in models) NativeMenuItem(name, name)],
+              onSelected: (value) {
                 if (provider == AiProvider.openAi) {
                   ref.read(openAiModelProvider.notifier).state = value;
                 } else {

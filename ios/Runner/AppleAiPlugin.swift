@@ -19,14 +19,6 @@ final class AppleAiPlugin: NSObject, FlutterPlugin {
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard #available(iOS 26.0, *) else {
-      if call.method == "availability" {
-        result("Requires iOS 26 or later and an Apple Intelligence compatible device.")
-      } else {
-        result(FlutterError(code: "unavailable", message: "Apple AI requires iOS 26 or later. Choose a provider in More → AI API.", details: nil))
-      }
-      return
-    }
     switch call.method {
     case "availability":
       result(unavailableReason() ?? "Available · Runs on this device")
@@ -82,7 +74,6 @@ final class AppleAiPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  @available(iOS 26.0, *)
   private func unavailableReason() -> String? {
     switch SystemLanguageModel.default.availability {
     case .available:
