@@ -91,9 +91,9 @@ actor AppleSpeechEngine: SpeechEngine {
             try check(epoch)
         }
 
-        // Flutter's options: provisional results and time ranges, no fast results.
+        // Flutter's options plus `.fastResults`: gate 5 found provisional text took too long to appear.
         let transcriber = SpeechTranscriber(locale: match, transcriptionOptions: [],
-                                            reportingOptions: [.volatileResults], attributeOptions: [.audioTimeRange])
+                                            reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
         let request: AssetInstallationRequest?
         do { request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) } catch {
             throw SpeechEngineError.modelNeedsDownload

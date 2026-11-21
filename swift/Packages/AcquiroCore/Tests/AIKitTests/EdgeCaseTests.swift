@@ -266,3 +266,19 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     let many = String(repeating: "**x** ", count: 50_000)
     #expect(InlineMarkup.segments(in: many).count == 100_000)
 }
+
+@Suite struct CommaSeparatedBreakdownTests {
+    @Test func labelsOnOneLineSeparatedByCommasSplitIntoItems() {
+        let text = "Phrase:我去超市买了点东西, Meaning: I went to the supermarket, Grammar: A compound sentence.\n\nPhrase:你买什么了?, Meaning: What did you buy?, Grammar: A question."
+        let items = SentenceBreakdown.parse(text)
+        #expect(items.map(\.segment) == ["我去超市买了点东西", "你买什么了?"])
+        #expect(items.map(\.meaning) == ["I went to the supermarket", "What did you buy?"])
+        #expect(items.map(\.explanation) == ["A compound sentence.", "A question."])
+    }
+
+    @Test func aCommaInsideAPhraseOrMeaningIsKept() {
+        let items = SentenceBreakdown.parse("Phrase:你好，朋友\nMeaning: Hello, friend\nGrammar: A greeting, then a noun.")
+        #expect(items.map(\.segment) == ["你好，朋友"])
+        #expect(items.map(\.meaning) == ["Hello, friend"])
+    }
+}
