@@ -45,12 +45,16 @@ public enum AppleOnDeviceError: Error, Sendable, Equatable {
     case interrupted
     /// The model itself failed.
     case generation
+    /// Apple's safety guardrails declined the request or the model refused it, for example a
+    /// verse about death or crucifixion. Asking again with the same text gives the same answer.
+    case refused
 
     public var userMessage: String {
         switch self {
         case .unavailable(let availability): availability.displayText
         case .unsupportedLanguage: "Apple AI does not support this language on this device. Choose OpenAI or DeepSeek in More → AI API."
         case .interrupted, .generation: "Apple AI could not complete the request."
+        case .refused: "Apple AI declined to answer this request."
         }
     }
 }

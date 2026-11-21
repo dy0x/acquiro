@@ -33,4 +33,14 @@ import Testing
     #expect(ImageQueries.fallback(glosses: ["Jerusalem"], selectedText: "耶路撒冷") == nil)
     #expect(ImageQueries.fallback(glosses: ["to strike (figurative)"], selectedText: "击") == nil)
     #expect(ImageQueries.fallback(glosses: [], selectedText: "神") == nil)
+    #expect(ImageQueries.fallback(glosses: ["cross", "crucifix"], selectedText: "十字架") == ImageSearchQuery("cross", kind: .dictionary))
+    #expect(ImageQueries.fallback(glosses: ["round flat cake", "cookie"], selectedText: "饼") == ImageSearchQuery("round flat cake", kind: .dictionary))
+}
+
+/// Dropping "to" turns a verb into a different English noun: "to die" found dice, and
+/// "to lose" or "to fire" would do the same. Cross-references and pinyin are not English.
+@Test func thePlanningFallbackNeverSearchesAVerbOrACrossReference() {
+    for gloss in ["to die", "to lose", "to receive; to entertain", "to walk", "see 平安區|平安区[píngānqū]", "variant of 杯[bēi]"] {
+        #expect(ImageQueries.fallback(glosses: [gloss], selectedText: "字") == nil, "\(gloss)")
+    }
 }

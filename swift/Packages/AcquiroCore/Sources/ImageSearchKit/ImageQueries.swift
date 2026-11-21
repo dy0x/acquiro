@@ -23,13 +23,18 @@ public enum ImageQueries {
     }
 
     /// The dictionary search to use when planning failed, or nil when the first meaning is
-    /// qualified or a proper name. Cleaning drops qualifiers, so searching "Lot (nephew of
-    /// Abraham)" would show car parks; Flutter shows nothing rather than the wrong sense.
+    /// qualified, a proper name, a verb or not plain English. Cleaning drops qualifiers, so
+    /// searching "Lot (nephew of Abraham)" would show car parks; Flutter shows nothing rather
+    /// than the wrong sense. Cleaning also drops "to", which turns a verb into another noun:
+    /// "to die" searched "die" and found dice. Cross-references ("see 平安區…") are not meanings.
     public static func fallback(glosses: [String], selectedText: String) -> ImageSearchQuery? {
         let first = (glosses.first ?? "")
             .replacing(/(?i)\(CL:[^)]*\)/, with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !first.isEmpty, first.firstMatch(of: /[A-Z()]/) == nil,
+        let lowered = first.lowercased()
+        guard !first.isEmpty, first.firstMatch(of: /[A-Z()\[\]|]/) == nil,
+              first.unicodeScalars.allSatisfy(\.isASCII),
+              !["to ", "see ", "variant ", "classifier "].contains(where: lowered.hasPrefix),
               let query = suggestions(glosses: glosses, selectedText: selectedText).first, !query.isEmpty else { return nil }
         return ImageSearchQuery(query, kind: .dictionary)
     }

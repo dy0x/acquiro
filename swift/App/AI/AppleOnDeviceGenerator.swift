@@ -71,9 +71,27 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                throw AppleOnDeviceError.generation
+                throw Self.isRefusal(error) ? AppleOnDeviceError.refused : AppleOnDeviceError.generation
             }
         }
+    }
+
+    /// The guardrails or the model declined the content. On a Mac running macOS 27, a verse
+    /// about death or crucifixion (Matthew 10:38–39) raised these every time.
+    static func isRefusal(_ error: any Error) -> Bool {
+        if #available(iOS 27.0, *), let error = error as? LanguageModelError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        if let error = error as? LanguageModelSession.GenerationError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        return false
     }
 }
 #endif
