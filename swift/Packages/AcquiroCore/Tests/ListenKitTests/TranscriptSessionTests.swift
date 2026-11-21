@@ -52,9 +52,25 @@ import Testing
         let minimal = try decode(#""startedAt":"2026-10-03T10:00:00Z""#)
         #expect(minimal.segments.isEmpty && !minimal.interrupted)
         let fractional = try decode(#""startedAt":"2026-10-03T10:00:00.250Z""#)
-        #expect(fractional.startedAt.timeIntervalSince(try date("2026-10-03T10:00:00Z")) == 0.25)
+        #expect(fractional.startedAt == (try date("2026-10-03T10:00:00Z")))
         let offset = try decode(#""startedAt":"2026-10-03T18:00:00+08:00""#)
         #expect(offset.startedAt == (try date("2026-10-03T10:00:00Z")))
+    }
+
+    @Test func datesAreWholeSecondsSoASavedSessionEqualsTheLiveOne() throws {
+        let now = Date(timeIntervalSince1970: 1_790_000_000.75)
+        let session = TranscriptSession(id: UUID(), title: "T", locale: .defaultMandarin, startedAt: now)
+            .ending(at: now.addingTimeInterval(60.1))
+        #expect(session.startedAt.timeIntervalSince1970 == 1_790_000_000)
+        #expect(session.endedAt?.timeIntervalSince1970 == 1_790_000_060)
+        let reread = try JSONDecoder().decode(TranscriptSession.self, from: JSONEncoder().encode(session))
+        #expect(reread == session)
+    }
+
+    @Test func endingNeverClearsTheInterruptedFlag() {
+        let marked = empty.ending(at: Date(timeIntervalSince1970: 10), interrupted: true)
+        #expect(marked.interrupted && marked.endedAt == Date(timeIntervalSince1970: 10))
+        #expect(marked.ending(at: Date(timeIntervalSince1970: 20)).interrupted)
     }
 
     @Test func invalidStatesDoNotDecode() throws {
