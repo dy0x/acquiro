@@ -228,3 +228,8 @@ Interruptions, route changes and media resets were already handled: `AppleSpeech
 - Passages are segmented by text, so a revised live passage is segmented again. Provisional text is drawn in the secondary colour and can be looked up.
 - The transcript text uses the transcript settings (size, pinyin, tone colouring), read once after launch. They update when slice 57 adds the settings sheet.
 
+### Slice 55 as built
+
+Saved Transcripts opens from a list button in the Listen toolbar, as Flutter's did, and pushes inside the Listen tab. `SavedTranscripts` in ListenKit decides what the views show, with tests: rows newest first; the session being prepared, recorded, paused or saved is hidden and cannot be deleted (finished, failed and idle ones can); each row reads `d/M/yyyy HH:mm · <length> · N passages` with "Interrupted" for a session cut short; Copy is the final text, one passage per line.
+
+Differences from Flutter, all small: each row shows the session's length (`TranscriptFormatting.duration`, "Under 1 min", "12 min", "1 hr 15 min"); "1 passage" is singular; Delete is also a swipe action on the row (with the same confirmation); Copy confirms with a checkmark and a haptic instead of a snackbar; a refresh that fails keeps the list already shown with Retry above it. The opened transcript is the live screen's `LiveTranscriptView` with `isLive: false`, so word lookup works there; the definition sheet is attached to the Listen navigation stack so pushed screens get it, and leaving a saved transcript closes its definition. Interrupted sessions need nothing new: opening the store at launch already closes unfinished ones as interrupted, and a test runs that through the list.
