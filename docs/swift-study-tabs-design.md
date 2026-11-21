@@ -4,11 +4,11 @@ Issue #77 (parent #67). This is a design only; issue #78 builds it. Written 2026
 
 ## The idea in one paragraph
 
-Study tabs are up to four extra reading places that each live on their own. The reader always shows one *context*: either **Reading**, the main context that exists today, or one pinned tab. Each context remembers its book, chapter and scroll position. Reading inside a context moves that context. Pinning never moves you: it copies a verse's place into a new tab and you stay where you are. The tabs sit in one row of glass chips under the navigation bar, with Reading first.
+Study tabs are up to eight extra reading places that each live on their own. The reader always shows one *context*: either **Reading**, the main context that exists today, or one pinned tab. Each context remembers its book, chapter and scroll position. Reading inside a context moves that context. Pinning never moves you: it copies a verse's place into a new tab and you stay where you are. The tabs sit in one row of glass chips under the navigation bar, with Reading first; the row swipes sideways when they do not all fit.
 
 | Light, Teal | Sepia, Umber, word sheet open | Dark, Plum, limit reached |
 | --- | --- | --- |
-| ![Light theme, three tabs, 约 3 active](design/study-tabs/light.png) | ![Sepia theme, four tabs, definition sheet open](design/study-tabs/sepia.png) | ![Dark theme, Pin as Tab submenu at the limit](design/study-tabs/limit.png) |
+| ![Light theme, six tabs scrolling sideways, 约 3 active](design/study-tabs/light.png) | ![Sepia theme, four tabs, definition sheet open](design/study-tabs/sepia.png) | ![Dark theme, Pin as Tab submenu at the limit](design/study-tabs/limit.png) |
 
 | Large Dynamic Type, collapsed menu | Dark, Teal, after closing a tab |
 | --- | --- |
@@ -31,10 +31,10 @@ Study tabs are up to four extra reading places that each live on their own. The 
 | State | What shows |
 | --- | --- |
 | 0 tabs | No strip. The reader looks exactly as it does today. |
-| 1 to 4 tabs | Reading chip plus the tabs, in the user's order. |
+| 1 to 8 tabs | Reading chip plus the tabs, in the user's order. |
 | Reading active | Reading chip tinted; no close button anywhere (undo mock). |
 | Tab active | That chip tinted with its close button. |
-| Labels do not fit | Step down in order: (1) Reading labelled; (2) Reading icon only; (3) the row scrolls sideways with the active chip kept in view (`ScrollView(.horizontal)` with `scrollPosition`). Use `ViewThatFits` for 1 and 2. At 393 pt, Reading icon-only plus four short labels fits; three-digit Psalms or two-character books can reach step 3 on 375 pt phones. |
+| Labels do not fit | Step down in order: (1) Reading labelled; (2) Reading icon only; (3) the row swipes sideways (`ScrollView(.horizontal)` with `scrollPosition`), keeps the active chip in view, and lets the last chip run off the edge so it reads as scrollable. Use `ViewThatFits` for 1 and 2. About four short chips fit at 393 pt before step 3; with five to eight tabs the row always scrolls. Reading stays first in the scrolling row (it is not pinned to the edge). |
 | Dynamic Type up to xxxLarge | Chips grow with the text. No cap, unlike the passage capsule. |
 | Accessibility sizes (AX1 and up) | The row collapses to one capsule button: the active context's full Chinese name, chapter and a `chevron.down`. It opens a `Menu`: Reading (with the subtitle "Reading"), a divider, each tab with a checkmark on the active one, a divider, and Close Tab when a tab is active (large mock). |
 | Increased contrast | Add a 1 pt `colors.border` stroke to each chip; `ReaderColors` already strengthens it. |
@@ -47,7 +47,7 @@ Study tabs are up to four extra reading places that each live on their own. The 
 - **What it pins.** That verse's chapter, anchored with the held verse at the top. You stay in your current context.
 - **Confirmation.** The notice "Pinned as a tab". The first pin also slides the strip in under the navigation bar (0.25 s ease-out). Adjust the scroll offset by the strip's height so the verse under your finger does not jump.
 - **Already pinned.** If any tab is already in that book and chapter, the item reads **Go to Pinned Tab** (`pin.fill`) and switches to it instead. Reading counts as pinned only for this check: Pin as Tab while in Reading at John 3 still pins, because Reading is not a tab.
-- **Limit reached.** With four tabs, Pin as Tab becomes a submenu titled "Pin as Tab", with the message "Four tabs are pinned. Choose one to replace with 约翰福音 3:16." It lists the four tabs (limit mock). Choosing one gives that tab the new place, keeps its slot, and shows "Replaced 罗马书 8" with Undo.
+- **Limit reached.** With eight tabs, Pin as Tab becomes a submenu titled "Pin as Tab", with the message "Eight tabs are pinned. Choose one to replace with 约翰福音 3:16." It lists the eight tabs (limit mock). Choosing one gives that tab the new place, keeps its slot, and shows "Replaced 罗马书 8" with Undo.
 
 ### Switch
 
@@ -103,14 +103,14 @@ Study tabs are up to four extra reading places that each live on their own. The 
 - **Dynamic Type, Reduce Motion, increased contrast.** As above. The labels meet the reader's existing 4.5:1 accent rule, since they use `colors.accent` on `accentWash`, which SettingsKitTests already check.
 - **No VoiceOver section,** per the owner. Still give each chip a plain label ("Romans 8, tab", "Reading, Genesis 12") and the selected trait.
 
-## Why four
+## Why eight
 
-Keep the limit at four pinned tabs (five contexts with Reading).
+The owner chose a higher limit than Flutter's four, with a row that swipes sideways (decided 2026-11-21). Eight pinned tabs (nine contexts with Reading).
 
-- **Fit.** Four short labels plus the Reading circle fit one row on a 393 pt iPhone without scrolling, and nearly on 375 pt. A fifth tab would scroll or truncate on every phone, and a row you must scroll stops being a glance-and-tap control.
-- **Data.** Flutter caps at four and `ReferenceCollection` already drops a fifth as `limitExceeded`, so imported data always fits and nothing behaves differently from the old app.
-- **Use.** Study sessions compare a reading passage with a few others: gospel parallels (three or four), an Old Testament text and its New Testament quotation. Past four, people stop tracking which tab holds what; Saved Verses is the tool for long lists.
-- **Cost is not the reason.** A tab is a few bytes and keeps no view alive; the pager builds pages lazily. The limit is about attention and width.
+- **Fit.** About four short chips fit a 393 pt row; beyond that the row scrolls, with the active chip kept in view and the last chip cut by the edge as a scroll hint. The large-text menu and the replace submenu list eight items without scrolling.
+- **Data.** Flutter caps at four, so imported tabs always fit. `ReferenceCollection` keeps its v1 limit of four for the import; the new `StudyTabs.limit` is eight.
+- **Use.** Room for a full gospel-parallel set plus Old Testament sources. Past eight, Saved Verses is the better tool for long lists.
+- **Cost is not the reason.** A tab is a few bytes and keeps no view alive; the pager builds pages lazily. The limit is about attention, and it is one constant if it needs changing after phone use.
 
 ## Data model changes for #78
 
@@ -128,7 +128,7 @@ public struct StudyTab: Codable, Equatable, Identifiable, Sendable {
     public var place: ReaderPlace
 }
 public struct StudyTabs: Codable, Equatable, Sendable {
-    public static let limit = 4
+    public static let limit = 8
     public private(set) var tabs: [StudyTab]
     public private(set) var active: StudyTab.ID?   // nil: Reading
     public private(set) var reading: ReaderPlace?  // Reading's full place
@@ -143,12 +143,15 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 - **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and a new `ChapterPage` scroll report (`scrollPosition(id:anchor: .top)` on the verse IDs) feed `updateActivePlace`. Restoring reuses the `focusVerse` path with the fraction added.
 - **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, move at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
 
-## Open questions for the owner
+## Owner decisions (2026-11-21)
 
-1. **Should Reading stay as a permanent main context, or should all tabs be equal, as in Safari?** Recommended: keep Reading. Why: pinning then never moves you, and a pin stays put unless you read in it, which is what "pin" meant in the old app.
-2. **What should search results and saved verses open into?** Recommended: Reading. Why: a jump from outside the reader would otherwise overwrite a pinned study place.
-3. **What should happen when you pin with four tabs already pinned?** Recommended: a Replace submenu, with Undo, instead of Flutter's "You can pin 4 tabs. Remove one to pin another." Why: one step instead of close, then go back, then pin.
-4. **Keep drag-to-reorder from Flutter?** Recommended: no; use Move Left and Move Right in the chip menu. Why: with four items it is rarely needed, holding a chip already opens its menu, and drag inside a glass row is custom work.
-5. **Should chip labels use Chinese short names or English abbreviations?** Recommended: Chinese short names (`罗 8`), with full Chinese and English names in menus. Why: it matches the Chinese-first reader, fits four chips, and the passage capsule shows the English name of the active context.
-6. **Should the strip hide on scroll down, like the chapter chevrons?** Recommended: no. Why: a top bar that comes and goes shifts the text under your eyes, and the strip only exists once you have chosen to pin.
-7. **Where should closing the active tab take you?** Recommended: Reading. Why: it always exists, so the result is the same every time.
+The owner accepted the design and every recommendation, with one change: a higher tab limit (eight) and a row that swipes sideways.
+
+1. Reading stays as a permanent main context; tabs are not all equal as in Safari. Pinning never moves you.
+2. Search results and saved verses open into Reading.
+3. Pinning at the limit shows a Replace submenu with Undo.
+4. No drag reorder; Move Left and Move Right in the chip menu.
+5. Chip labels use Chinese short names (`罗 8`); menus show full Chinese and English names.
+6. The strip does not hide on scroll.
+7. Closing the active tab goes to Reading.
+8. Limit eight, row scrolls sideways (see Why eight).
