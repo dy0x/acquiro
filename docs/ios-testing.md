@@ -15,9 +15,9 @@ Swift development targets master. `scripts/build-local` builds and installs Swif
 
 Run `./scripts/build-flutter-device` to install and launch the Dev release build on iPhone `00008150-000C09C92693401C`. It uses the Dev flavor so it can coexist with TestFlight.
 
-Run `./build-testflight` to build the production IPA. The build number defaults to today's date as `YYYYMMDD`. For a second upload on the same day, run `BUILD_NUMBER=YYYYMMDD.1 ./build-testflight` so the number stays higher than the first. The script does not upload the app. Check the version in `pubspec.yaml` before distribution.
+Run `./build-testflight` to archive the native Swift app under the production identity and export an App Store Connect IPA without installing or uploading it. `--unsigned` produces only an unsigned archive. `BUILD_NUMBER` defaults to YYYYMMDD; use YYYYMMDD.1 for another build that day. `VERSION` defaults to 0.1.0. Check both against App Store Connect before distribution. See `scripts/build-testflight --help` for signing prerequisites and output paths. Ordinary Swift builds still use Dev.
 
-Both scripts run from the project directory and accept extra Flutter arguments.
+The Flutter commands below are retained as the reference until owner parity acceptance.
 
 ## Local testing
 
