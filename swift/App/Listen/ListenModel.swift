@@ -70,4 +70,32 @@ import Observation
         defer { commandInFlight = false }
         await session.stop()
     }
+
+    // MARK: Saved transcripts
+
+    /// Saved sessions without the one being recorded. Opening the store at launch has already
+    /// closed any session the app never ended, as interrupted.
+    func savedSessions() async throws -> [TranscriptSession] {
+        try await openedSession().savedSessions()
+    }
+
+    func savedSession(_ id: UUID) async throws -> TranscriptSession? {
+        try await openedSession().savedSession(id)
+    }
+
+    /// Throws `cannotDeleteActiveSession` for the session being recorded.
+    func deleteSession(_ id: UUID) async throws {
+        try await openedSession().deleteSession(id)
+    }
+
+    private func openedSession() async throws -> ListenSession {
+        if session == nil { await load() }
+        guard let session else { throw TranscriptsUnavailable(message: openingError ?? "Could not open transcripts.") }
+        return session
+    }
+}
+
+struct TranscriptsUnavailable: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
 }
