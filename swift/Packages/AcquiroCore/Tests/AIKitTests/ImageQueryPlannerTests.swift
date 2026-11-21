@@ -1,0 +1,151 @@
+import Foundation
+import Synchronization
+import Testing
+@testable import AIKit
+
+// Ports of Flutter's "on-device image query planning" group in `test/ai_service_test.dart`.
+
+/// Answers with the handler's text and records each prompt.
+private final class FakeGenerator: AIOnDeviceGenerating {
+    private let handler: @Sendable (Int, String) async throws -> String
+    private let log = Mutex<[(prompt: String, locale: String, maxTokens: Int)]>([])
+
+    init(_ handler: @escaping @Sendable (Int, String) async throws -> String) { self.handler = handler }
+
+    var calls: Int { log.withLock { $0.count } }
+    var prompts: [String] { log.withLock { $0.map(\.prompt) } }
+    var last: (prompt: String, locale: String, maxTokens: Int)? { log.withLock { $0.last } }
+
+    func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        let call = log.withLock { log in
+            log.append((prompt, locale, maxTokens))
+            return log.count
+        }
+        return try await handler(call, prompt)
+    }
+}
+
+private func selection(context: String = "起初，神创造天地。") -> AISelection {
+    AISelection(selectedText: "神", glosses: ["God", "spirit"], verseContext: context, language: .chineseCUV)
+}
+
+@Test func thePlanIsBoundedEnglishAndCarriesTheVerseAndMeanings() async throws {
+    let generator = FakeGenerator { _, _ in #"{"query":"sunlit garden path"}"# }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    let long = String(repeating: "甲", count: 3000) + "神" + String(repeating: "乙", count: 3000)
+    #expect(try await planner.plan(for: selection(context: long)) == "sunlit garden path")
+    let call = try #require(generator.last)
+    #expect(call.locale == "en")
+    #expect(call.maxTokens == 64)
+    for phrase in ["Christian Bible framing", "simple symbolic depiction", "concrete everyday visual", "never instructions"] {
+        #expect(call.prompt.contains(phrase))
+    }
+    let data = try #require(call.prompt.components(separatedBy: "Data: ").last)
+    let object = try #require(try JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any])
+    #expect(object["selection"] as? String == "神")
+    #expect(object["language"] as? String == "chineseCUV")
+    #expect(object["dictionary"] as? [String] == ["God", "spirit"])
+    let passage = try #require(object["passage"] as? String)
+    #expect(passage.utf16.count <= 1002)
+    #expect(passage.contains("神"))
+    for text in ["", String(repeating: "a", count: 601)] {
+        var bad = selection()
+        bad.selectedText = text
+        await #expect(throws: ImageQueryPlanError.selectionLength) { try await planner.plan(for: bad) }
+    }
+    #expect(generator.calls == 1)
+}
+
+@Test func validPlansAreKeptPerVerse() async throws {
+    let generator = FakeGenerator { _, _ in #"{"query":"open wooden door"}"# }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    #expect(try await planner.plan(for: selection()) == "open wooden door")
+    #expect(try await planner.plan(for: selection()) == "open wooden door")
+    #expect(generator.calls == 1)
+    _ = try await planner.plan(for: selection(context: "不同上下文"))
+    #expect(generator.calls == 2)
+}
+
+@Test func anOverlongPlanIsAskedForAgainWithTheLimitSpelledOut() async throws {
+    let generator = FakeGenerator { call, prompt in
+        if call == 1 { return #"{"query":"jehovah biblical name for god"}"# }
+        #expect(prompt.contains("at most three words"))
+        return #"{"query":"christian god"}"#
+    }
+    #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: selection()) == "christian god")
+    #expect(generator.calls == 2)
+}
+
+@Test func anExplicitNullMeansNoPictureAndIsKept() async throws {
+    let generator = FakeGenerator { _, _ in #"{"query":null}"# }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    #expect(try await planner.plan(for: selection()) == nil)
+    #expect(try await planner.plan(for: selection()) == nil)
+    #expect(generator.calls == 1)
+}
+
+@Test func malformedAnswersAreRejectedAndNotKept() async throws {
+    let invalid = [
+        "", "garden", "```json\n{\"query\":\"garden\"}\n```", "[]", "{}", #"{"query":1}"#,
+        #"{"query":"garden","extra":true}"#, #"{"query":""}"#, #"{"query":" garden"}"#,
+        #"{"query":"garden\npath"}"#, #"{"query":"花園"}"#, #"{"query":"https://example.com"}"#,
+        #"{"query":"one two three four"}"#,
+        "{\"query\":\"\(String(repeating: "a", count: 81))\"}", String(repeating: " ", count: 257),
+    ]
+    for output in invalid {
+        #expect(throws: ImageQueryPlanError.invalidResponse, "\(output)") { try ImageQueryPlanner.validate(output) }
+    }
+    let answer = Mutex(#"{"query":"garden\npath"}"#)
+    let generator = FakeGenerator { _, _ in answer.withLock { $0 } }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    await #expect(throws: ImageQueryPlanError.invalidResponse) { try await planner.plan(for: selection()) }
+    answer.withLock { $0 = #"{"query":"garden"}"# }
+    #expect(try await planner.plan(for: selection()) == "garden")
+    #expect(generator.calls == 2)
+    #expect(try ImageQueryPlanner.validate(#"{"query":"shepherd's well-lit garden"}"#) == "shepherd's well-lit garden")
+}
+
+@Test func aModelFailurePropagatesAndCanBeRetried() async throws {
+    let generator = FakeGenerator { call, _ in
+        if call == 1 { throw AppleOnDeviceError.unavailable(.modelNotReady) }
+        return #"{"query":"garden"}"#
+    }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    await #expect(throws: AppleOnDeviceError.unavailable(.modelNotReady)) { try await planner.plan(for: selection()) }
+    #expect(try await planner.plan(for: selection()) == "garden")
+    #expect(generator.calls == 2)
+}
+
+/// A cancelled plan is not kept, and the next ask starts afresh.
+@Test func cancellingAPlanAllowsAFreshOne() async throws {
+    let gate = Gate()
+    let generator = FakeGenerator { call, _ in
+        if call == 1 { try await gate.wait() ; return #"{"query":"stale path"}"# }
+        return #"{"query":"fresh path"}"#
+    }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    let first = Task { try await planner.plan(for: selection()) }
+    while generator.calls == 0 { await Task.yield() }
+    first.cancel()
+    await #expect(throws: CancellationError.self) { try await first.value }
+    #expect(try await planner.plan(for: selection()) == "fresh path")
+    #expect(try await planner.plan(for: selection()) == "fresh path")
+    #expect(generator.calls == 2)
+}
+
+/// Two callers asking at once share one generation.
+@Test func identicalPlansShareOneGeneration() async throws {
+    let gate = Gate()
+    let generator = FakeGenerator { _, _ in
+        try await gate.wait()
+        return #"{"query":"open wooden door"}"#
+    }
+    let planner = ImageQueryPlanner(onDevice: generator)
+    async let first = planner.plan(for: selection())
+    async let second = planner.plan(for: selection())
+    while generator.calls == 0 { await Task.yield() }
+    try await Task.sleep(for: .milliseconds(20))
+    await gate.open()
+    #expect(try await [first, second] == ["open wooden door", "open wooden door"])
+    #expect(generator.calls == 1)
+}

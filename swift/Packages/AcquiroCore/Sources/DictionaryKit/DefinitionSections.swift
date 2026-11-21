@@ -6,6 +6,8 @@
 public enum DefinitionSection: Hashable, Sendable, CaseIterable {
     case meaning
     case characters
+    /// Pictures for the word, from Bing or Wikimedia, with the on-device model choosing the search.
+    case images
     /// Explain, Examples, Sentence breakdown and Translate, behind one chip as in Flutter.
     case ai
 
@@ -14,6 +16,7 @@ public enum DefinitionSection: Hashable, Sendable, CaseIterable {
         switch self {
         case .meaning: "Meaning"
         case .characters: "Characters"
+        case .images: "Images"
         case .ai: "AI"
         }
     }
@@ -23,9 +26,9 @@ public enum DefinitionSection: Hashable, Sendable, CaseIterable {
     /// then says so), then Images and AI when AI features are on.
     ///
     /// `aiEnabled` is the AI Powered switch alone, as in Flutter: a missing key or model
-    /// still offers AI, and the section says what is missing. Images is not built.
+    /// still offers AI and Images, and each section says what is missing.
     public static func available(isChinese: Bool, aiEnabled: Bool) -> [DefinitionSection] {
-        (isChinese ? [.meaning, .characters] : [.meaning]) + (aiEnabled ? [.ai] : [])
+        (isChinese ? [.meaning, .characters] : [.meaning]) + (aiEnabled ? [.images, .ai] : [])
     }
 }
 
