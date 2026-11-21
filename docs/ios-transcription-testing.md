@@ -54,6 +54,8 @@ xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
   -only-testing:AcquiroUITests/ListenUITests/testRealMicrophonePauseResumeStop test
 ```
 
+`ListenUITests/testRecordingBarAndBackground` (issue 70) records, checks the recording bar on Bible, sends the app to the Home Screen for 20 seconds, then uses Return to transcript and Stop from the bar.
+
 Use a fresh result-bundle path for each run. This installs and launches `com.dyox.acquiro.dev`, handles the first microphone prompt, waits for real model preparation, records for ten seconds, pauses, resumes, changes tabs and stops. It saves screenshots as test attachments and leaves any transcript it creates intact. It does not revoke permissions, reset the container, delete existing transcripts or touch production. Speak Mandarin during the capture window to inspect actual recognition; the test asserts control transitions, not recognized wording. A missing model may require a network connection. A denied microphone needs Settings; the test fails with the app's accessibility description if preparation never reaches recording.
 
 All interruption, offline, lock-screen, lecture-length and recognition-quality checks above still apply to Swift. Flutter's method-channel and RunnerTests commands are reference-only for Swift work.
