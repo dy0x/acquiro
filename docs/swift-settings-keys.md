@@ -41,3 +41,10 @@ saves the position on every chapter change, and only the position (`savePosition
 user has changed that setting. The migration counts an existing key as the user's own
 choice; `saveEveryField` is for the migration's import alone. System theme has no fixed palette: the app
 resolves light/dark appearance before requesting colours.
+
+Study tabs use `library.studyTabs.v2` (Codable `StudyTabs`): up to eight tabs
+with stable UUIDs, their places, the active tab ID (nil means Reading), and
+Reading's own place. `SeededStudyTabsStore` seeds it once from resolved records
+in `library.studyTabs.v1`, preserving order and verse anchors with offset zero.
+Reading initially has no place and is active. The v1 import is never written.
+An existing v2 value, including an empty one, takes precedence.
