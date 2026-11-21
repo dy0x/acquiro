@@ -628,14 +628,6 @@ import Testing
         #expect(rig.session.snapshot.status == .idle && rig.store.saved.isEmpty && rig.engine.count("stop") == 0)
     }
 
-    @Test func cancellingAnEngineThatIgnoresCancellationStillEndsInIdle() async throws {
-        let rig = Rig()
-        let start = Task { try await rig.session.start(locale: .defaultMandarin) }
-        start.cancel() // before prepare even runs; the fake does not look at cancellation
-        try await start.value
-        #expect(rig.session.snapshot.status == .idle && rig.store.saved.isEmpty && rig.engine.count("start") == 0)
-    }
-
     @Test func cancellingTheCallerOfStartAfterRecordingBeganDoesNotStopIt() async throws {
         let rig = Rig()
         let start = Task { try await rig.session.start(locale: .defaultMandarin) }

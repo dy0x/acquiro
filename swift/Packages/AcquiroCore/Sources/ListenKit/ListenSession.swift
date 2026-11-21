@@ -30,7 +30,9 @@ public struct ListenError: Equatable, Sendable {
     }
 
     public let kind: Kind
-    /// Set when the transcript could not be saved after another failure, so both are told.
+    /// Set when the save that closes the session (after a failure, or at stop) failed too, so the
+    /// transcript on disk may be missing text that the snapshot still shows. When it is nil the
+    /// closing save worked: whatever the session held when it ended is on disk.
     public let saveFailure: String?
 
     public var message: String {
@@ -41,7 +43,13 @@ public struct ListenError: Equatable, Sendable {
         case .finalizeTimedOut: base = "Transcription finalization timed out. Previously finalized text has been saved."
         case .storage(let detail): base = "Transcript saving failed: \(detail)"
         }
-        guard let saveFailure else { return base }
+        guard let saveFailure else {
+            // A write failed and stopped the recording, but the retry that closes the session
+            // worked: say so rather than claim the text is lost.
+            if case .storage = kind { return "\(base) The transcript was saved when the recording stopped." }
+            return base
+        }
+        if case .storage = kind { return base }
         return "\(base) Transcript saving also failed: \(saveFailure)"
     }
 }
@@ -75,7 +83,7 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 /// results through a stream, and the store is only reached through `TranscriptStoring`, whose
 /// calls run elsewhere (`TranscriptStoreHandle`). An `actor` would put the hop on every read for
 /// no gain, as nothing in here is slow. The cost of the main actor is re-entrancy: every `await`
-/// can be followed by another call, so each one re-checks the phase before it acts.
+/// can be followed by another call, so each one re-checks the session and phase it began in.
 ///
 /// ## States
 ///
@@ -83,6 +91,28 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 /// moment between an audio interruption and its stop; `failed` can follow any active state. The
 /// labels and `isActive` are `TranscriptionStatus`'s, as in Flutter. From `idle`, `completed` and
 /// `failed` a new `start` is allowed.
+///
+/// ## How it stays ordered
+///
+/// Four mechanisms carry the guarantees below; each exists because the main actor lets other work
+/// run at every `await`.
+///
+/// - **A generation** counts sessions. Every background piece of work (the event consumer, the
+///   finalizing stop, the stop timer, a pause or resume) remembers the generation it began in and
+///   does nothing after an `await` if a newer one has begun. A late result, a late `pause` return
+///   or a late finish from a session that failed cannot touch the one that replaced it.
+/// - **One lane for engine commands.** `pause`, `resume` and the finalizing `stop` run one at a
+///   time, in the order asked. A stop requested during a pause or resume waits for it, so a
+///   `resume` that finishes late cannot leave the microphone on behind a completed session. The
+///   lane is per generation, and `fail` (which only `cancel`s the engine) is never behind it.
+/// - **One save chain.** Saves of a session run strictly in the order they were asked, whatever
+///   the priority of the task that asks. The closing save of a failure or a stop therefore always
+///   lands after a final result's save that is still running, and the file never ends up
+///   unfinished while the screen says it is finished.
+/// - **`stop` and failure settle before they return.** Anything that ends a session (a stop, an
+///   interruption, the finalize timeout, a failure) ends with the session `completed`, `failed` or
+///   `idle`, and `stop()` waits for that, whoever started the ending. After `await stop()` the
+///   status is never `stopping`, and a new `start` is allowed.
 ///
 /// ## Rules, from the Flutter plugin
 ///
@@ -92,7 +122,8 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 ///   Provisional results are published at once, because they are never saved. The session file is
 ///   written when a session starts (so a crash leaves it to be marked interrupted) and again at
 ///   every final result, at stop and on failure. If a write fails, the session fails: the text it
-///   holds stays visible with the error, never silently unsaved.
+///   holds stays visible with the error. That text may not be on disk; `ListenError.saveFailure`
+///   says whether the closing save managed it.
 /// - **Failure keeps text.** On failure the engine is cancelled, provisional text is dropped, the
 ///   session is ended and marked interrupted, and saved. If that save fails too, the error says so.
 /// - **Interruptions end the session.** An interruption, a media reset or a route change of the four
@@ -100,11 +131,13 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 ///   stops it, through the normal finalizing stop. The microphone is never restarted. Results the
 ///   engine still holds are kept. The same events while stopping, or after, change nothing.
 /// - **Stop is finalizing, with a limit.** `stop` asks the engine to finish, waits for every result
-///   to be merged, saves, then completes. If that takes longer than `finalizeTimeout` on `clock`,
-///   the session fails with `finalizeTimedOut`; final text already saved is kept.
-/// - **Cancelling a caller never ends a recording.** Cancelling the task that called `start` during
-///   `prepare` returns to `idle` with nothing saved. After that point only `stop` ends it. `stop`
-///   during `preparing` cancels the preparation.
+///   to be merged, saves, then completes. If that takes longer than `finalizeTimeout` on `clock`
+///   (counted from the request, so a stop stuck behind a pause is covered too), the session fails
+///   with `finalizeTimedOut`; final text already saved is kept.
+/// - **Cancelling a caller never ends a recording.** Cancelling the task that called `start` while
+///   it is preparing, saving the new session's file or starting the engine, or calling `stop`
+///   then, returns to `idle`: the engine is cancelled, and the empty session file is deleted. After
+///   recording has begun only `stop` ends it.
 @MainActor
 public final class ListenSession {
     /// The last published state. Read this, or iterate `updates()`.
@@ -122,6 +155,8 @@ public final class ListenSession {
     private let makeID: @Sendable () -> UUID
     private let makeTitle: @Sendable (Date) -> String
 
+    /// Counts sessions; see "How it stays ordered".
+    private var generation = 0
     /// What the machine is doing now. `snapshot` lags it by design: it moves when the work behind a
     /// change (a save, mostly) is done.
     private var phase: TranscriptionStatus = .idle
@@ -136,6 +171,9 @@ public final class ListenSession {
     private var isTransitioning = false
     private var preparation: Task<Void, Never>?
     private var consumer: Task<Void, Never>?
+    private var lane: Task<Void, Never> = Task {}
+    private var saveChain: Task<Void, any Error>?
+    private var settleWaiters: [CheckedContinuation<Void, Never>] = []
     private var subscribers: [UUID: AsyncStream<ListenSnapshot>.Continuation] = [:]
 
     /// - Parameters:
@@ -188,6 +226,17 @@ public final class ListenSession {
         sequence += 1
         snapshot = ListenSnapshot(sequence: sequence, status: phase, session: visible, error: error, progress: progress)
         for continuation in subscribers.values { continuation.yield(snapshot) }
+        if !isBusy {
+            let waiting = settleWaiters
+            settleWaiters = []
+            for waiter in waiting { waiter.resume() }
+        }
+    }
+
+    /// Returns when no session is active or being torn down.
+    private func settled() async {
+        guard isBusy else { return }
+        await withCheckedContinuation { settleWaiters.append($0) }
     }
 
     // MARK: Commands
@@ -196,16 +245,16 @@ public final class ListenSession {
     /// returns to `idle`. A failure is `failed` with an `error`.
     public func prepare(locale: TranscriptLocale) async throws {
         guard !isBusy else { throw ListenSessionError.alreadyActive }
-        begin()
-        await runPreparation { [self] in await performPrepare(locale) }
+        let gen = begin()
+        await runPreparation(gen) { [self] in await performPrepare(locale, gen) }
     }
 
     /// Prepares, then starts a new session and records. Returns when recording has begun, or when it
     /// failed (`status == .failed`) or was cancelled (`.idle`). Throws only `alreadyActive`.
     public func start(locale: TranscriptLocale) async throws {
         guard !isBusy else { throw ListenSessionError.alreadyActive }
-        begin()
-        await runPreparation { [self] in await performStart(locale) }
+        let gen = begin()
+        await runPreparation(gen) { [self] in await performStart(locale, gen) }
     }
 
     /// Microphone off, session kept. Does nothing unless recording. If iOS refuses, the session
@@ -219,24 +268,19 @@ public final class ListenSession {
         await transition(from: .paused, to: .recording) { try await $0.engine.resume() }
     }
 
-    /// Finalizes, saves and completes the session. Returns when it is `completed` or `failed`.
-    /// Does nothing when nothing is recording. During preparation it cancels the preparation.
+    /// Finalizes, saves and completes the session, and returns when it is `completed` or `failed`,
+    /// also when something else started the ending (an interruption, the timeout). Does nothing
+    /// when nothing is recording. During preparation it cancels the preparation and returns when
+    /// the session is `idle`.
     public func stop() async {
-        if phase == .preparing, let preparation {
-            preparation.cancel()
-            await preparation.value
+        if phase == .preparing {
+            let gen = generation
+            let running = preparation
+            await cancelPreparation(gen)
+            await running?.value
         }
-        guard phase == .recording || phase == .paused || phase == .interrupted else { return }
-        phase = .stopping
-        publish()
-        let timer = Task { [clock, finalizeTimeout] in
-            do { try await clock.sleep(for: finalizeTimeout) } catch { return }
-            await self.finalizeTimedOut()
-        }
-        defer { timer.cancel() }
-        // Unstructured on purpose: the caller being cancelled (a view going away) must not fail a
-        // session that is part-way through saving.
-        await Task { await self.finalize() }.value
+        requestStop()
+        await settled()
     }
 
     /// Deletes a saved session. The one being recorded cannot be deleted. A finished session that
@@ -266,81 +310,131 @@ public final class ListenSession {
 
     // MARK: Starting
 
-    private func begin() {
+    /// A new session begins: nothing from an earlier one may carry over, and anything of it that is
+    /// still running is cut off by the new generation.
+    private func begin() -> Int {
+        generation += 1
         phase = .preparing
         working = nil
         visible = nil
         error = nil
         progress = nil
+        isTransitioning = false
+        consumer = nil
+        lane = Task {}
+        saveChain = nil
         publish()
+        return generation
+    }
+
+    private func current(_ gen: Int, _ expected: TranscriptionStatus) -> Bool {
+        generation == gen && phase == expected
     }
 
     /// Runs the preparing part in its own task so `stop` and the caller's cancellation can both
     /// cancel it, without either being able to cancel what comes after.
-    private func runPreparation(_ body: @escaping @MainActor () async -> Void) async {
+    private func runPreparation(_ gen: Int, _ body: @escaping @MainActor () async -> Void) async {
         let task = Task { await body() }
         preparation = task
-        await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        await withTaskCancellationHandler { await task.value } onCancel: {
+            task.cancel()
+            Task { @MainActor in await self.cancelPreparation(gen) }
+        }
     }
 
-    private func performPrepare(_ locale: TranscriptLocale) async {
-        defer { preparation = nil }
+    /// A stop or the caller's cancellation reached a start that is still preparing. The task is
+    /// flagged, and the engine is told: a `prepare` waiting on a permission prompt or a download
+    /// need not look at task cancellation, but it must end on `cancel()`.
+    private func cancelPreparation(_ gen: Int) async {
+        guard current(gen, .preparing) else { return }
+        preparation?.cancel()
+        await engine.cancel()
+    }
+
+    private func performPrepare(_ locale: TranscriptLocale, _ gen: Int) async {
+        defer { if generation == gen { preparation = nil } }
         do {
-            try await prepareEngine(locale)
             try Task.checkCancellation()
+            try await prepareEngine(locale, gen)
+            try Task.checkCancellation()
+            guard current(gen, .preparing) else { return }
             phase = .idle
             progress = nil
             publish()
         } catch {
-            await preparationEnded(by: error)
+            await preparationEnded(by: error, gen)
         }
     }
 
-    private func performStart(_ locale: TranscriptLocale) async {
-        defer { preparation = nil }
+    private func performStart(_ locale: TranscriptLocale, _ gen: Int) async {
+        defer { if generation == gen { preparation = nil } }
+        let outer = preparation
         do {
-            try await prepareEngine(locale)
+            try Task.checkCancellation()
+            try await prepareEngine(locale, gen)
             try Task.checkCancellation()
         } catch {
-            await preparationEnded(by: error)
+            await preparationEnded(by: error, gen)
             return
         }
-        // From here nothing cancels the start: the session exists, so only `stop` ends it. A new
-        // task does not inherit the cancellation that `stop` or the caller may have just sent.
-        await Task { await self.startRecording(locale) }.value
+        // A new task does not inherit the cancellation that `stop` or the caller may send from
+        // here on; `startRecording` looks for it itself, at the points where it can still undo.
+        await Task { await self.startRecording(locale, gen, outer) }.value
     }
 
-    private func startRecording(_ locale: TranscriptLocale) async {
+    /// Creates the session, saves it, starts the engine. A stop or a cancellation that arrives
+    /// during any of it, up to the moment recording begins, is honoured: the engine is cancelled
+    /// and the session file this created is deleted. After that point it is a recording and only
+    /// `stop` ends it.
+    private func startRecording(_ locale: TranscriptLocale, _ gen: Int, _ outer: Task<Void, Never>?) async {
+        guard current(gen, .preparing) else { return }
         let startedAt = now()
         let session = TranscriptSession(id: makeID(), title: makeTitle(startedAt), locale: locale, startedAt: startedAt)
         working = session
         do {
-            try await store.save(session)
+            try await persist(session)
         } catch {
-            await fail(.storage(describe(error)))
+            await fail(.storage(describe(error)), gen)
             return
         }
+        if outer?.isCancelled == true { await abandonStart(session.id, gen); return }
         let events: AsyncStream<SpeechEvent>
         do {
             events = try await engine.start(locale: locale)
         } catch {
-            await fail(.engine(engineError(error)))
+            if outer?.isCancelled == true { await abandonStart(session.id, gen) } else {
+                await fail(.engine(engineError(error)), gen)
+            }
             return
         }
+        if outer?.isCancelled == true { await abandonStart(session.id, gen); return }
+        guard current(gen, .preparing) else { return }
         phase = .recording
         progress = nil
         visible = working
         publish()
         consumer = Task { [self] in
-            for await event in events { await handle(event) }
-            await streamEnded()
+            for await event in events { await handle(event, gen) }
+            await streamEnded(gen)
         }
     }
 
-    private func prepareEngine(_ locale: TranscriptLocale) async throws {
+    /// Cancelled after the session file was written: nothing was recorded, so nothing is kept.
+    private func abandonStart(_ id: UUID, _ gen: Int) async {
+        await engine.cancel()
+        try? await store.delete(id)
+        guard current(gen, .preparing) else { return }
+        working = nil
+        visible = nil
+        progress = nil
+        phase = .idle
+        publish()
+    }
+
+    private func prepareEngine(_ locale: TranscriptLocale, _ gen: Int) async throws {
         // Progress comes from any thread and must arrive in order, so it goes through a stream.
         let (values, reporter) = AsyncStream.makeStream(of: Double.self, bufferingPolicy: .bufferingNewest(1))
-        let forwarding = Task { for await value in values { setProgress(value) } }
+        let forwarding = Task { for await value in values { setProgress(value, gen) } }
         do {
             try await engine.prepare(locale: locale) { reporter.yield($0) }
         } catch {
@@ -352,22 +446,25 @@ public final class ListenSession {
         await forwarding.value
     }
 
-    private func setProgress(_ value: Double) {
-        guard phase == .preparing, value.isFinite else { return }
+    private func setProgress(_ value: Double, _ gen: Int) {
+        guard current(gen, .preparing), value.isFinite else { return }
         progress = min(max(value, 0), 1)
         publish()
     }
 
-    /// Preparation failed or was cancelled, before any session existed.
-    private func preparationEnded(by error: any Error) async {
+    /// Preparation failed or was cancelled, before any session existed. A cancelled preparation
+    /// ends with `engine.cancel()` again: that is what releases a locale the engine reserved if
+    /// `prepare` finished just as the cancellation arrived.
+    private func preparationEnded(by error: any Error, _ gen: Int) async {
+        guard generation == gen else { return }
         if error is CancellationError || Task.isCancelled {
             await engine.cancel()
-            guard phase == .preparing else { return }
+            guard current(gen, .preparing) else { return }
             phase = .idle
             progress = nil
             publish()
         } else {
-            await fail(.engine(engineError(error)))
+            await fail(.engine(engineError(error)), gen)
         }
     }
 
@@ -375,37 +472,51 @@ public final class ListenSession {
 
     private func transition(
         from: TranscriptionStatus, to: TranscriptionStatus,
-        _ operation: (ListenSession) async throws -> Void
+        _ operation: @escaping @MainActor (ListenSession) async throws -> Void
     ) async {
         guard phase == from, !isTransitioning else { return }
         isTransitioning = true
-        defer { isTransitioning = false }
-        error = nil
-        do {
-            try await operation(self)
-        } catch is CancellationError {
-            return
-        } catch {
-            guard phase == from else { return }
-            self.error = ListenError(kind: .engine(engineError(error)), saveFailure: nil)
+        let gen = generation
+        await serialized { [self] in
+            // Whatever ran before this in the lane may have ended or changed the session.
+            guard current(gen, from) else { return }
+            error = nil
+            do {
+                try await operation(self)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard current(gen, from) else { return }
+                self.error = ListenError(kind: .engine(engineError(error)), saveFailure: nil)
+                publish()
+                return
+            }
+            // An interruption, a stop or a failure may have taken over while the engine answered.
+            guard current(gen, from) else { return }
+            phase = to
             publish()
-            return
         }
-        // An interruption or a failure may have taken over while the engine was answering.
-        guard phase == from else { return }
-        phase = to
-        publish()
+        if generation == gen { isTransitioning = false }
+    }
+
+    /// Runs `body` after everything already in this session's lane has finished.
+    private func serialized(_ body: @escaping @MainActor () async -> Void) async {
+        let previous = lane
+        let task = Task { await previous.value; await body() }
+        lane = task
+        await task.value
     }
 
     // MARK: Events
 
-    private func handle(_ event: SpeechEvent) async {
+    private func handle(_ event: SpeechEvent, _ gen: Int) async {
+        guard generation == gen else { return }
         switch event {
-        case .result(let result): await accept(result)
-        case .interruptionBegan, .mediaServicesReset: audioChanged()
-        case .routeChanged(let reason): if reason.endsSession { audioChanged() }
+        case .result(let result): await accept(result, gen)
+        case .interruptionBegan, .mediaServicesReset: audioChanged(gen)
+        case .routeChanged(let reason): if reason.endsSession { audioChanged(gen) }
         case .interruptionEnded: break
-        case .failed(let error): await fail(.engine(error))
+        case .failed(let error): await fail(.engine(error), gen)
         }
     }
 
@@ -413,68 +524,87 @@ public final class ListenSession {
         !isFailing && (phase == .recording || phase == .paused || phase == .interrupted || phase == .stopping)
     }
 
-    private func accept(_ result: SpeechResult) async {
-        guard acceptsResults, let current = working, let merged = current.applying(result) else { return }
+    private func accept(_ result: SpeechResult, _ gen: Int) async {
+        guard generation == gen, acceptsResults, let current = working, let merged = current.applying(result) else { return }
         working = merged
         if result.isFinal {
             do {
-                try await store.save(merged)
+                try await persist(merged)
             } catch {
-                await fail(.storage(describe(error)))
+                await fail(.storage(describe(error)), gen)
                 return
             }
             // Something may have ended the session while the write was running.
-            guard acceptsResults, working?.id == merged.id else { return }
+            guard generation == gen, acceptsResults, working?.id == merged.id else { return }
         }
         visible = working
         publish()
     }
 
     /// An interruption, a route change or a media reset. The session is marked interrupted and
-    /// stopped; the stop runs on its own task because this runs on the event consumer, which `stop`
-    /// waits for.
-    private func audioChanged() {
-        guard phase == .recording || phase == .paused else { return }
+    /// stopped. Nothing here waits: this runs on the event consumer, which the stop waits for.
+    private func audioChanged(_ gen: Int) {
+        guard generation == gen, phase == .recording || phase == .paused else { return }
         working = working?.markingInterrupted()
         visible = visible?.markingInterrupted()
         error = ListenError(kind: .interrupted, saveFailure: nil)
         phase = .interrupted
         publish()
-        Task { await self.stop() }
+        requestStop()
     }
 
-    private func streamEnded() async {
-        guard phase == .recording || phase == .paused || phase == .interrupted else { return }
-        await fail(.engine(.endedUnexpectedly))
+    private func streamEnded(_ gen: Int) async {
+        guard generation == gen, phase == .recording || phase == .paused || phase == .interrupted else { return }
+        await fail(.engine(.endedUnexpectedly), gen)
     }
 
     // MARK: Ending
 
-    private func finalizeTimedOut() async {
-        guard phase == .stopping else { return }
-        await fail(.finalizeTimedOut)
+    /// Starts the ending of a recording, once. The work runs in the lane, so it waits for a pause
+    /// or resume that is still in flight, on its own tasks, so the caller going away does not
+    /// matter. The timeout counts from here.
+    private func requestStop() {
+        guard phase == .recording || phase == .paused || phase == .interrupted else { return }
+        let gen = generation
+        phase = .stopping
+        publish()
+        let timer = Task { [clock, finalizeTimeout] in
+            do { try await clock.sleep(for: finalizeTimeout) } catch { return }
+            await self.finalizeTimedOut(gen)
+        }
+        Task {
+            await self.serialized { await self.finalize(gen) }
+            timer.cancel()
+        }
     }
 
-    private func finalize() async {
+    private func finalizeTimedOut(_ gen: Int) async {
+        guard current(gen, .stopping) else { return }
+        await fail(.finalizeTimedOut, gen)
+    }
+
+    private func finalize(_ gen: Int) async {
+        guard current(gen, .stopping) else { return }
+        let draining = consumer
         do {
             try await engine.stop()
         } catch {
-            guard phase == .stopping else { return }
-            await fail(.engine(engineError(error)))
+            guard current(gen, .stopping) else { return }
+            await fail(.engine(engineError(error)), gen)
             return
         }
         // The engine finishes its stream after its last result; wait until all of it is merged.
-        await consumer?.value
-        guard phase == .stopping, let current = working else { return }
-        let closed = current.keepingOnlyFinalSegments().ending(at: now())
+        await draining?.value
+        guard current(gen, .stopping), let session = working else { return }
+        let closed = session.keepingOnlyFinalSegments().ending(at: now())
         do {
-            try await store.save(closed)
+            try await persist(closed)
         } catch {
-            guard phase == .stopping else { return }
-            await fail(.storage(describe(error)))
+            guard current(gen, .stopping) else { return }
+            await fail(.storage(describe(error)), gen)
             return
         }
-        guard phase == .stopping else { return }
+        guard current(gen, .stopping) else { return }
         working = closed
         visible = closed
         progress = nil
@@ -483,25 +613,38 @@ public final class ListenSession {
     }
 
     /// Ends the session as failed. Anything that went wrong ends up here, once: a second failure
-    /// while the first is being handled is dropped, so the first cause is the one reported.
-    private func fail(_ kind: ListenError.Kind) async {
-        guard !isFailing, phase.isActive else { return }
+    /// while the first is being handled is dropped, so the first cause is the one reported. It
+    /// does not wait for the lane, so a stop or pause the engine never answers cannot hold it.
+    private func fail(_ kind: ListenError.Kind, _ gen: Int) async {
+        guard generation == gen, !isFailing, phase.isActive else { return }
         isFailing = true
-        defer { isFailing = false }
         phase = .failed
         progress = nil
         // Cancelling lets a pending `stop` on the engine return, and finishes the event stream.
         await engine.cancel()
         var saveFailure: String?
-        if let current = working {
-            let closed = current.keepingOnlyFinalSegments().ending(at: now(), interrupted: true)
+        if let session = working {
+            let closed = session.keepingOnlyFinalSegments().ending(at: now(), interrupted: true)
             working = closed
-            do { try await store.save(closed) } catch { saveFailure = describe(error) }
+            // The same chain as every other save, so this one is the last word on the file.
+            do { try await persist(closed) } catch { saveFailure = describe(error) }
         }
-        if case .storage = kind { saveFailure = nil }
         error = ListenError(kind: kind, saveFailure: saveFailure)
         visible = working
+        isFailing = false
         publish()
+    }
+
+    /// Saves in the order asked: each save waits for the one before it, so the order does not
+    /// depend on the priority of the task asking. A save that failed does not hold up the next.
+    private func persist(_ session: TranscriptSession) async throws {
+        let previous = saveChain
+        let task = Task { [store] in
+            _ = await previous?.result
+            try await store.save(session)
+        }
+        saveChain = task
+        try await task.value
     }
 
     private func engineError(_ error: any Error) -> SpeechEngineError {

@@ -23,13 +23,12 @@ import Foundation
 ///   time this shows iOS's prompt), checks the device and locale, reserves the locale and installs
 ///   the speech model, calling `progress` with 0...1 while Apple downloads it. It is checked again
 ///   before every session; a previous success is not assumed. It throws `SpeechEngineError`
-///   (`permissionDenied`, `deviceUnsupported`, `localeUnsupported`, `modelNeedsDownload`) and
-///   honours task cancellation by throwing `CancellationError`. `progress` may be called from any
-///   thread and is cheap.
+///   (`permissionDenied`, `deviceUnsupported`, `localeUnsupported`, `modelNeedsDownload`).
+///   `progress` may be called from any thread and is cheap.
 /// - **`start`** begins capture and analysis for a locale that `prepare` accepted, and returns the
 ///   event stream. After it returns the microphone is live. If it throws, nothing is running.
 ///   The stream must not drop events: results are the transcript. Create it with an unbounded
-///   buffer.
+///   buffer. Each `start` returns a stream of its own.
 /// - **`pause`** turns the microphone off (the audio session is deactivated) and keeps the
 ///   analyzer. **`resume`** turns it on again. Each throws if iOS refuses, and then the engine
 ///   stays as it was.
@@ -37,12 +36,42 @@ import Foundation
 ///   asks the analyzer to finalize what it has heard, delivers the remaining results through the
 ///   stream, then finishes the stream, and returns when all of that is done. It can take as long
 ///   as the analyzer likes; `ListenSession` gives it 15 seconds.
-/// - **`cancel`** is the hard stop and is always safe: before `start`, while `prepare` or `stop`
-///   is in flight, after a failure or twice. It abandons pending analysis, releases the microphone,
-///   the audio session and the locale, makes any in-flight `prepare` or `stop` return (throwing
-///   is fine) promptly and finishes the event stream. `ListenSession` relies on that last point.
+/// - **`cancel`** is the hard stop and is always safe: before `start`, while `prepare`, `start`,
+///   `pause`, `resume` or `stop` is in flight, after a failure or twice. It abandons pending
+///   analysis, releases the microphone, the audio session and the locale, makes any in-flight
+///   call return (throwing is fine) promptly and finishes the event stream. `ListenSession`
+///   relies on that last point.
 /// - **Never restart the microphone yourself.** After an interruption or a route change the
 ///   engine reports it and waits. The session ends and the user starts a new one.
+///
+/// ## Ordering the session guarantees
+///
+/// - `pause`, `resume` and `stop` are never in flight together. The session sends them one at a
+///   time, in the order they were asked, each after the previous has returned. A stop asked for
+///   during a pause or resume is sent after it, so a `resume` that completes late cannot leave the
+///   microphone on behind a finished session. An engine need not guard against overlap.
+/// - `cancel` and `capabilities` may be called while anything else is in flight. `cancel` is
+///   also called alone and out of turn: that is the point of it.
+/// - The engine may yield events at any time, including while a call is in flight.
+///
+/// ## Cancelling a `prepare` or `start`
+///
+/// When the user stops, or the caller of `start` is cancelled, while the session is preparing,
+/// saving the new session's file or starting the engine, the session cancels its own task **and
+/// calls `cancel()` at once**. A `prepare` that is waiting on the microphone prompt or a model
+/// download need not notice task cancellation; it must end when `cancel()` is called. If
+/// `prepare` finishes just as the cancellation arrives, the session calls `cancel()` once more
+/// after it returns. If `start` finishes first, the session calls `cancel()` and deletes the
+/// session file it had made.
+///
+/// ## Who releases the locale
+///
+/// A successful `prepare` may leave the locale reserved with `AssetInventory`. The engine owns the
+/// reservation: it holds at most one locale, releases the previous one when it prepares a
+/// different locale, and releases it in `cancel()`. The session calls `cancel()` after a failure
+/// and after a `prepare` or `start` that is abandoned; it does not call it after `stop` or after a
+/// `prepare` of its own that succeeded. A reservation can therefore outlive a finished session.
+/// That is intended (the next session reuses it, and it is one locale), not a leak.
 public protocol SpeechEngine: Sendable {
     func capabilities() async -> SpeechCapabilities
     func prepare(locale: TranscriptLocale, progress: @escaping @Sendable (Double) -> Void) async throws

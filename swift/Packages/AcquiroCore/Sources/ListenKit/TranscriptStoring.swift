@@ -12,8 +12,10 @@ public protocol TranscriptStoring: Sendable {
 }
 
 /// A `TranscriptStore` behind an actor. The store's file I/O runs on the actor's executor, never
-/// on the main actor, and the actor runs one call at a time, so two saves of one session land in
-/// the order they were asked for.
+/// on the main actor, and the actor runs one call at a time. It does **not** promise that two
+/// calls made from different tasks run in the order they were made: actors queue by task
+/// priority. Whoever needs an order (`ListenSession` does, for a session's saves) must wait for
+/// one call to return before it makes the next.
 ///
 /// Open it with `open(directory:)`, which also constructs the store off the main actor: opening
 /// reads and decodes every saved session to close the ones the app never got to end.

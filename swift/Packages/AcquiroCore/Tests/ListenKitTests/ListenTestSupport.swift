@@ -2,27 +2,46 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// A suspension point a test opens by hand. Waiters honour task cancellation, so a gate behaves like
-/// the engine and store calls it stands in for. `abort()` makes waiters throw, as `cancel()` does.
+/// A suspension point a test opens by hand.
+///
+/// - `honoursCancellation`: cancelling the waiting task releases it with `CancellationError`, as
+///   a call that looks at task cancellation does. A permission prompt or a model download may not.
+/// - `abortedByCancel`: `abort()`, which the fake engine calls from `cancel()`, releases it.
+///   Neither flag set makes a call that nothing but `open()` ends, an engine that is stuck.
 final class Gate: @unchecked Sendable {
     private let lock = NSLock()
+    private let honoursCancellation: Bool
+    private let abortedByCancel: Bool
     private var isOpen = false
     private var waiters: [UUID: CheckedContinuation<Void, any Error>] = [:]
+
+    init(honoursCancellation: Bool = true, abortedByCancel: Bool = true) {
+        self.honoursCancellation = honoursCancellation
+        self.abortedByCancel = abortedByCancel
+    }
 
     var waiterCount: Int { lock.withLock { waiters.count } }
 
     func wait() async throws {
         let id = UUID()
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-                lock.lock()
-                if isOpen { lock.unlock(); continuation.resume(); return }
-                waiters[id] = continuation
-                lock.unlock()
-                if Task.isCancelled { release(id, throwing: CancellationError()) }
+        if honoursCancellation {
+            try await withTaskCancellationHandler {
+                try await park(id)
+            } onCancel: {
+                release(id, throwing: CancellationError())
             }
-        } onCancel: {
-            release(id, throwing: CancellationError())
+        } else {
+            try await park(id)
+        }
+    }
+
+    private func park(_ id: UUID) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            lock.lock()
+            if isOpen { lock.unlock(); continuation.resume(); return }
+            waiters[id] = continuation
+            lock.unlock()
+            if honoursCancellation, Task.isCancelled { release(id, throwing: CancellationError()) }
         }
     }
 
@@ -35,7 +54,9 @@ final class Gate: @unchecked Sendable {
         for continuation in pending.values { continuation.resume() }
     }
 
+    /// What the engine's `cancel()` does to a call in flight.
     func abort() {
+        guard abortedByCancel else { return }
         lock.lock()
         let pending = waiters
         waiters = [:]
@@ -101,31 +122,76 @@ final class TestClock: Clock, @unchecked Sendable {
 }
 
 /// A scriptable `SpeechEngine`. Everything it is asked is recorded in `calls`; what it does is set
-/// by the test before the session runs, and events are pushed with `emit`. `stop()` delivers
-/// `eventsOnStop` and finishes the stream, as a finalizing engine does, unless `stopGate` holds it;
-/// `cancel()` finishes the stream and aborts both gates, which is the contract the session relies on.
+/// by the test, also while a session runs, and events are pushed with `emit`. Every field a test can
+/// change sits behind one lock, because the session calls in from other tasks.
+///
+/// `stop()` delivers `eventsOnStop` and finishes its stream, as a finalizing engine does, unless
+/// `stopGate` holds it. `cancel()` aborts the gates that allow it and, unless `cancelFinishesStream`
+/// is off (an engine slow to honour it), finishes every stream: the contract the session relies on.
+/// `overlapped` is set if `pause`, `resume` or `stop` is ever called while another is in flight,
+/// which the session promises never to do.
 final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
+    private struct State {
+        var calls: [String] = []
+        var continuations: [AsyncStream<SpeechEvent>.Continuation] = []
+        var inFlight = 0
+        var overlapped = false
+        var capabilities = SpeechCapabilities(supported: true, locales: [
+            .init(locale: .defaultMandarin, name: "Chinese (China mainland)"),
+        ], microphoneGranted: true)
+        var prepareProgress: [Double] = []
+        var prepareError: (any Error)?
+        var prepareGate: Gate?
+        var startError: (any Error)?
+        var startGate: Gate?
+        var pauseError: (any Error)?
+        var pauseGate: Gate?
+        var resumeError: (any Error)?
+        var resumeGate: Gate?
+        var stopError: (any Error)?
+        var stopGate: Gate?
+        var eventsOnStop: [SpeechEvent] = []
+        var cancelFinishesStream = true
+    }
+
     private let lock = NSLock()
-    private var recorded: [String] = []
-    private var continuation: AsyncStream<SpeechEvent>.Continuation?
+    private var state = State()
 
-    var capabilitiesValue = SpeechCapabilities(supported: true, locales: [
-        .init(locale: .defaultMandarin, name: "Chinese (China mainland)"),
-    ], microphoneGranted: true)
-    var prepareProgress: [Double] = []
-    var prepareError: (any Error)?
-    var prepareGate: Gate?
-    var startError: (any Error)?
-    var pauseError: (any Error)?
-    var resumeError: (any Error)?
-    var stopError: (any Error)?
-    var stopGate: Gate?
-    var eventsOnStop: [SpeechEvent] = []
+    private func read<T>(_ keyPath: KeyPath<State, T>) -> T { lock.withLock { state[keyPath: keyPath] } }
+    private func write<T>(_ keyPath: WritableKeyPath<State, T>, _ value: T) { lock.withLock { state[keyPath: keyPath] = value } }
 
-    var calls: [String] { lock.withLock { recorded } }
+    var capabilitiesValue: SpeechCapabilities { get { read(\.capabilities) } set { write(\.capabilities, newValue) } }
+    var prepareProgress: [Double] { get { read(\.prepareProgress) } set { write(\.prepareProgress, newValue) } }
+    var prepareError: (any Error)? { get { read(\.prepareError) } set { write(\.prepareError, newValue) } }
+    var prepareGate: Gate? { get { read(\.prepareGate) } set { write(\.prepareGate, newValue) } }
+    var startError: (any Error)? { get { read(\.startError) } set { write(\.startError, newValue) } }
+    var startGate: Gate? { get { read(\.startGate) } set { write(\.startGate, newValue) } }
+    var pauseError: (any Error)? { get { read(\.pauseError) } set { write(\.pauseError, newValue) } }
+    var pauseGate: Gate? { get { read(\.pauseGate) } set { write(\.pauseGate, newValue) } }
+    var resumeError: (any Error)? { get { read(\.resumeError) } set { write(\.resumeError, newValue) } }
+    var resumeGate: Gate? { get { read(\.resumeGate) } set { write(\.resumeGate, newValue) } }
+    var stopError: (any Error)? { get { read(\.stopError) } set { write(\.stopError, newValue) } }
+    var stopGate: Gate? { get { read(\.stopGate) } set { write(\.stopGate, newValue) } }
+    var eventsOnStop: [SpeechEvent] { get { read(\.eventsOnStop) } set { write(\.eventsOnStop, newValue) } }
+    var cancelFinishesStream: Bool { get { read(\.cancelFinishesStream) } set { write(\.cancelFinishesStream, newValue) } }
+
+    var calls: [String] { read(\.calls) }
+    var overlapped: Bool { read(\.overlapped) }
+    var streamCount: Int { lock.withLock { state.continuations.count } }
     func count(_ call: String) -> Int { calls.filter { $0 == call }.count }
 
-    private func record(_ call: String) { lock.withLock { recorded.append(call) } }
+    private func record(_ call: String) { lock.withLock { state.calls.append(call) } }
+
+    /// Brackets pause, resume and stop so a second one starting while one is in flight is noticed.
+    private func exclusive<T>(_ call: String, _ body: () async throws -> T) async rethrows -> T {
+        lock.withLock {
+            state.calls.append(call)
+            if state.inFlight > 0 { state.overlapped = true }
+            state.inFlight += 1
+        }
+        defer { lock.withLock { state.inFlight -= 1 } }
+        return try await body()
+    }
 
     func capabilities() async -> SpeechCapabilities { capabilitiesValue }
 
@@ -138,72 +204,127 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
 
     func start(locale: TranscriptLocale) async throws -> AsyncStream<SpeechEvent> {
         record("start")
+        try await startGate?.wait()
         if let startError { throw startError }
         let (stream, continuation) = AsyncStream.makeStream(of: SpeechEvent.self, bufferingPolicy: .unbounded)
-        lock.withLock { self.continuation = continuation }
+        lock.withLock { state.continuations.append(continuation) }
         return stream
     }
 
     func pause() async throws {
-        record("pause")
-        if let pauseError { throw pauseError }
+        try await exclusive("pause") {
+            try await pauseGate?.wait()
+            if let pauseError { throw pauseError }
+        }
     }
 
     func resume() async throws {
-        record("resume")
-        if let resumeError { throw resumeError }
+        try await exclusive("resume") {
+            try await resumeGate?.wait()
+            if let resumeError { throw resumeError }
+        }
     }
 
     func stop() async throws {
-        record("stop")
-        try await stopGate?.wait()
-        if let stopError { throw stopError }
-        for event in eventsOnStop { emit(event) }
-        finishStream()
+        // The stream of the session being stopped, whatever starts after.
+        let mine = lock.withLock { state.continuations.last }
+        try await exclusive("stop") {
+            try await stopGate?.wait()
+            if let stopError { throw stopError }
+            for event in eventsOnStop { mine?.yield(event) }
+            mine?.finish()
+        }
     }
 
     func cancel() async {
         record("cancel")
-        prepareGate?.abort()
-        stopGate?.abort()
-        finishStream()
+        let gates = lock.withLock { [state.prepareGate, state.startGate, state.pauseGate, state.resumeGate, state.stopGate] }
+        for gate in gates { gate?.abort() }
+        if cancelFinishesStream { lock.withLock { state.continuations }.forEach { $0.finish() } }
     }
 
-    func emit(_ event: SpeechEvent) { _ = lock.withLock { continuation }?.yield(event) }
-    func finishStream() { lock.withLock { continuation }?.finish() }
+    /// Pushes an event into a stream: the newest, or the one that `start` returned `stream`th.
+    func emit(_ event: SpeechEvent, stream: Int? = nil) {
+        let continuation = lock.withLock { stream.map { state.continuations[$0] } ?? state.continuations.last }
+        _ = continuation?.yield(event)
+    }
+
+    func finishStream() { lock.withLock { state.continuations.last }?.finish() }
 }
 
-/// An in-memory store that can be told to fail or to hold a save.
+/// An in-memory store that can be told to fail, to hold every save at the gate, or to park each
+/// save on a gate of its own so a test decides the order they finish in. Its fields sit behind one
+/// lock.
 final class FakeStore: TranscriptStoring, @unchecked Sendable {
     struct Failure: Error, LocalizedError {
         var errorDescription: String? { "The disk is full." }
     }
 
+    private struct State {
+        var sessions: [UUID: TranscriptSession] = [:]
+        var saveLog: [TranscriptSession] = []
+        var failingSaves = 0
+        var saveGate: Gate?
+        var parkSaves = false
+        var parked: [Gate] = []
+    }
+
     private let lock = NSLock()
-    private var sessions: [UUID: TranscriptSession] = [:]
-    private var saveLog: [TranscriptSession] = []
-    var failSaves = false
-    var saveGate: Gate?
+    private var state = State()
 
-    var saves: [TranscriptSession] { lock.withLock { saveLog } }
-    var saved: [TranscriptSession] { lock.withLock { Array(sessions.values) } }
-    func stored(_ id: UUID) -> TranscriptSession? { lock.withLock { sessions[id] } }
+    /// Every save fails until this is turned off.
+    var failSaves: Bool {
+        get { lock.withLock { state.failingSaves == .max } }
+        set { lock.withLock { state.failingSaves = newValue ? .max : 0 } }
+    }
+    /// The next `count` saves fail, then saves work again.
+    func failNextSaves(_ count: Int) { lock.withLock { state.failingSaves = count } }
+    var saveGate: Gate? {
+        get { lock.withLock { state.saveGate } }
+        set { lock.withLock { state.saveGate = newValue } }
+    }
+    var parkSaves: Bool {
+        get { lock.withLock { state.parkSaves } }
+        set { lock.withLock { state.parkSaves = newValue } }
+    }
+    var parkedCount: Int { lock.withLock { state.parked.count } }
+    /// Lets the most recently parked save go on. False if none is parked.
+    @discardableResult func releaseNewestParked() -> Bool {
+        guard let gate = lock.withLock({ state.parked.popLast() }) else { return false }
+        gate.open()
+        return true
+    }
 
-    func put(_ session: TranscriptSession) { lock.withLock { sessions[session.id] = session } }
+    var saves: [TranscriptSession] { lock.withLock { state.saveLog } }
+    var saved: [TranscriptSession] { lock.withLock { Array(state.sessions.values) } }
+    func stored(_ id: UUID) -> TranscriptSession? { lock.withLock { state.sessions[id] } }
+    func put(_ session: TranscriptSession) { lock.withLock { state.sessions[session.id] = session } }
 
     func save(_ session: TranscriptSession) async throws {
+        let parking: Gate? = lock.withLock {
+            guard state.parkSaves else { return nil }
+            let gate = Gate(honoursCancellation: false, abortedByCancel: false)
+            state.parked.append(gate)
+            return gate
+        }
+        try await parking?.wait()
         try await saveGate?.wait()
-        if failSaves { throw Failure() }
+        let fails: Bool = lock.withLock {
+            guard state.failingSaves > 0 else { return false }
+            if state.failingSaves != .max { state.failingSaves -= 1 }
+            return true
+        }
+        if fails { throw Failure() }
         let kept = session.keepingOnlyFinalSegments()
         lock.withLock {
-            sessions[session.id] = kept
-            saveLog.append(kept)
+            state.sessions[session.id] = kept
+            state.saveLog.append(kept)
         }
     }
 
     func read(_ id: UUID) async throws -> TranscriptSession? { stored(id) }
     func list() async throws -> [TranscriptSession] { saved.sorted { $0.startedAt > $1.startedAt } }
-    func delete(_ id: UUID) async throws { _ = lock.withLock { sessions.removeValue(forKey: id) } }
+    func delete(_ id: UUID) async throws { _ = lock.withLock { state.sessions.removeValue(forKey: id) } }
 }
 
 enum Fixed {
@@ -225,11 +346,13 @@ struct Rig {
     let clock = TestClock()
     let session: ListenSession
 
-    init(engine configure: (FakeSpeechEngine) -> Void = { _ in }, store configureStore: (FakeStore) -> Void = { _ in }) {
+    /// `backing` replaces the fake store, for the tests that need the real one.
+    init(engine configure: (FakeSpeechEngine) -> Void = { _ in }, store configureStore: (FakeStore) -> Void = { _ in },
+         backing: (any TranscriptStoring)? = nil) {
         configure(engine)
         configureStore(store)
         let ticks = Ticks()
-        session = ListenSession(engine: engine, store: store, clock: clock, finalizeTimeout: .seconds(15),
+        session = ListenSession(engine: engine, store: backing ?? store, clock: clock, finalizeTimeout: .seconds(15),
                                 now: { ticks.next() }, makeID: { Fixed.sessionID }, makeTitle: { _ in "Lecture" })
     }
 
