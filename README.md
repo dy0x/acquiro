@@ -1,28 +1,16 @@
 # Acquiro
 
-Acquiro is an iOS-focused Flutter Bible reader for language learners. It supports Chinese, Ancient Greek, and Latin reading with English translations and word lookup. Chinese is the current focus; Greek and Latin are alpha features.
+Acquiro is an iOS Bible reader for language learners. Native Swift development now targets `master`. Flutter remains in `lib/` and `ios/` as the current production app and behaviour reference; `archive/flutter-build` preserves its baseline. Feature parity and production cutover remain separate milestones.
 
-Bible reading and bundled dictionary lookup work offline. Optional AI services and external dictionary links use the network. Settings persist across restarts. Saved verses currently remain in memory for the app session.
+Bible reading and bundled dictionary lookup work offline. Optional AI and external dictionary features use the network.
 
-## Getting started
+## Development
 
-Install Flutter and Xcode, then run:
+Install Xcode and XcodeGen. Run `swift/verify` for Mac package tests and an unsigned iOS device build, without simulators. See [Swift conventions](docs/swift-conventions.md) and [the rewrite plan](docs/swift-rewrite-plan.md).
 
-```bash
-flutter pub get
-flutter run
-```
+`scripts/build-local` builds, installs and launches Swift **Acquiro Dev** on the physical iPhone. Override `DEVICE` as needed; `--build-only` skips install and launch. Root `build-local` and `swift/build-device` are compatibility wrappers. Install only when requested: it replaces Flutter Dev using `com.dyox.acquiro.dev` and its existing data container. TestFlight keeps `com.dyox.acquiro`.
 
-The Bible texts, dictionaries, and fonts declared in `pubspec.yaml` are in the repository. See [the project layout](docs/project-layout.md) for data and development files.
-
-Run the checks with:
-
-```bash
-flutter analyze
-flutter test
-```
-
-For iPhone testing, see [the iOS testing guide](docs/ios-testing.md). The `build-local` and `build-testflight` scripts use specific device or build settings; inspect them before use.
+Flutter remains available with `flutter pub get`, `flutter analyze`, and `flutter test`. Use `scripts/build-flutter-device` for explicit Flutter device installation. `build-testflight` remains the Flutter distribution script. See [iOS testing](docs/ios-testing.md).
 
 ## AI disclosure
 

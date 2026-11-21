@@ -105,7 +105,7 @@ Listen uses no third-party package. Flutter's pieces map like this:
 
 ## 4. Proposed slices (group E)
 
-Logic slices use Claude Sonnet 5.5 at high effort; UI slices use Claude Opus 5.5 at medium effort. Each is one `swift-rewrite/NN-name` branch and one PR into `swift-native-rewrite`. Slice numbers are proposals; the PR number is the source of truth.
+Logic slices use Claude Sonnet 5.5 at high effort; UI slices use Claude Opus 5.5 at medium effort. Each is one `swift-rewrite/NN-name` branch and one PR into `master`. Slice numbers are proposals; the PR number is the source of truth.
 
 | Slice | Kind | Content | Depends on |
 | --- | --- | --- | --- |
