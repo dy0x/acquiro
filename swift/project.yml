@@ -92,7 +92,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Acquiro Dev
+        CFBundleDisplayName: $(ACQUIRO_DISPLAY_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -120,6 +120,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev
+        ACQUIRO_DISPLAY_NAME: Acquiro Dev
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
