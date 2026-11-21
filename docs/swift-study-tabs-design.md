@@ -23,7 +23,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Tab chip.** Label only, no icon: short Chinese book name plus chapter, such as `约 3`, `罗 8`, `诗 119`, `林前 13`. A tab resting on a title page shows the book name alone.
 - **Label type.** The book name in the reader typeface (Noto Serif SC or Sans SC, or the system font, as the passage capsule uses), semibold. The chapter in SF with monospaced digits. Size follows `.subheadline` through `@ScaledMetric`.
 - **Inactive chip.** `.glassEffect(.regular.interactive(), in: .capsule)`, label in `colors.text`, icon in `colors.muted`.
-- **Active chip.** The same glass tinted with `colors.accentWash` (from `AccentWash`, so pastel accents use their pastel on Light and Sepia), label and icon in `colors.accent`. An active tab, not Reading, also shows a close button: `xmark` at 10 pt bold in a 20 pt circle of the accent at 16%.
+- **Active chip.** The same glass tinted with `colors.accentWash` (from `AccentWash`, so pastel accents use their pastel on Light and Sepia), label and icon in `colors.accent`. An active tab, not Reading, also shows a close button: `xmark` at 12 pt bold, in the reader text colour on an opaque 24 pt circle of the reader background, inside a 44 pt touch target.
 - **Chip size.** 36 pt visual height, 14 pt horizontal padding, 18 pt corner radius (capsule). The hit area is the full 44 pt row height.
 
 ## States
@@ -67,9 +67,9 @@ Study tabs are up to eight extra reading places that each live on their own. The
 
 ### Reorder
 
-- **Tab chip context menu.** Close Tab, Move Left, Move Right. A move is disabled at the end of the row; Reading never moves.
+- **Pinned tab reordering.** Hold and drag a pinned chip onto another pinned chip to move it there. VoiceOver offers Move Left, Move Right and Close Tab actions. Reading is neither a drag source nor a drop target.
 - **Menu preview.** Shows the tab's reference and its top verse, as the verse menu's preview does.
-- **No drag reorder.** Drag-to-reorder from Flutter is dropped (see open questions).
+- **Reading hold menu.** Holding Reading retains Close All Tabs. Reading stays first.
 
 ## What a context remembers, and when
 
@@ -150,7 +150,7 @@ The owner accepted the design and every recommendation, with one change: a highe
 1. Reading stays as a permanent main context; tabs are not all equal as in Safari. Pinning never moves you.
 2. Search results and saved verses open into Reading.
 3. Pinning at the limit shows a Replace submenu with Undo.
-4. No drag reorder; Move Left and Move Right in the chip menu.
+4. Hold and drag pinned tabs to reorder; Reading stays fixed and keeps its hold menu. Move Left and Move Right remain VoiceOver actions.
 5. Chip labels use Chinese short names (`罗 8`); menus show full Chinese and English names.
 6. The strip does not hide on scroll.
 7. Closing the active tab goes to Reading.
