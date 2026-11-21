@@ -38,3 +38,22 @@ Saved transcript load failures offer Retry. Retry reads the same session without
 Transcript settings check Apple's installed language resources when opened. They show whether Chinese–English needs a download or is ready offline. Setup shows preparation/download activity, then readiness or a failure with Retry setup. Apple controls download prompts; no percentage progress is available in Flutter.
 
 On a physical iPhone, check installed and missing resources, cancel setup, interrupt the download, and retry. Reopen settings to confirm the installed status. Repeat while listening and confirm recording and finalized text continue. Simulate a saved-transcript read failure and retry the same session; confirm other saved sessions, reading preferences, and the live session survive. Check the status announcements with VoiceOver and large text in both themes.
+
+
+## Swift physical-device automation
+
+The native Swift target includes `AcquiroUITests`. With the owner's paired, unlocked iPhone and development signing available:
+
+```sh
+cd swift
+xcodegen generate --quiet
+xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
+  -destination 'id=00008150-000C09C92693401C' -configuration Debug \
+  -derivedDataPath build/DeviceTests -allowProvisioningUpdates \
+  -resultBundlePath /tmp/acquiro-listen-device.xcresult \
+  -only-testing:AcquiroUITests/ListenUITests/testRealMicrophonePauseResumeStop test
+```
+
+Use a fresh result-bundle path for each run. This installs and launches `com.dyox.acquiro.dev`, handles the first microphone prompt, waits for real model preparation, records for ten seconds, pauses, resumes, changes tabs and stops. It saves screenshots as test attachments and leaves any transcript it creates intact. It does not revoke permissions, reset the container, delete existing transcripts or touch production. Speak Mandarin during the capture window to inspect actual recognition; the test asserts control transitions, not recognized wording. A missing model may require a network connection. A denied microphone needs Settings; the test fails with the app's accessibility description if preparation never reaches recording.
+
+All interruption, offline, lock-screen, lecture-length and recognition-quality checks above still apply to Swift. Flutter's method-channel and RunnerTests commands are reference-only for Swift work.

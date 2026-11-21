@@ -15,7 +15,7 @@ These apply to everything under `swift/`. The Flutter app's conventions in [agen
 - Make invalid states unrepresentable. Use types for references, books and chapters, not strings and integers passed around. Parse once at the boundary.
 - Swift 6 language mode with complete concurrency checking. Fix warnings; do not silence them.
 - Use SwiftUI and stock system components: `TabView`, `NavigationStack`, `.sheet`, `Menu`, `.alert`, toolbars and SF Symbols. Do not reimplement glass with blur. A custom surface needs a reason that is written down.
-- The iOS 26 minimum means no availability fallbacks.
+- The iOS 26.4 minimum (raised from 26.0 in slice 51 for Fluent translation) means no availability fallbacks.
 - Text data comes from `assets/data` and is read, not copied. Do not hand-edit Bible text; see [agent-verification.md](agent-verification.md).
 - Persist through `SettingsKit`. Views do not touch `UserDefaults` or the Keychain.
 - When behaviour is unclear, read the Dart implementation. It is the reference until the plan says otherwise.
