@@ -30,7 +30,11 @@ actor AppleTranslator: Translator {
     private var sessions: [SessionKey: TranslationSession] = [:]
 
     func resourceStatus(for source: TranslationSource) async throws -> TranslationResourceStatus {
-        switch await LanguageAvailability().status(from: Self.language(source), to: Self.english) {
+        // `translate` asks for the fast model in Fast mode, and Fluent falls back to it, so that is
+        // the model that must be installed. The default `LanguageAvailability()` checks the
+        // Apple Intelligence models where there are any, and said "ready" at gate 5 while the
+        // fast model was missing.
+        switch await LanguageAvailability(preferredStrategy: .lowLatency).status(from: Self.language(source), to: Self.english) {
         case .installed: .installed
         case .supported: .supported
         case .unsupported: .unsupported
@@ -70,7 +74,7 @@ actor AppleTranslator: Translator {
 
     /// The configuration for the settings sheet's `.translationTask`.
     static func setupConfiguration(for source: TranslationSource) -> TranslationSession.Configuration {
-        TranslationSession.Configuration(source: language(source), target: english)
+        TranslationSession.Configuration(source: language(source), target: english, preferredStrategy: .lowLatency)
     }
 
     /// Runs Apple's download prompt with the session `.translationTask` provides.
