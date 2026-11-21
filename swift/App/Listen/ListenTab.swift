@@ -1,0 +1,154 @@
+import ListenKit
+import SwiftUI
+
+struct ListenTab: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if let panel = app.listen.panel {
+                    if let notice = panel.notice {
+                        HStack {
+                            Label(notice.message, systemImage: "info.circle")
+                            Spacer()
+                            if let action = notice.action {
+                                Button(action == .openSettings ? "Settings" : "Retry") {
+                                    if action == .openSettings {
+                                        openURL(URL(string: UIApplication.openSettingsURLString)!)
+                                    } else { Task { await app.listen.start() } }
+                                }
+                            }
+                        }
+                        .font(.callout)
+                        .padding()
+                        .accessibilityIdentifier("listen.notice")
+                    }
+                    if let transcript = panel.transcript {
+                        LiveTranscriptView(session: transcript.session, isLive: transcript.isLive)
+                            .id(transcript.session.id)
+                    } else {
+                        ContentUnavailableView {
+                            Label("Follow along in Chinese", systemImage: "ear")
+                        } description: {
+                            Text(panel.unavailableReason ?? "Listen to a lecture or sermon. You can switch to Bible while listening continues.")
+                        }
+                    }
+                    controls(panel)
+                } else if let error = app.listen.openingError {
+                    ContentUnavailableView {
+                        Label("Could not open transcripts", systemImage: "exclamationmark.triangle")
+                    } description: { Text(error) } actions: {
+                        Button("Retry") { Task { await app.listen.load() } }
+                    }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .navigationTitle("Listen")
+            .task { await app.listen.load() }
+        }
+    }
+
+    @ViewBuilder private func controls(_ panel: ListenPanel) -> some View {
+        VStack(spacing: 12) {
+            switch panel.controls {
+            case .start(let title, let enabled):
+                if let selected = panel.selectedLocale {
+                    Picker("Spoken Chinese", selection: Binding(
+                        get: { selected }, set: { app.listen.chosenLocale = $0 })) {
+                        ForEach(panel.locales, id: \.locale.identifier) { option in
+                            Text(option.name).tag(option.locale)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("listen.locale")
+                }
+                Button { Task { await app.listen.start() } } label: {
+                    Label(title, systemImage: "mic").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!enabled)
+                .accessibilityIdentifier("listen.start")
+                Text("Transcription stays on your iPhone. Audio is not saved.")
+                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            case .preparing(let progress, let canCancel):
+                Text(panel.statusLabel).font(.callout).foregroundStyle(.secondary)
+                if let progress, progress > 0 { ProgressView(value: progress) } else { ProgressView() }
+                Text("The Chinese model may need to download before your first session.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Cancel") { Task { await app.listen.stop() } }.disabled(!canCancel)
+            case .recording(let paused, let enabled):
+                Text(panel.statusLabel).font(.callout).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("listen.status")
+                Button { Task { await app.listen.pauseOrResume() } } label: {
+                    Label(paused ? "Resume listening" : "Pause listening", systemImage: paused ? "mic" : "pause.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered).disabled(!enabled)
+                .accessibilityIdentifier("listen.pauseResume")
+                Button { Task { await app.listen.stop() } } label: {
+                    Label("Stop and save", systemImage: "stop.fill").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).disabled(!enabled)
+                .accessibilityIdentifier("listen.stop")
+            case .saving:
+                ProgressView(panel.statusLabel)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .top) { Divider() }
+    }
+}
+
+private struct LiveTranscriptView: View {
+    let session: TranscriptSession
+    let isLive: Bool
+    @State private var following = TranscriptFollowing()
+    private var finalCount: Int { session.segments.filter(\.isFinal).count }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 20) {
+                        if session.interrupted {
+                            Label("This session was interrupted. Some speech may be missing.", systemImage: "info.circle")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                        if session.segments.isEmpty {
+                            Text(isLive ? "Listening for Chinese speech…" : "No speech was transcribed.")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(TranscriptChunks.split(session.segments), id: \.id) { passage in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(TranscriptFormatting.timestamp(milliseconds: passage.startMs))
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(passage.text).font(.system(size: 20))
+                                    .textSelection(.enabled)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Color.clear.frame(height: 1).id("live-end")
+                    }
+                    .padding(20)
+                }
+                .accessibilityIdentifier("listen.transcript")
+                .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in
+                    following.stop(finalCount: finalCount, isLive: isLive)
+                })
+                .onChange(of: session.segments) {
+                    if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
+                }
+                if let title = following.returnTitle(finalCount: finalCount, isLive: isLive) {
+                    Button(title) {
+                        following.returnToLive()
+                        proxy.scrollTo("live-end", anchor: .bottom)
+                    }.padding(.bottom, 8)
+                }
+            }
+        }
+    }
+}

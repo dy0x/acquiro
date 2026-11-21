@@ -59,7 +59,7 @@ import WordAudioKit
             finish(deactivating: false)
         }
         guard !Task.isCancelled else { return }
-        do { try WordAudioSession.activate() } catch { throw WordAudioError.audioFailed(error.localizedDescription) }
+        do { try AudioSessionCoordinator.shared.wordStarted() } catch { throw WordAudioError.audioFailed(error.localizedDescription) }
         let next = AVSpeechUtterance(string: request.text)
         next.voice = voice
         next.rate = AVSpeechUtteranceDefaultSpeechRate
@@ -89,7 +89,7 @@ import WordAudioKit
         let continuation = finished
         finished = nil
         utterance = nil
-        if deactivating { WordAudioSession.deactivate() }
+        if deactivating { AudioSessionCoordinator.shared.wordEnded() }
         continuation?.resume()
     }
 
