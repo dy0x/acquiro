@@ -116,7 +116,7 @@ Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](
 | 53 transcript-lookup | UI. Tap and hold lookup on transcript words; the selection gets a transcript source (no Save verse, "spoken Mandarin" for AI). | planned |
 | 54 recording-bar | UI. A tab bar accessory while recording elsewhere: status, Return to transcript, Stop (`RecordingBar` in ListenKit). Implemented with issue #70. | #70 |
 | 55 saved-transcripts-ui | UI. Saved transcripts list and screen with Copy and Delete. | planned |
-| 56 translation-core | Logic. On-device Chinese–English translation queue and cache over Apple's Translation framework, Fast and Fluent. | planned |
+| 56 translation-core | Logic. `TranscriptTranslationQueue` in ListenKit over a `Translator` protocol: one request at a time, a 128-entry LRU cache by script and text (cleared on setup and on a mode change), the 250/800 ms wait for provisional text, cancellation, errors per passage. `TranslationReadiness` for the settings status row. `AppleTranslator` in the app over `LanguageAvailability` and `TranslationSession`, Fast and Fluent; setup is a hook for slice 57's `.translationTask`. Implemented with issue #73. | #73 |
 | 57 transcript-settings-ui | UI. Transcript settings sheet, translation download, the English line under each passage. | planned |
 | 58 gate-5 | Install and the group E device checks in [swift-pending-checks.md](swift-pending-checks.md). Left open for the owner. | planned |
 
