@@ -282,3 +282,12 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
         #expect(items.map(\.meaning) == ["Hello, friend"])
     }
 }
+
+@Suite struct BreakdownCommaFallbackTests {
+    @Test func flutterReadableTextIsNotSplitOnCommas() {
+        let text = "Phrase: 所以\nMeaning: Therefore\nGrammar: The gloss has two parts, Meaning: it draws a conclusion."
+        let items = SentenceBreakdown.parse(text)
+        #expect(items.map(\.meaning) == ["Therefore"])
+        #expect(items.map(\.explanation) == ["The gloss has two parts, Meaning: it draws a conclusion."])
+    }
+}

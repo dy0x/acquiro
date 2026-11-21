@@ -29,6 +29,14 @@ public enum SentenceBreakdown {
     /// splitting is on `\n` alone, so a lone `\r` does not end a line; a line with a `\r`,
     /// U+2028 or U+2029 after its label is not treated as a label line.
     public static func parse(_ text: String) -> [SentenceBreakdownItem] {
+        // Flutter's rules first, so anything Flutter reads is read the same. Only when they find
+        // nothing are commas treated as separators: the on-device model answers
+        // `Phrase:…, Meaning:…, Grammar:…` on one line, which Flutter shows as raw text.
+        let strict = parse(text, commasSeparate: false)
+        return strict.isEmpty ? parse(text, commasSeparate: true) : strict
+    }
+
+    private static func parse(_ text: String, commasSeparate: Bool) -> [SentenceBreakdownItem] {
         var items: [SentenceBreakdownItem] = []
         var segment = Units()
         var meaning = Units()
@@ -60,7 +68,7 @@ public enum SentenceBreakdown {
             field = .segment
         }
 
-        for rawLine in splitInlineLabels(Units(text)).split(separator: 0x0A, omittingEmptySubsequences: false) {
+        for rawLine in splitInlineLabels(Units(text), commas: commasSeparate).split(separator: 0x0A, omittingEmptySubsequences: false) {
             let line = Dart.trim(Array(rawLine))
             if line.isEmpty {
                 boundary = true
@@ -120,17 +128,15 @@ public enum SentenceBreakdown {
         return nil
     }
 
-    /// `[;；,，]\s*(?=Label:)` becomes a line break, so inline labels each get their own line. The
-    /// comma is not in Flutter's rule: the on-device model answers `Phrase:…, Meaning:…, Grammar:…`
-    /// on one line, which Flutter would show as raw text. A comma before a label name and a colon
-    /// is never part of a phrase.
-    private static func splitInlineLabels(_ units: Units) -> Units {
+    /// `[;；]\s*(?=Label:)` becomes a line break, so inline labels each get their own line. With
+    /// `commas` (the fallback in `parse`), `,` and `，` count too.
+    private static func splitInlineLabels(_ units: Units, commas: Bool) -> Units {
         var result = Units()
         result.reserveCapacity(units.count)
         var index = 0
         while index < units.count {
             let unit = units[index]
-            if unit == 0x3B || unit == 0xFF1B || unit == 0x2C || unit == 0xFF0C {
+            if unit == 0x3B || unit == 0xFF1B || (commas && (unit == 0x2C || unit == 0xFF0C)) {
                 let next = Dart.regexWhitespaceEnd(units, from: index + 1)
                 if labelAt(next, in: units) != nil {
                     result.append(0x0A)
