@@ -5,7 +5,7 @@ Issue #79 (parent #67). The definition sheet's Images section, next to AI, shows
 ## How it works
 
 1. **Section.** `DefinitionSection.images` is offered with the AI Powered switch, before AI, as in Flutter: Meaning, Characters, Images, AI.
-2. **Planning** (`ImageQueryPlanner`, AIKit). Apple's on-device model gets Flutter's prompt (the word, the language, up to three meanings and the clipped passage) and must answer `{"query": "<1–3 English words>"}` or `{"query": null}`. An answer over three words is asked for once more. Valid answers, `null` included, are kept (128); invalid ones are not. It always uses the Apple model, whichever AI provider is chosen, and shares the AI section's generator, so only one generation runs at a time. Identical plans share work; cancelling one caller leaves the others running, and cancelling the last caller allows an immediate fresh request.
+2. **Planning** (`ImageQueryPlanner`, AIKit). Apple's on-device model gets Flutter's prompt (the word, the language, up to three meanings and the clipped passage) and uses FoundationModels guided generation for a one-field response, `{"query": "<1–3 English words>"}` or `{"query": null}`, followed by the same strict validation. An answer over three words is asked for once more. Valid answers, `null` included, are kept (128); invalid ones are not. It always uses the Apple model, whichever AI provider is chosen, and shares the AI section's generator, so only one generation runs at a time. Identical plans share work; cancelling one caller leaves the others running, and cancelling the last caller allows an immediate fresh request.
 3. **Fallback** (`ImageLookup`, ImageSearchKit). Planning gets 12 seconds. If it fails or times out, the first dictionary meaning is searched as a phrase, but only when it has no capitals or brackets (`ImageQueries.fallback`), so "Lot (nephew of Abraham)" never becomes car parks. A `null` from the model is trusted: no fallback.
 4. **Search** (`ImageSearchService`, ImageSearchKit). Bing's image results page first (strict SafeSearch, redirects refused, challenge pages and pages over 2 MB ignored, only quoted `<a class="iusc">` attributes read). If Bing fails or finds nothing: the English Wikipedia article's lead picture (free licences only, disambiguation pages skipped), then Wikimedia Commons files whose name (and, for a planned query, description) matches the query. Up to eight results, kept in memory by query and kind; failures are not kept. Every address must be `http(s)` with a host and no user name.
 5. **Errors.** Bing's trouble is silent. When the fallback search has no pictures and either Wikipedia or Commons fails, the section shows an error: offline, timed out, or sources unavailable, each with Retry. A failed plan with a qualified meaning says that Apple Intelligence could not suggest a search, with the model's availability text when known (for example "Enable Apple Intelligence in your device settings."), and offers Retry. An empty search names the query; the model's `null` says the meaning is hard to show in a picture.
@@ -26,6 +26,36 @@ Real requests through `URLSessionImageTransport` with representative words, usin
 - Bing answered all 16 searches with 8 results each (HTTP 200, 220–620 KB pages): 羊 sheep, 羔羊 lamb, 牧人 shepherd, 无花果 fig, 橄榄 olive, 饼 flatbread, 灯 oil lamp, 十字架 wooden cross, 圣殿 jerusalem temple, 旷野 desert wilderness, 方舟 noah's ark, 葡萄园 vineyard, 鸽子 dove, 荆棘 thorn bush, 神 christian god, 义 scales of justice.
 - Relevance was good for concrete nouns. Weak spots: "dove" alone returns Dove soap and lotion (the planner's phrase, such as "white dove", is what avoids this); many Bing results are stock, wallpaper, AI-generated or shop pages; "christian god" gives devotional stock art of Jesus.
 - With Bing forced to fail, Wikipedia and Commons answered all 16: 1 to 8 results each. "fig" gave only the article picture; "lamb" gave mostly lamb dishes; "christian god" gave 3 (article plus two book scans). Commons results are encyclopedic but often repetitive (several files from one photographer).
+
+## Apple planning regression, 2026-11-21
+
+The owner saw dictionary-fallback pictures for 羊 and "No picture search for this meaning" for 神. A live macOS FoundationModels probe through `ImageQueryPlanner` and `ImageLookup` reproduced both: all four free-text generations wrapped complete JSON in Markdown fences, for example:
+
+````text
+```json
+{
+  "query": "God hand"
+}
+```
+````
+
+The strict parser correctly rejected this response. 神's capitalised dictionary meaning then prevented fallback. Responses took 8.26 seconds cold and about 0.65 seconds warm, below the 12-second deadline; the captured failures were formatting, with no token truncation or generation error.
+
+Only image planning now calls `generateImageQuery`, which uses an Apple `@Generable` response and explicitly encodes its optional query as JSON null. Ordinary AI tools still generate free text. The 64-token budget, 12-second planning deadline, strict English query validation, single retry and cancellation queue are unchanged. [Apple's guided-generation documentation](https://developer.apple.com/documentation/foundationmodels/generating-swift-data-structures-with-guided-generation) describes the schema guarantee.
+
+The same live Mac probe passed twice after the change (four planned queries each, including three fresh 神 generations), and a further 24 fresh 神 generations passed, with no dictionary fallback. This proves response formatting, not picture relevance: the generated terms still varied, including "God hand", "hand-work" and "sheep god". The captured fenced response remains a strict-validator regression in `ImageQueryPlannerTests`, alongside a public planner test that requires the structured generation path.
+
+On the owner's iPhone 17 (iOS 27.2.1), the final foreground/idle-phone run passed both integration tests with no skips: three fresh 神 requests planned "God hand" in 0.37–2.35 seconds and 羊 planned "sheep god" in 0.42 seconds. The search seam returned no pictures deliberately, proving the query was planned rather than using dictionary fallback; live image retrieval and relevance were not part of this check.
+
+An earlier device run's first generation was interrupted. Its trace recorded foreground active, an app-background event, then `AppleOnDeviceError.interrupted`; subsequent requests succeeded. This is intentional lifecycle cancellation, which switching apps during the test can trigger, not a structured-response or timeout failure. The final check required an active host and the owner left the phone idle. Production cancellation remains unchanged.
+
+`swift/DeviceTests/ImagePlannerDeviceTests.swift` is an opt-in integration check of the actual app adapter, structured null mapping and the full 12-second planning path on a physical iPhone. It does not search the network, reset data or change settings. Leave the phone unlocked and idle. Run from `swift/` after generating the project:
+
+```sh
+xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
+  -destination 'id=PHYSICAL_DEVICE_UDID' -allowProvisioningUpdates \
+  -only-testing:AcquiroDeviceTests test
+```
 
 ## Still to check on the iPhone
 

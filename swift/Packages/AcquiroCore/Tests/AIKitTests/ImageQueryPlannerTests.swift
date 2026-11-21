@@ -171,3 +171,25 @@ private func selection(context: String = "起初，神创造天地。") -> AISel
     #expect(try await planner.plan(for: selection()) == "garden path")
     #expect(generator.calls == 1)
 }
+
+/// Real FoundationModels responses captured on 2026-11-21: a usable plan wrapped in Markdown.
+/// The planner must ask the adapter for structured output, while keeping its strict validator.
+private struct StructuredImageGenerator: AIOnDeviceGenerating {
+    let query: String?
+
+    func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        "```json\n{\n  \"query\": \"God hand\"\n}\n```"
+    }
+
+    func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: ["query": query as Any? ?? NSNull()]), as: UTF8.self)
+    }
+}
+
+@Test(arguments: ["God hand", "hand of god", nil])
+func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String?) async throws {
+    let generator = StructuredImageGenerator(query: query)
+    let freeText = try await generator.generate(prompt: "", locale: "en", maxTokens: 64)
+    #expect(throws: ImageQueryPlanError.invalidResponse) { try ImageQueryPlanner.validate(freeText) }
+    #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: selection()) == query)
+}

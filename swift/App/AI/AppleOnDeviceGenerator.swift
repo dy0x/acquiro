@@ -42,6 +42,14 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
     }
 
     func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, imageQuery: false)
+    }
+
+    func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, imageQuery: true)
+    }
+
+    private func respond(prompt: String, locale: String, maxTokens: Int, imageQuery: Bool) async throws -> String {
         let availability = Self.availability
         guard availability.isAvailable else { throw AppleOnDeviceError.unavailable(availability) }
         let model = SystemLanguageModel.default
@@ -55,7 +63,11 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
             let interval = signposter.beginInterval("Generation")
             defer { signposter.endInterval("Generation", interval) }
             do {
-                return try await LanguageModelSession(model: model).respond(to: prompt, options: options).content
+                let session = LanguageModelSession(model: model)
+                if imageQuery {
+                    return try await AppleImageQueryResponse.generate(session: session, prompt: prompt, options: options)
+                }
+                return try await session.respond(to: prompt, options: options).content
             } catch is CancellationError {
                 throw CancellationError()
             } catch {

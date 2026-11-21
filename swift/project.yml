@@ -124,6 +124,21 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: NO
+  AcquiroDeviceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - DeviceTests
+    dependencies:
+      - target: Acquiro
+      - package: AcquiroCore
+        product: AIKit
+      - package: AcquiroCore
+        product: ImageSearchKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev.devicetests
+        GENERATE_INFOPLIST_FILE: YES
   AcquiroUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -145,6 +160,7 @@ schemes:
     test:
       config: Debug
       targets:
+        - AcquiroDeviceTests
         - AcquiroUITests
     archive:
       config: Release
