@@ -5,7 +5,7 @@ import SettingsKit
 import SwiftUI
 
 /// One chapter in verse mode: a vertical list of verses, Chinese with English alongside.
-/// Paragraph mode will be a sibling of this view chosen by `ReaderSettings.readingMode`.
+/// `ParagraphPage` is the paragraph layout's sibling, chosen by `ReaderSettings.readingMode`.
 struct ChapterPage: View {
     let chinese: Chapter
     /// The English shown: the chosen version, with the KJV behind it for verses it leaves out.

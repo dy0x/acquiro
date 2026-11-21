@@ -121,6 +121,12 @@ Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](
 | 58 gate-5 | Install and one owner checklist for issues #69–#74: [swift-gate-5.md](swift-gate-5.md). Left open for the owner. Implemented with issue #74. | #89 |
 | 60 peek-above-thumb | Logic. Issue #76 (drag to select words) checked against Flutter: hold-and-slide from slice 40 already matches it. `PeekCardPlacement` now puts the hold card above the finger whenever 96 pt fit there, shortened, so the right thumb no longer covers the word and its frequency pills; below only near the top of the page. Implemented with issue #76. | — |
 
+Group F: Chinese reading parity (issue #67). UI slices: Claude Opus 5.5 at medium effort.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 59 paragraph-reading | Reader settings → Layout: Verse or Paragraph, saved as `readingMode` (the Flutter key). Paragraph runs a chapter's Chinese verses together with small raised numbers inline (a saved verse's number in the accent), with tap and hold lookup per verse, pinyin, tone colours and the search match. The CUV has no paragraph marks, so `ParagraphLayout` in `BibleKit` cuts a chapter into blocks after a verse ending in 。！？ once a block passes about 150 characters, and caps a block so it stays under about 4,000 pt tall (one view each; Flutter draws the whole chapter as one). Chinese only, as in Flutter: Show English is hidden in Reader settings and keeps its value for the verse layout, and a search result that matched only the English opens its chapter in the verse layout. The remembered chapter, opening a verse and scrolling a word clear of the sheet work in both layouts, to the block holding the verse. No verse menu in Paragraph; Save verse stays in the definition sheet. Implemented with issue #75. | |
+
 Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Listen is group E above. Other languages (Greek, Latin) and the rest of More stay as listed above.
 
 ### Before any release

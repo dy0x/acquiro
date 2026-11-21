@@ -108,10 +108,29 @@ struct ReaderSettingsSheet: View {
                 }
                 .listRowBackground(grouped?.row)
 
+                Section {
+                    Picker("Layout", selection: setting(\.readingMode)) {
+                        Text("Verse").tag(ReadingMode.verse)
+                        Text("Paragraph").tag(ReadingMode.paragraph)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                } header: {
+                    Text("Layout")
+                } footer: {
+                    Text(model.settings.readingMode == .verse
+                         ? "One verse per line, with English."
+                         : "Verses run together as text, in Chinese only.")
+                }
+                .listRowBackground(grouped?.row)
+
                 Section("Reading aids") {
-                    Toggle(isOn: setting(\.showEnglish)) {
-                        Text("Show English")
-                        Text("Under every verse. When off, tap a verse to see its English.")
+                    // The paragraph layout has no English; the switch keeps its value for verses.
+                    if model.settings.readingMode == .verse {
+                        Toggle(isOn: setting(\.showEnglish)) {
+                            Text("Show English")
+                            Text("Under every verse. When off, tap a verse to see its English.")
+                        }
                     }
                     Toggle(isOn: setting(\.showPinyin)) {
                         Text("Pinyin")

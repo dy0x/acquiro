@@ -78,3 +78,10 @@ public enum ChinesePinyin {
         return result
     }
 }
+
+extension PinyinAnnotation {
+    /// The same reading moved `offset` UTF-16 units along, for a verse set inside longer text.
+    public func shifted(by offset: Int) -> PinyinAnnotation {
+        PinyinAnnotation(range: (range.lowerBound + offset)..<(range.upperBound + offset), syllable: syllable)
+    }
+}
