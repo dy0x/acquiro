@@ -55,7 +55,9 @@ public struct TranscriptSession: Equatable, Codable, Sendable {
     public let locale: TranscriptLocale
     public let startedAt: Date
     public private(set) var endedAt: Date?
-    public private(set) var segments: [TranscriptSegment]
+    /// Settable inside the module only: `ListenSession` merges recognizer results in with
+    /// `applying(_:)`, and nothing else rewrites a session's segments.
+    public internal(set) var segments: [TranscriptSegment]
     public private(set) var interrupted: Bool
 
     public init(id: UUID, title: String, locale: TranscriptLocale, startedAt: Date,
@@ -91,6 +93,13 @@ public struct TranscriptSession: Equatable, Codable, Sendable {
         var result = self
         result.endedAt = Self.wholeSeconds(date)
         result.interrupted = self.interrupted || interrupted
+        return result
+    }
+
+    /// The session marked interrupted, still open. `ending(at:interrupted:)` closes it.
+    public func markingInterrupted() -> TranscriptSession {
+        var result = self
+        result.interrupted = true
         return result
     }
 
