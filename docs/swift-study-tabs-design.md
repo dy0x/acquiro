@@ -139,7 +139,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 ```
 
 - **Store.** `library.studyTabs.v2` (`UserDefaultsCodableStore<StudyTabs>`). Add it to `SwiftStoreKeys` and [swift-settings-keys.md](swift-settings-keys.md). Seed from v1 once, when v2 is absent; the app never writes v1.
-- **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约壹 约贰 约叁 犹 启. Check them against a printed CUV list.
+- **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约一 约二 约三 犹 启 (the bundled CUV names are 约翰一书 etc., so 一 rather than 壹). Check them against a printed CUV list.
 - **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and a new `ChapterPage` scroll report (`scrollPosition(id:anchor: .top)` on the verse IDs) feed `updateActivePlace`. Restoring reuses the `focusVerse` path with the fraction added.
 - **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, move at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
 
