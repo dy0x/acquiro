@@ -68,7 +68,8 @@ final class ImagePlannerDeviceTests: XCTestCase {
     }
 
     /// The owner's Matthew 10:38–40 screenshots, with the bundled dictionary's real glosses and
-    /// the real model: never the prompt's old sheep example, the word "null" or bare "die";
+    /// the real model: never the prompt's old sheep example, the word "null", bare "die" or
+    /// "life lost" (mortality charts);
     /// the correct cross control still searches for a cross.
     func testRealPlannerKeepsMatthewTenSelectionsOnTheirMeaning() async throws {
         guard AppleOnDeviceGenerator.availability.isAvailable else {
@@ -98,7 +99,7 @@ final class ImagePlannerDeviceTests: XCTestCase {
             let outcome = try await lookup.run(selection)
             report.append("\(term) \(definition.glosses): \(outcome), adapter: \(await generator.responses)")
             if case .nothingFound(let query) = outcome {
-                XCTAssertFalse(["sheep", "null", "die"].contains(query.text.lowercased()), "\(term) searched \(query.text)")
+                XCTAssertFalse(["sheep", "null", "die", "life lost"].contains(query.text.lowercased()), "\(term) searched \(query.text)")
                 if term == "十字架" { XCTAssertTrue(query.text.lowercased().contains("cross"), query.text) }
             } else {
                 XCTAssertNotEqual(term, "十字架", "The cross control must still search: \(outcome)")
@@ -133,6 +134,17 @@ private actor RecordingImageGenerator: AIOnDeviceGenerating {
     }
 
     func noteBackground() { responses.append("App entered background") }
+
+    func confirmImageQuery(prompt: String, locale: String) async throws -> Bool {
+        do {
+            let confirmed = try await apple.confirmImageQuery(prompt: prompt, locale: locale)
+            responses.append("Confirmed: \(confirmed)")
+            return confirmed
+        } catch {
+            responses.append("Confirmation error: \(error)")
+            throw error
+        }
+    }
 
     func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
         responses.append("App state before generation: \(await MainActor.run { UIApplication.shared.applicationState.rawValue })")

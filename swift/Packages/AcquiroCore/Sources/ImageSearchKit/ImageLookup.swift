@@ -15,7 +15,8 @@ public enum ImageLookupOutcome: Sendable, Equatable {
     case images([ImageResult], query: ImageSearchQuery)
     /// The search ran and found nothing.
     case nothingFound(query: ImageSearchQuery)
-    /// The on-device model judged that this meaning has no useful picture.
+    /// The on-device model judged that this meaning has no useful picture, or could not name
+    /// the meaning in a search phrase.
     case noPicture
     /// The on-device model could not plan a search, and the dictionary meaning was too
     /// qualified to search on its own. `reason` says why the model could not, when known.
@@ -26,7 +27,8 @@ public enum ImageLookupOutcome: Sendable, Equatable {
     public var title: String {
         switch self {
         case .images: ""
-        case .nothingFound, .noPicture: "No pictures for this word"
+        case .nothingFound: "No pictures for this word"
+        case .noPicture: "No useful picture"
         case .cannotPlan: "No picture search for this meaning"
         case .failed: "Images unavailable"
         }
@@ -37,7 +39,7 @@ public enum ImageLookupOutcome: Sendable, Equatable {
         switch self {
         case .images: ""
         case .nothingFound(let query): "The image search found nothing for “\(query.text)”."
-        case .noPicture: "This meaning is hard to show in a picture."
+        case .noPicture: "This meaning is hard to show clearly in a picture."
         case .cannotPlan(let reason):
             "Apple Intelligence could not suggest a picture search, and this meaning is too specific to search by its dictionary words alone."
                 + (reason.map { " " + $0 } ?? "")
@@ -110,8 +112,8 @@ public struct ImageLookup: Sendable {
     private enum Plan: Sendable {
         case planned(String)
         case declined
-        /// `unpicturable`: the model refused the passage or named something other than the
-        /// selected meaning, which a retry will not change.
+        /// `unpicturable`: the guardrails refused the word even without its passage, which a
+        /// retry will not change.
         case failed(reason: String?, unpicturable: Bool = false)
     }
 
@@ -136,7 +138,10 @@ public struct ImageLookup: Sendable {
             case .refused: return .failed(reason: nil, unpicturable: true)
             }
         } catch ImageQueryPlanError.ungrounded {
-            return .failed(reason: nil, unpicturable: true)
+            // The model could not name the meaning even when told its words. That is mostly an
+            // abstract meaning, whose bare dictionary word finds namesakes ("pride" found rainbow
+            // flags, "honor" found Honor phones), so the dictionary is not searched either.
+            return .declined
         } catch {
             return .failed(reason: nil)
         }

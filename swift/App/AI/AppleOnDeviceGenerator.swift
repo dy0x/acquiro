@@ -42,14 +42,20 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
     }
 
     func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
-        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, imageQuery: false)
+        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, output: .text)
     }
 
     func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
-        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, imageQuery: true)
+        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, output: .imageQuery)
     }
 
-    private func respond(prompt: String, locale: String, maxTokens: Int, imageQuery: Bool) async throws -> String {
+    func confirmImageQuery(prompt: String, locale: String) async throws -> Bool {
+        try await respond(prompt: prompt, locale: locale, maxTokens: 16, output: .imageVerdict) == "true"
+    }
+
+    private enum Output { case text, imageQuery, imageVerdict }
+
+    private func respond(prompt: String, locale: String, maxTokens: Int, output: Output) async throws -> String {
         let availability = Self.availability
         guard availability.isAvailable else { throw AppleOnDeviceError.unavailable(availability) }
         let model = SystemLanguageModel.default
@@ -64,10 +70,14 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
             defer { signposter.endInterval("Generation", interval) }
             do {
                 let session = LanguageModelSession(model: model)
-                if imageQuery {
+                switch output {
+                case .text:
+                    return try await session.respond(to: prompt, options: options).content
+                case .imageQuery:
                     return try await AppleImageQueryResponse.generate(session: session, prompt: prompt, options: options)
+                case .imageVerdict:
+                    return try await AppleImageQueryVerdict.generate(session: session, prompt: prompt, options: options) ? "true" : "false"
                 }
-                return try await session.respond(to: prompt, options: options).content
             } catch is CancellationError {
                 throw CancellationError()
             } catch {

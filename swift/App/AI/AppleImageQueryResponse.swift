@@ -19,3 +19,14 @@ struct AppleImageQueryResponse {
         return String(decoding: data, as: UTF8.self)
     }
 }
+
+/// The yes or no for a planned phrase that does not repeat the dictionary meaning's words.
+@Generable
+struct AppleImageQueryVerdict {
+    @Guide(description: "true only if pictures found by the search would show the meaning itself")
+    var showsMeaning: Bool
+
+    static func generate(session: LanguageModelSession, prompt: String, options: GenerationOptions) async throws -> Bool {
+        try await session.respond(to: prompt, generating: Self.self, options: options).content.showsMeaning
+    }
+}
