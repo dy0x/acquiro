@@ -48,6 +48,7 @@ struct ListenTab: View {
                 }
             }
             .navigationTitle("Listen")
+            .transcriptSettingsButton(locale: app.listen.panel?.transcript?.session.locale ?? app.listen.panel?.selectedLocale)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: ListenRoute.savedTranscripts) {
@@ -142,8 +143,10 @@ struct LiveTranscriptView: View {
                             Text(isLive ? "Listening for Chinese speech…" : "No speech was transcribed.")
                                 .foregroundStyle(.secondary)
                         }
-                        let settings = app.transcriptSettings
-                        let pointSize = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(settings.transcriptFontSize)
+                        let settings = app.transcript.settings
+                        let metrics = ReaderMetrics(dynamicTypeSize: dynamicTypeSize)
+                        let pointSize = metrics.scaled(settings.transcriptFontSize)
+                        let englishSize = metrics.scaled(settings.transcriptEnglishFontSize)
                         ForEach(TranscriptChunks.split(session.segments), id: \.id) { passage in
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(TranscriptFormatting.timestamp(milliseconds: passage.startMs))
@@ -151,6 +154,9 @@ struct LiveTranscriptView: View {
                                 LookupPassageText(passage: passage, session: session.id, pointSize: pointSize,
                                                   showPinyin: settings.transcriptShowPinyin,
                                                   toneColoring: settings.transcriptToneColoring)
+                                if settings.transcriptShowTranslation, TranscriptEnglishLine.translates(passage.text) {
+                                    TranscriptEnglishText(passage: passage, locale: session.locale, pointSize: englishSize)
+                                }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }

@@ -6,12 +6,18 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-### Transcript translation core (slice 56, branch `swift-rewrite/56-translation-core`, not installed)
-`AppleTranslator` has no UI until slice 57, so these are checked with that build. Host tests cover the queue and readiness logic.
-- [ ] Before setup: the status row says "Chinese–English download required." and a passage shows the download message, not a crash.
-- [ ] Download through Apple's prompt; cancelling it says "Setup cancelled…". After setup, passages already on screen translate without restarting the app.
+### Transcript settings and translation (slices 56 and 57, branch `swift-rewrite/57-transcript-settings`, not installed)
+Host tests cover the queue, readiness, the settings model and the English line's states.
+
+- [ ] Listen toolbar → Transcript Settings opens at half height with the transcript still visible; Done closes it. The same button is on a saved transcript.
+- [ ] Chinese and English size, Tone colouring and Pinyin change the transcript behind the sheet at once and are kept after a relaunch.
+- [ ] Before setup the row says "Chinese–English download required." with Download Chinese–English. Download shows Apple's prompt; accepting it reads "ready offline" and turns English translation on; passages already on screen translate without restarting the app.
+- [ ] Cancelling Apple's prompt reads "Setup cancelled…" with Retry setup, and English translation stays off. Closing the sheet during the prompt leaves no spinner when it is reopened.
+- [ ] English translation on before setup: each passage shows the quiet "Download Chinese–English in Transcript settings…" line, not a crash or a blank.
+- [ ] While speaking: provisional passages show "Translating…" once, then English that updates in place as the recognizer revises them, without flashing back to "Translating…". Saved transcripts show English too.
 - [ ] Airplane mode after setup: Simplified (zh-CN) and Traditional (zh-TW) passages both translate.
-- [ ] Fast and Fluent both translate; Fluent with Apple Intelligence off still gives English.
+- [ ] Fast and Fluent both translate; switching retranslates what is on screen; Fluent with Apple Intelligence off still gives English.
+- [ ] Largest Dynamic Type and dark mode: the sheet's rows and the readiness text wrap without clipping.
 
 ### Word lookup coordination (not installed)
 The lookup rules now run in Core; touch geometry and sheet presentation stay in the app. Host tests cover delayed taps, dismissal, suspension and chapter changes, shared segmentation, and previous/next after cache eviction. A device build still needs these checks:

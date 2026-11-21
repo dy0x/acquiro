@@ -337,7 +337,7 @@ private struct ThemeSwatch: View {
     }
 }
 
-private struct SizeStepper: View {
+struct SizeStepper: View {
     let title: String
     @Binding var size: TextSize
 
@@ -369,7 +369,7 @@ private struct FontOption: View {
 }
 
 /// mā má mǎ mà ma in the tone colours, matching the Flutter settings sheet.
-private struct ToneSamples: View {
+struct ToneSamples: View {
     let dark: Bool
 
     var body: some View {
