@@ -1,12 +1,12 @@
 import SettingsKit
 import SwiftUI
 
-/// The top-level sections. `AppShell`'s `TabView` sets the order: Bible, Search, More, as
-/// in Flutter. Listen joins in a later milestone, before More: add a case here and a `Tab`
-/// in `AppShell`. `AppModel.tab` holds the selection.
+/// The top-level sections in Flutter order: Bible, Search, Listen, More.
+/// `AppModel.tab` holds the selection.
 enum AppTab: Hashable {
     case bible
     case search
+    case listen
     case more
 }
 
@@ -23,6 +23,9 @@ struct AppShell: View {
             // An ordinary tab, not the search role: that role pins the tab after More.
             Tab("Search", systemImage: "magnifyingglass", value: AppTab.search) {
                 SearchTab()
+            }
+            Tab("Listen", systemImage: "ear", value: AppTab.listen) {
+                ListenTab()
             }
             Tab("More", systemImage: "ellipsis", value: AppTab.more) {
                 MoreTab()
