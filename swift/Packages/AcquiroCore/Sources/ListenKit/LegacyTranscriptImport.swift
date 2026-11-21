@@ -63,6 +63,10 @@ extension TranscriptStore {
 
         var imported = Self.readImportedIDs(in: directory)
         var manifestChanged = false
+        var finished = false
+        // A throw mid-loop (disk full) must still record what was copied, or a session the
+        // owner deletes before the next launch would be copied back.
+        defer { if !finished && manifestChanged { try? Self.writeImportedIDs(imported, in: directory) } }
         let urls = try fileManager.contentsOfDirectory(at: legacyDirectory, includingPropertiesForKeys: nil)
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
@@ -92,6 +96,7 @@ extension TranscriptStore {
                 report.closedAsInterrupted += 1
             }
         }
+        finished = true
         if manifestChanged { try Self.writeImportedIDs(imported, in: directory) }
         return report
     }
