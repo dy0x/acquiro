@@ -1,0 +1,137 @@
+import Foundation
+
+/// One piece of recognized speech. The JSON keys are the ones the Flutter app's native plugin
+/// wrote (`id`, `text`, `startMs`, `endMs`, `isFinal`), so saved files read both ways.
+///
+/// The recognizer only reports a range that starts at or after zero and ends no earlier than
+/// it starts, and the plugin rejects anything else, so a segment cannot hold one.
+public struct TranscriptSegment: Equatable, Codable, Sendable {
+    /// Opaque. The plugin writes `<session UUID>:<startMs>`; chunks derived from a segment
+    /// append `/<offset>` (see `TranscriptChunks`).
+    public let id: String
+    public let text: String
+    public let startMs: Int
+    public let endMs: Int
+    /// Provisional text may still change and is never saved.
+    public let isFinal: Bool
+
+    public init?(id: String, text: String, startMs: Int, endMs: Int, isFinal: Bool) {
+        guard startMs >= 0, endMs >= startMs else { return nil }
+        self.id = id
+        self.text = text
+        self.startMs = startMs
+        self.endMs = endMs
+        self.isFinal = isFinal
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let id = try container.decode(String.self, forKey: .id)
+        let text = try container.decode(String.self, forKey: .text)
+        let startMs = try container.decode(Int.self, forKey: .startMs)
+        let endMs = try container.decode(Int.self, forKey: .endMs)
+        let isFinal = try container.decode(Bool.self, forKey: .isFinal)
+        guard let segment = Self(id: id, text: text, startMs: startMs, endMs: endMs, isFinal: isFinal) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Segment range \(startMs)–\(endMs) ms is not valid."))
+        }
+        self = segment
+    }
+}
+
+/// A listening session. Codable in exactly the shape the Flutter app saved: `startedAt` and
+/// `endedAt` are ISO 8601 strings in UTC (`2026-10-03T10:00:00Z`, whole seconds), and an
+/// unfinished session has no `endedAt` key.
+///
+/// Reading is as forgiving as Dart's `TranscriptSession.fromMap`: a missing `segments` is
+/// empty and a missing `interrupted` is false. Dates with fractional seconds or an offset
+/// also read. Writing is as strict as the plugin's encoder.
+public struct TranscriptSession: Equatable, Codable, Sendable {
+    /// The file name of a saved session is this UUID, so an id that is not one cannot exist.
+    public let id: UUID
+    public let title: String
+    public let locale: TranscriptLocale
+    public let startedAt: Date
+    public private(set) var endedAt: Date?
+    public private(set) var segments: [TranscriptSegment]
+    public private(set) var interrupted: Bool
+
+    public init(id: UUID, title: String, locale: TranscriptLocale, startedAt: Date,
+                endedAt: Date? = nil, segments: [TranscriptSegment] = [], interrupted: Bool = false) {
+        self.id = id
+        self.title = title
+        self.locale = locale
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.segments = segments
+        self.interrupted = interrupted
+    }
+
+    /// Final segments' text, one per line, as Copy puts it on the clipboard.
+    public var plainText: String {
+        segments.filter(\.isFinal).map(\.text).joined(separator: "\n")
+    }
+
+    /// The final segments, which are the ones that count as passages and the only ones saved.
+    public var finalSegments: [TranscriptSegment] { segments.filter(\.isFinal) }
+
+    /// Adds a segment, or replaces the provisional one with the same id. A final segment is
+    /// never replaced: the session comes back unchanged. Segments stay in start order, and
+    /// equal starts keep the order they arrived in (Dart's sort has no such guarantee).
+    public func withSegment(_ segment: TranscriptSegment) -> TranscriptSession {
+        var updated = segments
+        if let index = updated.firstIndex(where: { $0.id == segment.id }) {
+            if updated[index].isFinal { return self }
+            updated[index] = segment
+        } else {
+            updated.append(segment)
+        }
+        updated.sort { $0.startMs < $1.startMs }
+        var result = self
+        result.segments = updated
+        return result
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, locale, startedAt, endedAt, segments, interrupted
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rawID = try container.decode(String.self, forKey: .id)
+        guard let id = UUID(uuidString: rawID) else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: container, debugDescription: "Session id is not a UUID.")
+        }
+        self.id = id
+        title = try container.decode(String.self, forKey: .title)
+        locale = try container.decode(TranscriptLocale.self, forKey: .locale)
+        startedAt = try Self.date(container, .startedAt, try container.decode(String.self, forKey: .startedAt))
+        endedAt = try container.decodeIfPresent(String.self, forKey: .endedAt)
+            .map { try Self.date(container, .endedAt, $0) }
+        segments = try container.decodeIfPresent([TranscriptSegment].self, forKey: .segments) ?? []
+        interrupted = try container.decodeIfPresent(Bool.self, forKey: .interrupted) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id.uuidString, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(locale, forKey: .locale)
+        try container.encode(startedAt.formatted(Self.writeStyle), forKey: .startedAt)
+        try container.encodeIfPresent(endedAt.map { $0.formatted(Self.writeStyle) }, forKey: .endedAt)
+        try container.encode(segments, forKey: .segments)
+        try container.encode(interrupted, forKey: .interrupted)
+    }
+
+    private static let writeStyle = Date.ISO8601FormatStyle()
+    private static let readStyles = [
+        Date.ISO8601FormatStyle(),
+        Date.ISO8601FormatStyle(includingFractionalSeconds: true),
+    ]
+
+    private static func date(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys, _ text: String) throws -> Date {
+        for style in readStyles {
+            if let date = try? Date(text, strategy: style) { return date }
+        }
+        throw DecodingError.dataCorruptedError(forKey: key, in: container, debugDescription: "Not an ISO 8601 date: \(text)")
+    }
+}
