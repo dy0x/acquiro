@@ -56,7 +56,14 @@ actor AppleTranslator: Translator {
             throw CancellationError()
         } catch {
             sessions[key] = nil
-            if TranslationError.notInstalled ~= error { throw TranslatorError.downloadRequired }
+            if TranslationError.notInstalled ~= error {
+                // The framework said "not installed" while the language check says installed (seen
+                // at gate 5 beside a "ready offline" row): do not tell the reader to download.
+                if (try? await resourceStatus(for: source)) == .installed {
+                    throw TranslatorError.failed("Translation could not start. It will try again.")
+                }
+                throw TranslatorError.downloadRequired
+            }
             throw TranslatorError.failed(error.localizedDescription)
         }
     }

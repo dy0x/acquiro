@@ -120,14 +120,17 @@ public enum SentenceBreakdown {
         return nil
     }
 
-    /// `[;；]\s*(?=Label:)` becomes a line break, so inline labels each get their own line.
+    /// `[;；,，]\s*(?=Label:)` becomes a line break, so inline labels each get their own line. The
+    /// comma is not in Flutter's rule: the on-device model answers `Phrase:…, Meaning:…, Grammar:…`
+    /// on one line, which Flutter would show as raw text. A comma before a label name and a colon
+    /// is never part of a phrase.
     private static func splitInlineLabels(_ units: Units) -> Units {
         var result = Units()
         result.reserveCapacity(units.count)
         var index = 0
         while index < units.count {
             let unit = units[index]
-            if unit == 0x3B || unit == 0xFF1B {
+            if unit == 0x3B || unit == 0xFF1B || unit == 0x2C || unit == 0xFF0C {
                 let next = Dart.regexWhitespaceEnd(units, from: index + 1)
                 if labelAt(next, in: units) != nil {
                     result.append(0x0A)
