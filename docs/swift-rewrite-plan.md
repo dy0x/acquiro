@@ -115,7 +115,7 @@ Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](
 | 52 listen-tab-ui | UI. The Listen tab before More: start, pause, stop, locale menu, preparing and errors, the live transcript with following and Return to live. Implemented with issue #69. | #69 |
 | 53 transcript-lookup | UI. Tap and hold lookup on transcript words; the selection gets a transcript source (no Save verse, "spoken Mandarin" for AI). `WordSource` and `AISelection(_:)` in LookupKit; the AI context is the passage the word is in. Implemented with issue #72. | #84 |
 | 54 recording-bar | UI. A tab bar accessory while recording elsewhere: status, Return to transcript, Stop (`RecordingBar` in ListenKit). Implemented with issue #70. | #70 |
-| 55 saved-transcripts-ui | UI. Saved transcripts list and screen with Copy and Delete. | planned |
+| 55 saved-transcripts-ui | UI. Saved Transcripts (list button in the Listen toolbar): saved sessions newest first with date, length, passages and an Interrupted label, the active session hidden; open one to read it with word lookup, Copy, Delete with confirmation (swipe or toolbar), Retry on load failure. Rows, delete availability and copy text in `SavedTranscripts` (ListenKit), tested. Implemented with issue #71. | #87 |
 | 56 translation-core | Logic. On-device Chinese–English translation queue and cache over Apple's Translation framework, Fast and Fluent. | planned |
 | 57 transcript-settings-ui | UI. Transcript settings sheet, translation download, the English line under each passage. | planned |
 | 58 gate-5 | Install and the group E device checks in [swift-pending-checks.md](swift-pending-checks.md). Left open for the owner. | planned |

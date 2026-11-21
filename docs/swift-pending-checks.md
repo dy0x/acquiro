@@ -113,6 +113,19 @@ Nothing here has been seen on a screen. Needs the Listen tab working with real s
 - [ ] Back in the Bible tab, word lookup, Save verse and the arrows work as before, and the transcript's sheet never appears there (or the reader's on Listen).
 - [ ] Dark mode and a reader theme: the word mark, pinyin and tone colours are readable on the Listen screen.
 
+### Saved transcripts (slice 55, branch `swift-rewrite/55-saved-transcripts`)
+Nothing here has been seen on a screen.
+- [ ] Listen → the list button at the top right opens Saved Transcripts. With nothing saved it says "Your transcripts will appear here after listening."
+- [ ] After two sessions, the newest is at the top. Each row shows the title, date and time, length (for example "12 min") and passage count.
+- [ ] A session cut short (a phone call, or force quit while listening, then reopen the app) is listed with an orange "Interrupted" label and keeps the text captured before it stopped.
+- [ ] While recording, the session being recorded is not in the list. After Stop and save, going back to the list shows it.
+- [ ] Tap a row: the transcript opens with timestamps, and tapping or holding a word looks it up as on the live screen. Going back closes any open definition.
+- [ ] Copy (top right): the icon turns into a checkmark briefly, with a light tap, and pasting in Notes gives the text, one passage per line, without timestamps.
+- [ ] Delete in the opened transcript: "Delete transcript?" asks first; Cancel keeps it, Delete removes it and goes back to the list.
+- [ ] Swipe left on a row, tap Delete: the same question; after Delete the row is gone and stays gone after relaunching the app.
+- [ ] Pull down on the list to refresh it.
+- [ ] Dark mode and the largest text size: rows wrap rather than cut off, and the Interrupted label is readable.
+
 ### Still to try
 - [ ] Examples tool on several words with Apple on-device: it should answer the first time (it failed once, then worked). Slice 41 changes this.
 - [ ] The Characters tab: the owner found a problem with a character while stepping through words (the 有 in 要有: slice 45 fixes it). Say if any other character looks wrong.

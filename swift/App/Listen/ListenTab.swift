@@ -48,11 +48,21 @@ struct ListenTab: View {
                 }
             }
             .navigationTitle("Listen")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: ListenRoute.savedTranscripts) {
+                        Label("Saved Transcripts", systemImage: "list.bullet")
+                    }
+                    .accessibilityIdentifier("listen.saved")
+                }
+            }
+            .navigationDestination(for: ListenRoute.self) { $0.destination }
             .task { await app.listen.load() }
             // Holding a transcript word: the reader's floating card, over the transcript.
             .overlay { WordPeekLayer(lookup: app.lookup, bottomReserve: 0) }
-            .definitionSheet(app.lookup, host: .transcript)
         }
+        // On the stack, so a saved transcript pushed onto it gets the sheet too.
+        .definitionSheet(app.lookup, host: .transcript)
     }
 
     @ViewBuilder private func controls(_ panel: ListenPanel) -> some View {
@@ -107,7 +117,7 @@ struct ListenTab: View {
     }
 }
 
-private struct LiveTranscriptView: View {
+struct LiveTranscriptView: View {
     let session: TranscriptSession
     let isLive: Bool
     @Environment(AppModel.self) private var app
