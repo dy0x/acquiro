@@ -7,6 +7,23 @@ import SettingsKit
 /// the on-device provider fails the way a missing plugin fails in Flutter.
 public protocol AIOnDeviceGenerating: Sendable {
     func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String
+    /// A structured image plan: exactly one JSON field `query`, a string or null.
+    /// Apple uses guided generation so model formatting cannot turn a valid plan into a failure.
+    func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String
+    /// A structured yes or no: would the pictures found by the image search in `prompt` show
+    /// the dictionary meaning in it. Only asked about a phrase that does not repeat the meaning's words.
+    func confirmImageQuery(prompt: String, locale: String) async throws -> Bool
+}
+
+extension AIOnDeviceGenerating {
+    /// Text-only generators can keep the strict JSON prompt/validation contract.
+    public func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        try await generate(prompt: prompt, locale: locale, maxTokens: maxTokens)
+    }
+
+    /// Without structured output there is no reliable yes or no, so a phrase that does not
+    /// repeat the meaning's words is not searched.
+    public func confirmImageQuery(prompt: String, locale: String) async throws -> Bool { false }
 }
 
 /// Asks a model about a word. Port of Flutter's `AiService.run`.

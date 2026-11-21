@@ -6,6 +6,19 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Images in word lookup (issue #79, branch `swift-rewrite/61-word-images`)
+More → AI API with AI Powered features on, then the Images section in the definition sheet. Planning, search, fallback and parsing are tested on the Mac, and the providers were tried live from the Mac ([swift-images.md](swift-images.md)). Owner iPhone feedback (2026-11-21): pictures load, opening and zoom work, and appearance looks good in the shown dark theme. The 羊 screenshot shows relevant sheep pictures using the dictionary fallback; 神 shows "No picture search for this meaning". A live Mac reproduction captured Markdown-fenced JSON rejected by strict planning; guided generation now passes the same host probe and an idle-phone integration check: three fresh 神 plans and one 羊 plan, with no dictionary fallback. These checked response formatting, not meaning: the owner subsequently saw wrong craft/jewellery results for 神 from "hand-making". The primary dictionary `God` sense now anchors to `Christian God`; the same public lookup returned Christian devotional imagery in a live Mac inspection. The updated device check reads the bundled dictionary and requires the exact query; the checks below remain. Source opening, offline recovery, forced provider fallback and other themes remain unconfirmed.
+- [ ] Relevance pass of 2026-11-22 evening (host proof only, the phone was locked): open Images for 失, 丧生, 接待 and 十字架 in Matthew 10:38–40, 爱, 恩典 and 赦免, and a name such as 大卫 or 彼得. Expected: 失 says "No useful picture"; 丧生 shows a person dying, not charts or dice; names show biblical paintings, not lettering; no picture of wedding favours, rainbow flags or phones. The device integration check `testRealPlannerKeepsMatthewTenSelectionsOnTheirMeaning` now also rejects "life lost" and records the yes-or-no answers; it has not been run on the phone since this change.
+- [ ] Force Bing search to fail (a debug transport or blocked Bing host), then open a concrete word: Wikipedia or Wikimedia Commons pictures appear, and View source opens the matching source page with its licence.
+- [ ] Open a result whose full original fails while its thumbnail succeeds: the viewer keeps the thumbnail, says the original could not load, offers Retry and still opens View source.
+- [ ] Tap 羊, 羔羊, 牧人, 无花果, 橄榄, 饼, 灯, 十字架, 圣殿, 旷野, 方舟, 葡萄园, 鸽子, 荆棘, 神, 义 and a name such as 罗得 or 耶路撒冷, and open Images for each. Note the "Pictures for …" line and whether the pictures fit the verse; say which words gave poor pictures.
+- [ ] Thumbnails appear within a few seconds, the site name sits under each, and the grid scrolls smoothly with the sheet at both heights.
+- [ ] Tap a picture: it opens large; pinch and double-tap zoom and pan; Done and a swipe down close it. View source opens the page in a Safari sheet; Done returns to the picture.
+- [ ] Turn on Airplane Mode and open Images on a new word: the offline message with Retry. Turn it off and press Retry: pictures load.
+- [ ] With Apple Intelligence off (or on a phone without it), tap 羊 (plain meaning: pictures "from the dictionary meaning") and 罗得 (qualified: the "No picture search" message with the reason).
+- [ ] Step with previous and next while Images is open: each word gets its own pictures and an old word's never shows. Switch to AI and back: no long wait the second time.
+- [ ] Light, Sepia, Dark and Black pages and a large text size: the caption, site names, messages and buttons read clearly.
+
 ### Paragraph layout (slice 59, branch `swift-rewrite/59-paragraph-reading`, issue #75)
 Reader settings → Layout picks Verse or Paragraph. Block cutting and offsets are tested over every CUV chapter; nothing has been seen on a screen.
 - [ ] Switch to Paragraph: Genesis 1 reads as running text in a few blocks, with small raised verse numbers that do not end a line apart from their verse. Say if the block breaks feel wrong.
@@ -30,7 +43,7 @@ The lookup rules now run in Core; touch geometry and sheet presentation stay in 
 The phone has the gate 5 build from commit `4e6088c` (everything below, installed as Acquiro Dev; the TestFlight app is untouched).
 
 ### Built from the owner's round 1, to try on the phone
-Every fix from round 1 is built and installed. The sections below say what to look at. Owner decisions open: whether KJV readers should also get the three verses CUV and KJV number differently (Mark 9:44, 9:46, Romans 16:24 show mismatched English in the KJV today); Images (group D) yes or no.
+Every fix from round 1 is built and installed. The sections below say what to look at. Owner decisions open: whether KJV readers should also get the three verses CUV and KJV number differently (Mark 9:44, 9:46, Romans 16:24 show mismatched English in the KJV today). Images was decided by issue #79 (Bing first, then Wikipedia and Wikimedia).
 
 ### Pastel selection wash (slice 46, branch `swift-rewrite/46-pastel-wash`)
 With a pastel accent on Light and Sepia, the selected word and selected chapter are washed with the pastel itself (0.4 on Light, 0.7 on Sepia) instead of a faint deepened shade. Contrast is tested; nothing has been seen on a screen.

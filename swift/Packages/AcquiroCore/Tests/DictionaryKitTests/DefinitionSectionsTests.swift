@@ -14,11 +14,12 @@ private enum Section: Hashable, Sendable { case meaning, characters, ai }
     #expect(!SectionState(available: DefinitionSection.available(isChinese: false, aiEnabled: false)).showsPicker)
 }
 
-/// Flutter adds the AI chip last, and only for the AI Powered switch; with it on, even a
-/// selection with no Characters section gets the picker.
-@Test func theAIPoweredSwitchAloneAddsAIAsTheLastSection() {
-    #expect(DefinitionSection.available(isChinese: true, aiEnabled: true) == [.meaning, .characters, .ai])
-    #expect(DefinitionSection.available(isChinese: false, aiEnabled: true) == [.meaning, .ai])
+/// Flutter adds the Images and AI chips last, and only for the AI Powered switch; with it on,
+/// even a selection with no Characters section gets the picker.
+@Test func theAIPoweredSwitchAloneAddsImagesThenAIAsTheLastSections() {
+    #expect(DefinitionSection.available(isChinese: true, aiEnabled: true) == [.meaning, .characters, .images, .ai])
+    #expect(DefinitionSection.available(isChinese: false, aiEnabled: true) == [.meaning, .images, .ai])
+    #expect(DefinitionSection.images.title == "Images")
     #expect(SectionState(available: DefinitionSection.available(isChinese: false, aiEnabled: true)).showsPicker)
     #expect(DefinitionSection.ai.title == "AI")
 }

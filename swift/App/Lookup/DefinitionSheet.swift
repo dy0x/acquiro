@@ -67,7 +67,7 @@ private struct DefinitionSheetPresenter: ViewModifier {
 /// The selected word: characters in copybook squares, the reading, frequency, numbered
 /// meanings, other readings, the verse it came from with Save verse (or the transcript
 /// passage, which has no Save verse and no word stepping), and links to other
-/// dictionaries, the Characters section and, with AI Powered features on, the AI section,
+/// dictionaries, the Characters section and, with AI Powered features on, the Images and AI sections,
 /// with a pronounce button beside the reading. Mirrors the Flutter definition panel. The
 /// section picker appears once there are two sections.
 struct DefinitionSheet: View {
@@ -231,6 +231,7 @@ struct DefinitionSheet: View {
         switch lookup.sections.active {
         case .meaning: meaning(selection)
         case .characters: CharactersSection(selection: selection, lookup: lookup)
+        case .images: ImagesSection(selection: selection, lookup: lookup)
         case .ai: AISection(selection: selection, lookup: lookup)
         }
     }
