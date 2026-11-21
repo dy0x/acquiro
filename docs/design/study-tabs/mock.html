@@ -45,7 +45,7 @@ svg.i { width: 1em; height: 1em; display: block; fill: none; stroke: currentColo
 
 /* study tab strip */
 .strip { position: absolute; top: 108px; left: 0; right: 0; height: 44px; display: flex; gap: 8px; padding: 0 16px; z-index: 20; align-items: center; }
-.chip { height: 36px; border-radius: 18px; display: flex; align-items: center; gap: 6px; padding: 0 14px; white-space: nowrap; color: var(--text);
+.chip { flex-shrink: 0; height: 36px; border-radius: 18px; display: flex; align-items: center; gap: 6px; padding: 0 14px; white-space: nowrap; color: var(--text);
   font: 600 15px/1 "Noto Serif SC", serif; }
 .chip .n { font-family: -apple-system, system-ui; font-variant-numeric: tabular-nums; font-weight: 600; }
 .chip .ic { font-size: 15px; color: var(--muted); }
@@ -187,13 +187,13 @@ const psalm = [
 const S = {
   light: { theme: 'light', accent: '#16676F', wash: '#16676F', washpct: '12%', pinyin: true,
     passage: ['约翰福音', 'John', 3], verses: john, tab: 'bible',
-    chips: [['main', '创', 12], ['tab', '约', 3, true], ['tab', '罗', 8], ['tab', '诗', 23]] },
+    chips: [['main', '创', 12], ['tab', '约', 3, true], ['tab', '罗', 8], ['tab', '诗', 23], ['tab', '赛', 53], ['tab', '太', 5]] },
   sepia: { theme: 'sepia', accent: '#7C3F20', wash: '#7C3F20', washpct: '12%', pinyin: false,
     passage: ['诗篇', 'Psalms', 23], verses: psalm, sheet: true,
     chips: [['main', '', 0, false, true], ['tab', '约', 3], ['tab', '罗', 8], ['tab', '诗', 23, true], ['tab', '赛', 53]] },
   limit: { theme: 'dark', accent: '#D6A2C8', wash: '#D6A2C8', washpct: '22%', pinyin: false,
     passage: ['约翰福音', 'John', 3], verses: john, menu: true,
-    chips: [['main', '', 0, true, true], ['tab', '约', 3], ['tab', '罗', 8], ['tab', '诗', 23], ['tab', '赛', 53]] },
+    chips: [['main', '', 0, true, true], ['tab', '太', 5], ['tab', '罗', 8], ['tab', '诗', 23], ['tab', '赛', 53], ['tab', '可', 1], ['tab', '路', 24], ['tab', '来', 11], ['tab', '创', 22]] },
   large: { theme: 'light', accent: '#0C69BB', wash: '#0C69BB', washpct: '12%', pinyin: false, large: true,
     passage: ['约翰福音', '', 3], verses: john.slice(0, 2), bigmenu: true },
   undo: { theme: 'dark', accent: '#7CC6CC', wash: '#7CC6CC', washpct: '22%', pinyin: true,
@@ -268,14 +268,18 @@ function sheet() {
 
 function limitMenu() {
   return `<div class="veil"></div>
-  <div class="preview"><div class="ref">约翰福音 3:16</div><div class="txt">神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不至灭亡，反得永生。</div></div>
-  <div class="menu glass" style="background:color-mix(in srgb, var(--sheet) 82%, transparent)">
+  <div class="preview" style="top:120px"><div class="ref">约翰福音 3:16</div><div class="txt">神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不至灭亡，反得永生。</div></div>
+  <div class="menu glass" style="top:274px;background:color-mix(in srgb, var(--sheet) 82%, transparent)">
     <div class="hd">${ic('pin')}<span>Pin as Tab</span></div>
-    <div class="sub">Four tabs are pinned. Choose one to replace with 约翰福音 3:16.</div>
-    <div class="it"><span><span class="zh">约翰福音 3</span></span>${ic('pin')}</div>
+    <div class="sub">Eight tabs are pinned. Choose one to replace with 约翰福音 3:16.</div>
+    <div class="it"><span><span class="zh">马太福音 5</span></span>${ic('pin')}</div>
     <div class="it"><span><span class="zh">罗马书 8</span></span>${ic('pin')}</div>
     <div class="it"><span><span class="zh">诗篇 23</span></span>${ic('pin')}</div>
     <div class="it"><span><span class="zh">以赛亚书 53</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">马可福音 1</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">路加福音 24</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">希伯来书 11</span></span>${ic('pin')}</div>
+    <div class="it"><span><span class="zh">创世记 22</span></span>${ic('pin')}</div>
   </div>`;
 }
 
