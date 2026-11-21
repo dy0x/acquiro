@@ -42,17 +42,26 @@ private let phone = CGRect(x: 0, y: 59, width: 393, height: 852 - 59 - 34)
     #expect(placement.frame.minY == 28)
 }
 
-@Test func cardTallerThanEitherSideTakesTheRoomierSideShortened() {
-    // 400 points tall: neither side of a finger in the middle has 220 points to spare.
-    let short = CGRect(x: 0, y: 0, width: 393, height: 400)
+@Test func cardTallerThanEitherSideIsShortenedAboveUnlessTooLittleRoom() {
+    // 300 points tall: neither side of the finger has 220 points to spare.
+    let short = CGRect(x: 0, y: 0, width: 393, height: 300)
     let high = PeekCardPlacement(touch: CGPoint(x: 196, y: 220), in: short)
     #expect(high.isAbove)
     #expect(high.frame.height == CGFloat(220 - 16 - 8))
     #expect(high.frame.maxY == CGFloat(220 - 16))
-    let low = PeekCardPlacement(touch: CGPoint(x: 196, y: 180), in: short)
+    let low = PeekCardPlacement(touch: CGPoint(x: 196, y: 100), in: short)
     #expect(!low.isAbove)
-    #expect(low.frame.minY == 196)
-    #expect(low.frame.maxY == CGFloat(400 - 8))
+    #expect(low.frame.minY == 116)
+    #expect(low.frame.maxY == CGFloat(300 - 8))
+}
+
+@Test func prefersAShortenedCardAboveToOneUnderTheThumb() {
+    // A word a few lines down the page: 130 points above the finger, a full card below.
+    // The hand comes from below, so the card goes above, shortened, clear of the thumb.
+    let placement = PeekCardPlacement(touch: CGPoint(x: 196, y: 59 + 8 + 16 + 130), in: phone)
+    #expect(placement.isAbove)
+    #expect(placement.frame.height == 130)
+    #expect(placement.frame.maxY == CGFloat(59 + 8 + 130))
 }
 
 @Test func keepsAMinimumHeightAndStaysInsideTheArea() {
