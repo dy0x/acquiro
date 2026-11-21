@@ -122,11 +122,11 @@ struct ReaderView: View {
     ) -> some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 6) { label() }
-            .foregroundStyle(.tint)
-            .padding(.leading, leadingPadding)
-            .padding(.trailing, trailingPadding)
-            .frame(minHeight: 44)
-            .contentShape(.rect)
+                .foregroundStyle(.tint)
+                .padding(.leading, leadingPadding)
+                .padding(.trailing, trailingPadding)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
