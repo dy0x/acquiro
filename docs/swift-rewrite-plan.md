@@ -103,7 +103,24 @@ Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md
 
 Not built from the word panel: slow playback (declined), example sentences (Flutter has none offline; "verses with this word" is an optional offline answer, not started).
 
-Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Other languages (Greek, Latin), Listen and the rest of More stay as listed above.
+Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](swift-listen.md). Logic slices: Claude Sonnet 5.5 at high effort; UI slices: Claude Opus 5.5 at medium effort. Flutter has no Bible or chapter audio, so this group is live transcription; word audio was done in group B.
+
+| Slice | Content | PR |
+| --- | --- | --- |
+| 47 listen-research | Inventory of Flutter's Listen, transcription and translation, privacy facts and this slice list. Documentation only. | this PR |
+| 48 listen-model | Logic. `ListenKit`: transcript session and segment in Flutter's JSON shape, status labels, passage splitting ported from `transcript_chunks.dart`; setters for the six transcript settings. | planned |
+| 49 listen-store | Logic. `TranscriptStore` in its own `Application Support/Listen` folder, final text only, unfinished sessions marked interrupted; a one-time copy of legacy Flutter transcripts, originals untouched. | planned |
+| 50 listen-session | Logic. The recording state machine over a `SpeechEngine` protocol with a fake: prepare, start, pause, resume, stop with timeout, failure, result merging, interruptions. | planned |
+| 51 speech-adapter | Logic. `SpeechAnalyzer`/`SpeechTranscriber` engine, model download, microphone permission, one audio-session coordinator shared with word audio; microphone usage text and background audio in `project.yml`. | planned |
+| 52 listen-tab-ui | UI. The Listen tab before More: start, pause, stop, locale menu, preparing and errors, the live transcript with following and Return to live. | planned |
+| 53 transcript-lookup | UI. Tap and hold lookup on transcript words; the selection gets a transcript source (no Save verse, "spoken Mandarin" for AI). | planned |
+| 54 recording-bar | UI. A tab bar accessory while recording elsewhere: status, Return to transcript, Stop. | planned |
+| 55 saved-transcripts-ui | UI. Saved transcripts list and screen with Copy and Delete. | planned |
+| 56 translation-core | Logic. On-device Chinese–English translation queue and cache over Apple's Translation framework, Fast and Fluent. | planned |
+| 57 transcript-settings-ui | UI. Transcript settings sheet, translation download, the English line under each passage. | planned |
+| 58 gate-5 | Install and the group E device checks in [swift-pending-checks.md](swift-pending-checks.md). Left open for the owner. | planned |
+
+Later groups (proposed, not started): group C, AI tools in the panel (text parsers, provider core, Apple on-device model, AI settings, panel UI, gate); group D, images (search core, UI, gate), to be dropped if the owner does not use Images. Listen is group E above. Other languages (Greek, Latin) and the rest of More stay as listed above.
 
 ### Before any release
 
