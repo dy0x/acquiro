@@ -6,27 +6,17 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-### Transcript settings and translation (slices 56 and 57, branch `swift-rewrite/57-transcript-settings`, not installed)
-Host tests cover the queue, readiness, the settings model and the English line's states.
+### Listen (group E, slices 51–57)
+All Listen checks (transcription, recording while reading, transcript lookup, saved transcripts, translation, interruptions, long recordings) are in one list: [swift-gate-5.md](swift-gate-5.md).
 
-- [ ] Listen toolbar → Transcript Settings opens at half height with the transcript still visible; Done closes it. The same button is on a saved transcript.
-- [ ] Chinese and English size, Tone colouring and Pinyin change the transcript behind the sheet at once and are kept after a relaunch.
-- [ ] Before setup the row says "Chinese–English download required." with Download Chinese–English. Download shows Apple's prompt; accepting it reads "ready offline" and turns English translation on; passages already on screen translate without restarting the app.
-- [ ] Cancelling Apple's prompt reads "Setup cancelled…" with Retry setup, and English translation stays off. Closing the sheet during the prompt leaves no spinner when it is reopened.
-- [ ] English translation on before setup: each passage shows the quiet "Download Chinese–English in Transcript settings…" line, not a crash or a blank.
-- [ ] While speaking: provisional passages show "Translating…" once, then English that updates in place as the recognizer revises them, without flashing back to "Translating…". Saved transcripts show English too.
-- [ ] Airplane mode after setup: Simplified (zh-CN) and Traditional (zh-TW) passages both translate.
-- [ ] Fast and Fluent both translate; switching retranslates what is on screen; Fluent with Apple Intelligence off still gives English.
-- [ ] Largest Dynamic Type and dark mode: the sheet's rows and the readiness text wrap without clipping.
-
-### Word lookup coordination (not installed)
+### Word lookup coordination (installed with gate 5)
 The lookup rules now run in Core; touch geometry and sheet presentation stay in the app. Host tests cover delayed taps, dismissal, suspension and chapter changes, shared segmentation, and previous/next after cache eviction. A device build still needs these checks:
 - [ ] Tap words near punctuation and at line breaks: the same word is selected as before, with its highlight, definition and pinyin.
 - [ ] Rapidly tap another word, close the sheet (button and swipe), or change chapter while lookup is loading: an old definition never reopens or replaces the current one.
 - [ ] Previous/next crosses verses, skips unknown words, and scrolls the destination clear of the sheet; switching words keeps the chosen section, while reopening starts on Meaning.
 - [ ] VoiceOver word lookup, hold-to-peek and opening Reader settings while a definition is visible still behave as before.
 
-The phone has the build from commit `cd171f0` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). The install's launch step failed because the phone was locked; open the app by hand.
+The phone has the gate 5 build from commit `4e6088c` (everything below, installed as Acquiro Dev; the TestFlight app is untouched).
 
 ### Built from the owner's round 1, to try on the phone
 Every fix from round 1 is built and installed. The sections below say what to look at. Owner decisions open: whether KJV readers should also get the three verses CUV and KJV number differently (Mark 9:44, 9:46, Romans 16:24 show mismatched English in the KJV today); Images (group D) yes or no.
@@ -113,31 +103,6 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 - [ ] Examples works the first time over several words (神, 天, 地, 光, 爱, 圣灵): note any word where "Could not generate example sentences." shows even after the automatic second try, and how long each takes.
 - [ ] A failed Examples shows "Could not generate example sentences." with a Retry button and no advice to switch tabs. Retry asks again and, when it works, shows the sentences. (Hard to cause on purpose: try many words in a row until one fails.)
 - [ ] Examples with a cloud provider and a throwaway key: a failure to parse shows Retry and does not ask again by itself (the provider's usage page shows one request per tap).
-
-### Look up words in Listen transcripts (slice 53, branch `swift-rewrite/53-transcript-lookup`)
-Nothing here has been seen on a screen. Needs the Listen tab working with real speech.
-- [ ] While listening, tap a Chinese word in the transcript: the definition sheet opens for that word, with "TRANSCRIPT · m:ss" above the passage and no Save verse button and no previous or next word arrows.
-- [ ] Hold a transcript word: the small dictionary popup shows and follows the finger across words, as in the reader. Lifting the finger does not open the sheet.
-- [ ] Tap a word in text that is still being revised (grey): it looks up, and the transcript keeps updating without losing the sheet.
-- [ ] Opening the sheet stops the transcript following new speech; "Return to live" closes the sheet and jumps to the newest text.
-- [ ] A word tapped low on the screen scrolls up so the sheet does not cover it.
-- [ ] AI section on a transcript word (Explain, Sentence): the answer talks about spoken Mandarin and uses only the tapped passage, not the whole session.
-- [ ] A stopped session (still on screen after Stop and save): tapping and holding words still work.
-- [ ] Back in the Bible tab, word lookup, Save verse and the arrows work as before, and the transcript's sheet never appears there (or the reader's on Listen).
-- [ ] Dark mode and a reader theme: the word mark, pinyin and tone colours are readable on the Listen screen.
-
-### Saved transcripts (slice 55, branch `swift-rewrite/55-saved-transcripts`)
-Nothing here has been seen on a screen.
-- [ ] Listen → the list button at the top right opens Saved Transcripts. With nothing saved it says "Your transcripts will appear here after listening."
-- [ ] After two sessions, the newest is at the top. Each row shows the title, date and time, length (for example "12 min") and passage count.
-- [ ] A session cut short (a phone call, or force quit while listening, then reopen the app) is listed with an orange "Interrupted" label and keeps the text captured before it stopped.
-- [ ] While recording, the session being recorded is not in the list. After Stop and save, going back to the list shows it.
-- [ ] Tap a row: the transcript opens with timestamps, and tapping or holding a word looks it up as on the live screen. Going back closes any open definition.
-- [ ] Copy (top right): the icon turns into a checkmark briefly, with a light tap, and pasting in Notes gives the text, one passage per line, without timestamps.
-- [ ] Delete in the opened transcript: "Delete transcript?" asks first; Cancel keeps it, Delete removes it and goes back to the list.
-- [ ] Swipe left on a row, tap Delete: the same question; after Delete the row is gone and stays gone after relaunching the app.
-- [ ] Pull down on the list to refresh it.
-- [ ] Dark mode and the largest text size: rows wrap rather than cut off, and the Interrupted label is readable.
 
 ### Still to try
 - [ ] Examples tool on several words with Apple on-device: it should answer the first time (it failed once, then worked). Slice 41 changes this.
