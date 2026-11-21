@@ -1,6 +1,7 @@
 import Foundation
 import SettingsKit
 import LibraryKit
+import BibleKit
 
 /// Reader fields by their Swift key, which is also the Flutter logical key.
 public enum ReaderField: String, CaseIterable, Codable, Sendable {
@@ -72,6 +73,7 @@ public enum SwiftStoreKeys {
     public static let extendedSettings = "settings.extended.v1"
     public static let savedVerses = "library.savedVerses.v1"
     public static let studyTabs = "library.studyTabs.v1"
+    public static let studyTabsV2 = "library.studyTabs.v2"
     public static let searchHistory = "library.searchHistory.v1"
     public static let migrationState = "migration.state.v1"
 }
@@ -101,5 +103,14 @@ public enum SwiftStoreKeys {
     public static func inMemory() -> Self {
         Self(reader: InMemoryReaderSettingsDestination(), extendedSettings: InMemoryExtendedSettingsStore(),
              savedVerses: InMemoryReferenceStore(), studyTabs: InMemoryReferenceStore(), searchHistory: InMemorySearchHistoryStore())
+    }
+}
+
+extension SeededStudyTabsStore {
+    public static func userDefaults(_ defaults: UserDefaults = .standard, bible: BibleKit.Bible) -> SeededStudyTabsStore {
+        SeededStudyTabsStore(
+            destination: UserDefaultsStudyTabsStore(key: SwiftStoreKeys.studyTabsV2, defaults: defaults),
+            legacy: UserDefaultsReferenceStore(key: SwiftStoreKeys.studyTabs, defaults: defaults),
+            bible: bible)
     }
 }
