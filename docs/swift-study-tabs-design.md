@@ -69,7 +69,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 
 - **Pinned tab reordering.** Hold and drag a pinned chip onto another pinned chip to move it there. The native drop proposal is Move, so the drag does not advertise copying with a green +. VoiceOver offers Move Left, Move Right and Close Tab actions. Reading is neither a drag source nor a drop target.
 - **Menu preview.** Shows the tab's reference and its top verse, as the verse menu's preview does.
-- **Reading hold menu.** Holding Reading retains Close All Tabs. Reading stays first.
+- **Reading hold menu.** Holding Reading offers Pin Current Chapter (using Reading's own place), or Go to Pinned Tab when already pinned and Replace Tab at the eight-tab limit. It retains Close All Tabs. Reading stays first.
 
 ## What a context remembers, and when
 
