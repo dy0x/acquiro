@@ -1,3 +1,4 @@
+import LookupKit
 import AIKit
 import DictionaryKit
 import LibraryKit

@@ -6,6 +6,13 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Word lookup coordination (not installed)
+The lookup rules now run in Core; touch geometry and sheet presentation stay in the app. Host tests cover delayed taps, dismissal, suspension and chapter changes, shared segmentation, and previous/next after cache eviction. A device build still needs these checks:
+- [ ] Tap words near punctuation and at line breaks: the same word is selected as before, with its highlight, definition and pinyin.
+- [ ] Rapidly tap another word, close the sheet (button and swipe), or change chapter while lookup is loading: an old definition never reopens or replaces the current one.
+- [ ] Previous/next crosses verses, skips unknown words, and scrolls the destination clear of the sheet; switching words keeps the chosen section, while reopening starts on Meaning.
+- [ ] VoiceOver word lookup, hold-to-peek and opening Reader settings while a definition is visible still behave as before.
+
 The phone has the build from commit `cd171f0` (everything below, installed as Acquiro Dev; the TestFlight app is untouched). The install's launch step failed because the phone was locked; open the app by hand.
 
 ### Built from the owner's round 1, to try on the phone

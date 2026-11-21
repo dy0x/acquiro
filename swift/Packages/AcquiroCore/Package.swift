@@ -8,6 +8,7 @@ let package = Package(
     name: "AcquiroCore",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
+        .library(name: "LookupKit", targets: ["LookupKit"]),
         .library(name: "ComponentsKit", targets: ["ComponentsKit"]),
         .library(name: "AboutKit", targets: ["AboutKit"]),
         .library(name: "CredentialsKit", targets: ["CredentialsKit"]),
@@ -22,6 +23,8 @@ let package = Package(
         .library(name: "ListenKit", targets: ["ListenKit"]),
     ],
     targets: [
+        .target(name: "LookupKit", dependencies: ["BibleKit", "DictionaryKit"]),
+        .testTarget(name: "LookupKitTests", dependencies: ["LookupKit", "BibleKit", "DictionaryKit"]),
         .target(name: "ComponentsKit"),
         .testTarget(name: "ComponentsKitTests", dependencies: ["ComponentsKit"], resources: [.copy("Fixtures")]),
         .target(name: "CredentialsKit"),
