@@ -88,3 +88,45 @@ private struct TabBibleParser: BibleParser {
     try persisted.save(seeded)
     #expect(try persisted.load() == seeded)
 }
+
+@Test func undoKeepsPlacesMovedSinceTheClose() throws {
+    var tabs = StudyTabs(reading: place(1))
+    tabs.pin(place(2)); tabs.pin(place(3)); tabs.pin(place(4))
+    let ids = tabs.tabs.map(\.id)
+    tabs.select(ids[0], saving: place(1, verse: 5))
+    let closingActive = tabs.close(ids[0])
+    let closedActive = try #require(closingActive)
+    // Back in Reading after the close; reading on, then undo.
+    tabs.updateActivePlace(place(1, verse: 9))
+    tabs.restore(closedActive)
+    #expect(tabs.active == ids[0] && tabs.reading == place(1, verse: 9))
+    #expect(tabs.tabs.map(\.id) == ids)
+
+    // Closing an inactive tab, then moving to another, must not pull the reader back.
+    let closingInactive = tabs.close(ids[2])
+    let closedInactive = try #require(closingInactive)
+    tabs.select(ids[1], saving: place(2, verse: 3))
+    tabs.updateActivePlace(place(3, verse: 7))
+    tabs.restore(closedInactive)
+    #expect(tabs.active == ids[1] && tabs.tabs[1].place == place(3, verse: 7))
+    #expect(tabs.tabs[0].place == place(2, verse: 3) && tabs.tabs[2].place == place(4))
+
+    // Undo of a replace puts the old place back.
+    let replacing = tabs.replace(ids[2], with: place(20))
+    let replaced = try #require(replacing)
+    tabs.restore(replaced)
+    #expect(tabs.tabs[2].place == place(4))
+}
+
+@Test func readingPlaceFollowsTheRememberedChapter() throws {
+    let remembered = try #require(ReadingPosition(bookAbbr: "John", chapter: 3))
+    #expect(StudyTabs().readingPlace(remembered: nil) == nil)
+    #expect(StudyTabs().readingPlace(remembered: remembered) == ReaderPlace(bookAbbr: "John", chapter: 3))
+    let same = ReaderPlace(bookAbbr: "John", chapter: 3, verse: 16, verseOffset: 0.4)
+    #expect(StudyTabs(reading: same).readingPlace(remembered: remembered) == same)
+    // Written elsewhere (the import): the remembered chapter wins, at verse 1.
+    #expect(StudyTabs(reading: place(9, verse: 4)).readingPlace(remembered: remembered) == ReaderPlace(bookAbbr: "John", chapter: 3))
+    let title = ReaderPlace(bookAbbr: "Rom", chapter: nil)
+    #expect(StudyTabs(reading: title).readingPlace(remembered: remembered) == title)
+    #expect(StudyTabs(reading: same).readingPlace(remembered: nil) == same)
+}

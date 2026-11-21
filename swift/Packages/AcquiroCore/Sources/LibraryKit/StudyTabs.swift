@@ -119,7 +119,35 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return undo
     }
 
-    public mutating func restore(_ undo: ClosedTabs) { self = undo.previous }
+    /// Puts back the closed or replaced tabs in their slots with their places. Places moved
+    /// since (Reading, and tabs the undo did not touch) keep where they are now, and the
+    /// active context goes back only if a closed tab was the active one.
+    public mutating func restore(_ undo: ClosedTabs) {
+        let touched = Set(undo.entries.map(\.tab.id))
+        var restored = undo.previous
+        restored.reading = reading ?? restored.reading
+        for tab in tabs where !touched.contains(tab.id) {
+            if let index = restored.tabs.firstIndex(where: { $0.id == tab.id }) { restored.tabs[index].place = tab.place }
+        }
+        if let previous = undo.previousActive, touched.contains(previous) {
+            restored.active = previous
+        } else {
+            restored.active = active.flatMap { id in restored.tabs.contains { $0.id == id } ? id : nil }
+        }
+        self = restored
+    }
+
+    /// Reading's place at launch. The legacy `readingPosition` key stays the source of truth
+    /// for Reading's chapter, since other code and the import write it; this store only adds
+    /// the scroll anchor. A stored place on another chapter is stale and gives way to the
+    /// chapter at verse 1. A title page is kept, because `readingPosition` cannot name one.
+    public func readingPlace(remembered position: ReadingPosition?) -> ReaderPlace? {
+        guard let position else { return reading }
+        if let reading, reading.chapter == nil || (reading.bookAbbr == position.bookAbbr && reading.chapter == position.chapter) {
+            return reading
+        }
+        return ReaderPlace(bookAbbr: position.bookAbbr, chapter: position.chapter)
+    }
 
     /// Only adjacent moves are supported; moving past either end does nothing.
     public mutating func move(_ id: StudyTab.ID, by distance: Int) {
