@@ -83,7 +83,7 @@ After the fix, three live runs of 25 Bible words (concrete nouns, actions, abstr
 
 Known limits: abstract senses can still be grounded and unhelpful. "life lost" and "life failing" return statistics and self-help graphics, "love affection" returns psychology diagrams, and a bare noun with a commoner English sense ("favor") returns wedding favours. Synonyms that are not in the dictionary meaning ("debt forgiveness" for 赦免 "to pardon") are rejected, so some words show no picture rather than a reasonable one. A primary sense that is only a cross-reference (平安 "see 平安區") cannot be checked. Guardrail refusals vary between runs and between prompts.
 
-`ImagePlannerDeviceTests.testRealPlannerKeepsMatthewTenSelectionsOnTheirMeaning` repeats the four screenshot words on the iPhone with the bundled dictionary and real model.
+`ImagePlannerDeviceTests.testRealPlannerKeepsMatthewTenSelectionsOnTheirMeaning` repeats the four screenshot words on the iPhone with the bundled dictionary and real model. On the owner's iPhone 17 (iOS 27.2.1, 2026-11-22), with the phone unlocked and idle: the first run planned 丧生 "life lost", 接待 "guest receiving" and 十字架 "cross carrying", but 失 ended as "No picture search for this meaning" (a planning failure with no reason; that run did not record the adapter's response, so its cause is unknown). The rerun with the adapter recorded passed: 失 "life lost" twice, rejected as ungrounded, so no picture; 丧生 "life loss"; 接待 "guest welcoming"; 十字架 "cross bearing". The 神 and 上帝 `Christian God` check passed again. No refusals happened on the phone in these runs.
 
 ## Still to check on the iPhone
 

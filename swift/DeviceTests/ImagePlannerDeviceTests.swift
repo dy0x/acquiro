@@ -85,14 +85,18 @@ final class ImagePlannerDeviceTests: XCTestCase {
         ]
         var report: [String] = []
         for (term, verse) in cases {
-            let entry = try await XCTUnwrap(dictionary.lookup(XCTUnwrap(ChineseWord(term))))
+            let word = try XCTUnwrap(ChineseWord(term))
+            let found = try await dictionary.lookup(word)
+            let entry = try XCTUnwrap(found)
             let definition = WordDefinition(entry: entry, selectedText: term, inBible: true)
-            let start = verse.utf16.distance(from: verse.utf16.startIndex, to: try XCTUnwrap(verse.range(of: term)).lowerBound.samePosition(in: verse.utf16)!)
+            let range = try XCTUnwrap(verse.range(of: term))
+            let start = verse.utf16.distance(from: verse.utf16.startIndex, to: range.lowerBound)
             let selection = AISelection(selectedText: term, reading: definition.reading, glosses: definition.glosses,
                                         verseContext: verse, verseContextSelectionStart: start)
-            let lookup = ImageLookup(planner: ImageQueryPlanner(onDevice: AppleOnDeviceGenerator()), search: { _ in [] })
+            let generator = RecordingImageGenerator()
+            let lookup = ImageLookup(planner: ImageQueryPlanner(onDevice: generator), search: { _ in [] })
             let outcome = try await lookup.run(selection)
-            report.append("\(term) \(definition.glosses): \(outcome)")
+            report.append("\(term) \(definition.glosses): \(outcome), adapter: \(await generator.responses)")
             if case .nothingFound(let query) = outcome {
                 XCTAssertFalse(["sheep", "null", "die"].contains(query.text.lowercased()), "\(term) searched \(query.text)")
                 if term == "十字架" { XCTAssertTrue(query.text.lowercased().contains("cross"), query.text) }
