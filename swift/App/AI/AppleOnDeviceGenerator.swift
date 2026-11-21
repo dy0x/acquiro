@@ -42,6 +42,20 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
     }
 
     func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, output: .text)
+    }
+
+    func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
+        try await respond(prompt: prompt, locale: locale, maxTokens: maxTokens, output: .imageQuery)
+    }
+
+    func confirmImageQuery(prompt: String, locale: String) async throws -> Bool {
+        try await respond(prompt: prompt, locale: locale, maxTokens: 16, output: .imageVerdict) == "true"
+    }
+
+    private enum Output { case text, imageQuery, imageVerdict }
+
+    private func respond(prompt: String, locale: String, maxTokens: Int, output: Output) async throws -> String {
         let availability = Self.availability
         guard availability.isAvailable else { throw AppleOnDeviceError.unavailable(availability) }
         let model = SystemLanguageModel.default
@@ -55,13 +69,39 @@ final class AppleOnDeviceGenerator: AIOnDeviceGenerating {
             let interval = signposter.beginInterval("Generation")
             defer { signposter.endInterval("Generation", interval) }
             do {
-                return try await LanguageModelSession(model: model).respond(to: prompt, options: options).content
+                let session = LanguageModelSession(model: model)
+                switch output {
+                case .text:
+                    return try await session.respond(to: prompt, options: options).content
+                case .imageQuery:
+                    return try await AppleImageQueryResponse.generate(session: session, prompt: prompt, options: options)
+                case .imageVerdict:
+                    return try await AppleImageQueryVerdict.generate(session: session, prompt: prompt, options: options) ? "true" : "false"
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                throw AppleOnDeviceError.generation
+                throw Self.isRefusal(error) ? AppleOnDeviceError.refused : AppleOnDeviceError.generation
             }
         }
+    }
+
+    /// The guardrails or the model declined the content. On a Mac running macOS 27, a verse
+    /// about death or crucifixion (Matthew 10:38–39) raised these every time.
+    static func isRefusal(_ error: any Error) -> Bool {
+        if #available(iOS 27.0, *), let error = error as? LanguageModelError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        if let error = error as? LanguageModelSession.GenerationError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        return false
     }
 }
 #endif

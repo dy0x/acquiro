@@ -3,6 +3,7 @@ import BibleKit
 import ComponentsKit
 import DictionaryKit
 import Foundation
+import ImageSearchKit
 import ListenKit
 import LookupKit
 import Observation
@@ -58,6 +59,8 @@ struct PassageRevealRequest: Equatable {
     let ai: AISettingsModel
     /// The AI section's answers, from the app's one `AIService`.
     let answers: AIAnswerLoader
+    /// The Images section's pictures, planned by the on-device model and searched online.
+    let images: ImageLookupLoader
     /// The word held in the reader, shown in the floating card while the finger stays down
     /// (Flutter's `WordDefinitionOverlay`). Separate from `selection`: holding never opens
     /// the sheet or changes its word, and nothing stays marked after the finger lifts.
@@ -85,9 +88,10 @@ struct PassageRevealRequest: Equatable {
     /// Not observed: touch-downs change it, and no view draws from it.
     @ObservationIgnored private var hold = PeekHold<WordSelection>()
 
-    init(ai: AISettingsModel, answers: AIAnswerLoader) {
+    init(ai: AISettingsModel, answers: AIAnswerLoader, images: ImageLookupLoader) {
         self.ai = ai
         self.answers = answers
+        self.images = images
     }
 
     private func makeSession() -> WordLookupSession {
