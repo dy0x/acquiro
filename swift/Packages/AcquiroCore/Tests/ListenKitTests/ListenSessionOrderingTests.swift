@@ -123,18 +123,162 @@ final class Flag: @unchecked Sendable {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func aStopThatIsStuckBehindAPauseStillTimesOut() async throws {
+    func aPauseTheEngineNeverAnswersFailsTheSessionAndPauseReturns() async throws {
+        let stuck = Gate(honoursCancellation: false, abortedByCancel: false)
+        let rig = Rig(engine: { $0.pauseGate = stuck })
+        try await rig.startRecording()
+        rig.emit("你好。", 0, 900, final: true)
+        await rig.wait { $0.session?.finalSegments.count == 1 }
+        let pausing = Task { await rig.session.pause() }
+        await rig.waitUntil("the pause is open") { stuck.waiterCount == 1 }
+        await rig.waitUntil("its limit is running") { rig.clock.sleeperCount == 1 }
+        rig.clock.advance(by: .seconds(10))
+        await pausing.value // returns although the engine call has not
+        let snapshot = rig.session.snapshot
+        #expect(snapshot.status == .failed && snapshot.error?.kind == .engine(.notResponding))
+        #expect(snapshot.session?.plainText == "你好。" && snapshot.session?.interrupted == true)
+        #expect(rig.store.stored(Rig.sessionID)?.endedAt == Rig.endedAt)
+        stuck.open()
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aResumeTheEngineNeverAnswersFailsTheSessionToo() async throws {
+        let stuck = Gate(honoursCancellation: false, abortedByCancel: true)
+        let rig = Rig(engine: { $0.resumeGate = stuck })
+        try await rig.startRecording()
+        await rig.session.pause()
+        let resuming = Task { await rig.session.resume() }
+        await rig.waitUntil { stuck.waiterCount == 1 && rig.clock.sleeperCount == 1 }
+        rig.clock.advance(by: .seconds(10))
+        await resuming.value
+        #expect(rig.session.snapshot.status == .failed && rig.session.snapshot.error?.kind == .engine(.notResponding))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aStopBehindAPauseTheEngineNeverAnswersEndsFailedToo() async throws {
         let rig = Rig(engine: { $0.pauseGate = Gate(honoursCancellation: false) })
         try await rig.startRecording()
         let pausing = Task { await rig.session.pause() }
         await rig.waitUntil { rig.engine.calls.contains("pause") }
         let stopping = Task { await rig.session.stop() }
         await rig.waitFor(.stopping)
-        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        await rig.waitUntil { rig.clock.sleeperCount == 2 } // the pause's limit and the stop's
         rig.clock.advance(by: .seconds(15))
         await stopping.value
         await pausing.value
-        #expect(rig.session.snapshot.status == .failed && rig.session.snapshot.error?.kind == .finalizeTimedOut)
+        #expect(rig.session.snapshot.status == .failed && !rig.session.isBusy)
+    }
+
+    @Test func anEngineThatCancelsAPauseWithoutBeingAskedIsReportedNotIgnored() async throws {
+        let rig = Rig()
+        try await rig.startRecording()
+        rig.engine.pauseError = CancellationError()
+        await rig.session.pause()
+        #expect(rig.session.snapshot.status == .recording)
+        #expect(rig.session.snapshot.error?.message == "The audio engine call was cancelled before it finished.")
+    }
+
+    // MARK: A new session waits for the old session's engine calls
+
+    @Test(.timeLimit(.minutes(1)))
+    func aStopThatReturnsAfterTheTimeoutDoesNotOverlapTheNextSession() async throws {
+        let stuck = Gate(honoursCancellation: false, abortedByCancel: false) // returns only after cancel(), later
+        let rig = Rig(engine: { $0.stopGate = stuck })
+        try await rig.startRecording()
+        let stopping = Task { await rig.session.stop() }
+        await rig.waitFor(.stopping)
+        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        rig.clock.advance(by: .seconds(15))
+        await stopping.value
+        #expect(rig.session.snapshot.status == .failed)
+
+        let again = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil("the new start is waiting for the old stop") { rig.clock.sleeperCount == 1 }
+        await yield()
+        #expect(rig.engine.count("prepare") == 1) // not prepared while the old stop is unwinding
+        #expect(rig.session.snapshot.status == .preparing)
+        stuck.open() // the old stop returns, after cancel
+        try await again.value
+        #expect(rig.session.snapshot.status == .recording)
+        await rig.session.pause()
+        #expect(rig.engine.calls == ["prepare", "start", "stop", "cancel", "prepare", "start", "pause"])
+        #expect(!rig.engine.overlapped)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aFailureDuringAPauseThatReturnsLateDoesNotOverlapTheNextSession() async throws {
+        let stuck = Gate(honoursCancellation: false, abortedByCancel: false)
+        let rig = Rig(engine: { $0.pauseGate = stuck })
+        try await rig.startRecording()
+        let pausing = Task { await rig.session.pause() }
+        await rig.waitUntil { stuck.waiterCount == 1 }
+        rig.engine.emit(.failed(.audioGap))
+        await rig.waitFor(.failed)
+        let again = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil { rig.clock.sleeperCount >= 1 }
+        await yield()
+        #expect(rig.engine.count("prepare") == 1)
+        stuck.open()
+        await pausing.value
+        try await again.value
+        #expect(rig.session.snapshot.status == .recording)
+        await rig.session.pause() // the new session's own pause works, and nothing of the old one is left
+        #expect(rig.session.snapshot.status == .paused && !rig.engine.overlapped)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aStartThatWaitsTooLongForTheOldEngineCallsFailsAndALaterOneSucceeds() async throws {
+        let stuck = Gate(honoursCancellation: false, abortedByCancel: false)
+        let rig = Rig(engine: { $0.stopGate = stuck })
+        try await rig.startRecording()
+        let stopping = Task { await rig.session.stop() }
+        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        rig.clock.advance(by: .seconds(15))
+        await stopping.value
+
+        let again = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        rig.clock.advance(by: .seconds(10))
+        try await again.value
+        #expect(rig.session.snapshot.status == .failed)
+        #expect(rig.session.snapshot.error?.message.contains("still releasing the microphone") == true)
+        #expect(rig.engine.count("prepare") == 1 && rig.session.snapshot.session == nil)
+
+        // The engine has still not returned, so the next try waits again rather than overlapping.
+        let third = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        #expect(rig.engine.count("prepare") == 1)
+        stuck.open()
+        try await third.value
+        #expect(rig.session.snapshot.status == .recording && !rig.engine.overlapped)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func stopWhileAStartIsWaitingForTheOldEngineCallsEndsItIdle() async throws {
+        let stuck = Gate(honoursCancellation: false, abortedByCancel: false)
+        let rig = Rig(engine: { $0.stopGate = stuck })
+        try await rig.startRecording()
+        let stopping = Task { await rig.session.stop() }
+        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        rig.clock.advance(by: .seconds(15))
+        await stopping.value
+        let again = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil { rig.clock.sleeperCount == 1 }
+        await rig.session.stop() // the user gives up
+        try await again.value
+        #expect(rig.session.snapshot.status == .idle && rig.engine.count("prepare") == 1)
+        stuck.open()
+    }
+
+    // MARK: Events that were already queued when capture began
+
+    @Test func aRouteChangeTheEngineQueuedBeforeStartReturnedEndsTheSessionSoEnginesMustNotSendOne() async throws {
+        // Pins the contract on `SpeechEngine`: the session cannot tell early from late, so an
+        // interruption in the stream ends the session. Slice 51 reports them only once capture runs.
+        let rig = Rig(engine: { $0.eventsOnStart = [.routeChanged(.newDeviceAvailable)] })
+        try await rig.session.start(locale: .defaultMandarin)
+        await rig.waitFor(.completed)
+        #expect(rig.session.snapshot.session?.interrupted == true)
     }
 
     // MARK: Cancelling while preparing
@@ -265,12 +409,15 @@ final class Flag: @unchecked Sendable {
         await rig.waitUntil { stuck.waiterCount == 1 }
         rig.engine.emit(.failed(.audioGap))
         await rig.waitFor(.failed)
-        try await rig.startRecording()
-        stuck.open() // the old pause finally returns
+        let again = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil { rig.clock.sleeperCount >= 1 }
+        stuck.open() // the old pause finally returns; only then does the new session begin
         await pausing.value
-        #expect(rig.session.snapshot.status == .recording)
+        try await again.value
+        #expect(rig.session.snapshot.status == .recording) // not "paused" by the old call
         await rig.session.pause() // and the new session can pause: nothing is stuck from the old one
         #expect(rig.session.snapshot.status == .paused)
+        #expect(!rig.engine.overlapped)
     }
 
     // MARK: Storage failure, told accurately

@@ -27,6 +27,9 @@ public struct ListenError: Equatable, Sendable {
         case finalizeTimedOut
         /// A transcript could not be written. The detail is the system's message.
         case storage(String)
+        /// The new session's file could not be created, so recording never began. Nothing was
+        /// recorded and nothing is kept.
+        case sessionFileUnavailable(String)
     }
 
     public let kind: Kind
@@ -42,6 +45,7 @@ public struct ListenError: Equatable, Sendable {
         case .interrupted: base = "Audio was interrupted. Start a new session to resume listening."
         case .finalizeTimedOut: base = "Transcription finalization timed out. Previously finalized text has been saved."
         case .storage(let detail): base = "Transcript saving failed: \(detail)"
+        case .sessionFileUnavailable(let detail): base = "Could not start a new transcript: \(detail)"
         }
         guard let saveFailure else {
             // A write failed and stopped the recording, but the retry that closes the session
@@ -101,11 +105,15 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 ///   finalizing stop, the stop timer, a pause or resume) remembers the generation it began in and
 ///   does nothing after an `await` if a newer one has begun. A late result, a late `pause` return
 ///   or a late finish from a session that failed cannot touch the one that replaced it.
-/// - **One lane for engine commands.** `pause`, `resume` and the finalizing `stop` run one at a
-///   time, in the order asked. A stop requested during a pause or resume waits for it, so a
-///   `resume` that finishes late cannot leave the microphone on behind a completed session. The
-///   lane is per generation, and `fail` (which only `cancel`s the engine) is never behind it.
-/// - **One save chain.** Saves of a session run strictly in the order they were asked, whatever
+/// - **One lane for engine commands, across sessions.** `pause`, `resume` and the finalizing `stop`
+///   run one at a time, in the order asked. A stop requested during a pause or resume waits for
+///   it, so a `resume` that finishes late cannot leave the microphone on behind a completed
+///   session. `fail` (which only `cancel`s the engine) is never behind the lane. The lane outlives
+///   a session: a new session's `prepare` waits for it to drain, so the tail of the old session's
+///   `stop` or `pause` cannot run after the new `start` and silence its microphone. The wait is
+///   bounded by `engineResponseTimeout`; if the engine still has not returned, the new session
+///   fails (nothing recorded) and the next `start` waits again.
+/// - **One save chain per session.** Saves of a session run strictly in the order they were asked, whatever
 ///   the priority of the task that asks. The closing save of a failure or a stop therefore always
 ///   lands after a final result's save that is still running, and the file never ends up
 ///   unfinished while the screen says it is finished.
@@ -151,6 +159,7 @@ public final class ListenSession {
     private let store: any TranscriptStoring
     private let clock: any Clock<Duration>
     private let finalizeTimeout: Duration
+    private let engineResponseTimeout: Duration
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> UUID
     private let makeTitle: @Sendable (Date) -> String
@@ -178,6 +187,9 @@ public final class ListenSession {
 
     /// - Parameters:
     ///   - finalizeTimeout: How long `stop` may take before the session fails. Flutter: 15 seconds.
+    ///   - engineResponseTimeout: How long the engine may take to answer a `pause` or `resume`, and
+    ///     how long a new session waits for the previous session's engine calls to return, before
+    ///     the session fails. Neither has a limit in Flutter.
     ///   - clock: Times the finalize limit. Tests pass a manual clock.
     ///   - now: The time a session starts and ends.
     ///   - makeID: A new session's id. Tests fix it.
@@ -187,6 +199,7 @@ public final class ListenSession {
         store: any TranscriptStoring,
         clock: any Clock<Duration> = ContinuousClock(),
         finalizeTimeout: Duration = .seconds(15),
+        engineResponseTimeout: Duration = .seconds(10),
         now: @escaping @Sendable () -> Date = { Date() },
         makeID: @escaping @Sendable () -> UUID = { UUID() },
         makeTitle: @escaping @Sendable (Date) -> String = ListenSession.defaultTitle
@@ -195,6 +208,7 @@ public final class ListenSession {
         self.store = store
         self.clock = clock
         self.finalizeTimeout = finalizeTimeout
+        self.engineResponseTimeout = engineResponseTimeout
         self.now = now
         self.makeID = makeID
         self.makeTitle = makeTitle
@@ -320,8 +334,11 @@ public final class ListenSession {
         error = nil
         progress = nil
         isTransitioning = false
+        // The old consumer is idle (the old session ended) or ignoring everything by generation;
+        // cancelling frees it even if the old engine never finishes its stream.
+        consumer?.cancel()
         consumer = nil
-        lane = Task {}
+        // The lane is not reset: a new session's `prepare` waits for it. See `waitForEngineCalls`.
         saveChain = nil
         publish()
         return generation
@@ -355,6 +372,7 @@ public final class ListenSession {
         defer { if generation == gen { preparation = nil } }
         do {
             try Task.checkCancellation()
+            guard await waitForEngineCalls(gen) else { return }
             try await prepareEngine(locale, gen)
             try Task.checkCancellation()
             guard current(gen, .preparing) else { return }
@@ -371,6 +389,7 @@ public final class ListenSession {
         let outer = preparation
         do {
             try Task.checkCancellation()
+            guard await waitForEngineCalls(gen) else { return }
             try await prepareEngine(locale, gen)
             try Task.checkCancellation()
         } catch {
@@ -394,7 +413,11 @@ public final class ListenSession {
         do {
             try await persist(session)
         } catch {
-            await fail(.storage(describe(error)), gen)
+            // Nothing was recorded either way. A stop or cancellation that was asked for wins over
+            // the failure: the start is simply undone.
+            if outer?.isCancelled == true { await abandonStart(session.id, gen) } else {
+                await fail(.sessionFileUnavailable(describe(error)), gen, discardingSession: true)
+            }
             return
         }
         if outer?.isCancelled == true { await abandonStart(session.id, gen); return }
@@ -403,7 +426,7 @@ public final class ListenSession {
             events = try await engine.start(locale: locale)
         } catch {
             if outer?.isCancelled == true { await abandonStart(session.id, gen) } else {
-                await fail(.engine(engineError(error)), gen)
+                await fail(.engine(engineError(error)), gen, discardingSession: true)
             }
             return
         }
@@ -429,6 +452,34 @@ public final class ListenSession {
         progress = nil
         phase = .idle
         publish()
+    }
+
+    /// Waits until every `pause`, `resume` and `stop` of an earlier session has returned from the
+    /// engine, so none of them can run after this session's `prepare` and `start`. Their return is
+    /// what `cancel()` is for, so the wait is short; if the engine still has not answered after
+    /// `engineResponseTimeout`, this start fails (nothing was recorded) and a later start waits
+    /// again. False if the start ended here.
+    private func waitForEngineCalls(_ gen: Int) async -> Bool {
+        let tail = lane
+        let race = Race<DrainOutcome>()
+        _ = Task { await tail.value; race.decide(.drained) }
+        let timer = Task { [clock, engineResponseTimeout] in
+            do { try await clock.sleep(for: engineResponseTimeout) } catch { return }
+            race.decide(.timedOut)
+        }
+        let outcome = await withTaskCancellationHandler { await race.wait() } onCancel: {
+            Task { @MainActor in race.decide(.cancelled) }
+        }
+        timer.cancel()
+        switch outcome {
+        case .drained:
+            return true
+        case .timedOut:
+            await fail(.engine(.audioUnavailable("The previous recording is still releasing the microphone. Try again in a moment.")), gen)
+        case .cancelled:
+            await preparationEnded(by: CancellationError(), gen)
+        }
+        return false
     }
 
     private func prepareEngine(_ locale: TranscriptLocale, _ gen: Int) async throws {
@@ -477,34 +528,52 @@ public final class ListenSession {
         guard phase == from, !isTransitioning else { return }
         isTransitioning = true
         let gen = generation
-        await serialized { [self] in
+        await enqueue { [self] finished in
             // Whatever ran before this in the lane may have ended or changed the session.
             guard current(gen, from) else { return }
             error = nil
-            do {
-                try await operation(self)
-            } catch is CancellationError {
-                return
-            } catch {
-                guard current(gen, from) else { return }
-                self.error = ListenError(kind: .engine(engineError(error)), saveFailure: nil)
-                publish()
-                return
+            // The engine call is raced against a limit. If the engine never answers, the session
+            // fails (saving its text) and the caller returns, but the lane stays held until the
+            // call does return, so nothing of a later session can start behind it.
+            let race = Race<CommandOutcome>()
+            let call = Task {
+                do { try await operation(self); race.decide(.answered) } catch { race.decide(.refused(engineError(error))) }
             }
-            // An interruption, a stop or a failure may have taken over while the engine answered.
-            guard current(gen, from) else { return }
-            phase = to
-            publish()
+            let timer = Task { [clock, engineResponseTimeout] in
+                do { try await clock.sleep(for: engineResponseTimeout) } catch { return }
+                race.decide(.timedOut)
+            }
+            let outcome = await race.wait()
+            timer.cancel()
+            switch outcome {
+            case .answered:
+                // An interruption, a stop or a failure may have taken over while the engine answered.
+                if current(gen, from) { phase = to; publish() }
+            case .refused(let reason):
+                if current(gen, from) {
+                    error = ListenError(kind: .engine(reason), saveFailure: nil)
+                    publish()
+                }
+            case .timedOut:
+                await fail(.engine(.notResponding), gen)
+            }
+            if generation == gen { isTransitioning = false }
+            finished()
+            await call.value
         }
-        if generation == gen { isTransitioning = false }
     }
 
-    /// Runs `body` after everything already in this session's lane has finished.
-    private func serialized(_ body: @escaping @MainActor () async -> Void) async {
+    /// Runs `body` after everything already in the lane has finished. The caller resumes when
+    /// `body` calls `finished`, or when it returns; the lane is held until it returns.
+    private func enqueue(_ body: @escaping @MainActor (_ finished: @MainActor () -> Void) async -> Void) async {
         let previous = lane
-        let task = Task { await previous.value; await body() }
-        lane = task
-        await task.value
+        let done = Race<Void>()
+        lane = Task {
+            await previous.value
+            await body { done.decide(()) }
+            done.decide(())
+        }
+        await done.wait()
     }
 
     // MARK: Events
@@ -573,7 +642,7 @@ public final class ListenSession {
             await self.finalizeTimedOut(gen)
         }
         Task {
-            await self.serialized { await self.finalize(gen) }
+            await self.enqueue { _ in await self.finalize(gen) }
             timer.cancel()
         }
     }
@@ -615,7 +684,7 @@ public final class ListenSession {
     /// Ends the session as failed. Anything that went wrong ends up here, once: a second failure
     /// while the first is being handled is dropped, so the first cause is the one reported. It
     /// does not wait for the lane, so a stop or pause the engine never answers cannot hold it.
-    private func fail(_ kind: ListenError.Kind, _ gen: Int) async {
+    private func fail(_ kind: ListenError.Kind, _ gen: Int, discardingSession: Bool = false) async {
         guard generation == gen, !isFailing, phase.isActive else { return }
         isFailing = true
         phase = .failed
@@ -623,7 +692,11 @@ public final class ListenSession {
         // Cancelling lets a pending `stop` on the engine return, and finishes the event stream.
         await engine.cancel()
         var saveFailure: String?
-        if let session = working {
+        if discardingSession {
+            // Recording never began: no transcript, and no empty file for the list to show.
+            if let id = working?.id { try? await store.delete(id) }
+            working = nil
+        } else if let session = working {
             let closed = session.keepingOnlyFinalSegments().ending(at: now(), interrupted: true)
             working = closed
             // The same chain as every other save, so this one is the last word on the file.
@@ -648,10 +721,39 @@ public final class ListenSession {
     }
 
     private func engineError(_ error: any Error) -> SpeechEngineError {
-        (error as? SpeechEngineError) ?? .failed(error.localizedDescription)
+        if error is CancellationError { return .failed("The audio engine call was cancelled before it finished.") }
+        return (error as? SpeechEngineError) ?? .failed(error.localizedDescription)
     }
 
     private func describe(_ error: any Error) -> String {
         error.localizedDescription
+    }
+}
+
+private enum DrainOutcome: Sendable { case drained, timedOut, cancelled }
+private enum CommandOutcome: Sendable {
+    case answered
+    case refused(SpeechEngineError)
+    case timedOut
+}
+
+/// The first of several things to happen, decided once. Everything that touches it runs on the main
+/// actor, so no lock is needed; a decision made before anyone waits is kept.
+@MainActor
+private final class Race<Value: Sendable> {
+    private var continuation: CheckedContinuation<Value, Never>?
+    private var decision: Value?
+
+    func decide(_ value: Value) {
+        guard decision == nil else { return }
+        decision = value
+        continuation?.resume(returning: value)
+        continuation = nil
+    }
+
+    func wait() async -> Value {
+        await withCheckedContinuation { continuation in
+            if let decision { continuation.resume(returning: decision) } else { self.continuation = continuation }
+        }
     }
 }

@@ -128,8 +128,10 @@ final class TestClock: Clock, @unchecked Sendable {
 /// `stop()` delivers `eventsOnStop` and finishes its stream, as a finalizing engine does, unless
 /// `stopGate` holds it. `cancel()` aborts the gates that allow it and, unless `cancelFinishesStream`
 /// is off (an engine slow to honour it), finishes every stream: the contract the session relies on.
-/// `overlapped` is set if `pause`, `resume` or `stop` is ever called while another is in flight,
-/// which the session promises never to do.
+/// `overlapped` is set if `prepare`, `start`, `pause`, `resume` or `stop` is ever called while another
+/// of them is in flight, across sessions too, which the session promises never to do. A gate that is
+/// neither honoured on cancellation nor aborted by `cancel()` makes a call that returns only when
+/// the test lets it, which is how a call that unwinds after `cancel()` is simulated.
 final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     private struct State {
         var calls: [String] = []
@@ -151,6 +153,7 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
         var stopError: (any Error)?
         var stopGate: Gate?
         var eventsOnStop: [SpeechEvent] = []
+        var eventsOnStart: [SpeechEvent] = []
         var cancelFinishesStream = true
     }
 
@@ -173,6 +176,7 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     var stopError: (any Error)? { get { read(\.stopError) } set { write(\.stopError, newValue) } }
     var stopGate: Gate? { get { read(\.stopGate) } set { write(\.stopGate, newValue) } }
     var eventsOnStop: [SpeechEvent] { get { read(\.eventsOnStop) } set { write(\.eventsOnStop, newValue) } }
+    var eventsOnStart: [SpeechEvent] { get { read(\.eventsOnStart) } set { write(\.eventsOnStart, newValue) } }
     var cancelFinishesStream: Bool { get { read(\.cancelFinishesStream) } set { write(\.cancelFinishesStream, newValue) } }
 
     var calls: [String] { read(\.calls) }
@@ -196,19 +200,22 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     func capabilities() async -> SpeechCapabilities { capabilitiesValue }
 
     func prepare(locale: TranscriptLocale, progress: @escaping @Sendable (Double) -> Void) async throws {
-        record("prepare")
-        for value in prepareProgress { progress(value) }
-        try await prepareGate?.wait()
-        if let prepareError { throw prepareError }
+        try await exclusive("prepare") {
+            for value in prepareProgress { progress(value) }
+            try await prepareGate?.wait()
+            if let prepareError { throw prepareError }
+        }
     }
 
     func start(locale: TranscriptLocale) async throws -> AsyncStream<SpeechEvent> {
-        record("start")
-        try await startGate?.wait()
-        if let startError { throw startError }
-        let (stream, continuation) = AsyncStream.makeStream(of: SpeechEvent.self, bufferingPolicy: .unbounded)
-        lock.withLock { state.continuations.append(continuation) }
-        return stream
+        try await exclusive("start") {
+            try await startGate?.wait()
+            if let startError { throw startError }
+            let (stream, continuation) = AsyncStream.makeStream(of: SpeechEvent.self, bufferingPolicy: .unbounded)
+            for event in eventsOnStart { continuation.yield(event) }
+            lock.withLock { state.continuations.append(continuation) }
+            return stream
+        }
     }
 
     func pause() async throws {

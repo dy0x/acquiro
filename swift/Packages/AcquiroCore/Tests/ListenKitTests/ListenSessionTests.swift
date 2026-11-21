@@ -65,14 +65,14 @@ import Testing
         #expect(rig.session.snapshot.error == nil && rig.engine.count("prepare") == 2)
     }
 
-    @Test func anEngineThatFailsToStartLeavesAnEndedInterruptedEmptySession() async throws {
+    @Test func anEngineThatFailsToStartLeavesNoSessionAndNoEmptyFile() async throws {
         let rig = Rig(engine: { $0.startError = SpeechEngineError.audioUnavailable("No microphone.") })
         try await rig.session.start(locale: .defaultMandarin)
         let snapshot = rig.session.snapshot
         #expect(snapshot.status == .failed && snapshot.error?.message == "No microphone.")
-        let onDisk = try #require(rig.store.stored(Rig.sessionID))
-        #expect(onDisk.interrupted && onDisk.endedAt == Rig.endedAt && onDisk.segments.isEmpty)
+        #expect(snapshot.session == nil && rig.store.saved.isEmpty) // recording never began
         #expect(rig.engine.calls.contains("cancel"))
+        #expect(try await rig.session.savedSessions().isEmpty)
     }
 
     @Test func aThrownErrorThatIsNotAnEngineErrorIsKeptAsItsMessage() async throws {
@@ -534,11 +534,30 @@ import Testing
         #expect(rig.engine.calls.contains("cancel"))
     }
 
-    @Test func aSessionThatCannotBeCreatedOnDiskNeverStartsTheMicrophone() async throws {
-        let rig = Rig(store: { $0.failSaves = true })
+    @Test func aSessionThatCannotBeCreatedOnDiskNeverStartsTheMicrophoneAndLeavesNothing() async throws {
+        let rig = Rig(store: { $0.failNextSaves(1) })
         try await rig.session.start(locale: .defaultMandarin)
-        #expect(rig.session.snapshot.status == .failed && rig.session.snapshot.error?.kind == .storage("The disk is full."))
-        #expect(rig.engine.count("start") == 0)
+        let snapshot = rig.session.snapshot
+        #expect(snapshot.status == .failed && snapshot.error?.kind == .sessionFileUnavailable("The disk is full."))
+        // Not the mid-recording wording: recording never began, so there is nothing "saved when it stopped".
+        #expect(snapshot.error?.message == "Could not start a new transcript: The disk is full.")
+        #expect(snapshot.session == nil && rig.store.saved.isEmpty && rig.engine.count("start") == 0)
+        try await rig.startRecording() // the disk recovered: the next attempt works
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func stopWhileTheFirstSaveFailsIsStillAnUndoneStartNotAFailure() async throws {
+        let gate = Gate()
+        let rig = Rig(store: { $0.saveGate = gate; $0.failNextSaves(1) })
+        let start = Task { try await rig.session.start(locale: .defaultMandarin) }
+        await rig.waitUntil { gate.waiterCount == 1 }
+        let stopping = Task { await rig.session.stop() }
+        await rig.waitUntil { rig.engine.calls.contains("cancel") }
+        gate.open() // the held save now fails
+        await stopping.value
+        try await start.value
+        #expect(rig.session.snapshot.status == .idle && rig.session.snapshot.error == nil && rig.session.snapshot.session == nil)
+        #expect(rig.store.saved.isEmpty && rig.engine.count("start") == 0)
     }
 
     @Test func aSaveThatFailsAtStopFailsTheSessionInsteadOfCompleting() async throws {

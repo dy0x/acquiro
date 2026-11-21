@@ -46,13 +46,29 @@ import Foundation
 ///
 /// ## Ordering the session guarantees
 ///
-/// - `pause`, `resume` and `stop` are never in flight together. The session sends them one at a
-///   time, in the order they were asked, each after the previous has returned. A stop asked for
-///   during a pause or resume is sent after it, so a `resume` that completes late cannot leave the
-///   microphone on behind a finished session. An engine need not guard against overlap.
-/// - `cancel` and `capabilities` may be called while anything else is in flight. `cancel` is
-///   also called alone and out of turn: that is the point of it.
-/// - The engine may yield events at any time, including while a call is in flight.
+/// - `prepare`, `start`, `pause`, `resume` and `stop` are never in flight together, **also across
+///   sessions**. The session sends them one at a time, in the order asked, each after the previous
+///   has returned. A stop asked for during a pause or resume is sent after it. After a session
+///   fails or times out, a new session's `prepare` is not called until every `pause`, `resume` and
+///   `stop` of the old one has returned (the session waits for that, for a bounded time, and fails
+///   the new start if the engine still has not answered). An engine need not guard against overlap.
+/// - **A call that returns late must not be able to affect a later session.** `cancel()` is what
+///   makes a call return, but a call may still be unwinding (`audioEngine.stop()`, deactivating the
+///   audio session, releasing the analyzer) for a moment after `cancel()` returns. That tail runs
+///   to completion before the next session's `prepare` is called, and it must touch only what the
+///   old session owned: if the engine reuses an `AVAudioEngine` or the audio session between
+///   sessions, the unwinding of the old call must not run against the new one.
+/// - `cancel` and `capabilities` may be called while anything else is in flight. `cancel` is also
+///   called alone and out of turn: that is the point of it.
+/// - The engine may yield events at any time after `start` has returned, including while a call is
+///   in flight.
+/// - **Interruption, route-change and media-reset events describe the capture `start` returned.**
+///   Report them only once capture is running, that is, not before `start` returns. A notification
+///   that arrives while the engine is still starting is the engine's to deal with (ignore it, or
+///   throw from `start`); the Flutter plugin ignored them until the state was `recording`. The
+///   session cannot tell an early event from a late one: anything in the stream ends the session.
+/// - A `pause` or `resume` that does not return within the session's `engineResponseTimeout`
+///   (10 s by default) fails the session. They should take milliseconds.
 ///
 /// ## Cancelling a `prepare` or `start`
 ///
@@ -195,6 +211,9 @@ public enum SpeechEngineError: Error, Equatable, Sendable {
     case audioGap
     /// A result carried a time range that cannot be a position in audio.
     case invalidTimestamp
+    /// The engine did not answer a `pause` or `resume` in time. Raised by the session, not by
+    /// engines.
+    case notResponding
     /// The event stream finished while the session still expected results. Raised by the session,
     /// not by engines.
     case endedUnexpectedly
@@ -213,6 +232,7 @@ extension SpeechEngineError: LocalizedError {
         case .audioUnavailable(let message), .failed(let message): message
         case .audioGap: "Audio processing fell behind. Recording stopped; this session contains a gap."
         case .invalidTimestamp: "The recognizer returned an invalid audio timestamp."
+        case .notResponding: "The microphone did not respond. Recording stopped; the transcript so far is saved."
         case .endedUnexpectedly: "Transcription stopped unexpectedly."
         }
     }
