@@ -51,6 +51,13 @@ struct Library: Sendable {
     }
 }
 
+/// Where the reader scrolls once a chapter is on screen: a verse at the top, scrolled up by
+/// `fraction` of its height.
+struct ReaderFocus: Equatable {
+    let verse: VerseReference
+    var fraction: Double = 0
+}
+
 enum BibleRoute: Hashable {
     case book(BookID)
     case verses(ChapterReference)
@@ -95,21 +102,21 @@ enum BibleRoute: Hashable {
             lookup.dismissIfPresented()
         }
     }
-    /// The reader's visible page, bound to the pager's scroll position.
+    /// The reader's visible page, bound to the pager's scroll position. Moving it moves the
+    /// active context (Reading or a study tab).
     var page: ReaderPage? {
         didSet {
             guard page != oldValue else { return }
             chromeVisible = true
             lookup.clear()
-            topVerse = nil
-            if case .chapter(let reference) = page { remember(reference) }
+            guard !isShowingContext, let page else { return }
+            contextMoved(to: page)
         }
     }
-    /// A verse the reader should scroll to once its chapter is on screen.
-    var focusVerse: VerseReference?
-    /// The verse at the top of the visible chapter, so a layout switch can keep the place.
-    /// Nothing draws from it, so scrolling does not redraw the reader.
-    @ObservationIgnored private var topVerse: VerseReference?
+    /// Where the reader should scroll once that chapter is on screen.
+    var focus: ReaderFocus?
+    /// True while the reader crossfades between contexts; the pager is hidden at its midpoint.
+    var readerFaded = false
     /// The search match the reader highlights: the query, in the one verse opened from the
     /// results. Opening any other passage clears it.
     private(set) var searchScope: SearchMatchScope?
@@ -122,6 +129,9 @@ enum BibleRoute: Hashable {
     let lookup: LookupModel
     /// The Saved Verses list in More. Read after the import, which may bring verses across.
     let savedVerses: SavedVersesModel
+    /// Study tabs: Reading plus up to eight pinned places. Read once the Bible has loaded,
+    /// since the first read seeds the store from the imported tabs.
+    let studyTabs = StudyTabsModel()
     /// The Search tab: its field, results and recent searches.
     let search: SearchSession
     /// Word audio: the one speaker and the chosen Mandarin voice, shared by the definition
@@ -144,6 +154,9 @@ enum BibleRoute: Hashable {
     private let store: SettingsStore
     private let extendedSettings: any CodableStore<ExtendedSettings>
     private let makeMigration: @MainActor (Bible?) -> MigrationRunner
+    private let makeStudyTabsStore: @MainActor (Bible) -> any CodableStore<StudyTabs>
+    /// Set while the reader is put on a context's stored place, which must not count as reading.
+    private var isShowingContext = false
     private var migrationRunner: MigrationRunner?
     private var englishLoad: Task<Void, Never>?
     private var isLoading = false
@@ -158,8 +171,10 @@ enum BibleRoute: Hashable {
          savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
          searchHistory: any CodableStore<SearchHistory> = UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory),
          speaker: any WordSpeaker = AVSpeechWordSpeaker(),
+         studyTabs: @escaping @MainActor (Bible) -> any CodableStore<StudyTabs> = { SeededStudyTabsStore.userDefaults(bible: $0) },
          migration: @escaping @MainActor (Bible?) -> MigrationRunner = MigrationRunner.live(bible:)) {
         self.store = store
+        makeStudyTabsStore = studyTabs
         self.savedVerses = SavedVersesModel(store: savedVerses)
         search = SearchSession(history: searchHistory)
         self.extendedSettings = extendedSettings
@@ -200,18 +215,27 @@ enum BibleRoute: Hashable {
             englishVersion = storedEnglishVersion()
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
+            // After the import, which writes the v1 tabs this store seeds from.
+            studyTabs.load(from: makeStudyTabsStore(library.chinese))
             phase = .ready(library)
             // The reader opens with Chinese; the English and the search index follow.
             loadEnglish(englishVersion, chinese: library.chinese)
-            // Reopen where the reader left off, with the book list one step back. A clean
-            // install starts on the book list; choosing a chapter sets the page.
-            if let chapter = library.chinese.resumeChapter(for: settings.readingPosition) {
-                page = .chapter(chapter)
+            // Reopen the active context where it left off, with the book list one step back.
+            // With Reading active this is the remembered reader position (with its scroll
+            // anchor when the tabs store has one). A clean install starts on the book list;
+            // choosing a chapter sets the page.
+            if studyTabs.active != nil || studyTabs.readingPlace(remembered: settings.readingPosition) != nil {
+                showActiveContext()
                 path = [.reader]
             }
         } catch {
             phase = .failed
         }
+    }
+
+    /// The app is leaving the foreground: save every context's place now.
+    func sceneLeftForeground() {
+        studyTabs.flush()
     }
 
     /// The app came to the foreground. Reads the AI keys again: a launch while the phone was
@@ -311,12 +335,16 @@ enum BibleRoute: Hashable {
         migration = MigrationStatusSummary(report: report, extended: (try? extendedSettings.load()) ?? nil)
     }
 
-    /// Opens a chapter in the reader that is already showing.
+    /// Opens a chapter in the reader that is already showing, in the active context.
     func open(_ chapter: ChapterReference, verse: Int? = nil) {
         searchScope = nil
-        page = .chapter(chapter)
-        if let verse, case .ready(let library) = phase {
-            focusVerse = library.chinese.verseReference(book: chapter.book, chapter: chapter.number, number: verse)
+        let target = ReaderPage.chapter(chapter)
+        // The same chapter still counts as a move: after a switch to Reading it is Reading's
+        // place now, and the remembered position must say so.
+        if page == target { contextMoved(to: target) } else { page = target }
+        if let verse, case .ready(let library) = phase,
+           let reference = library.chinese.verseReference(book: chapter.book, chapter: chapter.number, number: verse) {
+            focus = ReaderFocus(verse: reference)
         }
     }
 
@@ -331,6 +359,8 @@ enum BibleRoute: Hashable {
     func show(_ location: SavedVerseRow.Location) {
         guard case .ready(let library) = phase,
               let chapter = library.chinese.chapterReference(book: location.book, number: location.chapter) else { return }
+        // A jump from outside the reader opens in Reading, so it never overwrites a tab.
+        leaveTabForReading()
         open(chapter, verse: location.verse)
         path = [.reader]
         tab = .bible
@@ -343,6 +373,7 @@ enum BibleRoute: Hashable {
               let chapter = library.chinese.chapterReference(book: result.reference.chapter.book, number: result.reference.chapter.number)
         else { return }
         search.resultOpened()
+        leaveTabForReading()
         open(chapter, verse: result.reference.number)
         path = [.reader]
         searchScope = SearchMatchScope(query: query, verse: result.reference)
@@ -356,28 +387,126 @@ enum BibleRoute: Hashable {
         if visible != chromeVisible { chromeVisible = visible }
     }
 
-    /// Records the verses of the top row of a chapter page: one verse, or a paragraph
-    /// block. A verse already recorded inside that block is kept, so switching layouts
-    /// back and forth does not drift to the block's start. Pages beside the visible one in
-    /// the pager are ignored.
-    func readerScrolled(toRow verses: [VerseReference]) {
-        guard let first = verses.first, case .chapter(first.chapter) = page else { return }
-        if let topVerse, verses.contains(topVerse) { return }
-        topVerse = first
-    }
-
     /// Changes reader settings and saves the changed fields; the reader and every open
     /// sheet update at once. A layout switch rebuilds the chapter's scroll view, so it is
-    /// sent back to the verse that was at the top.
+    /// sent back to the active context's anchor verse (`currentPlace`), at fraction 0.
     func updateSettings(_ change: (inout ReaderSettings) -> Void) {
         var edited = settings
         change(&edited)
         guard edited != settings else { return }
-        if edited.readingMode != settings.readingMode, let topVerse, case .chapter(topVerse.chapter) = page {
-            focusVerse = topVerse
+        if edited.readingMode != settings.readingMode, case .ready(let library) = phase,
+           let place = currentPlace, let book = place.book, let chapter = place.chapter,
+           let verse = library.chinese.verseReference(book: book, chapter: chapter, number: place.verse) {
+            focus = ReaderFocus(verse: verse)
         }
         settings = edited
         store.save(edited)
+    }
+
+    // MARK: Study tabs
+
+    /// The active context's place on the page showing now, with its latest scroll anchor.
+    var currentPlace: ReaderPlace? {
+        page.map { studyTabs.currentPlace(on: ReaderPlace($0), readingFallback: settings.readingPosition) }
+    }
+
+    /// Reading's place for its chip, reconciled with the remembered reader position.
+    var readingPlace: ReaderPlace? { studyTabs.readingPlace(remembered: settings.readingPosition) }
+
+    /// Saves the context being left and shows `id` (nil: Reading) at its place. The view
+    /// layer wraps this in the crossfade (`AppModel.switchContext`).
+    func selectContext(_ id: StudyTab.ID?) {
+        guard id != studyTabs.active else { return }
+        studyTabs.select(id, saving: currentPlace)
+        showActiveContext()
+    }
+
+    /// Pins the verse's chapter as a new tab, anchored at that verse. The reader stays put.
+    @discardableResult func pinTab(_ reference: LibraryReference) -> StudyTabs.PinResult {
+        studyTabs.pin(ReaderPlace(bookAbbr: reference.bookAbbr, chapter: reference.chapter, verse: reference.verse))
+    }
+
+    func replaceTab(_ id: StudyTab.ID, with reference: LibraryReference) {
+        studyTabs.replace(id, with: ReaderPlace(bookAbbr: reference.bookAbbr, chapter: reference.chapter, verse: reference.verse))
+    }
+
+    /// Closing the active tab goes to Reading at its saved place.
+    func closeTab(_ id: StudyTab.ID) {
+        if studyTabs.close(id, saving: currentPlace) { showActiveContext() }
+    }
+
+    func closeAllTabs() {
+        if studyTabs.closeAll(saving: currentPlace) { showActiveContext() }
+    }
+
+    func undoTabChange() {
+        if studyTabs.undoLast(saving: currentPlace) { showActiveContext() }
+    }
+
+    /// The active page reported its top verse and how far it has scrolled past the top.
+    func readerAnchorChanged(_ place: ReaderPlace, byUser: Bool) {
+        guard let page, ReaderPlace(page).sameChapter(as: place) else { return }
+        studyTabs.scrolled(to: place, byUser: byUser)
+    }
+
+    /// The paragraph layout reported its top block. A verse already anchored inside that
+    /// block is kept, so switching layouts back and forth does not drift to the block's
+    /// start; otherwise the anchor is the block's first verse. Paragraph anchors carry no
+    /// fraction: it measures a verse row, which this layout does not have.
+    func readerAnchorChanged(block verses: [VerseReference], byUser: Bool) {
+        guard let first = verses.first else { return }
+        var anchor = ReaderPlace(bookAbbr: first.chapter.book.rawValue, chapter: first.chapter.number, verse: first.number)
+        if let current = currentPlace, current.sameChapter(as: anchor), verses.contains(where: { $0.number == current.verse }) {
+            anchor.verse = current.verse
+        }
+        readerAnchorChanged(anchor, byUser: byUser)
+    }
+
+    private func leaveTabForReading() {
+        guard studyTabs.active != nil else { return }
+        studyTabs.select(nil, saving: currentPlace)
+    }
+
+    /// Puts the reader on the active context's stored place. A place this Bible lacks opens
+    /// the book's title page, or Genesis 1 if the book is missing; its stored place is kept.
+    private func showActiveContext() {
+        guard case .ready(let library) = phase else { return }
+        searchScope = nil
+        let place = studyTabs.active == nil ? readingPlace : studyTabs.state.activePlace
+        let genesis = library.chinese.openingChapter(for: nil)
+        var target = ReaderPage.chapter(genesis)
+        var anchor: ReaderFocus?
+        var available = false
+        if let place, let book = place.book, library.chinese.books.contains(where: { $0.id == book }) {
+            if let number = place.chapter {
+                if let chapter = library.chinese.chapterReference(book: book, number: number) {
+                    target = .chapter(chapter)
+                    let verse = library.chinese.verseReference(book: book, chapter: number, number: place.verse)
+                    anchor = (verse ?? library.chinese.verseReference(book: book, chapter: number, number: 1))
+                        .map { ReaderFocus(verse: $0, fraction: verse == nil ? 0 : place.verseOffset) }
+                    available = verse != nil
+                } else {
+                    target = .title(book)
+                }
+            } else {
+                target = .title(book)
+                available = true
+            }
+        } else {
+            anchor = library.chinese.verseReference(book: genesis.book, chapter: genesis.number, number: 1).map { ReaderFocus(verse: $0) }
+        }
+        isShowingContext = true
+        page = target
+        isShowingContext = false
+        focus = anchor
+        if !available { studyTabs.holdActivePlace() }
+    }
+
+    /// The active context moved to `page` by reading. Reading's chapter is also the
+    /// remembered reader position, as before tabs; a tab's moves never touch it.
+    private func contextMoved(to page: ReaderPage) {
+        if studyTabs.active == nil, case .chapter(let reference) = page { remember(reference) }
+        studyTabs.pageChanged(to: ReaderPlace(page))
     }
 
     private func remember(_ reference: ChapterReference) {

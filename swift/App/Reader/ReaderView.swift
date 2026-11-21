@@ -33,14 +33,33 @@ struct ReaderView: View {
             .scrollIndicators(.hidden)
             .scrollPosition(id: $model.page)
             .onAppear { if let page = model.page { proxy.scrollTo(page) } }
+            // Switching between Reading and tabs crossfades rather than paging across the Bible.
+            .opacity(model.readerFaded ? 0 : 1)
         }
         .readerBackground(colors)
         // Holding a word: the floating card, above the page but under the chapter buttons.
-        // The chapter buttons take 56 pt: 44 pt buttons and 12 pt below them.
+        // The chapter buttons take 56 pt: 44 pt buttons and 12 pt below them. Inside the
+        // tab strip's safe area, so the card never lands under the chips.
         .overlay { WordPeekLayer(lookup: model.lookup, bottomReserve: model.chromeVisible ? 56 : 0) }
         .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
-        // Above the chapter buttons: 44 pt buttons, 12 pt below them, 8 pt clear.
-        .overlay(alignment: .bottom) { ReaderNoticeBar().padding(.bottom, 64) }
+        // Above the chapter buttons: 44 pt buttons, 12 pt below them, 8 pt clear. A tab's
+        // Undo takes the notice's place while it lasts.
+        .overlay(alignment: .bottom) {
+            Group {
+                if let undo = model.studyTabs.undo { StudyTabsUndoBar(notice: undo) } else { ReaderNoticeBar() }
+            }
+            .padding(.bottom, 64)
+            .animation(.easeOut(duration: 0.22), value: model.studyTabs.undo)
+        }
+        // Study tabs, under the navigation bar; text scrolls under them with the scroll edge
+        // effect. Only while a tab is pinned, and through the undo window after the last closes.
+        .safeAreaBar(edge: .top) {
+            if model.studyTabs.showsStrip {
+                StudyTabsStrip(library: library)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: model.studyTabs.showsStrip)
         .environment(notice)
         .toolbarTitleDisplayMode(.inline)
         .toolbar { passageToolbar }
