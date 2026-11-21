@@ -67,7 +67,7 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
     let text = try String(contentsOf: repoRoot.appendingPathComponent("assets/legal/privacy_policy.txt"), encoding: .utf8)
     let blocks = LegalDocument(policy: text).blocks
     #expect(blocks.first == .title("Acquiro Privacy Policy"))
-    #expect(blocks.dropFirst().first == .note("Effective date: 12 November 2026"))
+    #expect(blocks.dropFirst().first == .note("Effective date: 22 November 2026"))
     #expect(blocks.contains(.heading("About this policy")))
     #expect(blocks.contains { if case .paragraph(let body) = $0 { body.hasPrefix("You do not need an Acquiro account.") } else { false } })
     // Every heading is followed by body text, so no paragraph was taken for a heading.
