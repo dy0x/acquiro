@@ -20,6 +20,11 @@ import Observation
                            commandInFlight: commandInFlight)
     }
 
+    /// The strip shown above the tab bar on other tabs while a session is active.
+    func recordingBar(onListenTab: Bool) -> RecordingBar? {
+        RecordingBar(snapshot: snapshot, onListenTab: onListenTab, commandInFlight: commandInFlight)
+    }
+
     func load() async {
         guard !opening else { return }
         opening = true
@@ -59,5 +64,10 @@ import Observation
         if snapshot?.status == .paused { await session.resume() } else { await session.pause() }
     }
 
-    func stop() async { await session?.stop() }
+    func stop() async {
+        guard let session, !commandInFlight else { return }
+        commandInFlight = true
+        defer { commandInFlight = false }
+        await session.stop()
+    }
 }

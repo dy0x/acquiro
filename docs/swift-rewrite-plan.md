@@ -114,7 +114,7 @@ Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](
 | 51 speech-adapter | Logic. `SpeechAnalyzer`/`SpeechTranscriber` engine, model download, microphone permission, one audio-session coordinator shared with word audio; microphone usage text and background audio in `project.yml`. Implemented with issue #69. | #69 |
 | 52 listen-tab-ui | UI. The Listen tab before More: start, pause, stop, locale menu, preparing and errors, the live transcript with following and Return to live. Implemented with issue #69. | #69 |
 | 53 transcript-lookup | UI. Tap and hold lookup on transcript words; the selection gets a transcript source (no Save verse, "spoken Mandarin" for AI). | planned |
-| 54 recording-bar | UI. A tab bar accessory while recording elsewhere: status, Return to transcript, Stop. | planned |
+| 54 recording-bar | UI. A tab bar accessory while recording elsewhere: status, Return to transcript, Stop (`RecordingBar` in ListenKit). Implemented with issue #70. | #70 |
 | 55 saved-transcripts-ui | UI. Saved transcripts list and screen with Copy and Delete. | planned |
 | 56 translation-core | Logic. On-device Chinese–English translation queue and cache over Apple's Translation framework, Fast and Fluent. | planned |
 | 57 transcript-settings-ui | UI. Transcript settings sheet, translation download, the English line under each passage. | planned |
