@@ -1,5 +1,23 @@
 # Acquiro To-Do
 
+## Liquid Glass overhaul
+
+Work happens on the `glass-overhaul` branch, never `master`. Plan: [docs/liquid-glass-plan.md](docs/liquid-glass-plan.md). Decisions: [ADR 0001](docs/adr/0001-flutter-host-with-glass-bridge.md), [ADR 0002](docs/adr/0002-ios-26-minimum.md). Terms: [GLOSSARY.md](GLOSSARY.md). Check each slice off when it is done and verified; device checks remain until the owner has tried them on an iPhone.
+
+- [x] 1. Dependencies and imports: moved to `material_ui` and `cupertino_ui` and upgraded go_router 14 to 18 (needed so routes keep their iOS push animation), with `caseSensitive: false` and `notifyRootObserver: false` to keep current behaviour. Analyzer 105 to 9 issues, 266 tests pass, iOS build compiles. **iPhone checks remain**: push animation and swipe-back on each tab, reader deep link, back gesture from nested screens, tab bar and glass buttons hiding under popups.
+- [x] 2. iOS 26 floor: deployment target raised to 26.0 in all 9 Xcode settings, the Podfile and `AppFrameworkInfo.plist`; removed the now-dead iOS 26 guards in the Swift plugins (the Android fallbacks stay). Analyzer 9 issues, 266 tests pass, unsigned iOS build compiles with Xcode 27.2. **iPhone check remains**: install on a device running iOS 26 or later, launch, confirm the tab bar and glass buttons render and Apple AI, transcription and translation still start.
+- [x] 3. Decision docs: GLOSSARY.md, the ADRs and the plan are committed; PRODUCT.md, `docs/agent-conventions.md` and `AGENTS.md` (read as `CLAUDE.md`) now describe iOS 26, the live Android target, the new imports and the Bridge.
+- [x] 4. **Gate: proof of concept on iPhone (passed).** An anchored menu from a Flutter sheet and a destructive alert from a branch route. Check navigating away, cancelling, an open keyboard, large text and repeated presentation. If it fails, stop and fall back to Flutter-only styling. **Built and compiles** on the throwaway branch `glass-overhaul-poc` (More → Developer → Bridge proof); **iPhone log received**: alerts and the platform-view menu button work from routes and a sheet; opening a menu from code does not (no public API), so dropdowns become menu buttons. Owner confirmed the keyboard, largest text, dark and sepia passes; VoiceOver was skipped by the owner. Steps: [docs/bridge-proof-checklist.md](docs/bridge-proof-checklist.md).
+- [x] 5. Bridge foundation: popup inventory in [docs/popup-inventory.md](docs/popup-inventory.md), a thin native presenter (`GlassPresenter`) and `NativeMenuButton` with one shared Flutter fallback for Android. Compiles, 272 tests pass; intentionally unused until slice 6 wires it in, so the iPhone checks come then.
+- [x] 6. Convert menus: the 5 dropdowns are now `NativeMenuButton`s and the 2 action sheets and 3 simple alerts go through `GlassPresenter`, with the old Flutter popups deleted; the verse action sheet shows the verse in the system font, cut to 120 characters. Analyzer 9 issues, 272 tests pass, iOS build compiles. **iPhone checks remain**: each alert and action sheet in light, sepia and dark with the accent colour; tapping the control again while its alert is open; leaving a route mid-alert; each menu button, including the one in transcript settings with the keyboard open and at the largest text size; the checkmark on the selected item and the title updating after a choice; the model menu updating after a provider change; the language and voice menus greyed out while listening starts or audio plays; Delete and Clear shown as destructive.
+- [ ] 6b. Move iOS from CocoaPods to Swift Package Manager: every plugin is already a Swift Package, so delete `ios/Podfile` and `Podfile.lock`, run `pod deintegrate`, remove the two `Pods` includes in `ios/Flutter/Debug.xcconfig` and `Release.xcconfig`, then check a device build and `build-testflight`. Flutter prints a notice on every build until this is done.
+- [ ] 7. Easy real sheets: saved verses, acknowledgements, voice picker as SwiftUI sheets (only if slice 4 passed).
+- [ ] 8. Platform skin (iOS) for the remaining Flutter surfaces, reader last.
+- [ ] 9. **Gate: acceptance matrix.** Four themes by five accents, large text, reduced transparency, Chinese word taps, offline reading.
+- [ ] 10. Android: flavors, signing, Kotlin plugins, Material 3 skin, Play bundle size.
+- [ ] 11. Cleanup sweep: dead code, leftover Material controls on iOS paths, lints.
+- [ ] 12. Revisit: medium sheets, the Swift migration, word-data conversion.
+
 Reviewed against the working tree on 2026-11-10. Implementation status below does not establish physical iPhone validation.
 
 ## Daily-use milestone

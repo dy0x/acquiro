@@ -10,7 +10,7 @@ import 'package:acquiro/services/ai_service.dart';
 import 'package:acquiro/services/image_search_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/definition_panel.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

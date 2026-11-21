@@ -6,7 +6,7 @@ import 'package:acquiro/models/verse.dart';
 import 'package:acquiro/services/segmentation_service.dart';
 import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/widgets/verse_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

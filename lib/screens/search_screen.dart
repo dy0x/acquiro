@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +13,7 @@ import '../data/search_results.dart';
 import '../models/book.dart';
 import '../models/language.dart';
 import '../models/verse.dart';
+import '../services/glass_presenter.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_sheet.dart';
 import '../data/search_text.dart';
@@ -489,58 +490,32 @@ class _RecentSearchesState extends ConsumerState<RecentSearches> {
       ref.read(searchHistoryProvider.notifier);
 
   Future<void> _confirmClear() async {
-    final colors = widget.colors;
-    final confirmed = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (dialogContext) => CupertinoTheme(
-        data: CupertinoThemeData(brightness: Theme.of(context).brightness),
-        child: CupertinoAlertDialog(
-          title: const Text('Clear all recent searches?'),
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text('Cancel', style: TextStyle(color: colors.text)),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Clear'),
-            ),
-          ],
-        ),
+    final result = await GlassPresenter.showAlert(
+      context,
+      const GlassAlert(
+        title: 'Clear all recent searches?',
+        actions: [
+          GlassAction('cancel', 'Cancel', style: .cancel),
+          GlassAction('clear', 'Clear', style: .destructive),
+        ],
       ),
     );
-    if (confirmed == true && mounted) _history.clear();
+    if (result case GlassChosen(id: 'clear') when mounted) _history.clear();
   }
 
   Future<void> _confirmRemove(String query) async {
-    final colors = widget.colors;
-    final remove = await showCupertinoModalPopup<bool>(
-      context: context,
-      builder: (sheetContext) => CupertinoTheme(
-        data: CupertinoThemeData(brightness: Theme.of(context).brightness),
-        child: CupertinoActionSheet(
-          actions: [
-            CupertinoActionSheetAction(
-              isDestructiveAction: true,
-              onPressed: () => Navigator.of(sheetContext).pop(true),
-              child: Text(
-                'Remove "$query"',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontFamilyFallback: ['NotoSansSC']),
-              ),
-            ),
-          ],
-          cancelButton: CupertinoActionSheetAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(sheetContext).pop(false),
-            child: Text('Cancel', style: TextStyle(color: colors.text)),
-          ),
-        ),
+    final result = await GlassPresenter.showActionSheet(
+      context,
+      GlassAlert(
+        actions: [
+          GlassAction('remove', 'Remove "$query"', style: .destructive),
+          const GlassAction('cancel', 'Cancel', style: .cancel),
+        ],
       ),
     );
-    if (remove == true && mounted) _history.remove(query);
+    if (result case GlassChosen(id: 'remove') when mounted) {
+      _history.remove(query);
+    }
   }
 
   @override

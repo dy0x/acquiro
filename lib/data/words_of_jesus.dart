@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/verse.dart';
 import 'bsb_words_data.dart';
 import 'kjv_words_data.dart';

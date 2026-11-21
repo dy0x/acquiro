@@ -7,7 +7,7 @@ import 'package:acquiro/screens/book_list_screen.dart';
 import 'package:acquiro/screens/chapter_grid_screen.dart';
 import 'package:acquiro/screens/verse_picker_screen.dart';
 import 'package:acquiro/screens/reader_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

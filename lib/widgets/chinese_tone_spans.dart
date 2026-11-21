@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/dictionary_entry.dart';
 import '../services/chinese_tones.dart';

@@ -3,7 +3,7 @@ import 'package:acquiro/theme/app_theme.dart';
 import 'package:acquiro/data/preferences.dart';
 import 'package:acquiro/services/character_components.dart';
 import 'package:acquiro/widgets/character_components_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,7 +77,6 @@ void main() {
     expect(find.text('申'), findsOneWidget);
     await tester.tap(find.text('礻 · radical'));
     await tester.pump();
-    expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.textContaining('Standalone dictionary entry'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
