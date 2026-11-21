@@ -219,3 +219,12 @@ While a session is active and Listen is not on screen, the tab bar shows a botto
 Interruptions, route changes and media resets were already handled: `AppleSpeechEngine` reports them, and `ListenSession` marks the session interrupted, finalizes it and never restarts the microphone. Word audio shares `AudioSessionCoordinator` (issue 69).
 
 **Device evidence, 2026-11-21.** `ListenUITests/testRecordingBarAndBackground` passed on the owner's iPhone 17 (iOS 27.2.1, Dev build). It started a real recording and switched to Bible, where the bar showed "Listening". It sent the app to the Home Screen for 20 seconds, and on return the bar still said Listening. It then used Return to transcript (Listen opened and the bar hid) and stopped from the bar on Search, after which Listen showed New session. An automated Siri interruption could not run: Siri would not activate on the phone. **Still to check by hand, at gate 5:** a call or Siri interruption, a route change (unplugging headphones, connecting Bluetooth), the screen locked for ten minutes, and word audio during a recording.
+
+### Slice 53 as built
+
+- `WordSelection` (LookupKit) has a `source`: a verse or a `TranscriptPassageSource` (session, passage id, start). Its `context` is the verse or the one `TranscriptChunks` passage the word is in. `AISelection(_:)` moved from the app into LookupKit, so the AI tools get that passage and `isTranscript` (spoken Mandarin); tests pin both. This settles the swift-ai-privacy.md check in section 3: the chunk is sent, not the session.
+- A transcript word has no `verse`, so the sheet shows no Save verse and no word arrows (stepping walks the reader's chapter). The heading is "TRANSCRIPT · m:ss" (Flutter's label; Flutter's sheet said "Transcript context").
+- The reader and Listen share one `LookupModel`. Each hosts its own definition sheet and shows only its own words (`DefinitionSheetHost`), because both tabs stay alive.
+- Passages are segmented by text, so a revised live passage is segmented again. Provisional text is drawn in the secondary colour and can be looked up.
+- The transcript text uses the transcript settings (size, pinyin, tone colouring), read once after launch. They update when slice 57 adds the settings sheet.
+

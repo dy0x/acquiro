@@ -7,21 +7,41 @@ import SwiftUI
 import UIKit
 import WordAudioKit
 
+/// Which screen hosts the sheet. The reader and the Listen transcript share one
+/// `LookupModel`, and both stay alive in the tab view, so each presents only its own words.
+enum DefinitionSheetHost {
+    case reader
+    case transcript
+
+    func hosts(_ word: WordSelection?) -> Bool {
+        switch self {
+        case .reader: word?.verse != nil
+        case .transcript: word?.transcriptPassage != nil
+        }
+    }
+}
+
 extension View {
-    /// Presents the definition sheet for the reader's selected word. The sheet rests low
-    /// with the reader still live behind it, so the next word is one tap away.
-    func definitionSheet(_ lookup: LookupModel) -> some View {
-        modifier(DefinitionSheetPresenter(lookup: lookup))
+    /// Presents the definition sheet for the selected word. The sheet rests low with the
+    /// text still live behind it, so the next word is one tap away.
+    func definitionSheet(_ lookup: LookupModel, host: DefinitionSheetHost = .reader) -> some View {
+        modifier(DefinitionSheetPresenter(lookup: lookup, host: host))
     }
 }
 
 private struct DefinitionSheetPresenter: ViewModifier {
-    @Bindable var lookup: LookupModel
+    let lookup: LookupModel
+    let host: DefinitionSheetHost
     @Environment(AppModel.self) private var model
     @State private var detent = DefinitionSheet.resting
 
+    private var isPresented: Binding<Bool> {
+        Binding(get: { lookup.isPresented && host.hosts(lookup.selection) },
+                set: { if host.hosts(lookup.selection) { lookup.isPresented = $0 } })
+    }
+
     func body(content: Content) -> some View {
-        content.sheet(isPresented: $lookup.isPresented, onDismiss: {
+        content.sheet(isPresented: isPresented, onDismiss: {
             detent = DefinitionSheet.resting
             model.wordAudio.stop()
             lookup.sheetDismissed()
@@ -45,7 +65,8 @@ private struct DefinitionSheetPresenter: ViewModifier {
 }
 
 /// The selected word: characters in copybook squares, the reading, frequency, numbered
-/// meanings, other readings, the verse it came from with Save verse, and links to other
+/// meanings, other readings, the verse it came from with Save verse (or the transcript
+/// passage, which has no Save verse and no word stepping), and links to other
 /// dictionaries, the Characters section and, with AI Powered features on, the AI section,
 /// with a pronounce button beside the reading. Mirrors the Flutter definition panel. The
 /// section picker appears once there are two sections.
@@ -89,13 +110,16 @@ struct DefinitionSheet: View {
     // MARK: Header
 
     private func header(_ selection: WordSelection) -> some View {
-        let definition = selection.entry.map { WordDefinition(entry: $0, selectedText: selection.text, inBible: true) }
+        let definition = selection.entry.map { WordDefinition(entry: $0, selectedText: selection.text, inBible: selection.inBible) }
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 glyphs(selection.text)
                 Spacer(minLength: 8)
-                stepButton("chevron.left", "Previous word", enabled: lookup.canSelectPrevious, action: lookup.selectPrevious)
-                stepButton("chevron.right", "Next word", enabled: lookup.canSelectNext, action: lookup.selectNext)
+                // Stepping walks the reader's chapter; a transcript has none to walk.
+                if selection.verse != nil {
+                    stepButton("chevron.left", "Previous word", enabled: lookup.canSelectPrevious, action: lookup.selectPrevious)
+                    stepButton("chevron.right", "Next word", enabled: lookup.canSelectNext, action: lookup.selectNext)
+                }
                 Button {
                     lookup.isPresented = false
                 } label: {
@@ -225,7 +249,7 @@ struct DefinitionSheet: View {
     private func meaning(_ selection: WordSelection) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let entry = selection.entry {
-                let definition = WordDefinition(entry: entry, selectedText: selection.text, inBible: true)
+                let definition = WordDefinition(entry: entry, selectedText: selection.text, inBible: selection.inBible)
                 senses(definition.glosses)
                 ForEach(Array(definition.alternatives.enumerated()), id: \.offset) { _, alternative in
                     heading(alternative.heading)
@@ -291,13 +315,14 @@ struct DefinitionSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The verse with the selected word marked the way the reader marks it.
+    /// The verse, or the transcript passage, with the selected word marked the way the
+    /// reader marks it.
     private func verseContext(_ selection: WordSelection) -> some View {
-        var text = AttributedString(selection.verseText)
-        let utf16 = selection.verseText.utf16
+        var text = AttributedString(selection.context)
+        let utf16 = selection.context.utf16
         if selection.range.upperBound <= utf16.count,
-           let start = String.Index(utf16.index(utf16.startIndex, offsetBy: selection.range.lowerBound), within: selection.verseText),
-           let end = String.Index(utf16.index(utf16.startIndex, offsetBy: selection.range.upperBound), within: selection.verseText),
+           let start = String.Index(utf16.index(utf16.startIndex, offsetBy: selection.range.lowerBound), within: selection.context),
+           let end = String.Index(utf16.index(utf16.startIndex, offsetBy: selection.range.upperBound), within: selection.context),
            let lower = AttributedString.Index(start, within: text),
            let upper = AttributedString.Index(end, within: text) {
             text[lower..<upper].backgroundColor = colors.accentWash
@@ -306,12 +331,17 @@ struct DefinitionSheet: View {
         }
         return VStack(alignment: .leading, spacing: 4) {
             // Save verse sits in the heading row, as in Flutter, and saves the same record
-            // the reader's hold menu does.
+            // the reader's hold menu does. A transcript passage has no verse to save.
             HStack(spacing: 8) {
-                heading("VERSE CONTEXT")
+                heading(selection.contextHeading)
                 Spacer(minLength: 0)
-                SaveVerseButton(verse: ReaderVerse(reference: LibraryReference(selection.verse), text: selection.verseText))
+                if let verse = selection.verse {
+                    SaveVerseButton(verse: ReaderVerse(reference: LibraryReference(verse), text: selection.context))
+                }
             }
+            // The heading alone is short; keep the row the Save verse row's height so the
+            // passage sits where the verse would.
+            .frame(minHeight: 44)
             Text(text)
                 .font(typeface.font(size: contextSize))
                 .lineSpacing(contextSize * 0.6)

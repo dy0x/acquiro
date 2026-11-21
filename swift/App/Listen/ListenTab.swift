@@ -1,4 +1,5 @@
 import ListenKit
+import SettingsKit
 import SwiftUI
 
 struct ListenTab: View {
@@ -48,6 +49,9 @@ struct ListenTab: View {
             }
             .navigationTitle("Listen")
             .task { await app.listen.load() }
+            // Holding a transcript word: the reader's floating card, over the transcript.
+            .overlay { WordPeekLayer(lookup: app.lookup, bottomReserve: 0) }
+            .definitionSheet(app.lookup, host: .transcript)
         }
     }
 
@@ -106,6 +110,8 @@ struct ListenTab: View {
 private struct LiveTranscriptView: View {
     let session: TranscriptSession
     let isLive: Bool
+    @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var following = TranscriptFollowing()
     private var finalCount: Int { session.segments.filter(\.isFinal).count }
 
@@ -118,16 +124,23 @@ private struct LiveTranscriptView: View {
                             Label("This session was interrupted. Some speech may be missing.", systemImage: "info.circle")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
+                        if case .unavailable = app.lookup.status {
+                            Label("Dictionary unavailable. You can still read the transcript.", systemImage: "info.circle")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
                         if session.segments.isEmpty {
                             Text(isLive ? "Listening for Chinese speech…" : "No speech was transcribed.")
                                 .foregroundStyle(.secondary)
                         }
+                        let settings = app.transcriptSettings
+                        let pointSize = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(settings.transcriptFontSize)
                         ForEach(TranscriptChunks.split(session.segments), id: \.id) { passage in
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(TranscriptFormatting.timestamp(milliseconds: passage.startMs))
                                     .font(.caption).foregroundStyle(.secondary)
-                                Text(passage.text).font(.system(size: 20))
-                                    .textSelection(.enabled)
+                                LookupPassageText(passage: passage, session: session.id, pointSize: pointSize,
+                                                  showPinyin: settings.transcriptShowPinyin,
+                                                  toneColoring: settings.transcriptToneColoring)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -142,8 +155,21 @@ private struct LiveTranscriptView: View {
                 .onChange(of: session.segments) {
                     if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
                 }
+                // An open definition stops following, so the word stays where it was tapped.
+                .onChange(of: app.lookup.isPresented) {
+                    if app.lookup.isPresented, app.lookup.selection?.transcriptPassage != nil {
+                        following.stop(finalCount: finalCount, isLive: isLive)
+                    }
+                }
+                // A word tapped low on the screen scrolls up clear of the sheet.
+                .onChange(of: app.lookup.passageReveal) {
+                    guard let request = app.lookup.passageReveal else { return }
+                    withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.passageID, anchor: UnitPoint(x: 0.5, y: 0.15)) }
+                }
                 if let title = following.returnTitle(finalCount: finalCount, isLive: isLive) {
                     Button(title) {
+                        // Returning to live closes the definition, as in Flutter.
+                        app.lookup.dismissIfPresented()
                         following.returnToLive()
                         proxy.scrollTo("live-end", anchor: .bottom)
                     }.padding(.bottom, 8)

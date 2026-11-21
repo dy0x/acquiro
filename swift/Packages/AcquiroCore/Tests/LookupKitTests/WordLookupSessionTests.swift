@@ -1,6 +1,7 @@
 import BibleKit
 @testable import DictionaryKit
 import Foundation
+import ListenKit
 import LookupKit
 import Testing
 
@@ -124,6 +125,53 @@ private func segments(_ text: String) -> SegmentedText {
         #expect(!session.canSelectNext)
         #expect(await session.step(by: -1).value?.text == "天")
         #expect(calls > 2)
+    }
+
+    @Test func transcriptWordDoesNotStepThroughTheReadersChapterAndLeavesItIntact() async throws {
+        let chapter = try chapter()
+        let session = WordLookupSession(segment: { segments($0) })
+        session.select(token: 0, in: chapter.verses[0], chapter: chapter, segmented: segments(chapter.verses[0].text))
+        try await until { session.canSelectNext }
+
+        let passage = TranscriptSegment(id: "s1", text: "天地", startMs: 0, endMs: 1000, isFinal: true)!
+        session.select(WordSelection(passage: passage, session: UUID(), range: 0..<1, entry: nil))
+        #expect(!session.canSelectPrevious)
+        #expect(!session.canSelectNext)
+        #expect(await session.step(by: 1).value == nil)
+        #expect(session.selection?.text == "天")
+
+        session.select(token: 0, in: chapter.verses[0], chapter: chapter, segmented: segments(chapter.verses[0].text))
+        #expect(session.canSelectNext)
+        #expect(await session.step(by: 1).value?.text == "爱")
+    }
+
+    @Test func passageTapSelectsUnlessDismissedWhileSegmenting() async throws {
+        let passage = TranscriptSegment(id: "s1", text: "天地", startMs: 0, endMs: 1000, isFinal: true)!
+        let dictionary = DelayedDictionary()
+        let session = WordLookupSession(segment: dictionary.segment)
+        let make: @MainActor (SegmentedText, Int) -> WordSelection? = { segmented, index in
+            WordSelection(passage: passage, session: UUID(), range: segmented.tokens[index].wordRange, entry: segmented.tokens[index].entry)
+        }
+        let stale = session.lookUp(text: passage.text, tokenAt: { _ in 1 }, selection: make)
+        try await until { dictionary.waiting[passage.text] != nil }
+        session.dismiss()
+        dictionary.finish(passage.text)
+        await stale.value
+        #expect(session.selection == nil)
+
+        await session.lookUp(text: passage.text, tokenAt: { _ in 1 }, selection: make).value
+        #expect(session.selection?.text == "地")
+        #expect(session.selection?.context == "天地")
+        #expect(session.isPresented)
+    }
+
+    @Test func passagesShareSegmentationByText() async throws {
+        var calls = 0
+        let session = WordLookupSession(segment: { calls += 1; return segments($0) })
+        #expect(await session.segmented(text: "天地")?.tokens.count == 2)
+        #expect(await session.segmented(text: "天地")?.tokens.count == 2)
+        #expect(await session.segmented(text: "天地人")?.tokens.count == 3)
+        #expect(calls == 2)
     }
 
     @Test func waitingStepCannotUndoDismissalAndRepeatedStepIsIgnored() async throws {

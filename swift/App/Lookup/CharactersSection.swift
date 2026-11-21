@@ -62,7 +62,7 @@ struct CharactersSection: View {
         VStack(alignment: .leading, spacing: 0) {
             // The word's first meaning, as Flutter leads the section with it.
             if let entry = selection.entry,
-               let first = WordDefinition(entry: entry, selectedText: selection.text, inBible: true).glosses.first {
+               let first = WordDefinition(entry: entry, selectedText: selection.text, inBible: selection.inBible).glosses.first {
                 muted(first).lineLimit(2)
             }
             ForEach(Array(breakdowns.enumerated()), id: \.offset) { index, breakdown in
