@@ -136,7 +136,6 @@ struct StudyTabsStrip: View {
 
     private func tabChip(_ tab: StudyTab, index: Int) -> some View {
         let isActive = model.studyTabs.active == tab.id
-        let count = model.studyTabs.tabs.count
         return Button {
             // Tapping the active chip does nothing; its close button is the only action on it.
             if !isActive { model.switchContext(to: tab.id) }
@@ -159,29 +158,31 @@ struct StudyTabsStrip: View {
         .overlay(alignment: .trailing) {
             if isActive { closeButton(tab) }
         }
-        .contextMenu {
-            Button("Close Tab", systemImage: "xmark") { withAnimation { model.closeTabWithFade(tab.id) } }
-            Button("Move Left", systemImage: "arrow.left") { withAnimation { model.studyTabs.move(tab.id, by: -1) } }
-                .disabled(index == 0)
-            Button("Move Right", systemImage: "arrow.right") { withAnimation { model.studyTabs.move(tab.id, by: 1) } }
-                .disabled(index == count - 1)
-        } preview: {
-            TabPreview(place: tab.place, library: library)
+        .draggable(tab.id.uuidString)
+        .dropDestination(for: String.self) { items, _ in
+            guard items.count == 1, let source = UUID(uuidString: items[0]), source != tab.id,
+                  let from = model.studyTabs.tabs.firstIndex(where: { $0.id == source }),
+                  let to = model.studyTabs.tabs.firstIndex(where: { $0.id == tab.id }) else { return false }
+            withAnimation { model.studyTabs.move(source, by: to - from) }
+            return true
         }
+        .accessibilityAction(named: "Move Left") { model.studyTabs.move(tab.id, by: -1) }
+        .accessibilityAction(named: "Move Right") { model.studyTabs.move(tab.id, by: 1) }
+        .accessibilityAction(named: "Close Tab") { withAnimation { model.closeTabWithFade(tab.id) } }
         .accessibilityLabel("\(tab.place.englishTitle), tab")
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityIdentifier("studyTab.\(index)")
         .id(chipID(tab.id))
     }
 
-    /// `xmark` at 10 pt bold in a 20 pt circle of the accent at 16%, owning a 44 pt zone.
+    /// A high-contrast close glyph on an opaque reader surface, owning a 44 pt zone.
     private func closeButton(_ tab: StudyTab) -> some View {
         Button { withAnimation { model.closeTabWithFade(tab.id) } } label: {
             Image(systemName: "xmark")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(colors.accent)
-                .frame(width: 20, height: 20)
-                .background(colors.accent.opacity(0.16), in: .circle)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(colors.text)
+                .frame(width: 24, height: 24)
+                .background(colors.background, in: .circle)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
@@ -277,36 +278,6 @@ private extension View {
             .overlay {
                 if increasedContrast { Capsule().strokeBorder(colors.border, lineWidth: 1) }
             }
-    }
-}
-
-/// A chip's hold preview: the tab's reference and its top verse, as the verse menu's preview.
-private struct TabPreview: View {
-    let place: ReaderPlace
-    let library: Library
-    @Environment(\.readerColors) private var colors
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(place.chapter == nil ? place.chineseTitle : "\(place.chineseTitle):\(place.verse)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(colors.muted)
-            if let text = verseText {
-                Text(text.count > 120 ? "\(text.prefix(119))…" : text)
-                    .font(.body)
-                    .foregroundStyle(colors.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(20)
-        .frame(width: 320, alignment: .leading)
-        .background(colors.background)
-    }
-
-    private var verseText: String? {
-        guard let book = place.book, let number = place.chapter,
-              let reference = library.chinese.chapterReference(book: book, number: number) else { return nil }
-        return library.chinese.chapter(reference)?.verses.first { $0.reference.number == place.verse }?.text
     }
 }
 
