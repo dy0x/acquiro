@@ -11,6 +11,16 @@ public enum TranscriptFormatting {
         return "\(seconds / 60):\(remainder < 10 ? "0" : "")\(remainder)"
     }
 
+    /// A saved session's length in whole minutes: `Under 1 min`, `10 min`, `1 hr 15 min`, `2 hr`.
+    /// Not in Flutter. A negative length (a clock change) reads as under a minute.
+    public static func duration(_ seconds: TimeInterval) -> String {
+        let minutes = Int(max(0, seconds)) / 60
+        if minutes < 1 { return "Under 1 min" }
+        if minutes < 60 { return "\(minutes) min" }
+        let rest = minutes % 60
+        return rest == 0 ? "\(minutes / 60) hr" : "\(minutes / 60) hr \(rest) min"
+    }
+
     /// The saved-transcripts date: `d/M/yyyy HH:mm`, day and month unpadded, in the given time
     /// zone (the device's by default) and always the Gregorian calendar, as Dart's `DateTime`.
     public static func sessionDate(_ date: Date, in timeZone: TimeZone = .current) -> String {
