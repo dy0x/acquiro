@@ -107,8 +107,8 @@ Group E: Listen and audio. Research and the full slice notes: [swift-listen.md](
 
 | Slice | Content | PR |
 | --- | --- | --- |
-| 47 listen-research | Inventory of Flutter's Listen, transcription and translation, privacy facts and this slice list. Documentation only. | this PR |
-| 48 listen-model | Logic. `ListenKit`: transcript session and segment in Flutter's JSON shape, status labels, passage splitting ported from `transcript_chunks.dart`; setters for the six transcript settings. | planned |
+| 47 listen-research | Inventory of Flutter's Listen, transcription and translation, privacy facts and this slice list. Documentation only. | #63 |
+| 48 listen-model | Logic. `ListenKit`: transcript session and segment in Flutter's JSON shape, status labels, passage splitting ported from `transcript_chunks.dart`, `m:ss` and session-date formatting; `TranscriptSettingsEditor` in `SettingsKit` for the six transcript settings. | #64 |
 | 49 listen-store | Logic. `TranscriptStore` in its own `Application Support/Listen` folder, final text only, unfinished sessions marked interrupted; a one-time copy of legacy Flutter transcripts, originals untouched. | planned |
 | 50 listen-session | Logic. The recording state machine over a `SpeechEngine` protocol with a fake: prepare, start, pause, resume, stop with timeout, failure, result merging, interruptions. | planned |
 | 51 speech-adapter | Logic. `SpeechAnalyzer`/`SpeechTranscriber` engine, model download, microphone permission, one audio-session coordinator shared with word audio; microphone usage text and background audio in `project.yml`. | planned |
