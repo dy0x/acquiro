@@ -150,6 +150,7 @@ struct StudyTabsStrip: View {
                         Button(tab.place.chineseTitle) {
                             withAnimation { model.studyTabs.replace(tab.id, with: place) }
                         }
+                        .disabled(tab.id == model.studyTabs.active)
                     }
                 }
             } else {
