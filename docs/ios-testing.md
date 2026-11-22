@@ -20,4 +20,4 @@ Build entry points run `scripts/build-storage.py` before generating build output
 
 Run `python3 scripts/build-storage.py report` to list disposable caches in this checkout. After stopping active builds, `python3 scripts/build-storage.py clean` removes only those listed package and DerivedData caches. The next build regenerates them. Archives and IPA exports are retained: inspect `swift/build/testflight` and any custom `OUTPUT` directory and remove only task outputs you no longer need. Source assets and migration fixtures are never cleanup targets.
 
-CI runs `swift/verify --fast` on macOS for pull requests and pushes to master, including resource inputs and release-command tests. Full unsigned iOS compilation remains part of local `swift/verify`.
+CI runs `swift/verify --fast` on the Xcode 27 runner with Xcode 27.2 pinned for pull requests and pushes to master, including resource inputs and release-command tests. Full unsigned iOS compilation remains part of local `swift/verify`.
