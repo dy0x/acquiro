@@ -21,6 +21,7 @@ private struct VerseActions: ViewModifier {
     let verse: ReaderVerse
     let part: Part
     @Environment(AppModel.self) private var model
+    @Environment(ReadingContexts.self) private var contexts
     /// Optional so a verse shown outside the reader still works, without confirmations.
     @Environment(ReaderNotice.self) private var notice: ReaderNotice?
     @Environment(\.readerColors) private var colors
@@ -46,7 +47,7 @@ private struct VerseActions: ViewModifier {
             content.accessibilityActions {
                 Button(isSaved ? "Remove from saved verses" : "Save verse", action: toggleSaved)
                 Button("Copy verse", action: copy)
-                if pinnedTab == nil && !model.studyTabs.isFull { Button("Pin as tab", action: pin) }
+                if contexts.pinChoices(for: place) == .pin { Button("Pin as tab", action: pin) }
             }
         }
     }
@@ -69,49 +70,49 @@ private struct VerseActions: ViewModifier {
         .background(colors.background)
     }
 
-    private var pinnedTab: StudyTab? {
-        model.studyTabs.tab(book: verse.reference.bookAbbr, chapter: verse.reference.chapter)
+    private var place: ReaderPlace {
+        ReaderPlace(bookAbbr: verse.reference.bookAbbr, chapter: verse.reference.chapter, verse: verse.reference.verse)
     }
 
     /// Pin as Tab; Go to Pinned Tab when a tab is already in this chapter; at the limit, a
     /// submenu to replace one of the eight. The active tab cannot be replaced: pinning never
     /// moves the reader, and replacing the page it shows would.
     @ViewBuilder private var pinItem: some View {
-        let tabs = model.studyTabs
-        if let tab = pinnedTab {
-            Button("Go to Pinned Tab", systemImage: "pin.fill") { model.switchContext(to: tab.id) }
-                .disabled(tab.id == tabs.active)
+        switch contexts.pinChoices(for: place) {
+        case .goTo(let id, let isActive):
+            Button("Go to Pinned Tab", systemImage: "pin.fill") { model.perform(.select(id)) }
+                .disabled(isActive)
                 .accessibilityIdentifier("verseAction.goToTab")
-        } else if tabs.isFull {
+        case .replace(let replacements):
             Menu {
                 Section("Eight tabs are pinned. Choose one to replace with \(verse.reference.chineseTitle).") {
-                    ForEach(tabs.tabs) { tab in
-                        Button(tab.place.chineseTitle) { replace(tab) }
-                            .disabled(tab.id == tabs.active)
+                    ForEach(replacements, id: \.tab.id) { replacement in
+                        Button(replacement.tab.place.chineseTitle) {
+                            withAnimation { contexts.replace(replacement.tab.id, with: place) }
+                        }
+                        .disabled(!replacement.available)
                     }
                 }
             } label: {
                 Label("Pin as Tab", systemImage: "pin")
             }
             .accessibilityIdentifier("verseAction.pinTab")
-        } else {
+        case .pin:
             Button("Pin as Tab", systemImage: "pin", action: pin)
                 .accessibilityIdentifier("verseAction.pinTab")
+        case nil:
+            EmptyView()
         }
     }
 
     private func pin() {
         // The first pin slides the strip in under the navigation bar.
-        let result = withAnimation(.easeOut(duration: 0.25)) { model.pinTab(verse.reference) }
+        let result = withAnimation(.easeOut(duration: 0.25)) { contexts.pin(place) }
         switch result {
         case .pinned: notice?.show("Pinned as a tab")
-        case .alreadyPinned(let id): model.switchContext(to: id)
+        case .alreadyPinned(let id): model.perform(.select(id))
         case .full: notice?.show("Eight tabs are pinned")
         }
-    }
-
-    private func replace(_ tab: StudyTab) {
-        withAnimation { model.replaceTab(tab.id, with: verse.reference) }
     }
 
     private func copy() {

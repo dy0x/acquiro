@@ -37,7 +37,7 @@ Because `notNeeded` is checked at every launch, any file in Application Support/
 
 `AppModel.loadIfNeeded` runs in this order: parse the Bibles, run `MigrationRunner.live(bible:)` with the Chinese Bible, read the reader settings, then show the reader. At init the model reads the settings only when `mayStillImportReaderSettings()` is false, to theme the loading screen; otherwise it starts from defaults. Nothing writes reader settings before the run, because the settings button appears only once the reader is ready. A failed run does not hold the reader back; its status shows in settings.
 
-The app writes only what the user changes. A chapter change saves the reading position alone (`SettingsStore.savePosition`), and `save` writes only the keys whose stored value differs. Only the migration's reader destination writes all nine keys (`saveEveryField`), so imported fields count as set. Earlier Swift builds saved every reader key on each chapter change, so a Dev container that ran one sees Flutter's reader settings as collisions. The rehearsal starts by uninstalling Acquiro Dev for that reason.
+The app writes only what the user changes: `save` writes only the keys whose stored value differs. Nothing writes the reading position; `readingPosition` from earlier builds only seeds Reading's place in `library.studyTabs.v2`. Only the migration's reader destination writes all nine keys (`saveEveryField`), so imported fields count as set. Earlier Swift builds saved every reader key on each chapter change, so a Dev container that ran one sees Flutter's reader settings as collisions. The rehearsal starts by uninstalling Acquiro Dev for that reason.
 
 ## Status screen
 

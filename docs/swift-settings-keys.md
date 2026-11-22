@@ -17,7 +17,7 @@ See [swift-migration.md](swift-migration.md) for the proposed migration contract
 | parallelMode | boolean false | parallelMode: boolean false (Show English) |
 | showPinyin | boolean false | showPinyin: boolean false |
 | toneColoring | boolean false | toneColoring: boolean false |
-| readingPosition | dictionary bookAbbr + chapter; absent by default | No direct remembered-position key. readerBookmarks is a JSON string containing up to four bookAbbr/chapter/verse objects. |
+| readingPosition | dictionary bookAbbr + chapter; written by earlier Swift builds. A read-once seed for Reading's place; never written or deleted | No direct remembered-position key. readerBookmarks is a JSON string containing up to four bookAbbr/chapter/verse objects. |
 
 Chinese CUV and English alongside are the Milestone 1 language scope; language
 selection is deferred. The English version is chosen in reader settings and stored in the
@@ -34,17 +34,19 @@ spacing is an app-layer concern.
 
 ReadingPosition holds a BibleKit `BookID` and a chapter within that book's canonical
 range (`BookID.canonicalChapterCount`), and is stored under its Flutter abbreviation.
-It stores a chapter, not a verse, and does not implement bookmark tabs. A missing or
-invalid position is nil; `Bible.openingChapter(for:)` then opens Genesis 1. The reader
-saves the position on every chapter change, and only the position (`savePosition`).
+It stores a chapter, not a verse. `readingPositionSeed()` reads it at launch, after the
+import; a missing or invalid position is nil. It only fills a Reading place that
+`library.studyTabs.v2` lacks, and `ReaderSettings` does not hold it.
 `save` writes only the keys whose stored value differs, so a key exists only once the
 user has changed that setting. The migration counts an existing key as the user's own
-choice; `saveEveryField` is for the migration's import alone. System theme has no fixed palette: the app
+choice; `saveEveryField` is for the migration's import alone and leaves `readingPosition` as it is. System theme has no fixed palette: the app
 resolves light/dark appearance before requesting colours.
 
 Study tabs use `library.studyTabs.v2` (Codable `StudyTabs`): up to eight tabs
 with stable UUIDs, their places, the active tab ID (nil means Reading), and
 Reading's own place. `SeededStudyTabsStore` seeds it once from resolved records
 in `library.studyTabs.v1`, preserving order and verse anchors with offset zero.
-Reading initially has no place and is active. The v1 import is never written.
-An existing v2 value, including an empty one, takes precedence.
+Reading initially has no place and is active; `readingPosition`, if an earlier build left
+one, then fills it. From there Reading's place lives only here. The v1 import is never
+written. An existing v2 value, including an empty one, takes precedence. A v2 value that
+cannot be read is never written: tabs work for that launch only.

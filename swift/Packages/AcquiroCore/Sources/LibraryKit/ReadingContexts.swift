@@ -39,6 +39,8 @@ import SettingsKit
     @ObservationIgnored private var unreadable = false
     @ObservationIgnored private var held = false
     @ObservationIgnored private var live: ReaderPlace?
+    /// A request may fold the live place in and then do nothing; the settle wait still saves it.
+    @ObservationIgnored private var unsaved = false
     @ObservationIgnored private var settle: Task<Void, Never>?
     @ObservationIgnored private var throttle: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
@@ -124,10 +126,14 @@ import SettingsKit
         didMove(.openedPassage)
     }
 
-    public func pinChoices(for place: ReaderPlace) -> PinChoices {
+    /// Nil for a title page, and for a place this Bible lacks (an unavailable place is kept
+    /// where it is, never copied).
+    public func pinChoices(for place: ReaderPlace) -> PinChoices? {
+        guard let chapter = place.chapter else { return nil }
         if let tab = state.tabs.first(where: { $0.place.sameChapter(as: place) }) {
             return .goTo(tab.id, isActive: tab.id == state.active)
         }
+        guard let book = place.book, bible.verseReference(book: book, chapter: chapter, number: place.verse) != nil else { return nil }
         return state.tabs.count < StudyTabs.limit ? .pin : .replace(state.tabs.map { Replacement(tab: $0, available: $0.id != state.active) })
     }
 
@@ -164,14 +170,14 @@ import SettingsKit
         settle = Task { [weak self, wait] in
             do { try await wait(.milliseconds(500)) } catch { return }
             guard let self, !Task.isCancelled, generation == context, reports == report else { return }
-            if flushLive() { save() }
+            saveScroll()
         }
         if throttle == nil {
             throttle = Task { [weak self, wait] in
                 do { try await wait(.seconds(2)) } catch { return }
                 guard let self, !Task.isCancelled, generation == context else { return }
                 throttle = nil
-                if flushLive() { save() }
+                saveScroll()
             }
         }
     }
@@ -214,14 +220,20 @@ import SettingsKit
             target = bible.verseReference(book: chapter.book, chapter: chapter.number, number: 1).map { Target(verse: $0, fraction: 0) }
         }
     }
-    /// Returns whether the active place changed.
-    @discardableResult private func flushLive() -> Bool {
+    private func flushLive() {
         defer { live = nil }
-        guard let live, !held, state.activePlace != live else { return false }
+        guard let live, !held, state.activePlace != live else { return }
         state.updateActivePlace(live)
-        return true
+        unsaved = true
     }
-    private func save() { if !unreadable { try? store.save(state) } }
+    private func saveScroll() {
+        flushLive()
+        if unsaved { save() }
+    }
+    private func save() {
+        unsaved = false
+        if !unreadable { try? store.save(state) }
+    }
     private func notice(_ text: String, _ token: StudyTabs.ClosedTabs) {
         notices += 1
         undo = UndoNotice(id: notices, text: text, token: token)

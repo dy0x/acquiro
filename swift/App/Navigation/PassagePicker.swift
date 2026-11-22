@@ -1,4 +1,5 @@
 import BibleKit
+import LibraryKit
 import SwiftUI
 
 /// What the reader asked the picker to show: the book list, or one book opened.
@@ -16,7 +17,7 @@ struct PassagePickerRequest: Identifiable {
 struct PassagePicker: View {
     let request: PassagePickerRequest
     let library: Library
-    @Environment(AppModel.self) private var model
+    @Environment(ReadingContexts.self) private var contexts
     @Environment(\.dismiss) private var dismiss
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
@@ -120,7 +121,7 @@ struct PassagePicker: View {
         .id(book)
         if isOpen {
             ChapterChooser(book: book, library: library, selected: isCurrent ? request.chapter : nil) { chapter in
-                model.open(chapter, verse: 1)
+                contexts.open(chapter, verse: 1)
                 dismiss()
             }
             .listRowBackground(colors.background)

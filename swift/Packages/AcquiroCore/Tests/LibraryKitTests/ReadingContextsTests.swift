@@ -13,7 +13,7 @@ import Testing
 private struct ContextParser: BibleParser {
     func parse(_ data: Data) throws -> [ParsedVerse] {
         BookID.allCases.flatMap { book in
-            (1...3).flatMap { chapter in
+            (1...9).flatMap { chapter in
                 (1...4).map { ParsedVerse(book: book, chapter: chapter, number: $0, rawText: "text", text: "text") }
             }
         }
@@ -238,10 +238,9 @@ private func cp(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(boo
 
 @Test @MainActor func contextsClosingTheActiveTabWithNoReadingPlaceOpensGenesis() throws {
     let bible = try contextBible()
-    var tabs = StudyTabs()
-    tabs.pin(cp(2))
-    tabs.select(tabs.tabs[0].id)
-    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(tabs))
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore())
+    contexts.pin(cp(2))
+    contexts.perform(.select(contexts.state.tabs[0].id))
     contexts.perform(.closeAll)
     #expect(contexts.page == .chapter(try #require(bible.chapterReference(book: .gen, number: 1))))
 }
@@ -275,4 +274,120 @@ private func cp(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(boo
     contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0.6)
     contexts.layoutChanged()
     #expect(try store.load()?.reading == cp(1, verse: 4))
+}
+
+@Test @MainActor func contextsOfferNoPinForAPlaceTheBibleLacks() throws {
+    let contexts = ReadingContexts(bible: try contextBible(), store: InMemoryStudyTabsStore())
+    let missing = [ReaderPlace(bookAbbr: "Missing", chapter: 1), cp(99), cp(2, verse: 99), ReaderPlace(bookAbbr: "John", chapter: nil)]
+    for place in missing { #expect(contexts.pinChoices(for: place) == nil) }
+    for chapter in 1...8 { contexts.pin(cp(chapter)) }
+    for place in missing where place.chapter != 2 { #expect(contexts.pinChoices(for: place) == nil) }
+    // Its chapter is pinned, so there is somewhere to go.
+    #expect(contexts.pinChoices(for: cp(2, verse: 99)) == .goTo(contexts.state.tabs[1].id, isActive: false))
+}
+
+@Test @MainActor func contextsARequestThatDoesNothingKeepsThePendingScrollSave() async throws {
+    let bible = try contextBible()
+    let wait = ContextWait()
+    let store = InMemoryStudyTabsStore(StudyTabs(reading: cp(1)))
+    let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
+    contexts.arrived(at: try #require(contexts.target))
+    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
+    for _ in 0..<10 { await Task.yield() }
+    contexts.perform(.select(nil))
+    wait.release(.milliseconds(500))
+    for _ in 0..<10 { await Task.yield() }
+    #expect(try store.load()?.reading == cp(1, verse: 4))
+    wait.release(.seconds(2))
+}
+
+@Test @MainActor func contextsPinningKeepsTheReaderAndRefusesDuplicatesAndANinthTab() throws {
+    let contexts = ReadingContexts(bible: try contextBible(), store: InMemoryStudyTabsStore(StudyTabs(reading: cp(1))))
+    contexts.pin(cp(1))
+    let id = try #require(contexts.state.tabs.first?.id)
+    #expect(contexts.state.active == nil)
+    #expect(contexts.pin(cp(1, verse: 3)) == .alreadyPinned(id))
+    for chapter in 2...8 { contexts.pin(cp(chapter)) }
+    #expect(contexts.pin(cp(9)) == .full)
+    #expect(contexts.pin(cp(1, verse: 4)) == .alreadyPinned(id))
+    #expect(contexts.state.tabs.map(\.place) == (1...8).map { cp($0) })
+}
+
+@Test @MainActor func contextsUndoRestoresSlotsPlacesAndTheActiveTab() throws {
+    let contexts = ReadingContexts(bible: try contextBible(), store: InMemoryStudyTabsStore(StudyTabs(reading: cp(1))))
+    for chapter in 2...6 { contexts.pin(cp(chapter)) }
+    let ids = contexts.state.tabs.map(\.id)
+    contexts.perform(.select(ids[1]))
+    let before = contexts.state
+
+    contexts.replace(ids[2], with: cp(9))
+    #expect(contexts.state.tabs[2].id == ids[2] && contexts.state.tabs[2].place == cp(9))
+    #expect(contexts.undo?.text == "Replaced 约翰福音 4" && !contexts.movesReader(.undo))
+    contexts.perform(.undo)
+    #expect(contexts.state == before)
+
+    contexts.perform(.close(ids[3]))
+    #expect(contexts.state.active == ids[1])
+    contexts.perform(.undo)
+    #expect(contexts.state == before)
+
+    contexts.perform(.close(ids[1]))
+    #expect(contexts.state.active == nil && contexts.currentPlace == cp(1))
+    contexts.perform(.undo)
+    #expect(contexts.state == before)
+
+    contexts.perform(.closeAll)
+    #expect(contexts.state.tabs.isEmpty && contexts.state.active == nil && contexts.undo?.text == "Closed 5 tabs")
+    contexts.perform(.undo)
+    #expect(contexts.state == before && contexts.currentPlace == cp(3))
+}
+
+@Test @MainActor func contextsUndoKeepsPlacesMovedSinceTheClose() throws {
+    let bible = try contextBible()
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(StudyTabs(reading: cp(1))))
+    func read(_ chapter: Int, verse: Int) throws {
+        contexts.open(try #require(bible.chapterReference(book: .john, number: chapter)), verse: verse)
+    }
+    for chapter in 2...4 { contexts.pin(cp(chapter)) }
+    let ids = contexts.state.tabs.map(\.id)
+    contexts.perform(.select(ids[0]))
+    contexts.perform(.close(ids[0]))
+    // Back in Reading after the close; reading on, then undo.
+    try read(1, verse: 4)
+    contexts.perform(.undo)
+    #expect(contexts.state.active == ids[0] && contexts.state.reading == cp(1, verse: 4))
+    #expect(contexts.state.tabs.map(\.id) == ids)
+
+    // Closing an inactive tab, then moving to another, must not pull the reader back.
+    contexts.perform(.close(ids[2]))
+    try read(2, verse: 3)
+    contexts.perform(.select(ids[1]))
+    try read(5, verse: 2)
+    #expect(!contexts.movesReader(.undo))
+    contexts.perform(.undo)
+    #expect(contexts.state.active == ids[1])
+    #expect(contexts.state.tabs.map(\.place) == [cp(2, verse: 3), cp(5, verse: 2), cp(4)])
+}
+
+@Test @MainActor func contextsMoveShiftsTheTabsBetweenAndStopsAtTheEnds() throws {
+    let contexts = ReadingContexts(bible: try contextBible(), store: InMemoryStudyTabsStore(StudyTabs(reading: cp(1))))
+    for chapter in 2...6 { contexts.pin(cp(chapter)) }
+    var chapters: [Int?] { contexts.state.tabs.map(\.place.chapter) }
+    let first = contexts.state.tabs[0].id, last = contexts.state.tabs[4].id
+    contexts.perform(.select(first))
+    contexts.move(first, by: -1); contexts.move(last, by: 1)
+    #expect(chapters == [2, 3, 4, 5, 6])
+    contexts.move(first, by: 3)
+    #expect(chapters == [3, 4, 5, 2, 6] && contexts.state.active == first)
+    contexts.move(first, by: -2)
+    #expect(chapters == [3, 2, 4, 5, 6])
+    contexts.move(first, by: 4); contexts.move(first, by: -2)
+    #expect(chapters == [3, 2, 4, 5, 6] && contexts.state.active == first)
+}
+
+@Test @MainActor func contextsStateRoundTripsThroughTheStoredFormat() throws {
+    let contexts = ReadingContexts(bible: try contextBible(), store: InMemoryStudyTabsStore(StudyTabs(reading: cp(1))))
+    contexts.pin(cp(2)); contexts.pin(cp(3, verse: 4))
+    contexts.perform(.select(contexts.state.tabs[1].id))
+    #expect(try JSONDecoder().decode(StudyTabs.self, from: JSONEncoder().encode(contexts.state)) == contexts.state)
 }
