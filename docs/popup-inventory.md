@@ -1,5 +1,7 @@
 # Popup inventory
 
+Historical Flutter reference. Commands and source paths below refer to `archive/flutter-build`. For current development use `swift/verify` and docs/swift-conventions.md. Existing unchecked device results remain historical, not passes.
+
 The ten native rows were converted in slice 6; line numbers below are from before it.
 
 Every popup, menu, alert and dropdown under `lib/`, taken for slice 5 of [liquid-glass-plan.md](liquid-glass-plan.md). Slice 6 converts the native rows with `GlassPresenter` and `NativeMenuButton`; sheets are listed so nothing is missed.

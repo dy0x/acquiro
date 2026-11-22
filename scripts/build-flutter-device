@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-DEVICE_ID=00008150-000C09C92693401C
-
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-exec flutter run --release --flavor dev -d "$DEVICE_ID" "$@"

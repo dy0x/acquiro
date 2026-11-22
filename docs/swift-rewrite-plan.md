@@ -139,3 +139,9 @@ The privacy policy now describes Swift persistence, Keychain credentials, Listen
 3. **The rest of Milestone 3.** The groups after group A, each with its own iPhone gate.
 4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
 5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.
+
+## Slice 63: Flutter retirement
+
+On 22 November 2026 the owner said "ok we are at parity" after Dev `5096c9e` was installed. This clears the source-retirement acceptance gate. It does not turn unrun device checks into passes. Issues #96–98 remain open as accepted post-parity follow-ups.
+
+The cleanup removes Flutter code, platform projects and build tools while preserving shared assets, licences, migration fixtures and `archive/flutter-build`. See [the parity audit](swift-parity-audit.md) for hash and verification evidence. Release signing/export carries forward in #100.

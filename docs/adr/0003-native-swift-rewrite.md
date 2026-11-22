@@ -24,3 +24,7 @@ Two codebases live in the repository until cutover. Flutter feature work stops e
 ## Development branch transition (2026-11-21)
 
 Swift history is merged into master, which is now the development and PR target. Flutter source stays in place as the behaviour reference; archive/flutter-build preserves the pre-merge Flutter baseline. This branch move does not approve production cutover or close parity and device gates.
+
+## Flutter retirement (2026-11-22)
+
+The owner accepted parity with "ok we are at parity" after Dev build `5096c9e` was installed. The active branch now contains only the native app. `archive/flutter-build` preserves Flutter at `875004bf550244b0b114a86e6ab83db6ce36c987`. Shared data and migration fixtures remain. Signing/export and known follow-ups are tracked separately in the parity audit.

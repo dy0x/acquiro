@@ -1,5 +1,7 @@
 # iOS transcription validation
 
+Historical Flutter reference. Commands and source paths below refer to `archive/flutter-build`. For current development use `swift/verify` and docs/swift-conventions.md. Existing unchecked device results remain historical, not passes.
+
 ## Build requirements
 
 Build with Xcode 26 or newer and an SDK containing SpeechAnalyzer and SpeechTranscriber. The application deployment target is iOS 26 ([ADR 0002](adr/0002-ios-26-minimum.md)); Listen still checks hardware and Apple Intelligence availability at runtime. The Flutter toolchain must be installed on the Mac.
