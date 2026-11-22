@@ -135,6 +135,28 @@ private struct DartLookup: Decodable {
     #expect(unknown.tokens.map(\.range) == [0..<1, 1..<3])
 }
 
+/// #97: CC-CEDICT has no 失丧, so longest matching (Flutter's too) split Matthew 10:39 as
+/// 将要|失|丧生|命, offering "to die" for a hold on 丧. The override restores the CUV word.
+@Test func matthew10v39KeepsShisangAndShengming() async throws {
+    let dict = try dictionary()
+    let text = "得着生命的，将要失丧生命；为我失丧生命的，将要得着生命。"
+    let segmented = try await dict.segmented(text)
+    #expect(segmented.text == text)
+    #expect(segmented.tokens.map { segmented.substring($0.wordRange) } == [
+        "得着", "生命", "的", "将要", "失丧", "生命", "为", "我", "失丧", "生命", "的", "将要", "得着", "生命",
+    ])
+    // Tap and hold resolve through the same token: every offset in 失丧 (8..<10, 15..<17) selects it.
+    for offset in [8, 9, 15, 16] {
+        let match = try #require(try await dict.longestMatch(in: text, at: offset))
+        #expect(match.entry.term == "失丧")
+        #expect(match.entry.primary.reading == "shīsàng")
+    }
+    #expect(try await dict.longestMatch(in: text, at: 10)?.range == 10..<13)
+    #expect(try await dict.lookup(#require(ChineseWord("失喪")))?.primary.reading == "shīsàng")
+    // The override adds a word; it does not shadow the characters' own entries.
+    #expect(try await dict.lookup(#require(ChineseWord("丧生")))?.primary.glosses.first == "to die")
+}
+
 @Test func definitionMatchesTheFlutterPanel() async throws {
     let dict = try dictionary()
     for (term, expected) in try DartLookup.load().words {
