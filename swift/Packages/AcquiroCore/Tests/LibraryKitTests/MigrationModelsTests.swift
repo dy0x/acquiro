@@ -25,7 +25,7 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     let reader = LegacyReaderValues.decode(values)
     #expect(reader.settings.theme == .sepia && reader.settings.font == .serif)
     #expect(reader.settings.textSize.points == 24 && reader.settings.showPinyin)
-    #expect(reader.settings.readingPosition == nil && reader.diagnostics.isEmpty)
+    #expect(reader.diagnostics.isEmpty)
 }
 @Test func mixedRecordsAndFirstText() throws {
     let json = #"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"中文 👨‍👩‍👧 é"},{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"replacement"},null,{"bookAbbr":"Foreign","chapter":2,"verse":3,"text":""},{"bookAbbr":"John","chapter":3.5,"verse":16,"text":"x"},{"bookAbbr":"Gen","chapter":0,"verse":1,"text":""}]"#

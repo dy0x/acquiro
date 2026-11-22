@@ -11,15 +11,19 @@ import Testing
         Set(defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? [])
     }
 
-    @Test func savingAPositionWritesOnlyThePosition() throws {
+    /// Earlier builds wrote this key; study tabs read it once and nothing writes or deletes it now.
+    @Test func noSaveTouchesTheReadingPosition() throws {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
+        let stored: [String: Any] = ["bookAbbr": "John", "chapter": 3]
+        defaults.set(stored, forKey: "readingPosition")
         let store = UserDefaultsSettingsStore(defaults: defaults)
-        store.savePosition(ReadingPosition(bookAbbr: "John", chapter: 3))
-        #expect(keys(defaults) == ["readingPosition"])
-        #expect(store.load().readingPosition == ReadingPosition(bookAbbr: "John", chapter: 3))
-        store.savePosition(nil)
-        #expect(keys(defaults).isEmpty)
+        #expect(store.readingPositionSeed() == ReadingPosition(bookAbbr: "John", chapter: 3))
+        var settings = store.load()
+        settings.showPinyin = true
+        store.save(settings)
+        store.saveEveryField(ReaderSettings())
+        #expect(defaults.dictionary(forKey: "readingPosition") as NSDictionary? == stored as NSDictionary)
     }
 
     @Test func savingOneChangedSettingWritesOnlyThatKey() throws {

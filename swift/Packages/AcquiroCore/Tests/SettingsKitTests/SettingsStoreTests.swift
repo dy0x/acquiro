@@ -16,7 +16,7 @@ import Testing
         #expect(initial.textSize.points == 20 && initial.englishTextSize.points == 16)
         #expect(initial.readingMode == .verse)
         #expect(!initial.showEnglish && !initial.showPinyin && !initial.toneColoring)
-        #expect(initial.readingPosition == nil)
+        #expect(store.readingPositionSeed() == nil)
         var edited = initial
         edited.theme = .black
         edited.font = .serif
@@ -27,16 +27,11 @@ import Testing
         edited.showEnglish = true
         edited.showPinyin = true
         edited.toneColoring = true
-        edited.readingPosition = ReadingPosition(bookAbbr: "Ps", chapter: 150)
-        #expect(edited.readingPosition != nil)
         store.save(edited)
         #expect(UserDefaultsSettingsStore(defaults: defaults).load() == edited)
         let memory = InMemorySettingsStore()
         memory.save(edited)
         #expect(memory.load() == edited)
-        edited.readingPosition = nil
-        store.save(edited)
-        #expect(store.load().readingPosition == nil)
     }
 }
 
@@ -68,7 +63,7 @@ import Testing
             ["bookAbbr": "John", "chapter": 1.5], ["bookAbbr": "John"]
         ] {
             defaults.set(bad, forKey: "readingPosition")
-            #expect(store.load().readingPosition == nil)
+            #expect(store.readingPositionSeed() == nil)
         }
     }
 }

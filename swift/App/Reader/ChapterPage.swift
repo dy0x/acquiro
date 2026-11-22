@@ -12,13 +12,13 @@ struct ChapterPage: View {
     /// Nil while no English text is loaded.
     let english: EnglishBibles?
     @Environment(AppModel.self) private var model
-    /// Each verse row's frame in the scroll content, for the top verse and its fraction: the
-    /// study tabs' scroll anchor, which a verse/paragraph layout switch also returns to.
+    @Environment(ReadingContexts.self) private var contexts
+    /// Each verse row's frame in the scroll content, for the top verse and its fraction.
     @State private var frames = VerseFrames()
     /// The verse and fraction a restore is scrolling to; its row carries the marker.
-    @State private var marker: ReaderFocus?
+    @State private var marker: ReadingContexts.Target?
 
-    private var isCurrent: Bool { model.page == .chapter(chinese.reference) }
+    private var isCurrent: Bool { contexts.page == .chapter(chinese.reference) }
 
     var body: some View {
         // Verses pair by number, as in Flutter: the Chinese verses set the list.
@@ -49,41 +49,43 @@ struct ChapterPage: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
                 frames.top = new
-                reportAnchor(byUser: true)
+                reportScroll()
             }
             // A page kept from earlier may come back scrolled; its context is wherever it shows.
             .onChange(of: isCurrent) { _, current in
-                if current { reportAnchor(byUser: false) }
+                if current { reportScroll() }
             }
             .onChange(of: model.lookup.reveal) { _, request in
                 guard let request, request.verse.chapter == chinese.reference else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.verse.number, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
-            .task(id: model.focus) {
-                guard let focus = model.focus, focus.verse.chapter == chinese.reference else { return }
-                proxy.scrollTo(focus.verse.number, anchor: .top)
+            // A cancelled restore never reports arrival: the target stays until a page showing
+            // it runs this again, so it is always reached.
+            .task(id: contexts.target) {
+                guard let target = contexts.target, target.verse.chapter == chinese.reference, !Task.isCancelled else { return }
+                proxy.scrollTo(target.verse.number, anchor: .top)
                 // The fraction: once the row is laid out, put the marker at that depth in it
                 // at the top edge. Coordinate-free, so insets and the tab strip need no maths.
-                if focus.fraction > 0.01 {
-                    marker = focus
-                    do { try await Task.sleep(for: .milliseconds(60)) } catch { marker = nil; return }
+                if target.fraction > 0.01 {
+                    marker = target
+                    defer { if marker == target { marker = nil } }
+                    do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
                     proxy.scrollTo(AnchorMarker.id, anchor: .top)
-                    marker = nil
                 }
-                if model.focus == focus { model.focus = nil }
+                // The scroll takes effect on the next frame; what it passes over is not reading.
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { return }
+                contexts.arrived(at: target)
             }
         }
     }
 }
 
 extension ChapterPage {
-    /// Reports the top visible verse and how far it has scrolled past the top edge. Only the
-    /// page on screen reports, and not while a restore is still on its way to this chapter.
-    private func reportAnchor(byUser: Bool) {
-        guard isCurrent, model.focus?.verse.chapter != chinese.reference, marker == nil,
-              let (verse, fraction) = frames.anchor() else { return }
-        model.readerAnchorChanged(ReaderPlace(bookAbbr: chinese.reference.book.rawValue, chapter: chinese.reference.number,
-                                              verse: verse, verseOffset: fraction), byUser: byUser)
+    private func reportScroll() {
+        guard let (number, fraction) = frames.anchor(),
+              let verse = chinese.verses.first(where: { $0.reference.number == number }) else { return }
+        contexts.reportScroll(topRow: [verse.reference], fraction: fraction)
     }
 }
 

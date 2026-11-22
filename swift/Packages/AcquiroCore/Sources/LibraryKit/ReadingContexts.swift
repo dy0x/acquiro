@@ -1,0 +1,253 @@
+import BibleKit
+import Foundation
+import Observation
+import SettingsKit
+
+/// Owns all reading places; UI adapters supply animation and scroll geometry.
+@Observable @MainActor public final class ReadingContexts {
+    public struct Target: Equatable, Sendable {
+        public let verse: VerseReference
+        public let fraction: Double
+        /// Going to the same verse again is a new target, so the page scrolls to it again.
+        fileprivate let id: Int
+    }
+    public enum Move: Equatable, Sendable { case pageTurn, contextChange, openedPassage }
+    public enum Request: Equatable, Sendable { case select(StudyTab.ID?), close(StudyTab.ID), closeAll, undo(UndoNotice) }
+    public struct UndoNotice: Equatable, Sendable {
+        public let id: Int
+        public let text: String
+        fileprivate let token: StudyTabs.ClosedTabs
+    }
+    public struct Replacement: Equatable, Sendable {
+        public let tab: StudyTab
+        public let available: Bool
+    }
+    public enum PinChoices: Equatable, Sendable {
+        case pin
+        case goTo(StudyTab.ID, isActive: Bool)
+        case replace([Replacement])
+    }
+    public private(set) var state = StudyTabs()
+    public private(set) var page: ReaderPage?
+    public private(set) var target: Target?
+    public private(set) var undo: UndoNotice?
+    public var currentPlace: ReaderPlace? { live ?? state.activePlace }
+    public var readingPlace: ReaderPlace? { state.active == nil ? currentPlace : state.reading }
+    public var showsStrip: Bool { !state.tabs.isEmpty || undo != nil }
+    private let bible: Bible
+    private let store: any CodableStore<StudyTabs>
+    private let wait: @MainActor (Duration) async throws -> Void
+    private let didMove: @MainActor (Move) -> Void
+    @ObservationIgnored private var unreadable = false
+    @ObservationIgnored private var held = false
+    @ObservationIgnored private var live: ReaderPlace?
+    /// A request may fold the live place in and then do nothing; the settle wait still saves it.
+    @ObservationIgnored private var unsaved = false
+    @ObservationIgnored private var settle: Task<Void, Never>?
+    @ObservationIgnored private var throttle: Task<Void, Never>?
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var reports = 0
+    private var notices = 0
+
+    public init(bible: Bible, store: any CodableStore<StudyTabs>, readingPosition: ReadingPosition? = nil,
+                wait: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+                didMove: @escaping @MainActor (Move) -> Void = { _ in }) {
+        self.bible = bible
+        self.store = store
+        self.wait = wait
+        self.didMove = didMove
+        do { state = try store.load() ?? StudyTabs() } catch { unreadable = true }
+        guard !unreadable else { return }
+        if state.reading == nil, let readingPosition {
+            let active = state.active
+            state.select(nil)
+            state.updateActivePlace(ReaderPlace(bookAbbr: readingPosition.bookAbbr, chapter: readingPosition.chapter))
+            state.select(active)
+            save()
+        }
+        if state.activePlace != nil { showActive() }
+    }
+
+    /// Re-evaluated by perform: an animation may delay the actual request.
+    public func movesReader(_ request: Request) -> Bool {
+        switch request {
+        case .select(let id): return id != state.active && (id == nil || state.tabs.contains { $0.id == id })
+        case .close(let id): return state.active == id
+        case .closeAll: return state.active != nil
+        case .undo(let notice):
+            guard undo?.id == notice.id else { return false }
+            // `perform` saves the scroll first, so the answer must count it too.
+            var now = state
+            if let live, !held { now.updateActivePlace(live) }
+            var restored = now
+            restored.restore(notice.token)
+            // A replaced tab that has since become active moves the reader back to its old place.
+            return restored.active != now.active || restored.activePlace != now.activePlace
+        }
+    }
+
+    public func perform(_ request: Request) {
+        flushLive()
+        let moves = movesReader(request)
+        switch request {
+        case .select(let id):
+            guard moves else { return }
+            state.select(id)
+        case .close(let id):
+            guard let tab = state.tabs.first(where: { $0.id == id }), let token = state.close(id) else { return }
+            notice("Closed \(tab.place.chineseTitle)", token)
+        case .closeAll:
+            guard !state.tabs.isEmpty else { return }
+            let token = state.closeAll()
+            notice(token.tabs.count == 1 ? "Closed \(token.tabs[0].place.chineseTitle)" : "Closed \(token.tabs.count) tabs", token)
+        case .undo(let notice):
+            // A fade can delay this past another change, which has its own notice.
+            guard undo?.id == notice.id else { return }
+            state.restore(notice.token)
+            self.undo = nil
+        }
+        if moves { showActive(); didMove(.contextChange) }
+        save()
+    }
+
+    public func turnPage(to page: ReaderPage) {
+        guard self.page != page else { return }
+        flushLive()
+        dropScrollWork()
+        self.page = page
+        state.updateActivePlace(ReaderPlace(page))
+        save()
+        didMove(.pageTurn)
+    }
+
+    /// External jumps select Reading atomically, without overwriting the departing tab.
+    public func open(_ chapter: ChapterReference, verse: Int? = nil, inReading: Bool = false) {
+        if inReading, state.active != nil { flushLive(); state.select(nil) }
+        flushLive()
+        var place = ReaderPlace(.chapter(chapter))
+        if let verse, bible.verseReference(book: chapter.book, chapter: chapter.number, number: verse) != nil { place.verse = verse }
+        state.updateActivePlace(place)
+        showActive()
+        save()
+        didMove(.openedPassage)
+    }
+
+    /// Nil for a title page, and for a place this Bible lacks (an unavailable place is kept
+    /// where it is, never copied).
+    public func pinChoices(for place: ReaderPlace) -> PinChoices? {
+        guard let chapter = place.chapter else { return nil }
+        if let tab = state.tabs.first(where: { $0.place.sameChapter(as: place) }) {
+            return .goTo(tab.id, isActive: tab.id == state.active)
+        }
+        guard let book = place.book, bible.verseReference(book: book, chapter: chapter, number: place.verse) != nil else { return nil }
+        return state.tabs.count < StudyTabs.limit ? .pin : .replace(state.tabs.map { Replacement(tab: $0, available: $0.id != state.active) })
+    }
+
+    @discardableResult public func pin(_ place: ReaderPlace) -> StudyTabs.PinResult {
+        flushLive()
+        let result = state.pin(place)
+        if case .pinned = result { undo = nil; save() }
+        return result
+    }
+    public func replace(_ id: StudyTab.ID, with place: ReaderPlace) {
+        flushLive()
+        guard let old = state.tabs.first(where: { $0.id == id }), let token = state.replace(id, with: place) else { return }
+        notice("Replaced \(old.place.chineseTitle)", token)
+        save()
+    }
+    public func move(_ id: StudyTab.ID, by distance: Int) {
+        flushLive()
+        let before = state
+        state.move(id, by: distance)
+        if before != state { undo = nil; save() }
+    }
+    /// The tab takes the target's slot and the tabs between shift.
+    public func move(_ id: StudyTab.ID, onto target: StudyTab.ID) {
+        guard let from = state.tabs.firstIndex(where: { $0.id == id }),
+              let to = state.tabs.firstIndex(where: { $0.id == target }) else { return }
+        move(id, by: to - from)
+    }
+    public func expire(_ notice: UndoNotice) { if undo?.id == notice.id { undo = nil } }
+
+    public func reportScroll(topRow: [VerseReference], fraction: Double) {
+        guard !held, target == nil, let first = topRow.first,
+              page == .chapter(first.chapter) else { return }
+        let current = currentPlace
+        let verse = topRow.first { $0.number == current?.verse } ?? first
+        live = ReaderPlace(bookAbbr: first.chapter.book.rawValue, chapter: first.chapter.number,
+                           verse: verse.number, verseOffset: fraction)
+        reports += 1
+        let report = reports, context = generation
+        settle?.cancel()
+        settle = Task { [weak self, wait] in
+            do { try await wait(.milliseconds(500)) } catch { return }
+            guard let self, !Task.isCancelled, generation == context, reports == report else { return }
+            saveScroll()
+        }
+        if throttle == nil {
+            throttle = Task { [weak self, wait] in
+                do { try await wait(.seconds(2)) } catch { return }
+                guard let self, !Task.isCancelled, generation == context else { return }
+                throttle = nil
+                saveScroll()
+            }
+        }
+    }
+    public func arrived(at target: Target) { if self.target == target { self.target = nil } }
+    public func layoutChanged() {
+        guard !held, var place = currentPlace else { return }
+        flushLive()
+        place.verseOffset = 0
+        state.updateActivePlace(place)
+        showActive()
+        save()
+    }
+    public func flush() { flushLive(); save() }
+
+    /// A pending scroll save must never write into the place shown next.
+    private func dropScrollWork() {
+        generation += 1
+        settle?.cancel(); settle = nil
+        throttle?.cancel(); throttle = nil
+        target = nil
+        held = false
+    }
+    private func showActive() {
+        dropScrollWork()
+        if let place = state.activePlace, let book = BookID(rawValue: place.bookAbbr), bible.books.contains(where: { $0.id == book }) {
+            guard let number = place.chapter else { page = .title(book); return }
+            guard let chapter = bible.chapterReference(book: book, number: number) else {
+                page = .title(book); held = true; return
+            }
+            page = .chapter(chapter)
+            let verse = bible.verseReference(book: book, chapter: number, number: place.verse)
+            held = verse == nil
+            target = (verse ?? bible.verseReference(book: book, chapter: number, number: 1)).map {
+                Target(verse: $0, fraction: verse == nil ? 0 : place.verseOffset, id: generation)
+            }
+        } else {
+            let chapter = bible.openingChapter(for: nil)
+            page = .chapter(chapter)
+            held = true
+            target = bible.verseReference(book: chapter.book, chapter: chapter.number, number: 1).map { Target(verse: $0, fraction: 0, id: generation) }
+        }
+    }
+    private func flushLive() {
+        defer { live = nil }
+        guard let live, !held, state.activePlace != live else { return }
+        state.updateActivePlace(live)
+        unsaved = true
+    }
+    private func saveScroll() {
+        flushLive()
+        if unsaved { save() }
+    }
+    private func save() {
+        unsaved = false
+        if !unreadable { try? store.save(state) }
+    }
+    private func notice(_ text: String, _ token: StudyTabs.ClosedTabs) {
+        notices += 1
+        undo = UndoNotice(id: notices, text: text, token: token)
+    }
+}

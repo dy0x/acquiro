@@ -123,7 +123,7 @@ import CredentialsKit
         #expect(reader.theme == .sepia && reader.font == .serif && reader.textSize.points == 24 && reader.showPinyin)
         // Missing keys take Flutter defaults: sans would only differ from Swift's system font if fontStyle were absent.
         #expect(reader.accent == .teal && reader.readingMode == .verse && reader.englishTextSize.points == 16)
-        #expect(!reader.showEnglish && !reader.toneColoring && reader.readingPosition == nil)
+        #expect(!reader.showEnglish && !reader.toneColoring)
         #expect(report.counts(.readerSettings).imported == 4 && report.counts(.readerSettings).defaulted == 5)
         #expect(try harness.extended.load() == ExtendedSettings())
         #expect(report.counts(.savedVerses).imported == 2 && report.counts(.studyTabs).imported == 2)
@@ -359,7 +359,6 @@ import CredentialsKit
     @Test func existingSwiftEditsWin() throws {
         var swiftReader = ReaderSettings()
         swiftReader.theme = .dark
-        swiftReader.readingPosition = ReadingPosition(book: .exod, chapter: 2)
         let harness = Harness(SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList),
                               reader: InMemoryReaderSettingsDestination(settings: swiftReader, initialized: [.themeMode]))
         let swiftVerses = try json([["bookAbbr": "Gen", "chapter": 1, "verse": 1, "text": "my edit"],
@@ -372,7 +371,6 @@ import CredentialsKit
         let report = harness.run()
         #expect(report.state == .complete)
         #expect(harness.reader.settings.theme == .dark && harness.reader.settings.font == .serif)
-        #expect(harness.reader.settings.readingPosition == ReadingPosition(book: .exod, chapter: 2))
         #expect(report.counts(.readerSettings).collisions == 1)
         let saved = try #require(try harness.saved.load())
         #expect(saved.records.map(\.id) == ["Gen:1:1", "Exod:1:1", "John:3:16"])

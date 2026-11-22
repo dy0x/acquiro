@@ -41,3 +41,19 @@ _Avoid_: Backend, model layer
 **Word lookup**:
 Inspecting a word from reading text in the bundled dictionary, with the surrounding text kept as context. In the Bible reader, previous and next move between known words in the chapter.
 _Avoid_: Translation (that means showing text in another language)
+
+**Reading context**:
+One of the places the reader can be showing: Reading, or one study tab. Exactly one is active at a time.
+_Avoid_: Session, window
+
+**Reading**:
+The permanent main reading context, which cannot be closed. Search results and saved verses open here.
+_Avoid_: Main tab, default tab
+
+**Study tab**:
+A pinned reading context that keeps its own place. Pinning one never moves the reader.
+_Avoid_: Tab on its own (that means the tab bar), bookmark
+
+**Place**:
+Where a reading context is: a book's title page, or a chapter with its top verse and how far that verse is scrolled.
+_Avoid_: Position, anchor, location
