@@ -42,16 +42,27 @@ SIGNING=(-allowProvisioningUpdates)
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
   PRODUCT_BUNDLE_IDENTIFIER=com.dyox.acquiro ACQUIRO_DISPLAY_NAME=Acquiro \
+  ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MARKETING_VERSION="$VERSION" \
   "${SIGNING[@]}" archive -quiet
 APP="$ARCHIVE/Products/Applications/Acquiro.app"
 python3 - "$APP/Info.plist" "$BUILD_NUMBER" "$VERSION" <<'PY'
-import plistlib, sys
+import pathlib, plistlib, sys
 with open(sys.argv[1], 'rb') as f:
     info = plistlib.load(f)
 for key, expected in [('CFBundleIdentifier', 'com.dyox.acquiro'), ('CFBundleDisplayName', 'Acquiro'), ('CFBundleVersion', sys.argv[2]), ('CFBundleShortVersionString', sys.argv[3])]:
     if info.get(key) != expected:
         sys.exit(f'Archive {key} mismatch: expected {expected}')
+# App Store Connect rejects an upload without these (errors 90713, 90022 and 90023).
+app = pathlib.Path(sys.argv[1]).parent
+for key, file in [('CFBundleIcons', 'AppIcon60x60@2x.png'), ('CFBundleIcons~ipad', 'AppIcon76x76@2x~ipad.png')]:
+    name = info.get(key, {}).get('CFBundlePrimaryIcon', {}).get('CFBundleIconName')
+    if name != 'AppIcon':
+        sys.exit(f'Archive {key} icon name mismatch: expected AppIcon, found {name}')
+    if not (app / file).is_file():
+        sys.exit(f'Archive is missing app icon {file}')
+if not (app / 'Assets.car').is_file():
+    sys.exit('Archive is missing Assets.car')
 PY
 [[ "$UNSIGNED" == 0 ]] || { echo "Unsigned archive: $ARCHIVE (not distributable)"; exit 0; }
 cat > "$OUTPUT/ExportOptions.plist" <<'PLIST'

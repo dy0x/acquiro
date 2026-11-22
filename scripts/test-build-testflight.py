@@ -25,8 +25,11 @@ if pathlib.Path(sys.argv[0]).name == 'xcodebuild' and 'archive' in args:
     app = archive / 'Products/Applications/Acquiro.app'
     app.mkdir(parents=True)
     values = dict(a.split('=', 1) for a in args if '=' in a and not a.startswith('generic/'))
+    icon = {'CFBundlePrimaryIcon': {'CFBundleIconName': os.environ.get('FAKE_ICON', values.get('ASSETCATALOG_COMPILER_APPICON_NAME'))}}
+    for file in ['Assets.car', 'AppIcon60x60@2x.png', 'AppIcon76x76@2x~ipad.png']:
+        if file != os.environ.get('FAKE_MISSING'): (app / file).touch()
     with open(app / 'Info.plist', 'wb') as f:
-        plistlib.dump({'CFBundleDisplayName': values['ACQUIRO_DISPLAY_NAME'], 'CFBundleIdentifier': os.environ.get('FAKE_BUNDLE_ID', values['PRODUCT_BUNDLE_IDENTIFIER']), 'CFBundleVersion': values['CURRENT_PROJECT_VERSION'], 'CFBundleShortVersionString': values['MARKETING_VERSION']}, f)
+        plistlib.dump({'CFBundleIcons': icon, 'CFBundleIcons~ipad': icon, 'CFBundleDisplayName': values['ACQUIRO_DISPLAY_NAME'], 'CFBundleIdentifier': os.environ.get('FAKE_BUNDLE_ID', values['PRODUCT_BUNDLE_IDENTIFIER']), 'CFBundleVersion': values['CURRENT_PROJECT_VERSION'], 'CFBundleShortVersionString': values['MARKETING_VERSION']}, f)
 if pathlib.Path(sys.argv[0]).name == 'python3' and args[0] == '-':
     with open(args[1], 'rb') as f: info = plistlib.load(f)
     assert info['CFBundleIdentifier'] == 'com.dyox.acquiro'
@@ -51,6 +54,12 @@ if pathlib.Path(sys.argv[0]).name == 'python3' and args[0] == '-':
     env['FAKE_BUNDLE_ID'] = 'com.dyox.acquiro.dev'
     assert subprocess.run([str(root / 'build-testflight'), '--unsigned'], env=env).returncode != 0
     del env['FAKE_BUNDLE_ID']
+    # App Store Connect rejects these archives, so the command must fail first.
+    for key, value in [('FAKE_ICON', 'AppIconDev'), ('FAKE_MISSING', 'Assets.car'),
+                       ('FAKE_MISSING', 'AppIcon60x60@2x.png'), ('FAKE_MISSING', 'AppIcon76x76@2x~ipad.png')]:
+        env['OUTPUT'] = str(folder / f'bad-icon-{value}')
+        result = subprocess.run([str(root / 'build-testflight'), '--unsigned'], env=dict(env, **{key: value}), stderr=subprocess.PIPE, text=True)
+        assert result.returncode != 0 and result.stderr.startswith('Archive '), result.stderr
     log.write_text('')
     env['BUILD_NUMBER'] = 'invalid'
     assert subprocess.run([str(root / 'build-testflight')], env=env).returncode == 2
