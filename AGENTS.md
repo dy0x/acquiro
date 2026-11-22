@@ -9,3 +9,9 @@ Acquiro is a native Swift iOS Bible reader for language learners. Bible reading 
 - For historical Flutter behaviour, consult `archive/flutter-build` and [the parity audit](docs/swift-parity-audit.md). Flutter is retired from the active branch.
 
 Report automated results and device checks separately. Install on a physical device only when authorized; ordinary testing uses the Dev identity.
+
+## Agent skills
+
+- For issue tracker operations, read [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+- For triage labels, read [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+- For domain terminology and decisions, read [docs/agents/domain.md](docs/agents/domain.md).
