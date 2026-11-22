@@ -1,5 +1,7 @@
 # Live Mandarin transcription in Acquiro
 
+Historical Flutter reference. Commands and source paths below refer to `archive/flutter-build`. For current development use `swift/verify` and docs/swift-conventions.md. Existing unchecked device results remain historical, not passes.
+
 Research date: 3 October 2026. These historical feasibility notes predate the implementation. See [iOS transcription validation](ios-transcription-testing.md) for current testing guidance.
 
 ## Recommendation

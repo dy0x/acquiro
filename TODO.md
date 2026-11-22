@@ -1,5 +1,7 @@
 # Acquiro To-Do
 
+Historical Flutter reference. Commands and source paths below refer to `archive/flutter-build`. For current development use `swift/verify` and docs/swift-conventions.md. Existing unchecked device results remain historical, not passes.
+
 ## Liquid Glass overhaul
 
 Work happens on the `glass-overhaul` branch, never `master`. Plan: [docs/liquid-glass-plan.md](docs/liquid-glass-plan.md). Decisions: [ADR 0001](docs/adr/0001-flutter-host-with-glass-bridge.md), [ADR 0002](docs/adr/0002-ios-26-minimum.md). Terms: [GLOSSARY.md](GLOSSARY.md). Check each slice off when it is done and verified; device checks remain until the owner has tried them on an iPhone.
