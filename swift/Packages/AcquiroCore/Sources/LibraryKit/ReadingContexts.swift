@@ -44,8 +44,6 @@ import SettingsKit
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var reports = 0
     private var notices = 0
-    // Change this one line when undoing a replacement should also move an active reader.
-    private let followsRestoredActivePlaceOnUndo = false
 
     public init(bible: Bible, store: any CodableStore<StudyTabs>, readingPosition: ReadingPosition? = nil,
                 wait: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
@@ -76,25 +74,25 @@ import SettingsKit
             guard let token = undo?.token else { return false }
             var restored = state
             restored.restore(token)
-            return restored.active != state.active
-                || (followsRestoredActivePlaceOnUndo && restored.activePlace != state.activePlace)
+            // A replaced tab that has since become active moves the reader back to its old place.
+            return restored.active != state.active || restored.activePlace != state.activePlace
         }
     }
 
     public func perform(_ request: Request) {
-        let moves = movesReader(request)
         flushLive()
+        let moves = movesReader(request)
         switch request {
         case .select(let id):
             guard moves else { return }
             state.select(id)
         case .close(let id):
             guard let tab = state.tabs.first(where: { $0.id == id }), let token = state.close(id) else { return }
-            notice("Closed \(title(tab.place))", token)
+            notice("Closed \(tab.place.chineseTitle)", token)
         case .closeAll:
             guard !state.tabs.isEmpty else { return }
             let token = state.closeAll()
-            notice(token.entries.count == 1 ? "Closed \(title(token.entries[0].tab.place))" : "Closed \(token.entries.count) tabs", token)
+            notice(token.entries.count == 1 ? "Closed \(token.entries[0].tab.place.chineseTitle)" : "Closed \(token.entries.count) tabs", token)
         case .undo:
             guard let undo else { return }
             state.restore(undo.token)
@@ -106,17 +104,28 @@ import SettingsKit
 
     public func turnPage(to page: ReaderPage) {
         guard self.page != page else { return }
-        move(to: page, verse: nil, reason: .pageTurn)
+        flushLive()
+        dropScrollWork()
+        self.page = page
+        state.updateActivePlace(ReaderPlace(page))
+        save()
+        didMove(.pageTurn)
     }
 
     /// External jumps select Reading atomically, without overwriting the departing tab.
     public func open(_ chapter: ChapterReference, verse: Int? = nil, inReading: Bool = false) {
         if inReading, state.active != nil { flushLive(); state.select(nil) }
-        move(to: .chapter(chapter), verse: verse, reason: .openedPassage)
+        flushLive()
+        var place = ReaderPlace(.chapter(chapter))
+        if let verse, bible.verseReference(book: chapter.book, chapter: chapter.number, number: verse) != nil { place.verse = verse }
+        state.updateActivePlace(place)
+        showActive()
+        save()
+        didMove(.openedPassage)
     }
 
     public func pinChoices(for place: ReaderPlace) -> PinChoices {
-        if let tab = state.tabs.first(where: { $0.place.bookAbbr == place.bookAbbr && $0.place.chapter == place.chapter }) {
+        if let tab = state.tabs.first(where: { $0.place.sameChapter(as: place) }) {
             return .goTo(tab.id, isActive: tab.id == state.active)
         }
         return state.tabs.count < StudyTabs.limit ? .pin : .replace(state.tabs.map { Replacement(tab: $0, available: $0.id != state.active) })
@@ -131,7 +140,7 @@ import SettingsKit
     public func replace(_ id: StudyTab.ID, with place: ReaderPlace) {
         flushLive()
         guard let old = state.tabs.first(where: { $0.id == id }), let token = state.replace(id, with: place) else { return }
-        notice("Replaced \(title(old.place))", token)
+        notice("Replaced \(old.place.chineseTitle)", token)
         save()
     }
     public func move(_ id: StudyTab.ID, by distance: Int) {
@@ -155,14 +164,14 @@ import SettingsKit
         settle = Task { [weak self, wait] in
             do { try await wait(.milliseconds(500)) } catch { return }
             guard let self, !Task.isCancelled, generation == context, reports == report else { return }
-            flushLive(); save()
+            if flushLive() { save() }
         }
         if throttle == nil {
             throttle = Task { [weak self, wait] in
                 do { try await wait(.seconds(2)) } catch { return }
                 guard let self, !Task.isCancelled, generation == context else { return }
                 throttle = nil
-                flushLive(); save()
+                if flushLive() { save() }
             }
         }
     }
@@ -173,31 +182,21 @@ import SettingsKit
         place.verseOffset = 0
         state.updateActivePlace(place)
         showActive()
+        save()
     }
     public func flush() { flushLive(); save() }
 
-    private func move(to page: ReaderPage, verse: Int?, reason: Move) {
-        flushLive()
-        held = false
-        self.page = page
-        let place: ReaderPlace
-        switch page {
-        case .title(let book): place = ReaderPlace(bookAbbr: book.rawValue, chapter: nil)
-        case .chapter(let chapter): place = ReaderPlace(bookAbbr: chapter.book.rawValue, chapter: chapter.number, verse: verse ?? 1)
-        }
-        state.updateActivePlace(place)
-        showActive()
-        save()
-        didMove(reason)
-    }
-    private func showActive() {
+    /// A pending scroll save must never write into the place shown next.
+    private func dropScrollWork() {
         generation += 1
         settle?.cancel(); settle = nil
         throttle?.cancel(); throttle = nil
         target = nil
         held = false
-        guard let place = state.activePlace else { page = nil; return }
-        if let book = BookID(rawValue: place.bookAbbr), bible.books.contains(where: { $0.id == book }) {
+    }
+    private func showActive() {
+        dropScrollWork()
+        if let place = state.activePlace, let book = BookID(rawValue: place.bookAbbr), bible.books.contains(where: { $0.id == book }) {
             guard let number = place.chapter else { page = .title(book); return }
             guard let chapter = bible.chapterReference(book: book, number: number) else {
                 page = .title(book); held = true; return
@@ -215,17 +214,16 @@ import SettingsKit
             target = bible.verseReference(book: chapter.book, chapter: chapter.number, number: 1).map { Target(verse: $0, fraction: 0) }
         }
     }
-    private func flushLive() {
-        if let live, !held { state.updateActivePlace(live) }
-        live = nil
+    /// Returns whether the active place changed.
+    @discardableResult private func flushLive() -> Bool {
+        defer { live = nil }
+        guard let live, !held, state.activePlace != live else { return false }
+        state.updateActivePlace(live)
+        return true
     }
     private func save() { if !unreadable { try? store.save(state) } }
     private func notice(_ text: String, _ token: StudyTabs.ClosedTabs) {
         notices += 1
         undo = UndoNotice(id: notices, text: text, token: token)
-    }
-    private func title(_ place: ReaderPlace) -> String {
-        let name = BookID(rawValue: place.bookAbbr)?.metadata.chineseName ?? place.bookAbbr
-        return place.chapter.map { "\(name) \($0)" } ?? name
     }
 }

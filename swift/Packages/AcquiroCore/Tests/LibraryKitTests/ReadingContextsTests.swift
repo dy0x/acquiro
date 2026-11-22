@@ -101,10 +101,10 @@ private func cp(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(boo
     contexts.perform(.select(nil))
     contexts.replace(ids[0], with: cp(1))
     contexts.perform(.select(ids[0]))
-    #expect(!contexts.movesReader(.undo))
+    #expect(contexts.movesReader(.undo))
     contexts.perform(.undo)
     #expect(contexts.state.tabs.first?.place == cp(2))
-    #expect(contexts.page == .chapter(try #require(try contextBible().chapterReference(book: .john, number: 1))))
+    #expect(contexts.page == .chapter(try #require(try contextBible().chapterReference(book: .john, number: 2))))
 }
 
 @MainActor private final class ContextWait {
@@ -211,4 +211,68 @@ private func cp(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(boo
     for _ in 0..<10 { await Task.yield() }
     #expect(ReadingContexts(bible: bible, store: store).currentPlace?.verse == 4)
     wait.release(.milliseconds(500))
+}
+
+@Test @MainActor func contextsTurningAPageLeavesItsScrollAlone() throws {
+    let bible = try contextBible()
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(StudyTabs(reading: cp(1, verse: 3))))
+    #expect(contexts.target?.verse.number == 3)
+    contexts.turnPage(to: .chapter(try #require(bible.chapterReference(book: .john, number: 2))))
+    #expect(contexts.target == nil)
+    // A page kept from earlier comes back scrolled; its place is wherever it shows.
+    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 2, number: 4))], fraction: 0.5)
+    var expected = cp(2, verse: 4)
+    expected.verseOffset = 0.5
+    #expect(contexts.currentPlace == expected)
+}
+
+@Test @MainActor func contextsOpeningAVerseTheBibleLacksIsNotAnUnavailablePlace() throws {
+    let bible = try contextBible()
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore())
+    contexts.open(try #require(bible.chapterReference(book: .john, number: 2)), verse: 99)
+    #expect(contexts.currentPlace == cp(2))
+    contexts.arrived(at: try #require(contexts.target))
+    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 2, number: 3))], fraction: 0)
+    #expect(contexts.currentPlace == cp(2, verse: 3))
+}
+
+@Test @MainActor func contextsClosingTheActiveTabWithNoReadingPlaceOpensGenesis() throws {
+    let bible = try contextBible()
+    var tabs = StudyTabs()
+    tabs.pin(cp(2))
+    tabs.select(tabs.tabs[0].id)
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(tabs))
+    contexts.perform(.closeAll)
+    #expect(contexts.page == .chapter(try #require(bible.chapterReference(book: .gen, number: 1))))
+}
+
+@MainActor private final class CountingContextsStore: CodableStore {
+    var value: StudyTabs?
+    var writes = 0
+    init(_ value: StudyTabs?) { self.value = value }
+    func load() throws -> StudyTabs? { value }
+    func save(_ value: StudyTabs) throws { self.value = value; writes += 1 }
+}
+
+@Test @MainActor func contextsSettlingWhereItAlreadyWasDoesNotSave() async throws {
+    let bible = try contextBible()
+    let wait = ContextWait()
+    let store = CountingContextsStore(StudyTabs(reading: cp(1, verse: 2)))
+    let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
+    contexts.arrived(at: try #require(contexts.target))
+    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 2))], fraction: 0)
+    for _ in 0..<10 { await Task.yield() }
+    wait.release(.milliseconds(500)); wait.release(.seconds(2))
+    for _ in 0..<10 { await Task.yield() }
+    #expect(store.writes == 0)
+}
+
+@Test @MainActor func contextsLayoutChangeSavesTheScrollItCommits() throws {
+    let bible = try contextBible()
+    let store = InMemoryStudyTabsStore(StudyTabs(reading: cp(1)))
+    let contexts = ReadingContexts(bible: bible, store: store)
+    contexts.arrived(at: try #require(contexts.target))
+    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0.6)
+    contexts.layoutChanged()
+    #expect(try store.load()?.reading == cp(1, verse: 4))
 }
