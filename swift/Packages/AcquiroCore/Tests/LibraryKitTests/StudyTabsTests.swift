@@ -26,10 +26,11 @@ private func place(_ chapter: Int, verse: Int = 1) -> ReaderPlace {
     #expect(tabs.tabs[0].place == place(10))
     tabs.select(id)
     let before = tabs
-    let replaced = tabs.replace(id, with: place(20))
+    let inactiveID = tabs.tabs[1].id
+    let replaced = tabs.replace(inactiveID, with: place(20))
     let replacement = try #require(replaced)
-    #expect(tabs.tabs.first?.id == id && tabs.tabs.first?.place == place(20))
-    #expect(replacement.entries.first?.index == 0 && replacement.previousActive == id)
+    #expect(tabs.tabs[1].id == inactiveID && tabs.tabs[1].place == place(20))
+    #expect(replacement.entries.first?.index == 1 && replacement.previousActive == id)
     tabs.restore(replacement)
     #expect(tabs == before)
     let closedActive = tabs.close(id)
@@ -129,4 +130,35 @@ private struct TabBibleParser: BibleParser {
     let title = ReaderPlace(bookAbbr: "Rom", chapter: nil)
     #expect(StudyTabs(reading: title).readingPlace(remembered: remembered) == title)
     #expect(StudyTabs(reading: same).readingPlace(remembered: nil) == same)
+}
+
+@Test func movingAStudyTabSeveralSlotsShiftsTheTabsBetween() {
+    var tabs = StudyTabs(reading: place(1))
+    for chapter in 2...6 { tabs.pin(place(chapter)) }
+    var chapters: [Int?] { tabs.tabs.map(\.place.chapter) }
+    let first = tabs.tabs[0].id
+    tabs.select(first)
+
+    tabs.move(first, by: 3)
+    #expect(chapters == [3, 4, 5, 2, 6] && tabs.active == first)
+    tabs.move(first, by: -2)
+    #expect(chapters == [3, 2, 4, 5, 6] && tabs.active == first)
+
+    tabs.move(first, by: 4)
+    tabs.move(first, by: -2)
+    #expect(chapters == [3, 2, 4, 5, 6])
+}
+
+@Test func activeStudyTabCannotBeReplaced() {
+    var tabs = StudyTabs(reading: place(1))
+    tabs.pin(place(2)); tabs.pin(place(3))
+    let ids = tabs.tabs.map(\.id)
+    tabs.select(ids[0])
+    let before = tabs
+
+    let refused = tabs.replace(ids[0], with: place(20))
+    #expect(refused == nil && tabs == before)
+
+    let allowed = tabs.replace(ids[1], with: place(20))
+    #expect(allowed != nil && tabs.tabs.map(\.place.chapter) == [2, 20])
 }

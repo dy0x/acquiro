@@ -47,7 +47,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **What it pins.** That verse's chapter, anchored with the held verse at the top. You stay in your current context.
 - **Confirmation.** The notice "Pinned as a tab". The first pin also slides the strip in under the navigation bar (0.25 s ease-out). Adjust the scroll offset by the strip's height so the verse under your finger does not jump.
 - **Already pinned.** If any tab is already in that book and chapter, the item reads **Go to Pinned Tab** (`pin.fill`) and switches to it instead. Reading counts as pinned only for this check: Pin as Tab while in Reading at John 3 still pins, because Reading is not a tab.
-- **Limit reached.** With eight tabs, Pin as Tab becomes a submenu titled "Pin as Tab", with the message "Eight tabs are pinned. Choose one to replace with 约翰福音 3:16." It lists the eight tabs (limit mock). Choosing one gives that tab the new place, keeps its slot, and shows "Replaced 罗马书 8" with Undo.
+- **Limit reached.** With eight tabs, Pin as Tab becomes a submenu titled "Pin as Tab", with the message "Eight tabs are pinned. Choose one to replace with 约翰福音 3:16." It lists the eight tabs (limit mock). The active tab is listed but disabled: pinning never moves you, and replacing the page you are on would. Choosing one of the others gives that tab the new place, keeps its slot, and shows "Replaced 罗马书 8" with Undo.
 
 ### Switch
 
@@ -67,9 +67,9 @@ Study tabs are up to eight extra reading places that each live on their own. The
 
 ### Reorder
 
-- **Pinned tab reordering.** Hold and drag a pinned chip onto another pinned chip to move it there. The native drop proposal is Move, so the drag does not advertise copying with a green +. VoiceOver offers Move Left, Move Right and Close Tab actions. Reading is neither a drag source nor a drop target.
+- **Pinned tab reordering.** Hold and drag a pinned chip onto another pinned chip: it lands in that slot and the tabs between shift along; the two do not swap. Dropping it on itself does nothing. The native drop proposal is Move, so the drag does not advertise copying with a green +. VoiceOver offers Move Left, Move Right and Close Tab actions. Reading is neither a drag source nor a drop target.
 - **Menu preview.** Shows the tab's reference and its top verse, as the verse menu's preview does.
-- **Reading hold menu.** Holding Reading offers Pin Current Chapter (using Reading's own place), or Go to Pinned Tab when already pinned and Replace Tab at the eight-tab limit. It retains Close All Tabs. Reading stays first.
+- **Reading hold menu.** Holding Reading offers Pin Current Chapter (using Reading's own place), or Go to Pinned Tab when already pinned and Replace Tab at the eight-tab limit, where the active tab is disabled as in the verse menu. It retains Close All Tabs. Reading stays first.
 
 ## What a context remembers, and when
 
@@ -133,7 +133,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     public private(set) var active: StudyTab.ID?   // nil: Reading
     public private(set) var reading: ReaderPlace?  // Reading's full place
     // pin(_:) -> .pinned(id) | .alreadyPinned(id) | .full
-    // replace(_:with:), close(_:) -> ClosedTabs (for undo), closeAll(), restore(_:)
+    // replace(_:with:) (refuses the active tab), close(_:) -> ClosedTabs (for undo), closeAll(), restore(_:)
     // move(_:by:), select(_:), updateActivePlace(_:)
 }
 ```
@@ -141,7 +141,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 - **Store.** `library.studyTabs.v2` (`UserDefaultsCodableStore<StudyTabs>`). Add it to `SwiftStoreKeys` and [swift-settings-keys.md](swift-settings-keys.md). Seed from v1 once, when v2 is absent; the app never writes v1.
 - **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约一 约二 约三 犹 启 (the bundled CUV names are 约翰一书 etc., so 一 rather than 壹). Check them against a printed CUV list.
 - **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and one top-row tracker (`VerseFrames`, row frames in the scroll content, used by both `ChapterPage` and `ParagraphPage`) feed `updateActivePlace`. Restoring goes through `AppModel.focus` (`ReaderFocus`: verse plus fraction), which replaced `focusVerse`; search results, saved verses, tab switches and the verse/paragraph layout switch all use it.
-- **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, move at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
+- **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, replacing the active tab refused, move by one, by several and at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
 
 ## Owner decisions (2026-11-21)
 
