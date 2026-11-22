@@ -29,9 +29,9 @@ These apply to everything under `swift/`. The Flutter app's conventions in [agen
 
 ## Identity
 
-| Build | Bundle ID | Name |
-| --- | --- | --- |
-| Swift development (replaces the Flutter dev build on the phone) | `com.dyox.acquiro.dev` | Acquiro Dev |
-| Production release | `com.dyox.acquiro` | Acquiro |
+| Build | Bundle ID | Name | Icon |
+| --- | --- | --- | --- |
+| Swift development (replaces the Flutter dev build on the phone) | `com.dyox.acquiro.dev` | Acquiro Dev | `AppIconDev` |
+| Production release | `com.dyox.acquiro` | Acquiro | `AppIcon` |
 
 The team is `HB9AQ5KD6B` with automatic signing. The Swift app must never use `com.dyox.acquiro` before the migration milestone; `swift/verify` fails if `project.yml` does.
