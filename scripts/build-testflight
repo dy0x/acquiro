@@ -28,6 +28,7 @@ for tool in python3 xcodegen xcodebuild; do
   command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
 OUTPUT="${OUTPUT:-$ROOT/swift/build/testflight}"
+python3 "$ROOT/scripts/build-storage.py" release --output "$OUTPUT"
 mkdir -p "$OUTPUT"
 OUTPUT="$(cd "$OUTPUT" && pwd)"
 ARCHIVE="$OUTPUT/Acquiro-$BUILD_NUMBER.xcarchive"

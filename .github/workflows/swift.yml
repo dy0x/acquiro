@@ -1,0 +1,14 @@
+name: Swift verification
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  host-checks:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resource checks, release command tests and host tests
+        run: swift/verify --fast
