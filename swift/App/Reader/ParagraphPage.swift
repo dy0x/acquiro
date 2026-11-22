@@ -1,4 +1,5 @@
 import BibleKit
+import LibraryKit
 import SettingsKit
 import SwiftUI
 
@@ -8,12 +9,13 @@ import SwiftUI
 struct ParagraphPage: View {
     let chinese: Chapter
     @Environment(AppModel.self) private var model
+    @Environment(ReadingContexts.self) private var contexts
     @Environment(\.readerSettings) private var settings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Each block's frame, keyed by its first verse, for the top block (see `ChapterPage`).
     @State private var frames = VerseFrames()
 
-    private var isCurrent: Bool { model.page == .chapter(chinese.reference) }
+    private var isCurrent: Bool { contexts.page == .chapter(chinese.reference) }
 
     var body: some View {
         let metrics = ReaderMetrics(dynamicTypeSize: dynamicTypeSize)
@@ -47,12 +49,12 @@ struct ParagraphPage: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.readerScrolled(by: new - old, offset: new)
                 frames.top = new
-                reportAnchor(blocks, byUser: true)
+                reportScroll(blocks)
             }
             // Blocks cut afresh (text size, pinyin) are new rows; drop the old frames.
             .onChange(of: blocks.map(\.id)) { frames.rows = [:] }
             .onChange(of: isCurrent) { _, current in
-                if current { reportAnchor(blocks, byUser: false) }
+                if current { reportScroll(blocks) }
             }
             .onChange(of: model.lookup.reveal) { _, request in
                 guard let request, request.verse.chapter == chinese.reference,
@@ -60,22 +62,21 @@ struct ParagraphPage: View {
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             // A restore puts the block holding the verse at the top; a fraction measures a verse
-            // row, so it does not apply here.
-            .task(id: model.focus) {
-                guard let focus = model.focus, focus.verse.chapter == chinese.reference else { return }
-                if let id = ParagraphLayout.block(holding: focus.verse, in: blocks)?.id { proxy.scrollTo(id, anchor: .top) }
-                if model.focus == focus { model.focus = nil }
+            // row, so it does not apply here. Arrival waits as in `ChapterPage`.
+            .task(id: contexts.target) {
+                guard let target = contexts.target, target.verse.chapter == chinese.reference, !Task.isCancelled else { return }
+                if let id = ParagraphLayout.block(holding: target.verse, in: blocks)?.id { proxy.scrollTo(id, anchor: .top) }
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { return }
+                contexts.arrived(at: target)
             }
         }
     }
 
-    /// Reports the top block's verses as the scroll anchor (`AppModel.readerAnchorChanged(block:byUser:)`).
-    /// Only the page on screen reports, and not while a restore is on its way to this chapter.
-    private func reportAnchor(_ blocks: [ParagraphBlock], byUser: Bool) {
-        guard isCurrent, model.focus?.verse.chapter != chinese.reference,
-              let (first, _) = frames.anchor(),
+    private func reportScroll(_ blocks: [ParagraphBlock]) {
+        guard let (first, _) = frames.anchor(),
               let block = blocks.first(where: { $0.id.lowerBound == first }) else { return }
-        model.readerAnchorChanged(block: block.verses.map(\.reference), byUser: byUser)
+        contexts.reportScroll(topRow: block.verses.map(\.reference), fraction: 0)
     }
 
     /// Blocks whose text stays under about 4,000 pt tall at this size, so each draws as one

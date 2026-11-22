@@ -63,14 +63,6 @@ extension Bible {
     }
 }
 
-extension Bible {
-    /// The chapter to reopen at launch, or nil when nothing is saved: a clean install starts
-    /// on the book list, as Flutter does. A saved chapter this Bible lacks opens Genesis 1.
-    public func resumeChapter(for position: ReadingPosition?) -> ChapterReference? {
-        position.map(openingChapter(for:))
-    }
-}
-
 public struct ReaderSettings: Equatable, Sendable {
     public var theme: ReadingTheme = .system
     public var accent: ReaderAccent = .teal
@@ -81,7 +73,6 @@ public struct ReaderSettings: Equatable, Sendable {
     public var showEnglish = false
     public var showPinyin = false
     public var toneColoring = false
-    public var readingPosition: ReadingPosition?
     public init() {}
 }
 
@@ -89,19 +80,25 @@ public struct ReaderSettings: Equatable, Sendable {
 ///
 /// The migration from the Flutter app treats every stored reader key as the user's own
 /// choice, so the app writes only what the user changed: `save` stores the fields that
-/// differ from what is stored, and `savePosition` stores the reading position alone.
+/// differ from what is stored.
 @MainActor public protocol SettingsStore {
     func load() -> ReaderSettings
     func save(_ settings: ReaderSettings)
-    func savePosition(_ position: ReadingPosition?)
+    /// Reading's chapter as builds before `ReadingContexts` saved it; fills a missing Reading
+    /// place. Nothing writes it now.
+    func readingPositionSeed() -> ReadingPosition?
 }
 
 @MainActor public final class InMemorySettingsStore: SettingsStore {
     private var settings: ReaderSettings
-    public init(settings: ReaderSettings = ReaderSettings()) { self.settings = settings }
+    private let readingPosition: ReadingPosition?
+    public init(settings: ReaderSettings = ReaderSettings(), readingPosition: ReadingPosition? = nil) {
+        self.settings = settings
+        self.readingPosition = readingPosition
+    }
     public func load() -> ReaderSettings { settings }
     public func save(_ settings: ReaderSettings) { self.settings = settings }
-    public func savePosition(_ position: ReadingPosition?) { settings.readingPosition = position }
+    public func readingPositionSeed() -> ReadingPosition? { readingPosition }
 }
 
 /// Keys and Flutter migration correspondence are recorded in docs/swift-settings-keys.md.
@@ -120,13 +117,6 @@ public struct ReaderSettings: Equatable, Sendable {
         result.showEnglish = boolean("parallelMode")
         result.showPinyin = boolean("showPinyin")
         result.toneColoring = boolean("toneColoring")
-        if let raw = defaults.dictionary(forKey: "readingPosition"),
-           let book = raw["bookAbbr"] as? String,
-           let number = raw["chapter"] as? NSNumber,
-           CFGetTypeID(number) != CFBooleanGetTypeID(),
-           let chapter = Int(exactly: number.doubleValue) {
-            result.readingPosition = ReadingPosition(bookAbbr: book, chapter: chapter)
-        }
         return result
     }
 
@@ -145,7 +135,6 @@ public struct ReaderSettings: Equatable, Sendable {
         write("parallelMode", \.showEnglish) { $0 }
         write("showPinyin", \.showPinyin) { $0 }
         write("toneColoring", \.toneColoring) { $0 }
-        if settings.readingPosition != stored.readingPosition { savePosition(settings.readingPosition) }
     }
 
     /// Writes all nine reader keys. Only the migration uses this: an imported field counts as
@@ -160,15 +149,15 @@ public struct ReaderSettings: Equatable, Sendable {
         defaults.set(settings.showEnglish, forKey: "parallelMode")
         defaults.set(settings.showPinyin, forKey: "showPinyin")
         defaults.set(settings.toneColoring, forKey: "toneColoring")
-        savePosition(settings.readingPosition)
     }
 
-    public func savePosition(_ position: ReadingPosition?) {
-        if let position {
-            defaults.set(["bookAbbr": position.bookAbbr, "chapter": position.chapter], forKey: "readingPosition")
-        } else {
-            defaults.removeObject(forKey: "readingPosition")
-        }
+    public func readingPositionSeed() -> ReadingPosition? {
+        guard let raw = defaults.dictionary(forKey: "readingPosition"),
+              let book = raw["bookAbbr"] as? String,
+              let number = raw["chapter"] as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let chapter = Int(exactly: number.doubleValue) else { return nil }
+        return ReadingPosition(bookAbbr: book, chapter: chapter)
     }
 
     private func value<T: RawRepresentable>(_ key: String, fallback: T) -> T where T.RawValue == String {

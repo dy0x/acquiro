@@ -1,4 +1,5 @@
 import BibleKit
+import LibraryKit
 import SearchKit
 import SettingsKit
 import SwiftUI
@@ -10,6 +11,7 @@ import SwiftUI
 struct ReaderView: View {
     let library: Library
     @Environment(AppModel.self) private var model
+    @Environment(ReadingContexts.self) private var contexts
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
     @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
@@ -17,7 +19,6 @@ struct ReaderView: View {
     @State private var notice = ReaderNotice()
 
     var body: some View {
-        @Bindable var model = model
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
@@ -31,8 +32,8 @@ struct ReaderView: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollIndicators(.hidden)
-            .scrollPosition(id: $model.page)
-            .onAppear { if let page = model.page { proxy.scrollTo(page) } }
+            .scrollPosition(id: pagerPage)
+            .onAppear { if let page = contexts.page { proxy.scrollTo(page) } }
             // Switching between Reading and tabs crossfades rather than paging across the Bible.
             .opacity(model.readerFaded ? 0 : 1)
         }
@@ -46,26 +47,33 @@ struct ReaderView: View {
         // Undo takes the notice's place while it lasts.
         .overlay(alignment: .bottom) {
             Group {
-                if let undo = model.studyTabs.undo { StudyTabsUndoBar(notice: undo) } else { ReaderNoticeBar() }
+                if let undo = contexts.undo { StudyTabsUndoBar(notice: undo) } else { ReaderNoticeBar() }
             }
             .padding(.bottom, 64)
-            .animation(.easeOut(duration: 0.22), value: model.studyTabs.undo)
+            .animation(.easeOut(duration: 0.22), value: contexts.undo)
         }
         // Study tabs, under the navigation bar; text scrolls under them with the scroll edge
         // effect. Only while a tab is pinned, and through the undo window after the last closes.
         .safeAreaBar(edge: .top) {
-            if model.studyTabs.showsStrip {
+            if contexts.showsStrip {
                 StudyTabsStrip(library: library)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.25), value: model.studyTabs.showsStrip)
+        .animation(.easeOut(duration: 0.25), value: contexts.showsStrip)
         .environment(notice)
         .toolbarTitleDisplayMode(.inline)
         .toolbar { passageToolbar }
         .readerSettingsButton()
         .sheet(item: $picker) { PassagePicker(request: $0, library: library) }
         .definitionSheet(model.lookup)
+    }
+
+    /// A pager with no position has not turned to another page.
+    private var pagerPage: Binding<ReaderPage?> {
+        Binding { contexts.page } set: { page in
+            if let page { contexts.turnPage(to: page) }
+        }
     }
 
     /// One sheet at a time: an open definition closes before the passage sheet rises.
@@ -103,7 +111,7 @@ struct ReaderView: View {
     /// are separate buttons. One baseline runs through the whole capsule.
     /// A title page names its book itself, so the bar is empty there.
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
-        if case .chapter(let reference) = model.page {
+        if case .chapter(let reference) = contexts.page {
             let dividerDrop = chapterDividerDrop
             ToolbarItem(placement: .topBarLeading) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -174,11 +182,12 @@ struct ReaderView: View {
 private struct ChapterButtons: View {
     let sequence: ReadingSequence
     @Environment(AppModel.self) private var model
+    @Environment(ReadingContexts.self) private var contexts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let previous = model.page.flatMap(sequence.page(before:))
-        let next = model.page.flatMap(sequence.page(after:))
+        let previous = contexts.page.flatMap(sequence.page(before:))
+        let next = contexts.page.flatMap(sequence.page(after:))
         HStack {
             button("chevron.left", "Previous chapter", to: previous)
             Spacer()
@@ -194,7 +203,8 @@ private struct ChapterButtons: View {
 
     private func button(_ symbol: String, _ label: String, to page: ReaderPage?) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.3)) { model.page = page }
+            guard let page else { return }
+            withAnimation(.easeInOut(duration: 0.3)) { contexts.turnPage(to: page) }
         } label: {
             Image(systemName: symbol)
                 .font(.title3.weight(.semibold))

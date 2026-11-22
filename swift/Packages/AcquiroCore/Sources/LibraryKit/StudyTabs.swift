@@ -57,13 +57,9 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 
     /// An undo token captures the exact state before close, close all, or replace.
     /// Apply only to the current undo notice; a later edit should discard the token.
-    public struct ClosedTabs: Equatable, Sendable {
-        public struct Entry: Equatable, Sendable {
-            public let tab: StudyTab
-            public let index: Int
-        }
-        public let entries: [Entry]
-        public let previousActive: StudyTab.ID?
+    struct ClosedTabs: Equatable, Sendable {
+        let tabs: [StudyTab]
+        let previousActive: StudyTab.ID?
         fileprivate let previous: StudyTabs
     }
 
@@ -72,7 +68,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return tabs.first { $0.id == active }?.place
     }
 
-    @discardableResult public mutating func pin(_ place: ReaderPlace) -> PinResult {
+    @discardableResult mutating func pin(_ place: ReaderPlace) -> PinResult {
         if let tab = tabs.first(where: { $0.place.bookAbbr == place.bookAbbr && $0.place.chapter == place.chapter }) {
             return .alreadyPinned(tab.id)
         }
@@ -84,7 +80,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
 
     /// Refuses the active tab: the reader stays where it is, so its next scroll would
     /// overwrite the replacement.
-    @discardableResult public mutating func replace(_ id: StudyTab.ID, with place: ReaderPlace) -> ClosedTabs? {
+    @discardableResult mutating func replace(_ id: StudyTab.ID, with place: ReaderPlace) -> ClosedTabs? {
         guard id != active, let index = tabs.firstIndex(where: { $0.id == id }) else { return nil }
         let undo = token(indices: [index])
         tabs[index].place = place
@@ -92,13 +88,12 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     }
 
     /// Invalid IDs and selecting the active context do nothing.
-    public mutating func select(_ id: StudyTab.ID?, saving currentPlace: ReaderPlace? = nil) {
+    mutating func select(_ id: StudyTab.ID?) {
         guard id != active, id == nil || tabs.contains(where: { $0.id == id }) else { return }
-        if let currentPlace { updateActivePlace(currentPlace) }
         active = id
     }
 
-    public mutating func updateActivePlace(_ place: ReaderPlace) {
+    mutating func updateActivePlace(_ place: ReaderPlace) {
         if let active, let index = tabs.firstIndex(where: { $0.id == active }) {
             tabs[index].place = place
         } else {
@@ -106,7 +101,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         }
     }
 
-    @discardableResult public mutating func close(_ id: StudyTab.ID) -> ClosedTabs? {
+    @discardableResult mutating func close(_ id: StudyTab.ID) -> ClosedTabs? {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return nil }
         let undo = token(indices: [index])
         tabs.remove(at: index)
@@ -114,7 +109,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return undo
     }
 
-    @discardableResult public mutating func closeAll() -> ClosedTabs {
+    @discardableResult mutating func closeAll() -> ClosedTabs {
         let undo = token(indices: Array(tabs.indices))
         tabs.removeAll()
         active = nil
@@ -124,8 +119,8 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     /// Puts back the closed or replaced tabs in their slots with their places. Places moved
     /// since (Reading, and tabs the undo did not touch) keep where they are now, and the
     /// active context goes back only if a closed tab was the active one.
-    public mutating func restore(_ undo: ClosedTabs) {
-        let touched = Set(undo.entries.map(\.tab.id))
+    mutating func restore(_ undo: ClosedTabs) {
+        let touched = Set(undo.tabs.map(\.id))
         var restored = undo.previous
         restored.reading = reading ?? restored.reading
         for tab in tabs where !touched.contains(tab.id) {
@@ -139,28 +134,15 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         self = restored
     }
 
-    /// Reading's place at launch. The legacy `readingPosition` key stays the source of truth
-    /// for Reading's chapter, since other code and the import write it; this store only adds
-    /// the scroll anchor. A stored place on another chapter is stale and gives way to the
-    /// chapter at verse 1. A title page is kept, because `readingPosition` cannot name one.
-    public func readingPlace(remembered position: ReadingPosition?) -> ReaderPlace? {
-        guard let position else { return reading }
-        if let reading, reading.chapter == nil || (reading.bookAbbr == position.bookAbbr && reading.chapter == position.chapter) {
-            return reading
-        }
-        return ReaderPlace(bookAbbr: position.bookAbbr, chapter: position.chapter)
-    }
-
     /// The tabs between shift to make room; moving past either end does nothing.
-    public mutating func move(_ id: StudyTab.ID, by distance: Int) {
+    mutating func move(_ id: StudyTab.ID, by distance: Int) {
         guard let index = tabs.firstIndex(where: { $0.id == id }),
               tabs.indices.contains(index + distance) else { return }
         tabs.insert(tabs.remove(at: index), at: index + distance)
     }
 
     private func token(indices: [Int]) -> ClosedTabs {
-        ClosedTabs(entries: indices.map { .init(tab: tabs[$0], index: $0) },
-                   previousActive: active, previous: self)
+        ClosedTabs(tabs: indices.map { tabs[$0] }, previousActive: active, previous: self)
     }
 }
 

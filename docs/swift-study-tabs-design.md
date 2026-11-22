@@ -63,27 +63,29 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Ways to close.** The close button on the active chip; **Close Tab** in any tab chip's context menu; **Close All Tabs** (destructive) in the Reading chip's context menu.
 - **Closing the active tab.** You go to Reading at its saved place. Reading always exists, so the result is predictable.
 - **Undo.** A notice shows "Closed 罗马书 8" with **Undo** for 5 s (undo mock); Close All shows "Closed 3 tabs". Undo restores the tab or tabs with their place, slot and, if it was active, the active state. The existing `ReaderNoticeBar` takes no taps, so this needs a tappable variant; reuse the More tab's undo bar pattern (system glass capsule, 44 pt Undo button).
+- **Undo of a replace.** If the replaced tab has since become active, undo moves the reader to the restored place.
 - **Last tab closed.** The strip slides away after the undo window, so Undo still has something to land in; it is empty but visible until then.
 
 ### Reorder
 
 - **Pinned tab reordering.** Hold and drag a pinned chip onto another pinned chip: it lands in that slot and the tabs between shift along; the two do not swap. Dropping it on itself does nothing. The native drop proposal is Move, so the drag does not advertise copying with a green +. VoiceOver offers Move Left, Move Right and Close Tab actions. Reading is neither a drag source nor a drop target.
 - **Menu preview.** Shows the tab's reference and its top verse, as the verse menu's preview does.
-- **Reading hold menu.** Holding Reading offers Pin Current Chapter (using Reading's own place), or Go to Pinned Tab when already pinned and Replace Tab at the eight-tab limit, where the active tab is disabled as in the verse menu. It retains Close All Tabs. Reading stays first.
+- **Reading hold menu.** Holding Reading offers Pin Current Chapter (using Reading's own place), or Go to Pinned Tab when already pinned (disabled when that tab is active) and Replace Tab at the eight-tab limit, where the active tab is disabled as in the verse menu. It retains Close All Tabs. Reading stays first.
 
 ## What a context remembers, and when
 
 - **Each context.** Book, chapter (or the book's title page), and a scroll anchor: the top visible verse number plus how far that verse has scrolled above the top edge, as a fraction from 0 to 1. A fraction survives text size, pinyin, English and Dynamic Type changes better than points do. If the fraction is hard to get in the first build, the verse alone is acceptable; it is still a real position, not verse 1.
 - **Not remembered.** Revealed English lines, the selected word, the definition sheet, search highlights. These are transient today and stay so.
-- **Live tracking.** The active context's place updates in memory as you read: page changes from swipes, the chevrons, the passage picker or the book list, and scroll (sampled from `ChapterPage`, debounced by about 0.5 s).
-- **Persisted** on every switch, pin, close, replace, undo and page change. Also when the scene goes inactive or to the background, and otherwise at most every 2 s while scrolling.
-- **Reading's chapter.** It is still also written to `ReaderSettings.readingPosition` through `savePosition`, as today, so nothing that reads it changes.
+- **Live tracking.** The active context's place updates in memory as you read: page changes from swipes, the chevrons, the passage picker or the book list, and scroll (reported by the chapter pages, debounced by about 0.5 s).
+- **Persisted** on every switch, pin, close, replace, undo, move and page change. Also when the scene goes inactive or to the background, and otherwise at most every 2 s while scrolling.
+- **Reading's place** lives only in this store. The `readingPosition` key from earlier builds is read once, to fill a missing Reading place, and is never written or deleted.
 
 ## Relaunch
 
 - **What comes back.** Tabs, their order, the active context and every place.
 - **Where it opens.** The reader opens on the active context at its anchor, with the book list one step back, as today.
-- **Unavailable place.** A place whose chapter is not in the loaded Bible (possible once other languages arrive) opens that book's title page, or Genesis 1 if the book is missing. The stored place is kept, not rewritten.
+- **Unavailable place.** A place whose chapter is not in the loaded Bible (possible once other languages arrive) opens that book's title page, or Genesis 1 if the book is missing. A missing verse shows its chapter. The stored place is kept: scrolling what is shown instead never overwrites it, only turning to another page or opening a passage does. Reading's hold menu offers no pin for such a place, unless a tab already has its chapter.
+- **Unreadable store.** It is never written. Study tabs work for that launch only, and the app opens on the book list.
 - **First launch after #78.** The new store is seeded from the imported `library.studyTabs.v1` collection: each resolved record becomes a tab anchored at its verse, in the same order, with Reading active. Unresolved records stay in v1's diagnostics and are not shown.
 
 ## Interplay with the rest of the reader
@@ -132,16 +134,20 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     public private(set) var tabs: [StudyTab]
     public private(set) var active: StudyTab.ID?   // nil: Reading
     public private(set) var reading: ReaderPlace?  // Reading's full place
-    // pin(_:) -> .pinned(id) | .alreadyPinned(id) | .full
-    // replace(_:with:) (refuses the active tab), close(_:) -> ClosedTabs (for undo), closeAll(), restore(_:)
-    // move(_:by:), select(_:), updateActivePlace(_:)
-}
+}   // editing is internal to LibraryKit
 ```
 
 - **Store.** `library.studyTabs.v2` (`UserDefaultsCodableStore<StudyTabs>`). Add it to `SwiftStoreKeys` and [swift-settings-keys.md](swift-settings-keys.md). Seed from v1 once, when v2 is absent; the app never writes v1.
 - **Book short names.** `BookMetadata` needs `chineseShortName`, the standard CUV abbreviation: 创 出 利 民 申 书 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 诗 箴 传 歌 赛 耶 哀 结 但 何 珥 摩 俄 拿 弥 鸿 哈 番 该 亚 玛; 太 可 路 约 徒 罗 林前 林后 加 弗 腓 西 帖前 帖后 提前 提后 多 门 来 雅 彼前 彼后 约一 约二 约三 犹 启 (the bundled CUV names are 约翰一书 etc., so 一 rather than 壹). Check them against a printed CUV list.
-- **App layer.** A `StudyTabsModel` (`@Observable`) owns the store. `AppModel.page` and one top-row tracker (`VerseFrames`, row frames in the scroll content, used by both `ChapterPage` and `ParagraphPage`) feed `updateActivePlace`. Restoring goes through `AppModel.focus` (`ReaderFocus`: verse plus fraction), which replaced `focusVerse`; search results, saved verses, tab switches and the verse/paragraph layout switch all use it.
-- **Tests (LibraryKit).** Pin, already pinned, full, replace, close active, close inactive, close all, undo of each, replacing the active tab refused, move by one, by several and at the ends, Codable round trip, v1 seeding (order, unresolved records, over-limit), and an unavailable place.
+- **`ReadingContexts` (LibraryKit, slice 67).** The one owner of Reading, the study tabs, which is active, every place and when to save. `AppModel` creates it once the Bible has loaded, after the import, and carries it with the ready phase.
+  - `page` is read-only outside it. `turnPage(to:)` and `open(_:verse:inReading:)` move the active context; `open(inReading: true)` goes to Reading first.
+  - Select, close, close all and undo are one `Request`. `movesReader(_:)` says beforehand whether the reader will move; `perform(_:)` does it.
+  - `pinChoices(for:)` is what both menus draw from: pin, go to the tab that has it, or replace one; nil for a title page or a place the Bible lacks.
+  - `target` is where the page must scroll. The page calls `arrived(at:)` once the scroll has taken effect; until then its `reportScroll(topRow:fraction:)` calls are ignored. A restore that is cancelled does not report arrival, so the target waits for the next page that shows it. Turning to another page drops the target.
+  - `layoutChanged()` is called before the other layout appears, and targets the current verse at fraction 0.
+  - `didMove` tells `AppModel` of a page turn, a context change or an opened passage. Any page change clears the definition and shows the chapter buttons; a search highlight ends on a context change or an opened passage.
+- **App layer.** `AppModel.perform(_:)` is the one way to a request: if it moves the reader, it closes the definition and crossfades around it. `VerseFrames` (row frames in the scroll content) gives both chapter pages their top row. Scroll reports are not observed, so the strip does not redraw while reading.
+- **Tests (LibraryKit).** `ReadingContextsTests` covers pinning and its limits, replace, close, close all and undo of each, undo across a switch, the order of switching, moves, unavailable places, abandoned targets, pin choices, the seeded Reading place, save timing with injected waits, and the unreadable store. `StudyTabsTests` covers the stored format and v1 seeding.
 
 ## Owner decisions (2026-11-21)
 
