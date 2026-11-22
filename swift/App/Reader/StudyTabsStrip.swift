@@ -287,10 +287,8 @@ private struct TabReorderDropDelegate: DropDelegate {
         _ = providers[0].loadObject(ofClass: NSString.self) { object, _ in
             guard let value = object as? String, let source = UUID(uuidString: value) else { return }
             Task { @MainActor in
-                guard source != target,
-                      let from = contexts.state.tabs.firstIndex(where: { $0.id == source }),
-                      let to = contexts.state.tabs.firstIndex(where: { $0.id == target }) else { return }
-                withAnimation { contexts.move(source, by: to - from) }
+                guard source != target else { return }
+                withAnimation { contexts.move(source, onto: target) }
             }
         }
         return true
@@ -323,7 +321,7 @@ struct StudyTabsUndoBar: View {
                 .font(.subheadline.weight(.medium))
                 .lineLimit(2)
             Spacer(minLength: 16)
-            Button("Undo") { withAnimation { model.perform(.undo) } }
+            Button("Undo") { withAnimation { model.perform(.undo(notice)) } }
                 .fontWeight(.semibold)
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityIdentifier("studyTabs.undo")

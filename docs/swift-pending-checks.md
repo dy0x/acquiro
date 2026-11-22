@@ -6,10 +6,11 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-### One owner for the reader's place (slice 67, branch `swift-rewrite/67b-app-on-reading-contexts`, issue #105)
+### One owner for the reader's place (slice 67, branch `swift-rewrite/67-reader-place`, issue #105)
 Nothing should look different. The rules are tested on the Mac; scrolling, the crossfade and the menus have not been seen on a screen.
 - [ ] Before installing, note the chapter and verse Reading and each tab are on, and which is active. Install over the previous build: the same context opens, and every place is kept.
 - [ ] Scroll partway into a verse in Reading, switch to a tab, scroll there, switch back and forth: each returns to the same line with one crossfade, and the strip does not flicker while scrolling. Tapping the active chip does nothing.
+- [ ] Switch between contexts at opposite ends of the Bible, several times: each opens on its own chapter and stays there after a relaunch (the pager must not write a page it passes).
 - [ ] Close the active tab, then Undo: Reading shows, then the tab comes back where it was. Close an inactive tab, read on, Undo: the page stays put.
 - [ ] With eight tabs, replace an inactive one, switch to it, then Undo within five seconds: the reader moves to the tab's old place.
 - [ ] Switch Verse to Paragraph and back partway down a long chapter: the same verse is at the top each time, and scrolling afterwards is remembered (switch context and return).
