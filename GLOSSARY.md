@@ -47,7 +47,7 @@ One of the places the reader can be showing: Reading, or one study tab. Exactly 
 _Avoid_: Session, window
 
 **Reading**:
-The permanent main reading context, which cannot be closed. Jumps from outside the reader open here.
+The permanent main reading context, which cannot be closed. Search results and saved verses open here.
 _Avoid_: Main tab, default tab
 
 **Study tab**:

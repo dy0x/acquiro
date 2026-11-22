@@ -58,11 +58,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     /// An undo token captures the exact state before close, close all, or replace.
     /// Apply only to the current undo notice; a later edit should discard the token.
     struct ClosedTabs: Equatable, Sendable {
-        struct Entry: Equatable, Sendable {
-            let tab: StudyTab
-            let index: Int
-        }
-        let entries: [Entry]
+        let tabs: [StudyTab]
         let previousActive: StudyTab.ID?
         fileprivate let previous: StudyTabs
     }
@@ -124,7 +120,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     /// since (Reading, and tabs the undo did not touch) keep where they are now, and the
     /// active context goes back only if a closed tab was the active one.
     mutating func restore(_ undo: ClosedTabs) {
-        let touched = Set(undo.entries.map(\.tab.id))
+        let touched = Set(undo.tabs.map(\.id))
         var restored = undo.previous
         restored.reading = reading ?? restored.reading
         for tab in tabs where !touched.contains(tab.id) {
@@ -146,8 +142,7 @@ public struct StudyTabs: Codable, Equatable, Sendable {
     }
 
     private func token(indices: [Int]) -> ClosedTabs {
-        ClosedTabs(entries: indices.map { .init(tab: tabs[$0], index: $0) },
-                   previousActive: active, previous: self)
+        ClosedTabs(tabs: indices.map { tabs[$0] }, previousActive: active, previous: self)
     }
 }
 

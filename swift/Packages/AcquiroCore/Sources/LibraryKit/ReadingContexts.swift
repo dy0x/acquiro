@@ -8,9 +8,11 @@ import SettingsKit
     public struct Target: Equatable, Sendable {
         public let verse: VerseReference
         public let fraction: Double
+        /// Going to the same verse again is a new target, so the page scrolls to it again.
+        fileprivate let id: Int
     }
     public enum Move: Equatable, Sendable { case pageTurn, contextChange, openedPassage }
-    public enum Request: Equatable, Sendable { case select(StudyTab.ID?), close(StudyTab.ID), closeAll, undo }
+    public enum Request: Equatable, Sendable { case select(StudyTab.ID?), close(StudyTab.ID), closeAll, undo(UndoNotice) }
     public struct UndoNotice: Equatable, Sendable {
         public let id: Int
         public let text: String
@@ -72,12 +74,15 @@ import SettingsKit
         case .select(let id): return id != state.active && (id == nil || state.tabs.contains { $0.id == id })
         case .close(let id): return state.active == id
         case .closeAll: return state.active != nil
-        case .undo:
-            guard let token = undo?.token else { return false }
-            var restored = state
-            restored.restore(token)
+        case .undo(let notice):
+            guard undo?.id == notice.id else { return false }
+            // `perform` saves the scroll first, so the answer must count it too.
+            var now = state
+            if let live, !held { now.updateActivePlace(live) }
+            var restored = now
+            restored.restore(notice.token)
             // A replaced tab that has since become active moves the reader back to its old place.
-            return restored.active != state.active || restored.activePlace != state.activePlace
+            return restored.active != now.active || restored.activePlace != now.activePlace
         }
     }
 
@@ -94,10 +99,11 @@ import SettingsKit
         case .closeAll:
             guard !state.tabs.isEmpty else { return }
             let token = state.closeAll()
-            notice(token.entries.count == 1 ? "Closed \(token.entries[0].tab.place.chineseTitle)" : "Closed \(token.entries.count) tabs", token)
-        case .undo:
-            guard let undo else { return }
-            state.restore(undo.token)
+            notice(token.tabs.count == 1 ? "Closed \(token.tabs[0].place.chineseTitle)" : "Closed \(token.tabs.count) tabs", token)
+        case .undo(let notice):
+            // A fade can delay this past another change, which has its own notice.
+            guard undo?.id == notice.id else { return }
+            state.restore(notice.token)
             self.undo = nil
         }
         if moves { showActive(); didMove(.contextChange) }
@@ -155,6 +161,12 @@ import SettingsKit
         state.move(id, by: distance)
         if before != state { undo = nil; save() }
     }
+    /// The tab takes the target's slot and the tabs between shift.
+    public func move(_ id: StudyTab.ID, onto target: StudyTab.ID) {
+        guard let from = state.tabs.firstIndex(where: { $0.id == id }),
+              let to = state.tabs.firstIndex(where: { $0.id == target }) else { return }
+        move(id, by: to - from)
+    }
     public func expire(_ notice: UndoNotice) { if undo?.id == notice.id { undo = nil } }
 
     public func reportScroll(topRow: [VerseReference], fraction: Double) {
@@ -211,13 +223,13 @@ import SettingsKit
             let verse = bible.verseReference(book: book, chapter: number, number: place.verse)
             held = verse == nil
             target = (verse ?? bible.verseReference(book: book, chapter: number, number: 1)).map {
-                Target(verse: $0, fraction: verse == nil ? 0 : place.verseOffset)
+                Target(verse: $0, fraction: verse == nil ? 0 : place.verseOffset, id: generation)
             }
         } else {
             let chapter = bible.openingChapter(for: nil)
             page = .chapter(chapter)
             held = true
-            target = bible.verseReference(book: chapter.book, chapter: chapter.number, number: 1).map { Target(verse: $0, fraction: 0) }
+            target = bible.verseReference(book: chapter.book, chapter: chapter.number, number: 1).map { Target(verse: $0, fraction: 0, id: generation) }
         }
     }
     private func flushLive() {
