@@ -10,4 +10,4 @@ Test microphone use, speech recognition, translation performance, battery use, a
 
 Before installing or resetting an app, identify the target device and build flavor. Preserve recordings, reading state, and other user data during testing. Check the existing iPhone testing guides for device and release procedures.
 
-Update or remove documentation when a change makes it inaccurate. Document decisions and constraints that are difficult to find in the code.
+Update or remove documentation when a change makes it inaccurate. During migrations, reviewers compare `PRODUCT.md` capability claims with the active app configuration and bundled resources. Retained source assets alone do not establish an available feature. Document decisions and constraints that are difficult to find in the code.

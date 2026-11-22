@@ -13,6 +13,7 @@ case "${1:-}" in
  "") BUILD_ONLY=0 ;;
  *) echo "Unknown argument: $1" >&2; exit 2 ;;
 esac
+python3 ../scripts/build-storage.py local --output "$DERIVED"
 python3 scripts/build-dictionary.py
 xcodegen generate --quiet
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \

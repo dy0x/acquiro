@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The one repeatable check for the Swift app. Host only: no simulator, no device.
 # Usage: swift/verify          package tests + unsigned iOS device build
-#        swift/verify --fast   package tests only
+#        swift/verify --fast   resource/command checks + package tests
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
@@ -11,12 +11,23 @@ if grep -qE 'PRODUCT_BUNDLE_IDENTIFIER: com\.dyox\.acquiro$' project.yml; then
   echo "project.yml uses the production bundle ID com.dyox.acquiro" >&2; exit 1
 fi
 
+case "${1:-}" in
+  "") MODE=verify ;;
+  --fast) MODE=fast ;;
+  *) echo "Usage: swift/verify [--fast]" >&2; exit 2 ;;
+esac
+python3 ../scripts/build-storage.py "$MODE"
 python3 scripts/build-dictionary.py
+python3 ../scripts/check-resource-inputs.py
+python3 ../scripts/test-build-testflight.py
+python3 ../scripts/test-build-storage.py
 
 echo "==> Package tests (macOS host)"
 (cd Packages/AcquiroCore && swift test)
 
 [[ "${1:-}" == "--fast" ]] && exit 0
+
+python3 ../scripts/build-storage.py verify
 
 echo "==> Generate Xcode project"
 xcodegen generate --quiet
@@ -24,5 +35,5 @@ xcodegen generate --quiet
 echo "==> Build for iOS device (unsigned compile check)"
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
   -destination 'generic/platform=iOS' -configuration Debug \
-  CODE_SIGNING_ALLOWED=NO build -quiet
+  -derivedDataPath build/VerifyDerivedData CODE_SIGNING_ALLOWED=NO build -quiet
 echo "OK"

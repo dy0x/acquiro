@@ -16,7 +16,7 @@ Help readers study scripture in a language they are learning, with English trans
 
 ## Positioning
 
-Acquiro combines Bible reading with language lookup. Chinese is the current focus. Ancient Greek and Latin are available as alpha features.
+Acquiro combines Bible reading with language lookup. Chinese is the current focus. Ancient Greek and Latin remain deferred in the native app.
 
 ## Operating context
 
@@ -26,7 +26,7 @@ Readers browse scripture by verse or paragraph, consult English translations, an
 
 - iOS 26.4 or later only. The app uses native Swift ([ADR 0003](docs/adr/0003-native-swift-rewrite.md)). Android and web are out of scope; a separate native Kotlin app is the route if Android is wanted later.
 - Bible texts and bundled dictionaries support offline reading and lookup. Optional AI services and external dictionary links can use the network.
-- Chinese reading uses the CUV 1919 and CC-CEDICT. The app also includes Greek and Latin texts and dictionaries, plus several English translations.
+- Chinese reading uses the CUV 1919 and CC-CEDICT. English reading offers KJV and BSB. Greek and Latin source assets are retained but are not available in the active app.
 - Readers can adjust the font, theme, and reading mode.
 
 ## Evidence on hand
