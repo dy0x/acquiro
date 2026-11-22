@@ -18,7 +18,7 @@ These apply to everything under `swift/`. The Flutter app's conventions in [agen
 - The iOS 26.4 minimum (raised from 26.0 in slice 51 for Fluent translation) means no availability fallbacks.
 - Text data comes from `assets/data` and is read, not copied. Do not hand-edit Bible text; see [agent-verification.md](agent-verification.md).
 - Persist through `SettingsKit`. Views do not touch `UserDefaults` or the Keychain.
-- When behaviour is unclear, read the Dart implementation. It is the reference until the plan says otherwise.
+- For historical behaviour, read the Dart implementation on `archive/flutter-build`. Owner parity acceptance is recorded in the parity audit.
 
 ## Verifying
 
@@ -32,6 +32,6 @@ These apply to everything under `swift/`. The Flutter app's conventions in [agen
 | Build | Bundle ID | Name |
 | --- | --- | --- |
 | Swift development (replaces the Flutter dev build on the phone) | `com.dyox.acquiro.dev` | Acquiro Dev |
-| Flutter production | `com.dyox.acquiro` | Acquiro |
+| Production release | `com.dyox.acquiro` | Acquiro |
 
 The team is `HB9AQ5KD6B` with automatic signing. The Swift app must never use `com.dyox.acquiro` before the migration milestone; `swift/verify` fails if `project.yml` does.

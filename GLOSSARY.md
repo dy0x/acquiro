@@ -1,5 +1,7 @@
 # Acquiro
 
+Historical Flutter reference. Commands and source paths below refer to `archive/flutter-build`. For current development use `swift/verify` and docs/swift-conventions.md. Existing unchecked device results remain historical, not passes.
+
 An iOS-first Bible reader for language learners, with bundled lookup that works offline. This glossary covers the language used to talk about how the interface is built. The Glass, Flutter and Bridge terms describe the Flutter app; the Swift rewrite has no Bridge ([ADR 0003](docs/adr/0003-native-swift-rewrite.md)).
 
 ## Language

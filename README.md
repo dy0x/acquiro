@@ -1,6 +1,6 @@
 # Acquiro
 
-Acquiro is an iOS Bible reader for language learners. Native Swift development now targets `master`. Flutter remains in `lib/` and `ios/` as the current production app and behaviour reference; `archive/flutter-build` preserves its baseline. Feature parity and production cutover remain separate milestones.
+Acquiro is a native Swift iOS Bible reader for language learners. The owner accepted parity on 22 November 2026. `archive/flutter-build` preserves the retired Flutter app and its history. Production signing and export remain a release gate.
 
 Bible reading and bundled dictionary lookup work offline. Optional AI and external dictionary features use the network.
 
@@ -10,7 +10,7 @@ Install Xcode and XcodeGen. Run `swift/verify` for Mac package tests and an unsi
 
 `scripts/build-local` builds, installs and launches Swift **Acquiro Dev** on the physical iPhone. Override `DEVICE` as needed; `--build-only` skips install and launch. Root `build-local` and `swift/build-device` are compatibility wrappers. Install only when requested: it replaces Flutter Dev using `com.dyox.acquiro.dev` and its existing data container. TestFlight keeps `com.dyox.acquiro`.
 
-Flutter remains available with `flutter pub get`, `flutter analyze`, and `flutter test`. Use `scripts/build-flutter-device` for explicit Flutter device installation. `build-testflight` remains the Flutter distribution script. See [iOS testing](docs/ios-testing.md).
+`build-testflight` forwards to `scripts/build-testflight` for a native production archive and IPA export. It does not install or upload. See [iOS testing](docs/ios-testing.md).
 
 ## AI disclosure
 

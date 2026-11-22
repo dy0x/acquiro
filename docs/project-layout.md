@@ -4,10 +4,9 @@
 - `assets/images/`: runtime images, including the current app icon.
 - `docs/design/reference-images/`: earlier logo drafts and image references, retained for design history and excluded from the app bundle.
 - `docs/licenses/`: data attribution and licensing notes.
-- `tool/`: development utilities and data-generation scripts. `tool/generate_app_icon.sh` regenerates the production and dev-flavor iOS app icons (light, dark, tinted) and `assets/images/app_icon.png` from the vector source in `tool/app_icon/`.
-- `scripts/build-local`: Swift physical iPhone build/install, with root `build-local` compatibility wrapper.
-- `scripts/build-flutter-device` and `build-testflight`: Flutter device and distribution builds.
+- `swift/`: native app, package tests, resource generator and verification command.
+- `tool/`: shared dictionary import utilities, icon vector sources and historical KJV reconciliation data.
+- `scripts/build-local`: Swift physical iPhone build/install, with root wrapper.
+- `scripts/build-testflight`: native production archive/export, with root wrapper.
 
-Flutter caches (`build/`, `.dart_tool/`, and generated platform files) are ignored and regenerated as needed. Keep them during development to avoid unnecessary rebuilds. IDE and assistant configuration directories remain in place.
-
-The SQL/XML/ZIP Bible imports in `assets/data/` are ignored source downloads. The app bundles their declared text files, not those downloads. The accompanying HTML, CSS, and signature files are retained as source metadata.
+Flutter code and build tools are preserved on `archive/flutter-build`. Shared assets, licences, migration fixtures and historical documentation remain on the active branch.
