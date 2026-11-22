@@ -30,3 +30,8 @@ build/
 .build/
 **/xcuserdata/
 coverage/
+
+# Retired Flutter local build artifacts
+/.flutter-plugins-dependencies
+/android/
+/ios/

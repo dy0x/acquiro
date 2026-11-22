@@ -84,7 +84,7 @@ Group B: word study, offline. Gate 4: the build is installed and the checks are 
 | 33 word-audio-ui | The pronounce button and More → Audio. | #45 |
 | 34 gate-4 | Install and the group B device checks. | this PR |
 
-Group C (proposed): AI tools in the panel. Details in [swift-definition-panel.md](swift-definition-panel.md) section 3.2.
+Group C: AI tools in the panel. Details in [swift-definition-panel.md](swift-definition-panel.md) section 3.2.
 
 | Slice | Content | PR |
 | --- | --- | --- |
