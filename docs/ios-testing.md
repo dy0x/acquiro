@@ -13,3 +13,11 @@ Run `python3 scripts/test-build-testflight.py` to check command construction wit
 Device checks cover offline launch and lookup, saved-state restoration, VoiceOver, large text, microphone permissions, translation setup, background recording and audio routes. Record observed results separately from owner acceptance. Never include API keys in logs or screenshots.
 
 Flutter build and migration rehearsal instructions remain in `archive/flutter-build`. Existing migration fixtures remain supported by Swift.
+
+## Build storage
+
+Build entry points run `scripts/build-storage.py` before generating build outputs. The minimum free-space planning budgets are 2 GiB for fast verification, 8 GiB for full verification or Dev builds, and 12 GiB for archives and export. These are conservative starting budgets, not measured peak guarantees. Custom output volumes are checked too.
+
+Run `python3 scripts/build-storage.py report` to list disposable caches in this checkout. After stopping active builds, `python3 scripts/build-storage.py clean` removes only those listed package and DerivedData caches. The next build regenerates them. Archives and IPA exports are retained: inspect `swift/build/testflight` and any custom `OUTPUT` directory and remove only task outputs you no longer need. Source assets and migration fixtures are never cleanup targets.
+
+CI runs `swift/verify --fast` on the Xcode 27 runner with Xcode 27.2 pinned for pull requests and pushes to master, including resource inputs and release-command tests. Full unsigned iOS compilation remains part of local `swift/verify`.
