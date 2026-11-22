@@ -90,4 +90,31 @@ extension AISelection {
                   verseContext: word.context, verseContextSelectionStart: word.range.lowerBound,
                   language: .chineseCUV, isTranscript: word.transcriptPassage != nil)
     }
+
+    /// The selection for the Images section, which plans from the first meanings and falls
+    /// back to searching the first one. CC-CEDICT can put a namesake sense first: 井 leads
+    /// with "Jing, one of the 28 constellations", 狮子 with "Leo (star sign)", so the well
+    /// and the lion were never pictured (#96). Here ordinary senses come first. The first
+    /// meaning of each namesake sense comes second, so a passage about the stars can still
+    /// choose it, and nothing is dropped. The definition sheet and the AI tools keep the
+    /// dictionary's order.
+    public init(imagesOf word: WordSelection) {
+        self.init(word)
+        guard let entry = word.entry else { return }
+        let senses = [glosses] + entry.alternatives.map(\.glosses)
+        let ordinary = senses.filter { !$0.allSatisfy(Self.isNamesake) }
+        guard !ordinary.isEmpty, ordinary.count < senses.count else { return }
+        let namesakes = senses.filter { $0.allSatisfy(Self.isNamesake) }
+        let leading = ordinary[0].prefix(1) + namesakes.compactMap(\.first)
+        glosses = Array(leading) + ordinary[0].dropFirst() + ordinary.dropFirst().joined()
+            + namesakes.flatMap { $0.dropFirst() }
+    }
+
+    /// A star, sign of the zodiac, surname or place: a namesake of the word, not its
+    /// everyday meaning.
+    static func isNamesake(_ gloss: String) -> Bool {
+        let lowered = gloss.lowercased()
+        return lowered.hasPrefix("surname ")
+            || lowered.firstMatch(of: /\b(constellations?|star signs?|zodiac|astronomy|asterism|lunar mansions?|township|county)\b/) != nil
+    }
 }

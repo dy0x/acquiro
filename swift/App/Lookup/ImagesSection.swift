@@ -29,7 +29,7 @@ struct ImagesSection: View {
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
-        let request = AISelection(selection)
+        let request = AISelection(imagesOf: selection)
         VStack(alignment: .leading, spacing: 12) {
             switch lookup.images.phase(for: request) {
             case .loading:
