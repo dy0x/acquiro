@@ -82,8 +82,10 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return .pinned(tab.id)
     }
 
+    /// Refuses the active tab: the reader stays where it is, so its next scroll would
+    /// overwrite the replacement.
     @discardableResult public mutating func replace(_ id: StudyTab.ID, with place: ReaderPlace) -> ClosedTabs? {
-        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return nil }
+        guard id != active, let index = tabs.firstIndex(where: { $0.id == id }) else { return nil }
         let undo = token(indices: [index])
         tabs[index].place = place
         return undo
@@ -149,12 +151,11 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return ReaderPlace(bookAbbr: position.bookAbbr, chapter: position.chapter)
     }
 
-    /// Only adjacent moves are supported; moving past either end does nothing.
+    /// The tabs between shift to make room; moving past either end does nothing.
     public mutating func move(_ id: StudyTab.ID, by distance: Int) {
-        guard distance == -1 || distance == 1,
-              let index = tabs.firstIndex(where: { $0.id == id }),
+        guard let index = tabs.firstIndex(where: { $0.id == id }),
               tabs.indices.contains(index + distance) else { return }
-        tabs.swapAt(index, index + distance)
+        tabs.insert(tabs.remove(at: index), at: index + distance)
     }
 
     private func token(indices: [Int]) -> ClosedTabs {
