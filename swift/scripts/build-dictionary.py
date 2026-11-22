@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build deterministic SQLite v1 from the platform-independent Flutter assets."""
+"""Build deterministic SQLite v1 from the platform-independent assets."""
 import hashlib
 import json
 from pathlib import Path
@@ -65,7 +65,7 @@ def build(output):
     for name in ('chinese_blcu_frequency_yomitan', 'chinese_cuv_frequency_yomitan'):
         if not list((assets / name).glob('term_meta_bank_*.json')):
             sys.exit(f'No frequency banks found under {assets / name}')
-    overrides = ROOT / 'lib/data/chinese_dictionary_overrides.dart'
+    overrides = assets / 'chinese_dictionary_overrides.json'
     inputs = sorted(set(terms + metas + [p.parent / 'index.json' for p in metas] + [overrides, Path(__file__).resolve()]))
     digest = hashlib.sha256()
     for path in inputs:
@@ -85,15 +85,11 @@ def build(output):
             if sense in senses: continue
             if senses and secondary(senses[0]) and not secondary(sense): senses.insert(0, sense)
             else: senses.append(sense)
-    # The reference overrides are const string literals. Fail if the source shape changes.
-    source = overrides.read_text()
-    matches = re.findall(r"'([^']+)': DictionaryEntry\((.*?)\),", source, re.S)
-    if len(matches) != source.count('DictionaryEntry('): raise ValueError('Unsupported override syntax')
-    for term, body in matches:
-        reading = re.search(r"reading: '([^']+)'", body)[1]
-        gs = re.findall(r"'([^']*)'", re.search(r'glosses: \[(.*?)\]', body, re.S)[1])
+    for term, sense in json.loads(overrides.read_text()).items():
+        if not sense['reading'] or not sense['glosses']:
+            raise ValueError(f'Empty override: {term}')
         entry = entries.setdefault(term, dict(term=term, senses=[], frequencies=[]))
-        entry['senses'].insert(0, dict(reading=reading, glosses=gs))
+        entry['senses'].insert(0, sense)
     for path in metas:
         title = json.loads((path.parent / 'index.json').read_text())['title'].strip()
         for term, mode, raw, *rest in json.loads(path.read_text()):

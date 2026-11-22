@@ -1,5 +1,7 @@
 # Bridge proof of concept: iPhone checklist
 
+Historical Flutter reference. Commands and source paths below refer to `archive/flutter-build`. For current development use `swift/verify` and docs/swift-conventions.md. Existing unchecked device results remain historical, not passes.
+
 This is the gate for slice 4 of [liquid-glass-plan.md](liquid-glass-plan.md). It tests whether native UIKit alerts and menus can be presented safely from Flutter routes and sheets.
 
 The proof code is on the throwaway branch `glass-overhaul-poc`, not on `glass-overhaul` or `master`. Build and run that branch on an iPhone running iOS 26 or later, then open **More → Developer → Bridge proof (temporary)**. Each button runs one check and writes timestamped lines to a log. Tap **Copy log** after each pass and paste it back.

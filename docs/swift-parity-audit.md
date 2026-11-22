@@ -53,9 +53,9 @@ Static resource review of `swift/project.yml` found CUV, BSB, KJV, four Noto fon
 
 Static accessibility review found labelled Images controls and source values, lookup verse accessibility actions, labelled reader settings, Dynamic Type in paragraph/transcript layout and Reduce Motion in the peek card. The peek card is accessibility-hidden; verify equivalent word actions through the definition sheet. Static review does not prove VoiceOver or large-text usability.
 
-Keep #80 open. `docs/swift-gate-5.md` records partial owner results, not whole-app acceptance. Remaining iPhone checks include airplane-mode cold launch and lookup, saved-state restoration, VoiceOver navigation/word actions, largest text, all themes, microphone denial/setup, translation readiness, locked/background recording, interruptions, audio routes, long recording and image relevance/failure handling. Recheck the gate-5 fixes. Production signing and export validation remain separate release checks.
+Historical pre-acceptance status: keep #80 open. `docs/swift-gate-5.md` records partial owner results, not whole-app acceptance. Remaining iPhone checks include airplane-mode cold launch and lookup, saved-state restoration, VoiceOver navigation/word actions, largest text, all themes, microphone denial/setup, translation readiness, locked/background recording, interruptions, audio routes, long recording and image relevance/failure handling. Recheck the gate-5 fixes. Production signing and export validation remain separate release checks.
 
-Follow-up slices are #96 for 井 and 狮子 dictionary senses, #97 for Matthew 10 失丧 segmentation and #98 for image-host failures. Resolve or obtain explicit owner deferral before final parity acceptance. UI changes require Opus and Impeccable.
+Follow-up slices are #96 for 井 and 狮子 dictionary senses, #97 for Matthew 10 失丧 segmentation and #98 for image-host failures. These were identified before final owner acceptance. UI changes require Opus and Impeccable.
 
 ## Removal plan after acceptance
 
@@ -65,4 +65,18 @@ Follow-up slices are #96 for 井 and 狮子 dictionary senses, #97 for Matthew 1
 4. Update CI, README and agent guidance for Swift. Retain historical ADRs and archive references. Keep root wrappers forwarding to `scripts/`.
 5. Run full `swift/verify`, release command tests and resource/licence checks. Archive/export with unused version/build, inspect signing and IPA contents and obtain release approval before distribution. Do not install production during ordinary testing.
 
-This plan does not authorize removal before acceptance. Flutter remains intact in this PR.
+The plan above records the pre-acceptance gate. Owner acceptance and cleanup are recorded below.
+
+## Owner acceptance and source retirement (22 November 2026)
+
+The owner said "ok we are at parity" after Dev `5096c9e` was installed, as relayed by the parent task. This is owner acceptance, not automated device proof. Issues #96, #97 and #98 remain open as post-parity follow-ups. Unchecked device items above retain their historical status. No device installation, simulator, upload or production interaction was performed for this deletion-only slice.
+
+Cleanup base is `5096c9e098c3014629e69769470dcf86a46c2806`. Local and origin `archive/flutter-build` both point to `875004bf550244b0b114a86e6ab83db6ce36c987`; neither was changed. Removed components are `lib/`, `test/`, `ios/`, `android/`, pubspec files, analyzer config, Flutter device scripts, and generators whose outputs were Dart/platform code. Shared data import utilities, icon vector sources, KJV reconciliation ledger, all existing assets/licences, historical docs and Swift migration fixtures remain. No Flutter CI workflow existed.
+
+The only Swift consumer of Dart was the dictionary generator's override file. Its entries now live in `assets/data/chinese_dictionary_overrides.json`. The generated SQLite SHA-256 is identical before and after: `d2db1219724f9e4200423de8600b81cbda9ac8b186b15f9e9d745fbb65efa760`. All 418 existing tracked assets, licence and Swift files except that generator were compared byte-for-byte with the base and were unchanged. This includes app source and resource specifications. The local evidence manifest `/tmp/acquiro-retirement/preserved-inputs.json` has SHA-256 `1ce929080e9411abbdb9d6352b24752d828e6514bf80e424fb61ea82531af415`. No source snapshots were committed.
+
+`scripts/check-resource-inputs.py` validates all declared native resource paths, dictionary banks/indexes, override data and retained source/licence notices. It fails on missing or empty files. Remaining Flutter/Dart mentions in Swift are migration keys, compatibility models, reference test provenance or historical documentation. Active scripts have no Flutter/Dart command or source dependency. Historical documents point to the archive.
+
+Production export remains blocked by the previously observed missing Xcode account and distribution certificate/private key. [#100](https://github.com/dy0x/Acquiro/issues/100) carries that work forward. No new archive or IPA was produced in this cleanup. The existing signed archive is historical evidence only.
+
+Cleanup validation passed: full `swift/verify` (all host package targets and a new unsigned iOS device compile), `python3 scripts/test-build-testflight.py`, `python3 scripts/check-resource-inputs.py`, shell syntax and `git diff --check`. Logs are `/tmp/acquiro-retirement/verify.log`, `release-tests.log`, `dictionary-before.log` and `dictionary-after.log`. No new device evidence is claimed. The unsigned build emitted Xcode's generic-device operating-system-version warning and completed with `OK`.

@@ -1,14 +1,11 @@
 # Acquiro
 
-Acquiro is an iOS-focused Bible reader for language learners. Bible reading and bundled dictionary lookup should work offline. Optional AI and external dictionary features can use the network.
+Acquiro is a native Swift iOS Bible reader for language learners. Bible reading and bundled dictionary lookup work offline. Optional AI and external dictionary features use the network.
 
-The repository holds two apps. The Flutter app (`lib/`, `ios/`) is the reference and the current production app. The native Swift rewrite (`swift/`) is replacing it, on `master` and feature branches. Check which one a task is about before reading the rest.
+- For development, read [Swift conventions](docs/swift-conventions.md), [ADR 0003](docs/adr/0003-native-swift-rewrite.md) and [the rewrite plan](docs/swift-rewrite-plan.md). Run `swift/verify` before a PR. Use a `swift-rewrite/NN-name` branch targeting `master`. UI work uses Claude Opus 5.5 at medium effort.
+- For product scope, read [PRODUCT.md](PRODUCT.md).
+- For verification or Bible text changes, read [verification](docs/agent-verification.md). For device builds and release commands, read [iOS testing](docs/ios-testing.md). Never boot simulators.
+- For migration, read [the migration runner](docs/swift-migration-runner.md). Preserve legacy import fixtures and source data.
+- For historical Flutter behaviour, consult `archive/flutter-build` and [the parity audit](docs/swift-parity-audit.md). Flutter is retired from the active branch.
 
-- For the Swift rewrite, read [docs/adr/0003-native-swift-rewrite.md](docs/adr/0003-native-swift-rewrite.md), [docs/swift-rewrite-plan.md](docs/swift-rewrite-plan.md) and [docs/swift-conventions.md](docs/swift-conventions.md). Run `swift/verify` before a PR. Each slice gets its own `swift-rewrite/NN-name` branch and PR into `master`; milestone gates are left open for the owner. UI work uses Claude Opus 5.5 at medium effort.
-- For the Flutter app: for reader, navigation, theme, and Bible data conventions, read [docs/agent-conventions.md](docs/agent-conventions.md).
-- For product goals and supported platforms, read [PRODUCT.md](PRODUCT.md).
-- For the Liquid Glass overhaul, read [docs/liquid-glass-plan.md](docs/liquid-glass-plan.md) and [GLOSSARY.md](GLOSSARY.md). Work on the `glass-overhaul` branch, never `master`.
-- For verification, device testing, and changes to Bible text, read [docs/agent-verification.md](docs/agent-verification.md).
-- For iPhone testing and release checks, read [docs/ios-testing.md](docs/ios-testing.md). For transcription testing, read [docs/ios-transcription-testing.md](docs/ios-transcription-testing.md).
-
-For the Flutter app, run `flutter pub get` to install dependencies, `flutter analyze` to check the code, and `flutter test` to run the tests. Report what you tested and any device checks that remain.
+Report automated results and device checks separately. Install on a physical device only when authorized; ordinary testing uses the Dev identity.
