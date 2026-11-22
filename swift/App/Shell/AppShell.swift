@@ -66,13 +66,13 @@ struct BibleTab: View {
                     } actions: {
                         Button("Try Again") { Task { await model.loadIfNeeded() } }
                     }
-                case .ready(let library):
+                case .ready(let library, let contexts):
                     BookListView()
                         .navigationDestination(for: BibleRoute.self) { route in
                             switch route {
                             case .book(let book): ChapterGridView(book: book, library: library)
                             case .verses(let chapter): VerseGridView(chapter: chapter, library: library)
-                            case .reader: ReaderView(library: library)
+                            case .reader: ReaderView(library: library).environment(contexts)
                             }
                         }
                 }

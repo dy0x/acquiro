@@ -6,6 +6,18 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### One owner for the reader's place (slice 67, branch `swift-rewrite/67b-app-on-reading-contexts`, issue #105)
+Nothing should look different. The rules are tested on the Mac; scrolling, the crossfade and the menus have not been seen on a screen.
+- [ ] Before installing, note the chapter and verse Reading and each tab are on, and which is active. Install over the previous build: the same context opens, and every place is kept.
+- [ ] Scroll partway into a verse in Reading, switch to a tab, scroll there, switch back and forth: each returns to the same line with one crossfade, and the strip does not flicker while scrolling. Tapping the active chip does nothing.
+- [ ] Close the active tab, then Undo: Reading shows, then the tab comes back where it was. Close an inactive tab, read on, Undo: the page stays put.
+- [ ] With eight tabs, replace an inactive one, switch to it, then Undo within five seconds: the reader moves to the tab's old place.
+- [ ] Switch Verse to Paragraph and back partway down a long chapter: the same verse is at the top each time, and scrolling afterwards is remembered (switch context and return).
+- [ ] With a tab active, open a search result, then a saved verse: each opens in Reading, the tab keeps its place. The search highlight stays on a swipe and ends on choosing a passage or a context.
+- [ ] Scroll down a chapter, swipe to the next, swipe back: it is still scrolled, and after a force-quit it reopens there.
+- [ ] Force-quit after scrolling in Reading, and again in a tab: each reopens at that place with the book list one step back.
+- [ ] Hold Reading when its chapter is the active tab's, and hold a verse number there: Go to Pinned Tab is greyed out in both menus.
+
 ### Study tab fixes (slice 66, branch `swift-rewrite/66-study-tab-fixes`, issue #105)
 Reordering and refusing to replace the active tab are tested on the Mac; the drag and the menus have not been seen on a screen.
 - [ ] With five or more tabs, drag one two or more slots right, then back left: it lands on the tab it is dropped on and the tabs between shift along. Dragging by one slot still works, and the tab you were reading stays active. Reopen the app: the order is kept.
