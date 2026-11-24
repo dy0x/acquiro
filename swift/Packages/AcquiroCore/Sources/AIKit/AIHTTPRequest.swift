@@ -2,9 +2,6 @@ import CredentialsKit
 import Foundation
 import SettingsKit
 
-/// A request for a cloud provider, ready to send. It carries the API key as a `Secret`, and its
-/// description, debug description and mirror show the host only, so printing or dumping one
-/// leaks neither the key nor the verse text in the body.
 public struct AIHTTPRequest: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public let url: URL
     public let body: Data
@@ -16,8 +13,7 @@ public struct AIHTTPRequest: Sendable, CustomStringConvertible, CustomDebugStrin
         self.bearer = bearer
     }
 
-    /// The request to give `URLSession`. The `Authorization` header is made here, on demand.
-    /// Package access only: a `URLRequest` prints its headers, so it must not leave the package.
+    /// Package access only: a `URLRequest`'s mirror shows its headers, so it must not leave the package.
     package var urlRequest: URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -41,12 +37,10 @@ extension Duration {
     }
 }
 
-/// Request building and response reading for the two cloud providers, as in Flutter's `_generate`.
 enum AICloud {
     static let openAIURL = URL(string: "https://api.openai.com/v1/responses")!
     static let deepSeekURL = URL(string: "https://api.deepseek.com/chat/completions")!
 
-    /// `key` is already trimmed. The model is trimmed here; an empty one is an error.
     static func request(provider: AIProvider, model: String, key: String, prompt: String, maxTokens: Int) throws(AIError) -> AIHTTPRequest {
         let model = String(units: Dart.trim(Units(model)))
         if model.isEmpty { throw .missingModel }
@@ -75,7 +69,6 @@ enum AICloud {
         return AIHTTPRequest(url: deepSeek ? deepSeekURL : openAIURL, body: body.data, bearer: Secret(key))
     }
 
-    /// The answer text, or the error Flutter shows for this status and body.
     static func text(provider: AIProvider, status: Int, data: Data) throws(AIError) -> String {
         guard status == 200 else { throw .forStatus(status) }
         guard let object = parse(data)?.object else { throw .invalidResponse }
@@ -104,8 +97,6 @@ enum AICloud {
         return trimmed
     }
 
-    /// `jsonDecode(response.body)` where the body is a UTF-8 string. Dart's UTF-8 decoder
-    /// drops a leading byte order mark and rejects malformed bytes; so does this.
     private static func parse(_ data: Data) -> StrictJSON? {
         var bytes = data
         if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { bytes = bytes.dropFirst(3) }

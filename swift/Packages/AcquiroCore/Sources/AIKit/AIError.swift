@@ -2,7 +2,6 @@ import Foundation
 import SettingsKit
 
 extension AIProvider {
-    /// Flutter's `AiProvider.label`.
     public var label: String {
         switch self {
         case .apple: "Apple on-device"
@@ -12,29 +11,22 @@ extension AIProvider {
     }
 }
 
-/// Everything `AIService.run` can throw, apart from `CancellationError`. `userMessage` is
-/// Flutter's text, word for word. Messages never include a response body, a key or the
-/// selected text, so showing one is safe.
+/// Everything `AIService.run` can throw, apart from `CancellationError`. Messages never
+/// include a response body, a key or the selected text, so showing one is safe.
 public enum AIError: Error, Equatable, Sendable, CustomStringConvertible {
     case selectionTooLong
     case missingKey(AIProvider)
-    /// The Keychain refused the read. Flutter has no such case; it is not "no key".
     case keyUnreadable
     case missingModel
-    /// 401 or 403.
     case unauthorized
-    /// 429.
     case rateLimited
-    /// 500 or above.
     case unavailable
-    /// Any other status but 200.
     case requestFailed
     case invalidResponse
     case responseLimit
     case emptyResponse
     case timeout
     case connection
-    /// Anything unexpected, including a failure of the on-device model.
     case failed
 
     public var userMessage: String {
@@ -58,7 +50,6 @@ public enum AIError: Error, Equatable, Sendable, CustomStringConvertible {
 
     public var description: String { userMessage }
 
-    /// Flutter's switch on a non-200 status.
     static func forStatus(_ status: Int) -> AIError {
         switch status {
         case 401, 403: .unauthorized
@@ -68,7 +59,6 @@ public enum AIError: Error, Equatable, Sendable, CustomStringConvertible {
         }
     }
 
-    /// Flutter's `AiService.errorMessage`, for any error a caller catches.
     public static func message(for error: any Error) -> String {
         if let error = error as? AIError { return error.userMessage }
         if let error = error as? URLError { return error.code == .timedOut ? AIError.timeout.userMessage : AIError.connection.userMessage }
