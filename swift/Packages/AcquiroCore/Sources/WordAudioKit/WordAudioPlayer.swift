@@ -26,7 +26,6 @@ public struct WordAudioAlert: Equatable, Sendable {
     public let message: String
 
     public static let addVoices = WordAudioAlert(title: WordAudioText.addVoicesTitle, message: WordAudioText.addVoicesMessage)
-    public static let saveFailed = WordAudioAlert(title: WordAudioText.title, message: WordAudioText.Fallback.saveVoice)
 
     /// A failed play. No voice installed gets its own title, since its message is the way out.
     public static func failure(_ error: any Error, fallback: String) -> WordAudioAlert {
@@ -49,17 +48,16 @@ public struct WordAudioAlert: Equatable, Sendable {
     public private(set) var failure: Failure?
     /// The saved voice id. It may name a voice that is no longer installed; it is kept so the
     /// voice is used again if it comes back.
-    public private(set) var savedVoiceID: String?
+    public var savedVoiceID: String? { preferences.choices.mandarinVoiceID }
 
     @ObservationIgnored private let speaker: any WordSpeaker
-    @ObservationIgnored private let store: any CodableStore<ExtendedSettings>
+    @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private var playback: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
-    public init(speaker: any WordSpeaker, store: any CodableStore<ExtendedSettings>) {
+    public init(speaker: any WordSpeaker, preferences: Preferences) {
         self.speaker = speaker
-        self.store = store
-        reloadSavedVoice()
+        self.preferences = preferences
     }
 
     /// Installed Mandarin voices, best first.
@@ -67,12 +65,6 @@ public struct WordAudioAlert: Equatable, Sendable {
 
     /// The voice that plays: the saved one if installed, otherwise the best.
     public var voice: MandarinVoice? { MandarinVoices.resolve(saved: savedVoiceID, in: voices) }
-
-    /// Reads the saved voice again. An unreadable store reads as no choice, so the best voice
-    /// plays.
-    public func reloadSavedVoice() {
-        savedVoiceID = (try? store.load())?.mandarinVoiceId
-    }
 
     public func toggle(_ clip: WordAudioClip) {
         if playing == clip { stop() } else { play(clip) }
@@ -107,18 +99,10 @@ public struct WordAudioAlert: Equatable, Sendable {
 
     public func dismissFailure() { failure = nil }
 
-    /// Saves `voice` as the reader's choice, writing only that key, read fresh from the store.
-    /// Returns the alert to show when it cannot be saved; the choice then stays as it was,
-    /// and a store that cannot be read is left untouched.
-    public func choose(_ voice: MandarinVoice) -> WordAudioAlert? {
+    /// Saves `voice` as the reader's choice. A failed save leaves the choice as it was and is
+    /// reported through `Preferences.saveFailure`.
+    public func choose(_ voice: MandarinVoice) {
         stop()
-        guard voice.id != savedVoiceID else { return nil }
-        do {
-            try store.saveMandarinVoiceID(voice.id)
-        } catch {
-            return .saveFailed
-        }
-        savedVoiceID = voice.id
-        return nil
+        try? preferences.update { $0.mandarinVoiceID = voice.id }
     }
 }

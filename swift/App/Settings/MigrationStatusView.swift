@@ -30,6 +30,13 @@ struct MigrationStatusView: View {
             }
             .listRowBackground(grouped?.row)
 
+            if let note = summary.preferencesNote {
+                Section {
+                    Label(note, systemImage: "exclamationmark.triangle")
+                }
+                .listRowBackground(grouped?.row)
+            }
+
             if !summary.stores.isEmpty {
                 Section("What was imported") {
                     ForEach(summary.stores) { StoreRow(store: $0, tint: tint($0.tone)) }

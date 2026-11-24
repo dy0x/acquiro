@@ -22,7 +22,6 @@ public enum WordAudioText {
     public enum Fallback {
         public static let play = "Could not play word audio."
         public static let preview = "Could not preview this voice."
-        public static let saveVoice = "Could not save the selected voice."
     }
 
     public static let title = "Word audio"

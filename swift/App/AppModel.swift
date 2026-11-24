@@ -59,7 +59,8 @@ enum BibleRoute: Hashable {
     }
 
     private(set) var phase = Phase.loading
-    private(set) var settings: ReaderSettings
+    let preferences: Preferences
+    var settings: ReaderSettings { preferences.choices.reader }
     private(set) var englishVersion = EnglishVersion.kjv
     private(set) var english: Bible?
     private(set) var englishFallback: Bible?
@@ -90,12 +91,10 @@ enum BibleRoute: Hashable {
     let transcript: TranscriptSettingsModel
     let ai: AISettingsModel
 
-    private(set) var migration = MigrationStatusSummary(report: nil, extended: nil)
+    private(set) var migration: MigrationStatusSummary
     private(set) var rehearsalChecks: [RehearsalKeyCheck]?
 
-    private let store: SettingsStore
-    private let extendedSettings: any CodableStore<ExtendedSettings>
-    private let makeMigration: @MainActor (Bible?) -> MigrationRunner
+    private let makeMigration: @MainActor (Bible, Preferences) -> MigrationRunner
     private let makeStudyTabsStore: @MainActor (Bible) -> any CodableStore<StudyTabs>
     @ObservationIgnored private var shownPage: ReaderPage?
     private var migrationRunner: MigrationRunner?
@@ -105,27 +104,27 @@ enum BibleRoute: Hashable {
 
     var showsMigrationBadge: Bool { migration.needsAttention && !migrationStatusSeen }
 
-    init(store: SettingsStore = UserDefaultsSettingsStore(),
-         extendedSettings: any CodableStore<ExtendedSettings> = UserDefaultsExtendedSettingsStore(key: SwiftStoreKeys.extendedSettings),
+    init(preferences: PreferencesStorage = UserDefaultsPreferencesStorage(),
          savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
          searchHistory: any CodableStore<SearchHistory> = UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory),
          speaker: any WordSpeaker = AVSpeechWordSpeaker(),
          studyTabs: @escaping @MainActor (Bible) -> any CodableStore<StudyTabs> = { SeededStudyTabsStore.userDefaults(bible: $0) },
-         migration: @escaping @MainActor (Bible?) -> MigrationRunner = MigrationRunner.live(bible:)) {
-        self.store = store
+         migration: @escaping @MainActor (Bible, Preferences) -> MigrationRunner = MigrationRunner.live(bible:preferences:)) {
+        let preferences = Preferences(storage: preferences)
+        self.preferences = preferences
+        self.migration = MigrationStatusSummary(report: nil, preferences: preferences.choices,
+                                           preferencesSetAside: preferences.setAsideUnreadable)
         makeStudyTabsStore = studyTabs
         self.savedVerses = SavedVersesModel(store: savedVerses)
         search = SearchSession(history: searchHistory)
-        self.extendedSettings = extendedSettings
-        wordAudio = WordAudioPlayer(speaker: speaker, store: extendedSettings)
-        transcript = TranscriptSettingsModel(store: extendedSettings, translator: AppleTranslator())
-        ai = AISettingsModel(settings: extendedSettings, onDeviceStatus: { AppleOnDeviceGenerator.availability })
+        wordAudio = WordAudioPlayer(speaker: speaker, preferences: preferences)
+        transcript = TranscriptSettingsModel(preferences: preferences, translator: AppleTranslator())
+        ai = AISettingsModel(preferences: preferences, onDeviceStatus: { AppleOnDeviceGenerator.availability })
         let onDevice = AppleOnDeviceGenerator()
         let service = AIService(transport: URLSessionTransport(), keys: CredentialStoreKeys(), onDevice: onDevice)
         let images = ImageLookup(planner: ImageQueryPlanner(onDevice: onDevice), service: ImageSearchService())
         lookup = LookupModel(ai: ai, answers: AIAnswerLoader(service: service), images: ImageLookupLoader(lookup: images))
         makeMigration = migration
-        settings = migration(nil).mayStillImportReaderSettings() ? ReaderSettings() : store.load()
     }
 
     func loadIfNeeded() async {
@@ -137,18 +136,13 @@ enum BibleRoute: Hashable {
         phase = .loading
         do {
             let library = try await Library.loadBundled()
-            let runner = makeMigration(library.chinese)
+            let runner = makeMigration(library.chinese, preferences)
             migrationRunner = runner
             showMigration(runner.run())
-            settings = store.load()
-            wordAudio.reloadSavedVoice()
-            ai.reload()
-            await transcript.reload()
-            englishVersion = storedEnglishVersion()
+            englishVersion = preferences.choices.readerEnglish
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
             let contexts = ReadingContexts(bible: library.chinese, store: makeStudyTabsStore(library.chinese),
-                                           readingPosition: store.readingPositionSeed(),
                                            didMove: { [weak self] in self?.readerMoved($0) })
             shownPage = contexts.page
             phase = .ready(library, contexts)
@@ -180,12 +174,9 @@ enum BibleRoute: Hashable {
     func retryMigration() {
         guard let migrationRunner else { return }
         showMigration(migrationRunner.run())
-        settings = store.load()
-        wordAudio.reloadSavedVoice()
-        ai.reload()
         if case .ready(let library, _) = phase {
             savedVerses.load(checkingAgainst: library.chinese)
-            let version = storedEnglishVersion()
+            let version = preferences.choices.readerEnglish
             if version != englishVersion {
                 englishVersion = version
                 loadEnglish(version, chinese: library.chinese)
@@ -196,13 +187,9 @@ enum BibleRoute: Hashable {
 
     func chooseEnglish(_ version: EnglishVersion) {
         guard version != englishVersion, version.bibleVersion != nil, case .ready(let library, _) = phase else { return }
-        try? EnglishVersionEditor(store: extendedSettings).choose(version)
+        guard (try? preferences.update({ $0.chooseEnglish(version) })) != nil else { return }
         englishVersion = version
         loadEnglish(version, chinese: library.chinese)
-    }
-
-    private func storedEnglishVersion() -> EnglishVersion {
-        (try? EnglishVersionEditor(store: extendedSettings).current()) ?? .kjv
     }
 
     private func loadEnglish(_ version: EnglishVersion, chinese: Bible) {
@@ -239,7 +226,8 @@ enum BibleRoute: Hashable {
     }
 
     private func showMigration(_ report: MigrationReport?) {
-        migration = MigrationStatusSummary(report: report, extended: (try? extendedSettings.load()) ?? nil)
+        migration = MigrationStatusSummary(report: report, preferences: preferences.choices,
+                                           preferencesSetAside: preferences.setAsideUnreadable)
     }
 
     func read(_ chapter: ChapterReference, verse: Int) {
@@ -276,8 +264,7 @@ enum BibleRoute: Hashable {
         change(&edited)
         guard edited != settings else { return }
         if edited.readingMode != settings.readingMode { contexts?.layoutChanged() }
-        settings = edited
-        store.save(edited)
+        try? preferences.update { $0.reader = edited }
     }
 
     private func readerMoved(_ move: ReadingContexts.Move) {

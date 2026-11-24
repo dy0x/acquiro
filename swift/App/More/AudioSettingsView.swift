@@ -10,13 +10,14 @@ struct AudioSettingsView: View {
         let audio = model.wordAudio
         let selected = audio.voice
         List {
+            PreferencesSaveNotice()
             Section("Mandarin voice") {
                 if audio.voices.isEmpty {
                     Text(WordAudioText.noVoiceInstalled).foregroundStyle(.secondary)
                 } else {
                     ForEach(audio.voices) { voice in
                         Button {
-                            alert = audio.choose(voice)
+                            audio.choose(voice)
                         } label: {
                             HStack {
                                 Text(voice.displayLabel).foregroundStyle(.primary)

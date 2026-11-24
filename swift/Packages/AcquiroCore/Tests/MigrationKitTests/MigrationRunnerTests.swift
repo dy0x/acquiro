@@ -18,8 +18,8 @@ import CredentialsKit
         let harness = Harness(counting)
         let report = harness.run()
         #expect(report.state == .notNeeded)
-        #expect(harness.reader.settings == ReaderSettings() && harness.reader.initialized.isEmpty)
-        #expect(try harness.saved.load() == nil && harness.extended.saves == 0 && harness.history.saves == 0)
+        #expect(harness.readerSettings == ReaderSettings() && harness.readerUntouched)
+        #expect(try harness.saved.load() == nil && !harness.preferencesWritten && harness.history.saves == 0)
         #expect(try harness.archive.load() == nil)
         #expect(harness.keychain.queries == 0)
         #expect(try harness.state.load() == nil)
@@ -34,14 +34,14 @@ import CredentialsKit
         harness.source = SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList)
         #expect(harness.run().state == .complete)
         #expect(try harness.saved.load()?.records.map(\.id) == ["Gen:1:1", "John:3:16"])
-        #expect(harness.reader.settings.theme == .sepia)
+        #expect(harness.readerSettings.theme == .sepia)
     }
 
     @Test func obsoleteCredentialKeyAloneIsLegacyData() throws {
         let harness = try Harness(domain: ["flutter.deepSeekApiKey": fakePlaintextSecret])
         let report = harness.run()
         #expect(report.state == .complete && report.obsoletePlaintextCredentialKeys == ["deepSeekApiKey"])
-        #expect(harness.reader.settings.font == .sans)
+        #expect(harness.readerSettings.font == .sans)
         let archive = try #require(try harness.archive.load())
         let text = try encoded(archive)
         #expect(archive.legacyValues.isEmpty && !text.contains(fakePlaintextSecret))
@@ -53,7 +53,7 @@ import CredentialsKit
         archive.failSaves = 1
         harness.archive = archive
         #expect(harness.run().state == .failed(.archiveUnwritable))
-        #expect(harness.reader.initialized.isEmpty && harness.extended.saves == 0)
+        #expect(!harness.preferencesWritten)
         #expect(harness.saved.saves == 0 && harness.tabs.saves == 0 && harness.history.saves == 0)
         #expect(harness.run().state == .complete)
     }
@@ -92,7 +92,7 @@ import CredentialsKit
         future.version = MigrationArchive.currentVersion + 1
         try harness.archive.save(future)
         #expect(harness.run().state == .failed(.archiveUnreadable))
-        #expect(try harness.archive.load() == future && harness.saved.saves == 0 && harness.reader.initialized.isEmpty)
+        #expect(try harness.archive.load() == future && harness.saved.saves == 0 && harness.readerUntouched)
 
         var newer = MigrationReport()
         newer.version = MigrationReport.currentVersion + 1
@@ -116,12 +116,12 @@ import CredentialsKit
         #expect(try harness.tabs.load()?.records.map(\.id) == ["John:3:16", "Gen:1:1"])
         #expect(try harness.history.load()?.entries == ["光", "grace"])
 
-        let reader = harness.reader.settings
+        let reader = harness.readerSettings
         #expect(reader.theme == .sepia && reader.font == .serif && reader.textSize.points == 24 && reader.showPinyin)
         #expect(reader.accent == .teal && reader.readingMode == .verse && reader.englishTextSize.points == 16)
         #expect(!reader.showEnglish && !reader.toneColoring)
         #expect(report.counts(.readerSettings).imported == 4 && report.counts(.readerSettings).defaulted == 5)
-        #expect(try harness.extended.load() == ExtendedSettings())
+        #expect(harness.extendedUntouched)
         #expect(report.counts(.savedVerses).imported == 2 && report.counts(.studyTabs).imported == 2)
         #expect(report.unresolvedByReason.isEmpty)
 
@@ -133,7 +133,7 @@ import CredentialsKit
     @Test func missingFontStyleTakesFlutterSansNotSwiftSystem() throws {
         let harness = try Harness(domain: ["flutter.themeMode": 3])
         harness.run()
-        #expect(harness.reader.settings.font == .sans && harness.reader.settings.theme == .dark)
+        #expect(harness.readerSettings.font == .sans && harness.readerSettings.theme == .dark)
     }
 
     @Test(arguments: -1...5) func enumBoundaries(index: Int) throws {
@@ -141,14 +141,14 @@ import CredentialsKit
         let harness = try Harness(domain: Dictionary(uniqueKeysWithValues: keys.map { ("flutter.\($0)", index) }))
         let report = harness.run()
         let themes: [ReadingTheme] = [.system, .light, .sepia, .dark, .black]
-        let reader = harness.reader.settings
+        let reader = harness.readerSettings
         #expect(reader.theme == (themes.indices.contains(index) ? themes[index] : .system))
         #expect(reader.font == (index == 1 ? .serif : .sans))
         #expect(reader.readingMode == (index == 1 ? .paragraph : .verse))
-        let extended = try #require(try harness.extended.load())
-        #expect(extended.language == (TargetLanguage.allCases.indices.contains(index) ? TargetLanguage.allCases[index] : .chineseCUV))
-        let versions: [Int: EnglishVersion] = [1: .asv, 2: .douayRheims, 4: .bsb]
-        #expect(extended.englishVersions == [versions[index] ?? .kjv])
+        let extended = harness.choices
+        #expect(extended.language == (TargetLanguage.allCases.indices.contains(index) ? TargetLanguage.allCases[index] : nil))
+        let versions: [Int: EnglishVersion] = [0: .kjv, 1: .asv, 2: .douayRheims, 4: .bsb]
+        #expect(extended.englishVersions == versions[index].map { [$0] })
         let readerBad = [0...4, 0...1, 0...1].filter { !$0.contains(index) }.count
         let extendedBad = (0...3 ~= index ? 0 : 1) + ([0, 1, 2, 4].contains(index) ? 0 : 1)
         #expect(report.counts(.readerSettings).quarantined == readerBad)
@@ -165,13 +165,12 @@ import CredentialsKit
             "flutter.blurTranslation": 1, "flutter.premiumEnabled": true,
         ])
         let report = harness.run()
-        let reader = harness.reader.settings
+        let reader = harness.readerSettings
         #expect(reader.showEnglish && !reader.showPinyin && !reader.toneColoring)
         #expect(reader.textSize.points == 20 && reader.englishTextSize.points == 18 && reader.theme == .system)
         #expect(report.counts(.readerSettings).quarantined == 4)
         #expect(report.step(.readerSettings).reasons == ["wrongType": 3, "unknownEnum": 1])
-        let extended = try #require(try harness.extended.load())
-        #expect(!extended.blurTranslation && extended.premiumEnabled)
+        #expect(harness.choices.blurTranslation == nil && harness.choices.premiumEnabled == true)
         let issues = try #require(try harness.archive.load()).issues
         #expect(issues.contains { $0.field == "showPinyin" && $0.raw == .signedInteger(1) })
         #expect(issues.contains { $0.field == "fontSize" && $0.raw == .bool(true) })
@@ -237,10 +236,9 @@ import CredentialsKit
             "flutter.aiProvider": "future", "flutter.openAiModel": "gpt-custom",
         ])
         let report = harness.run()
-        let extended = try #require(try harness.extended.load())
+        let extended = harness.choices
         #expect(extended.englishVersions == [.asv] && extended.englishVersionOrder == [.asv, .kjv, .douayRheims, .bsb])
-        #expect(extended.aiProvider == .apple && extended.openAiModel == "gpt-custom")
-        #expect(extended.source["aiProvider"] == .string("future"))
+        #expect(extended.aiProvider == nil && extended.openAiModel == "gpt-custom")
         #expect(report.counts(.extendedSettings).quarantined == 3 && report.counts(.extendedSettings).imported == 1)
         #expect(try harness.archive.load()?.issues.filter { $0.raw == .string("nrsv") }.count == 2)
     }
@@ -319,19 +317,28 @@ import CredentialsKit
 
     @Test func readbackMismatchFailsTheStore() throws {
         @MainActor final class Forgetful: CodableStore {
-            func load() throws -> ExtendedSettings? { nil }
-            func save(_ value: ExtendedSettings) throws {}
+            func load() throws -> SearchHistory? { nil }
+            func save(_ value: SearchHistory) throws {}
         }
-        let harness = try Harness(domain: ["flutter.blurTranslation": true])
+        let harness = try Harness(domain: ["flutter.searchHistory": ["光"]])
         let runner = MigrationRunner(
             source: harness.source,
-            destinations: MigrationDestinations(reader: harness.reader, extendedSettings: Forgetful(), savedVerses: harness.saved,
-                                                studyTabs: harness.tabs, searchHistory: harness.history),
+            destinations: MigrationDestinations(preferences: harness.preferences, savedVerses: harness.saved,
+                                                studyTabs: harness.tabs, searchHistory: Forgetful()),
             state: harness.state, archive: harness.archive, credentials: LegacyCredentialReader(client: harness.keychain),
             transcriptsDirectory: nil, bible: nil)
         let report = runner.run()
-        #expect(report.step(.extendedSettings).status == .failed(.readbackMismatch) && report.state == .partial)
-        #expect(runner.resolve(.extendedSettings)?.state == .complete)
+        #expect(report.step(.searchHistory).status == .failed(.readbackMismatch) && report.state == .partial)
+        #expect(runner.resolve(.searchHistory)?.state == .complete)
+    }
+
+    @Test func aFailedPreferencesSaveFailsTheStoreAndIsRetried() throws {
+        let harness = try Harness(domain: ["flutter.blurTranslation": true])
+        harness.preferencesStorage.failWrites = true
+        let report = harness.run()
+        #expect(report.step(.extendedSettings).status == .failed(.writeFailed) && harness.preferences.saveFailure == nil)
+        harness.preferencesStorage.failWrites = false
+        #expect(harness.run().state == .complete && harness.choices.blurTranslation == true)
     }
 
     @Test func lostCheckpointRerunNeverDuplicates() throws {
@@ -349,20 +356,20 @@ import CredentialsKit
     }
 
     @Test func existingSwiftEditsWin() throws {
-        var swiftReader = ReaderSettings()
-        swiftReader.theme = .dark
+        var mine = PreferenceChoices()
+        mine.theme = .dark
+        mine.aiProvider = .deepSeek
         let harness = Harness(SerializedLegacyPreferencesSource(data: try fixtureData("plist"), format: .propertyList),
-                              reader: InMemoryReaderSettingsDestination(settings: swiftReader, initialized: [.themeMode]))
+                              preferences: mine)
         let swiftVerses = try json([["bookAbbr": "Gen", "chapter": 1, "verse": 1, "text": "my edit"],
                                     ["bookAbbr": "Exod", "chapter": 1, "verse": 1, "text": "mine"]])
         try harness.saved.inner.save(ReferenceCollection(json: swiftVerses, kind: .savedVerses))
         try harness.history.inner.save(SearchHistory(["Grace"]))
-        try harness.extended.inner.save(ExtendedSettings(values: ["aiProvider": .string("deepSeek")]))
         harness.source = try mergedFixture(["flutter.aiProvider": "openAi"])
 
         let report = harness.run()
         #expect(report.state == .complete)
-        #expect(harness.reader.settings.theme == .dark && harness.reader.settings.font == .serif)
+        #expect(harness.readerSettings.theme == .dark && harness.readerSettings.font == .serif)
         #expect(report.counts(.readerSettings).collisions == 1)
         let saved = try #require(try harness.saved.load())
         #expect(saved.records.map(\.id) == ["Gen:1:1", "Exod:1:1", "John:3:16"])
@@ -370,7 +377,7 @@ import CredentialsKit
         #expect(report.counts(.savedVerses).collisions == 1 && report.counts(.savedVerses).imported == 1)
         #expect(try harness.history.load()?.entries == ["Grace", "光"])
         #expect(report.counts(.searchHistory).collisions == 1)
-        #expect(try harness.extended.load()?.aiProvider == .deepSeek && report.counts(.extendedSettings).collisions == 1)
+        #expect(harness.choices.aiProvider == .deepSeek && report.counts(.extendedSettings).collisions == 1)
         let collisions = try #require(try harness.archive.load()).collisions
         #expect(collisions.contains { $0.field == "themeMode" && $0.legacy == .signedInteger(2) })
         #expect(collisions.contains { $0.field == "Gen:1:1" && $0.legacy.objectText == "Synthetic Chinese sample 中文" })
@@ -466,14 +473,15 @@ import CredentialsKit
         #expect(snapshot.obsoleteCredentialKeys == ["openAiApiKey"] && snapshot.values["openAiApiKey"] == nil)
         #expect(snapshot.unreadableKeys == ["accent"] && snapshot.otherKeyCount == 1)
 
-        let runner = MigrationRunner(source: source, destinations: .userDefaults(defaults),
+        let preferences = Preferences(storage: UserDefaultsPreferencesStorage(defaults: defaults))
+        let runner = MigrationRunner(source: source, destinations: .userDefaults(defaults, preferences: preferences),
                                      state: UserDefaultsMigrationStateStore(key: MigrationRunner.stateKey, defaults: defaults),
                                      archive: InMemoryMigrationArchiveStore(), credentials: LegacyCredentialReader(client: FakeKeychain()),
                                      transcriptsDirectory: nil, bible: testBible)
         #expect(runner.run().state == .complete)
         let after = try #require(defaults.persistentDomain(forName: suite)).filter { $0.key.hasPrefix("flutter.") }
         #expect(NSDictionary(dictionary: after).isEqual(to: before))
-        let reader = UserDefaultsSettingsStore(defaults: defaults).load()
+        let reader = ReaderSettings(Preferences(storage: UserDefaultsPreferencesStorage(defaults: defaults)).choices)
         #expect(reader.showEnglish && !reader.showPinyin && reader.theme == .sepia && reader.font == .sans)
         #expect(try UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory, defaults: defaults).load()?.entries == ["光", "grace"])
         #expect(runner.run().lastRunAt == runner.currentReport()?.lastRunAt)
@@ -499,4 +507,13 @@ extension LegacyPreferencesSnapshot {
 
 extension StoredValue {
     var objectText: String? { if case .object(let fields) = self { fields["text"]?.string } else { nil } }
+}
+
+@Test func flutterImportOfTheClassicFiveAccentsIsUnchanged() {
+    for name in ["ink", "plum", "teal", "umber", "slate"] {
+        let (settings, diagnostics) = LegacyReaderValues.decode(["accent": .string(name)])
+        #expect(settings.accent.rawValue == name && diagnostics.isEmpty)
+    }
+    let (settings, diagnostics) = LegacyReaderValues.decode(["accent": .string("chartreuse")])
+    #expect(settings.accent == .teal && diagnostics.map(\.reason) == [.unknownEnum])
 }

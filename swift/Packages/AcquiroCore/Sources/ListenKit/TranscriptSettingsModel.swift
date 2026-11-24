@@ -3,84 +3,51 @@ import Observation
 import SettingsKit
 
 @Observable @MainActor public final class TranscriptSettingsModel {
-    public enum Notice: Equatable, Sendable {
-        case settingsUnreadable
-        case settingsWriteFailed
-
-        public var message: String {
-            switch self {
-            case .settingsUnreadable: "Your settings could not be read, so this change was not saved."
-            case .settingsWriteFailed: "Could not save this change. Try again."
-            }
-        }
-    }
-
-    public private(set) var settings = ExtendedSettings()
-    public var notice: Notice?
+    /// Listen's display settings, read from the preferences each time. A failed save is
+    /// reported through `Preferences.saveFailure`.
+    public var settings: TranscriptSettings { TranscriptSettings(preferences.choices) }
     public private(set) var readiness = TranslationReadiness.checking
     public private(set) var translationRevision = 0
 
     @ObservationIgnored public let queue: TranscriptTranslationQueue
-    @ObservationIgnored private let store: any CodableStore<ExtendedSettings>
-    @ObservationIgnored private let editor: TranscriptSettingsEditor
+    @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let translator: any Translator
+    @ObservationIgnored private var appliedMode: TranscriptTranslationMode
     @ObservationIgnored private var lastCheck: [TranslationSource: TranslationReadiness] = [:]
     @ObservationIgnored private var checkCount = 0
 
-    public init(store: any CodableStore<ExtendedSettings>, translator: any Translator,
-                clock: any Clock<Duration> = ContinuousClock()) {
-        self.store = store
-        editor = TranscriptSettingsEditor(store: store)
+    public init(preferences: Preferences, translator: any Translator, clock: any Clock<Duration> = ContinuousClock()) {
+        self.preferences = preferences
         self.translator = translator
-        let stored = ((try? store.load()) ?? nil) ?? ExtendedSettings()
-        settings = stored
-        queue = TranscriptTranslationQueue(translator: translator, mode: stored.transcriptTranslationMode, clock: clock)
+        let mode = TranscriptSettings(preferences.choices).transcriptTranslationMode
+        appliedMode = mode
+        queue = TranscriptTranslationQueue(translator: translator, mode: mode, clock: clock)
+        Task { [weak self, preferences] in
+            for await mode in Observations({ TranscriptSettings(preferences.choices).transcriptTranslationMode }) {
+                guard let self else { return }
+                await self.apply(mode)
+            }
+        }
     }
 
-    public func reload() async {
-        settings = ((try? store.load()) ?? nil) ?? ExtendedSettings()
-        await queue.setMode(settings.transcriptTranslationMode)
-    }
-
-    public func setChineseSize(_ points: Double) {
-        let size = TextSize(points)
-        apply(TranscriptSettingsEditor.chineseSizeKey, .number(size.points)) { try editor.setChineseSize(size) }
-    }
-
-    public func setEnglishSize(_ points: Double) {
-        let size = TextSize(points)
-        apply(TranscriptSettingsEditor.englishSizeKey, .number(size.points)) { try editor.setEnglishSize(size) }
-    }
-
-    public func setShowPinyin(_ on: Bool) {
-        apply(TranscriptSettingsEditor.pinyinKey, .bool(on)) { try editor.setShowPinyin(on) }
-    }
-
-    public func setToneColoring(_ on: Bool) {
-        apply(TranscriptSettingsEditor.toneColoringKey, .bool(on)) { try editor.setToneColoring(on) }
-    }
-
-    public func setShowTranslation(_ on: Bool) {
-        apply(TranscriptSettingsEditor.translationKey, .bool(on)) { try editor.setShowTranslation(on) }
-    }
+    public func setChineseSize(_ points: Double) { try? preferences.update { $0.transcriptFontSize = TextSize(points) } }
+    public func setEnglishSize(_ points: Double) { try? preferences.update { $0.transcriptEnglishFontSize = TextSize(points) } }
+    public func setShowPinyin(_ on: Bool) { try? preferences.update { $0.transcriptShowPinyin = on } }
+    public func setToneColoring(_ on: Bool) { try? preferences.update { $0.transcriptToneColoring = on } }
+    public func setShowTranslation(_ on: Bool) { try? preferences.update { $0.transcriptShowTranslation = on } }
 
     public func setTranslationMode(_ mode: TranscriptTranslationMode) async {
         guard mode != settings.transcriptTranslationMode else { return }
-        apply(TranscriptSettingsEditor.translationModeKey, .string(mode.rawValue)) { try editor.setTranslationMode(mode) }
-        await queue.setMode(mode)
-        translationRevision += 1
+        guard (try? preferences.update({ $0.transcriptTranslationMode = mode })) != nil else { return }
+        await apply(mode)
     }
 
-    private func apply(_ key: String, _ value: StoredValue, save: () throws -> Void) {
-        do {
-            try save()
-            notice = nil
-        } catch TranscriptSettingsEditor.Failure.unreadable {
-            notice = .settingsUnreadable
-        } catch {
-            notice = .settingsWriteFailed
-        }
-        settings = settings.updating([key: value])
+    /// The queue follows the stored mode, whether this screen or the import changed it.
+    private func apply(_ mode: TranscriptTranslationMode) async {
+        guard mode != appliedMode else { return }
+        appliedMode = mode
+        await queue.setMode(mode)
+        translationRevision += 1
     }
 
     public func checkReadiness(for locale: TranscriptLocale) async {
