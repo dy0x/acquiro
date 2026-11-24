@@ -2,7 +2,6 @@ import Foundation
 import ListenKit
 import Observation
 
-/// App-owned so recording continues when the user leaves Listen.
 @Observable @MainActor final class ListenModel {
     private let engine = AppleSpeechEngine()
     private var session: ListenSession?
@@ -20,7 +19,6 @@ import Observation
                            commandInFlight: commandInFlight)
     }
 
-    /// The strip shown above the tab bar on other tabs while a session is active.
     func recordingBar(onListenTab: Bool) -> RecordingBar? {
         RecordingBar(snapshot: snapshot, onListenTab: onListenTab, commandInFlight: commandInFlight)
     }
@@ -51,7 +49,6 @@ import Observation
 
     func start() async {
         guard let session, !session.isBusy, let locale = panel?.selectedLocale else { return }
-        // Preparation remains cancellable from the screen while Start waits on Apple's assets.
         do { try await session.start(locale: locale) } catch {
             openingError = error.localizedDescription
         }
@@ -71,10 +68,6 @@ import Observation
         await session.stop()
     }
 
-    // MARK: Saved transcripts
-
-    /// Saved sessions without the one being recorded. Opening the store at launch has already
-    /// closed any session the app never ended, as interrupted.
     func savedSessions() async throws -> [TranscriptSession] {
         try await openedSession().savedSessions()
     }
@@ -83,7 +76,6 @@ import Observation
         try await openedSession().savedSession(id)
     }
 
-    /// Throws `cannotDeleteActiveSession` for the session being recorded.
     func deleteSession(_ id: UUID) async throws {
         try await openedSession().deleteSession(id)
     }

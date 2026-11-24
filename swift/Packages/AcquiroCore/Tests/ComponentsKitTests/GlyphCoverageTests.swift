@@ -9,7 +9,7 @@ private var hostHasPingFang: Bool { (CTFontCopyPostScriptName(pingFang) as Strin
 /// second slot Core Text leaves empty, or every Extension B part shows as a code point.
 @Test(.enabled(if: hostHasPingFang, "needs PingFang SC, the system CJK font"))
 func aSupplementaryPlaneCharacterTheFontHasIsDrawable() {
-    let jí = Unicode.Scalar(0x20BB7)!  // 𠮷
+    let jí = Unicode.Scalar(0x20BB7)!
     #expect(GlyphCoverage.canDraw(jí, in: pingFang))
     #expect(GlyphCoverage.display(jí, in: pingFang) == "𠮷")
 }

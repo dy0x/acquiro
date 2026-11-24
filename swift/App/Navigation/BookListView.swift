@@ -1,7 +1,6 @@
 import BibleKit
 import SwiftUI
 
-/// The 66 books in canon order, grouped by testament: Chinese name first, English beneath.
 struct BookListView: View {
     @Environment(\.readerColors) private var colors
 

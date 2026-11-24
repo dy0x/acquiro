@@ -14,7 +14,6 @@ extension ReaderFont {
 }
 
 extension TextSize {
-    /// The reader's size controls move in 2-point steps, as in the Flutter sheet.
     public static let step = 2.0
     public static let range = 14.0...32.0
 }

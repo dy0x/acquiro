@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// The session over the real store, through `TranscriptStoreHandle`, with files on disk.
 @MainActor
 @Suite struct ListenSessionStoreTests {
     let folder = TemporaryFolder()
@@ -21,7 +20,6 @@ import Testing
         engine.emit(.result(SpeechResult(text: "说着", startMs: 900, endMs: 1500, isFinal: false)!))
         for _ in 0..<2000 where session.snapshot.session?.segments.count != 2 { try await Task.sleep(for: .milliseconds(1)) }
 
-        // Mid-recording the file holds the final text and no provisional text.
         let midway = try #require(try await handle.read(Fixed.sessionID))
         #expect(midway.segments.map(\.text) == ["你好。"] && midway.endedAt == nil)
         await session.stop()
@@ -45,7 +43,6 @@ import Testing
         try await session.start(locale: .defaultMandarin)
         engine.emit(.result(SpeechResult(text: "你好。", startMs: 0, endMs: 900, isFinal: true)!))
         for _ in 0..<2000 where session.snapshot.session?.finalSegments.count != 1 { try await Task.sleep(for: .milliseconds(1)) }
-        // No stop: the process "dies" here and the store is opened again.
         let reopened = try await TranscriptStoreHandle.open(directory: directory)
         let recovered = try #require(try await reopened.read(Fixed.sessionID))
         #expect(recovered.interrupted && recovered.endedAt != nil && recovered.plainText == "你好。")

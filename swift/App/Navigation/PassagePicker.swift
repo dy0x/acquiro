@@ -2,18 +2,13 @@ import BibleKit
 import LibraryKit
 import SwiftUI
 
-/// What the reader asked the picker to show: the book list, or one book opened.
 struct PassagePickerRequest: Identifiable {
     let book: BookID
-    /// The chapter to mark as current; nil opens the book without marking one (title pages).
     let chapter: Int?
-    /// The book button lists books with the current one in view; the chapter button opens it.
     let focusBooks: Bool
     var id: String { "\(book.rawValue)-\(chapter ?? 0)-\(focusBooks)" }
 }
 
-/// The reader's passage sheet: a searchable book list whose rows open into chapter grids,
-/// following the Flutter passage picker.
 struct PassagePicker: View {
     let request: PassagePickerRequest
     let library: Library
@@ -57,7 +52,6 @@ struct PassagePicker: View {
                 }
                 .onAppear {
                     proxy.scrollTo(request.book, anchor: request.focusBooks ? UnitPoint(x: 0.5, y: 0.3) : .top)
-                    // A late chapter (Psalm 119) can sit below the fold.
                     if !request.focusBooks, let chapter = request.chapter {
                         proxy.scrollTo(ChapterChooser.id(request.book, chapter))
                     }

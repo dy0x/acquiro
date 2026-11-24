@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Exercise the release command with fake tools; never sign, install or upload."""
 import os
 import pathlib
 import plistlib
@@ -35,7 +34,6 @@ if pathlib.Path(sys.argv[0]).name == 'python3' and args[0] == '-':
     assert info['CFBundleIdentifier'] == 'com.dyox.acquiro'
     assert info['CFBundleDisplayName'] == 'Acquiro'
 ''')
-        # Use the real interpreter to avoid PATH recursion.
         path.write_text(path.read_text().replace('#!/usr/bin/env python3', '#!' + os.sys.executable, 1))
         path.chmod(0o755)
     env = dict(os.environ, PATH=str(tools) + ':' + os.environ['PATH'], CALLS=str(log), OUTPUT=str(folder / 'signed'), BUILD_NUMBER='20261122.2', VERSION='1.2.3')

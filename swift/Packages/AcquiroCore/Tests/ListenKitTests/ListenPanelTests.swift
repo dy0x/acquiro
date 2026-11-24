@@ -2,9 +2,6 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// What the Listen tab offers in each state: the Flutter screen's choices
-/// (`lib/screens/listen_screen.dart`), with Swift's cancel during preparation and the error
-/// actions the issue asks for.
 @Suite struct ListenPanelTests {
     let cn = TranscriptLocale(identifier: "zh_CN")!
     let tw = TranscriptLocale(identifier: "zh_TW")!
@@ -26,8 +23,6 @@ import Testing
                           segments: [TranscriptSegment(id: "a", text: "你好。", startMs: 0, endMs: 900, isFinal: true)!])
     }
 
-    // MARK: Locales
-
     @Test func onlyChineseLocalesAreOfferedAndMainlandIsPreferred() {
         let panel = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([en, tw, hk, cn]), chosenLocale: nil)
         #expect(panel.locales.map(\.locale) == [tw, cn])
@@ -45,8 +40,6 @@ import Testing
         let gone = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([cn]), chosenLocale: tw)
         #expect(gone.selectedLocale == cn)
     }
-
-    // MARK: Welcome and availability
 
     @Test func beforeCapabilitiesAreKnownNothingCanStart() {
         let panel = ListenPanel(snapshot: snapshot(.idle), capabilities: nil, chosenLocale: nil)
@@ -67,8 +60,6 @@ import Testing
         #expect(panel.unavailableReason == "Mandarin transcription is not available on this device.")
         #expect(panel.controls == .start(title: "Start listening", enabled: false))
     }
-
-    // MARK: Recording states
 
     @Test func idleOffersStartAndAFinishedSessionOffersANewOne() {
         let fresh = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([cn]), chosenLocale: nil)
@@ -111,8 +102,6 @@ import Testing
         }
     }
 
-    // MARK: Errors
-
     @Test func aFailureDuringRecordingKeepsTheTextOnScreenWithTheReason() {
         let error = ListenError(kind: .engine(.audioGap), saveFailure: nil)
         let panel = ListenPanel(snapshot: snapshot(.failed, session: session, error: error), capabilities: capabilities([cn]), chosenLocale: nil)
@@ -149,8 +138,6 @@ import Testing
     }
 }
 
-/// The panel over a real `ListenSession` and the fake engine: what the tab offers as a recording
-/// goes through its states, and that the text stays on screen when the engine fails.
 @MainActor
 @Suite struct ListenPanelSessionTests {
     func panel(_ rig: Rig, commandInFlight: Bool = false) -> ListenPanel {

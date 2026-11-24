@@ -66,7 +66,6 @@ public struct UserDefaultsLegacyPreferencesSource: LegacyPreferencesSource {
     }
 }
 
-/// A serialized domain, such as the committed observer fixtures.
 public struct SerializedLegacyPreferencesSource: LegacyPreferencesSource {
     public enum Format: Sendable { case propertyList, json }
     private let data: Data

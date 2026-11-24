@@ -2,11 +2,9 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// The saved transcripts list and screen: which sessions show, in what order, what each row says,
-/// what Copy puts on the clipboard and when Delete is offered.
 @Suite struct SavedTranscriptsTests {
     let utc = TimeZone(identifier: "UTC")!
-    let monday = Date(timeIntervalSince1970: 1_763_942_400) // 24 Nov 2025 00:00 UTC
+    let monday = Date(timeIntervalSince1970: 1_763_942_400)
 
     func session(_ title: String, at start: Date, minutes: Double? = 30, interrupted: Bool = false,
                  texts: [String] = ["你好。"]) -> TranscriptSession {
@@ -85,8 +83,6 @@ import Testing
     }
 }
 
-/// The list over the real store: a session the app never closed comes back as interrupted, with
-/// its text, and the session refuses to delete the one it is recording.
 @MainActor
 @Suite struct SavedTranscriptsStoreTests {
     let folder = TemporaryFolder()

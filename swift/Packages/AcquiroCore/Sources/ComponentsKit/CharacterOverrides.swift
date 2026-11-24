@@ -1,27 +1,6 @@
-/// The app's own corrections to the dictionary's decompositions.
-///
-/// Make Me a Hanzi writes `？` for a part that has no Unicode character in its data. Some of
-/// those parts do have one (有 is `⿸？月`, and the part is 𠂇, U+20087, the "left hand"
-/// shared with 友, 右, 左 and 布). This table gives the decomposition for the characters
-/// the Bible uses most, so the Characters section can show the part instead of a gap.
-///
-/// It is the app's own data, laid over the parsed dictionary by
-/// `CharacterComponents/applying(_:)`. `dictionary.txt` itself is never edited: it ships
-/// unmodified under the LGPL (see docs/licenses/character-component-overrides.md, which
-/// lists every entry and why it is trusted).
-///
-/// Rules for adding an entry:
-/// - Only where the dictionary record has a `？` today. An entry is ignored once the
-///   dictionary stops having one, and a test fails so the entry gets deleted.
-/// - Only where the standard decomposition is certain: Unicode's own IDS agrees, the stroke
-///   count adds up, and the parts the dictionary does give are kept. Otherwise leave the
-///   character unknown. Do not invent a part.
-/// - Every part must be one the system CJK font draws (a test checks PingFang SC), or the
-///   chip would show a code point.
 public enum CharacterOverrides {
     public struct Entry: Sendable, Equatable {
         public let character: Unicode.Scalar
-        /// An ideographic description sequence, validated by `CharacterParts`.
         public let ids: String
 
         public init(character: Unicode.Scalar, ids: String) {
@@ -32,7 +11,6 @@ public enum CharacterOverrides {
 
     public static let all: [Entry] = table.map { Entry(character: $0.0.unicodeScalars.first!, ids: $0.1) }
 
-    // The same order as the table in docs/licenses/character-component-overrides.md.
     private static let table: [(String, String)] = [
         ("有", "⿸𠂇月"),
         ("友", "⿸𠂇又"),

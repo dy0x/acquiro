@@ -17,7 +17,6 @@ private func scalar(_ string: String) -> Unicode.Scalar {
 
 private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string))! }
 
-/// The unmodified file as the dictionary's own lines, for checks the public API hides.
 private func rawDecompositions() throws -> [Unicode.Scalar: String] {
     var result: [Unicode.Scalar: String] = [:]
     for line in try Data(contentsOf: dictionaryURL).split(separator: 0x0A) {
@@ -31,19 +30,11 @@ private func leaves(of ids: String) -> [Unicode.Scalar] {
     ids.unicodeScalars.filter { !(0x2FF0...0x2FFB).contains($0.value) }
 }
 
-// MARK: The dictionary is not touched
-
-/// The overrides are the app's own data. If this fails, someone edited or replaced the
-/// LGPL file; the licence position in docs/licenses/character-component-overrides.md assumes
-/// it is the pinned upstream file (SOURCE.txt, character-components-prototype.md).
 @Test func theDictionaryFileIsStillTheUnmodifiedPinnedUpstreamFile() throws {
     let digest = SHA256.hash(data: try Data(contentsOf: dictionaryURL)).map { String(format: "%02x", $0) }.joined()
     #expect(digest == "744bb05d5b0742e9ee35c37791f94d56a173349b3367569e7ca11e510364d203")
 }
 
-/// When Make Me a Hanzi is updated and a record gets its part, the override for it is
-/// obsolete. This fails (naming the character) so the entry is deleted instead of lingering;
-/// at run time the dictionary already wins (see the test below).
 @Test func everyOverrideTargetStillHasAnUnknownMarkerInTheUnmodifiedDictionary() throws {
     let raw = try rawDecompositions()
     for entry in CharacterOverrides.all {
@@ -52,8 +43,6 @@ private func leaves(of ids: String) -> [Unicode.Scalar] {
                 "The dictionary now gives \(entry.character) as \(decomposition): delete its override.")
     }
 }
-
-// MARK: The table itself
 
 @Test func everyOverrideIsAValidCompleteSequenceForACharacterTheBibleUses() throws {
     let bible = Set(try String(contentsOf: bibleURL, encoding: .utf8).unicodeScalars)
@@ -65,12 +54,10 @@ private func leaves(of ids: String) -> [Unicode.Scalar] {
         #expect(!parts.isPartial && !entry.ids.contains(Part.unknownText), "\(entry.character) still has a ？")
         #expect(parts.parts.count >= 2, "\(entry.character) \(entry.ids) is not a decomposition")
         #expect(bible.contains(entry.character), "\(entry.character) is not in the bundled Bible")
-        // A character is not its own part.
         #expect(!leaves(of: entry.ids).contains(entry.character), "\(entry.character) contains itself")
     }
 }
 
-/// The parts the dictionary does give stay, in order; an override only fills what was `？`.
 @Test func anOverrideKeepsEveryPartTheDictionaryAlreadyGave() throws {
     let raw = try rawDecompositions()
     for entry in CharacterOverrides.all {
@@ -83,8 +70,6 @@ private func leaves(of ids: String) -> [Unicode.Scalar] {
         }
     }
 }
-
-// MARK: Laid over the dictionary
 
 private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
 
@@ -103,7 +88,6 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
     }
 }
 
-/// The owner's screenshot: 要有 showed 有 as a bare ？ beside 月.
 @Test func 有ShowsTheLeftHandPartAndTheMoonNotAGap() throws {
     #expect(dictionary.parts(for: scalar("有"))?.isPartial == true)
     let breakdown = dictionary.applying(CharacterOverrides.all).breakdown(of: han("有"))
@@ -121,7 +105,6 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
 
 @Test func aCharacterWithNoOverrideKeepsItsUnknownPartAndTheNewNote() {
     let layered = dictionary.applying(CharacterOverrides.all)
-    // 水 is ⿻亅？ in the dictionary, and no override covers it.
     let breakdown = layered.breakdown(of: han("水"))
     guard case .components(let chips) = breakdown.content else { Issue.record("no chips"); return }
     #expect(chips.map(\.label) == ["亅", "？"])
@@ -132,7 +115,6 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
 
 @Test func charactersWithNoUsablePartsKeepTheirExistingMessages() {
     let layered = dictionary.applying(CharacterOverrides.all)
-    // 面 is ⿱？？ and 人 is a bare ？: neither is overridden.
     #expect(layered.breakdown(of: han("面")).content.message == "Component breakdown unavailable.")
     #expect(layered.breakdown(of: han("人")).content.message == "Components unavailable in this dataset.")
 }
@@ -144,9 +126,9 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
         """
     let index = try CharacterComponents(parsing: Data(source.utf8))
     let layered = index.applying([
-        .init(character: scalar("有"), ids: "⿸厂月"),  // dictionary already complete: ignored
-        .init(character: scalar("友"), ids: "⿸？又"),  // still unknown: not an override
-        .init(character: scalar("布"), ids: "⿸𠂇巾"),  // no record: ignored
+        .init(character: scalar("有"), ids: "⿸厂月"),
+        .init(character: scalar("友"), ids: "⿸？又"),
+        .init(character: scalar("布"), ids: "⿸𠂇巾"),
     ])
     #expect(layered.overridden.isEmpty)
     #expect(layered.parts(for: scalar("有"))?.structure == "⿸𠂇月")
@@ -162,13 +144,9 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
     #expect(plain.parts(for: scalar("有"))?.isPartial == true)
 }
 
-// MARK: Drawing the parts
-
 private var pingFang: CTFont { CTFontCreateWithName("PingFangSC-Regular" as CFString, 18, nil) }
 private var hostHasPingFang: Bool { (CTFontCopyPostScriptName(pingFang) as String) == "PingFangSC-Regular" }
 
-/// A chip must never be an empty box and should not be a code point for a part this table
-/// chose: every part an override introduces is drawn by the system CJK font.
 @Test(.enabled(if: hostHasPingFang, "needs PingFang SC, the system CJK font"))
 func everyPartAnOverrideIntroducesCanBeDrawn() {
     var parts = Set<Unicode.Scalar>()
@@ -179,8 +157,6 @@ func everyPartAnOverrideIntroducesCanBeDrawn() {
     }
 }
 
-/// 𠂇 is U+20087, above U+FFFF. A font without it (Helvetica here, like a bundled Noto subset)
-/// falls back to the system CJK font; the chip shows the part, not its code point.
 @Test(.enabled(if: hostHasPingFang, "needs PingFang SC, the system CJK font"))
 func theLeftHandPartIsDrawnThroughFontFallback() {
     let leftHand = Unicode.Scalar(0x20087)!
@@ -190,7 +166,6 @@ func theLeftHandPartIsDrawnThroughFontFallback() {
     #expect(GlyphCoverage.display(leftHand, in: helvetica) == "\u{20087}")
 }
 
-/// Where no font has the part, the chip says its code point, never an empty box.
 @Test func aPartNoFontHasShowsItsCodePoint() {
     let unassigned = Unicode.Scalar(0x2FFFD)!
     let helvetica = CTFontCreateWithName("Helvetica" as CFString, 18, nil)

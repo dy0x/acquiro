@@ -4,8 +4,6 @@ import SwiftUI
 import Translation
 
 extension View {
-    /// The Transcript settings button for a Listen screen's toolbar, and the sheet it opens.
-    /// `locale` is the speech being read, which decides Simplified or Traditional translation.
     func transcriptSettingsButton(locale: TranscriptLocale?) -> some View {
         modifier(TranscriptSettingsButton(locale: locale))
     }
@@ -29,20 +27,15 @@ private struct TranscriptSettingsButton: ViewModifier {
             .sheet(isPresented: $isPresented) {
                 TranscriptSettingsSheet(locale: locale ?? TranscriptLocale(identifier: "zh-CN")!)
             }
-            // The transcript stays live under the sheet; word taps wait until it closes.
             .onChange(of: isPresented) { _, presented in app.lookup.suspended = presented }
     }
 }
 
-/// Text size, reading aids and English translation for transcripts. Every change applies to
-/// the transcript behind the sheet at once and is saved through SettingsKit. Flutter's
-/// `transcript_settings_sheet.dart`.
 struct TranscriptSettingsSheet: View {
     let locale: TranscriptLocale
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    /// Set by Download or Retry; `.translationTask` then runs Apple's download prompt.
     @State private var setup: TranslationSession.Configuration?
 
     var body: some View {
@@ -118,7 +111,6 @@ struct TranscriptSettingsSheet: View {
         }
         .task(id: locale) { await model.checkReadiness(for: locale) }
         .translationTask(setup) { session in
-            // The framework hands this session to this closure alone, and nothing else keeps it.
             nonisolated(unsafe) let session = session
             let outcome = await AppleTranslator.prepare(session)
             await model.finishSetup(outcome)
@@ -134,7 +126,6 @@ struct TranscriptSettingsSheet: View {
     }
 }
 
-/// Whether Chinese–English is ready offline. Announced when it changes.
 private struct ReadinessRow: View {
     let readiness: TranslationReadiness
 

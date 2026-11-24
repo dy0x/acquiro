@@ -1,8 +1,6 @@
 import BibleKit
 import SwiftUI
 
-/// The page before each book's first chapter: its Chinese name set in copybook (田字格)
-/// squares, read top to bottom, with the English name and a way into its chapters.
 struct TitlePage: View {
     let book: BookID
     let chapterCount: Int
@@ -11,8 +9,6 @@ struct TitlePage: View {
 
     var body: some View {
         let characters = book.metadata.chineseName.map(String.init)
-        // Up to five characters stand in one column. Longer names (帖撒罗尼迦前书) split
-        // into two, read right to left as in vertical print.
         let perColumn = characters.count <= 5 ? characters.count : (characters.count + 1) / 2
         let cell: CGFloat = characters.count <= 5 ? 64 : 56
         let columns = stride(from: 0, to: characters.count, by: perColumn).map {
@@ -50,8 +46,6 @@ struct TitlePage: View {
     }
 }
 
-/// One character in a square frame with faint dashed centre lines, in the accent colour.
-/// The character keeps a fixed size: it is a title, laid out as a grid.
 struct CopybookCell: View {
     let character: String
     let size: CGFloat
@@ -67,12 +61,10 @@ struct CopybookCell: View {
                 guides.addLine(to: CGPoint(x: canvas.width / 2, y: canvas.height))
                 guides.move(to: CGPoint(x: 0, y: canvas.height / 2))
                 guides.addLine(to: CGPoint(x: canvas.width, y: canvas.height / 2))
-                // Guides sit well below the strokes so the character reads first.
                 context.stroke(guides, with: .color(colors.accent.opacity(0.18)),
                                style: StrokeStyle(lineWidth: 0.7, dash: [2, 3]))
             }
             Text(character)
-                // Noto Serif SC whatever the reader font, as in the Flutter copybook cell.
                 .font(ReaderTypeface(font: .serif, bold: true).font(size: size * 0.7))
                 .foregroundStyle(colors.text)
         }

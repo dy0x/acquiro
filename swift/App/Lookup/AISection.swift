@@ -4,22 +4,13 @@ import DictionaryKit
 import SettingsKit
 import SwiftUI
 
-/// The AI section: Flutter's tool picker (Explain, Examples, Sentence, Translate) and the
-/// answer for the selected word in its verse or transcript passage. A tool asks as soon as it shows, as Flutter's
-/// does. The request runs in a task tied to the word, the tool and the settings, so another
-/// word, another tool, leaving the section or closing the sheet cancels it; `AIAnswerLoader`
-/// keeps a late answer off screen. What to show for a missing setting or a failure comes from
-/// `AIProblem`; this view only draws it.
 struct AISection: View {
     let selection: WordSelection
     let lookup: LookupModel
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
-    /// Retry asks again for the same request, so it restarts the task by changing its id.
-    /// A new value per section shown, so leaving AI and coming back asks afresh, as Flutter does.
     @State private var attempt = UUID()
 
-    /// What the task restarts on.
     private struct Run: Equatable {
         let request: AIRequest
         let attempt: UUID
@@ -52,8 +43,6 @@ struct AISection: View {
                     case .failed(let error):
                         problem(AIProblem(error: error))
                     case .answered(let content):
-                        // An answer with nothing to show (no example sentence) is a failure
-                        // with Retry, not a message to read.
                         if let empty = content.problem {
                             problem(empty)
                         } else {
@@ -68,8 +57,6 @@ struct AISection: View {
         }
     }
 
-    /// Flutter's error view: the message and Retry, plus a way to More → AI API when the
-    /// message sends the reader there.
     private func problem(_ problem: AIProblem) -> some View {
         VStack(spacing: 12) {
             Image(systemName: "exclamationmark.circle")
@@ -101,7 +88,6 @@ struct AISection: View {
         switch recovery {
         case .none: return
         case .retryRequest: attempt = UUID()
-        // The Keychain may have refused while the phone was locked; read it again, then ask.
         case .reloadKeys:
             lookup.ai.reload()
             attempt = UUID()
@@ -110,9 +96,6 @@ struct AISection: View {
     }
 }
 
-/// One answer, laid out as Flutter's `_StructuredAiView`: a heading, then cards for labeled
-/// lines, sentence pairs or phrases, or the text as it came. Bold from the model is drawn
-/// from `InlineSegment`s; nothing is parsed as Markdown.
 private struct AIAnswerView: View {
     let title: String
     let content: AIAnswerContent
@@ -140,7 +123,6 @@ private struct AIAnswerView: View {
                     Text(pair.english).font(.subheadline).foregroundStyle(colors.muted)
                 }
             case .noExamples:
-                // Shown as a problem with Retry by `AISection`; `AIAnswerContent.problem`.
                 EmptyView()
             case .breakdown(let items):
                 rows(items) { item in
@@ -165,7 +147,6 @@ private struct AIAnswerView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// Items with a divider under each, as Flutter's example and breakdown cards.
     private func rows<Item, Row: View>(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in

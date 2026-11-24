@@ -1,9 +1,6 @@
 import AIKit
 import Testing
 
-// The eight Flutter tests for these parsers, one for one, with the same inputs and expectations.
-// test/labeled_ai_sections_test.dart, sentence_breakdown_test.dart, example_sentences_test.dart.
-
 private func pairs(_ sections: [LabeledSection]) -> [[String]] { sections.map { [$0.label, $0.text] } }
 
 @Test func labeledSectionsHandleInlineLabelsBracketsAndEchoedInput() {

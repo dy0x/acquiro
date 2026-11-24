@@ -1,7 +1,6 @@
 import Foundation
 
-/// A speech voice as the system reports it, before the Mandarin rules apply. The app's
-/// adapter fills these from `AVSpeechSynthesisVoice`; this package never imports AVFoundation.
+/// A speech voice as the system reports it, before the Mandarin rules apply.
 public struct SystemVoice: Equatable, Sendable {
     public let identifier: String
     public let name: String
@@ -19,13 +18,11 @@ public struct SystemVoice: Equatable, Sendable {
     }
 }
 
-/// An installed voice that can speak Mandarin.
 public struct MandarinVoice: Equatable, Hashable, Identifiable, Sendable {
     /// Ordered worst to best, so `>` means better.
     public enum Quality: Int, Comparable, Sendable {
         case standard, enhanced, premium
         public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
-        /// The word Flutter's voice label ends with; standard voices carry none.
         var title: String? {
             switch self {
             case .standard: nil
@@ -52,7 +49,7 @@ public struct MandarinVoice: Equatable, Hashable, Identifiable, Sendable {
         self.gender = gender
     }
 
-    /// Flutter's label: name, language, then gender and quality when known, joined by " · ".
+    /// Name, language, then gender and quality when known, joined by " · ".
     public var label: String {
         [name, language, gender?.rawValue, quality.title].compactMap { $0 }.joined(separator: " · ")
     }
@@ -62,7 +59,7 @@ public struct MandarinVoice: Equatable, Hashable, Identifiable, Sendable {
 
     /// Drops the trailing " · Premium" or " · Enhanced" only when the name already says
     /// "(Premium)" or "(Enhanced)" (Apple names many voices that way). A bare quality word, or
-    /// a different one, stays. Ported from Flutter's `audioVoiceLabel`.
+    /// a different one, stays.
     public static func displayLabel(forLabel label: String) -> String {
         for quality in ["Premium", "Enhanced"] {
             let suffix = " · \(quality)"
@@ -75,12 +72,10 @@ public struct MandarinVoice: Equatable, Hashable, Identifiable, Sendable {
 }
 
 public enum MandarinVoices {
-    /// Language tags the iOS plugin accepts, exact match.
     static let languages: Set<String> = ["zh-CN", "zh-TW", "zh-SG", "cmn-CN", "cmn-TW"]
 
-    /// Every installed Mandarin voice, best quality first, then by identifier. Not narrowed to
-    /// Enhanced and Premium: the owner chose to list them all. Eloquence voices are the novelty
-    /// synthesizers Apple ships and are skipped, as in Flutter.
+    /// Every installed Mandarin voice, best quality first, then by identifier. Eloquence voices
+    /// are skipped.
     public static func available(from system: [SystemVoice]) -> [MandarinVoice] {
         system
             .filter { languages.contains($0.language) && !$0.identifier.lowercased().contains("eloquence") }

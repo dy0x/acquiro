@@ -2,7 +2,6 @@ import Foundation
 import BibleKit
 import LibraryKit
 
-/// One verse's match in one Bible.
 public struct SearchHit: Sendable, Equatable {
     public static func == (a: Self, b: Self) -> Bool {
         a.version == b.version && a.verse.reference == b.verse.reference && a.verse.text == b.verse.text && a.ranges == b.ranges
@@ -18,7 +17,6 @@ public struct SearchHit: Sendable, Equatable {
     public var nsRanges: [NSRange] { ranges.map { NSRange(location: $0.lowerBound, length: $0.count) } }
 }
 
-/// A verse that matched in the reading Bible, the English Bible, or both.
 public struct SearchResult: Sendable, Equatable, Identifiable {
     public let reference: VerseReference
     public let reading: SearchHit?
@@ -29,8 +27,7 @@ public struct SearchResult: Sendable, Equatable, Identifiable {
 public struct SearchResults: Sendable, Equatable {
     /// The query as typed. It is not trimmed: `"God "` searches for the trailing space too.
     public let query: String
-    /// Reading-Bible matches in canonical order, then English-only matches in canonical
-    /// order, as the Flutter results list shows them.
+    /// Reading-Bible matches in canonical order, then English-only matches in canonical order.
     public let results: [SearchResult]
     /// How many verses matched in each Bible before merging. Each stops at
     /// `SearchIndex.matchLimit`, so a count at the limit means there may be more.
@@ -75,8 +72,8 @@ public enum Search {
             englishMatchCount: englishHits.count)
     }
 
-    /// Where `query` occurs in `text`, as UTF-16 ranges of `text`: Flutter's `searchMatchRanges`.
-    /// For text that is not in an index, such as a verse the reader is showing.
+    /// Where `query` occurs in `text`, as UTF-16 ranges of `text`, for text that is not in an
+    /// index, such as a verse the reader is showing.
     public static func matchRanges(in text: String, query: String) -> [Range<Int>] {
         let needle = FoldedText(query).units
         guard !needle.isEmpty else { return [] }
@@ -86,8 +83,7 @@ public enum Search {
 }
 
 /// The reader highlights a query only in the verse the user tapped in the results, not in
-/// the rest of the chapter. Unlike the Flutter scope, which compares chapter and verse
-/// numbers within the open book, this compares full references.
+/// the rest of the chapter. References are compared in full.
 public struct SearchMatchScope: Sendable, Equatable {
     public let query: String
     public let verse: VerseReference

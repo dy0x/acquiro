@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Build deterministic SQLite v1 from the platform-independent assets."""
 import hashlib
 import json
 from pathlib import Path

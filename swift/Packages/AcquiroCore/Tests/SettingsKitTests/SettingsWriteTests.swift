@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import SettingsKit
 
-/// The migration counts every stored reader key as the user's choice, so the app must not
-/// write keys the user never changed.
 @MainActor @Suite struct SettingsWriteTests {
     private let name = "SettingsWriteTests.\(UUID().uuidString)"
 
@@ -11,7 +9,6 @@ import Testing
         Set(defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? [])
     }
 
-    /// Earlier builds wrote this key; study tabs read it once and nothing writes or deletes it now.
     @Test func noSaveTouchesTheReadingPosition() throws {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
@@ -39,7 +36,6 @@ import Testing
         settings.textSize = TextSize(24)
         store.save(settings)
         #expect(keys(defaults) == ["showPinyin", "fontSize"])
-        // Back to the default is still a change the user made, so the key stays.
         settings.showPinyin = false
         store.save(settings)
         #expect(defaults.object(forKey: "showPinyin") as? Bool == false)

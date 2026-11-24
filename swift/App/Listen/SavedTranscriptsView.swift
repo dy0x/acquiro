@@ -2,7 +2,6 @@ import ListenKit
 import SwiftUI
 import UIKit
 
-/// Screens pushed inside the Listen tab's navigation stack.
 enum ListenRoute: Hashable {
     case savedTranscripts
     case transcript(UUID)
@@ -15,9 +14,6 @@ enum ListenRoute: Hashable {
     }
 }
 
-/// Saved sessions, newest first: finished ones and ones an interruption, a failure or a quit cut
-/// short. The session being recorded is not listed. Tap to read, swipe to delete. Flutter's
-/// `SavedTranscriptsScreen`.
 struct SavedTranscriptsView: View {
     @Environment(AppModel.self) private var app
     @State private var sessions: [TranscriptSession]?
@@ -73,8 +69,6 @@ struct SavedTranscriptsView: View {
         .navigationTitle("Saved Transcripts")
         .toolbarTitleDisplayMode(.inline)
         .refreshable { await load() }
-        // Again on every return from a transcript (it may have been deleted) and whenever a
-        // recording starts or ends (an ended one joins the list).
         .task(id: snapshot?.status) { await load() }
         .confirmDeletion(of: $pendingDelete) { row in await delete(row.id) }
         .alert("Unable to delete this transcript", isPresented: Binding(
@@ -90,7 +84,6 @@ struct SavedTranscriptsView: View {
             loadError = nil
         } catch is CancellationError {
         } catch {
-            // The list already shown stays, with the reason above it.
             loadError = "Unable to load saved transcripts. \(error.localizedDescription)"
         }
     }
@@ -144,8 +137,6 @@ private struct LoadFailure: View {
     }
 }
 
-/// One saved session, read with the same transcript view as a live one (word lookup included),
-/// with Copy and Delete. Flutter's `SavedTranscriptScreen`.
 struct SavedTranscriptScreen: View {
     let id: UUID
     @Environment(AppModel.self) private var app
@@ -211,13 +202,11 @@ struct SavedTranscriptScreen: View {
         }
         .sensoryFeedback(.success, trigger: copied)
         .task { await load() }
-        // The checkmark goes back to the copy icon after a moment.
         .task(id: copied) {
             guard copied > 0 else { return }
             do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
             copiedRecently = false
         }
-        // A definition opened here belongs to this transcript; it does not follow back to the list.
         .onDisappear { app.lookup.dismissIfPresented() }
         .confirmDeletion(of: $pendingDelete) { _ in await delete() }
         .alert("Unable to delete this transcript", isPresented: Binding(
@@ -254,7 +243,6 @@ struct SavedTranscriptScreen: View {
 }
 
 private extension View {
-    /// "Delete transcript?" with a destructive Delete, as Flutter's alert asks.
     func confirmDeletion(of row: Binding<SavedTranscriptRow?>,
                          perform: @escaping (SavedTranscriptRow) async -> Void) -> some View {
         // An alert, as Flutter asks: a confirmationDialog anchors to the row or toolbar button

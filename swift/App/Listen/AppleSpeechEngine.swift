@@ -5,34 +5,11 @@ import ListenKit
 import Speech
 import Synchronization
 
-/// Listen's `SpeechEngine` over Apple's on-device recognizer: `SpeechTranscriber` and
-/// `SpeechAnalyzer` for recognition, `AssetInventory` for the Mandarin model, `AVAudioEngine` for
-/// the microphone. A port of the Flutter plugin's `LiveTranscriptionService`
-/// (`ios/Runner/TranscriptionPlugin.swift`) without its state machine, which is `ListenSession`'s
-/// now. The contract it keeps is written on `SpeechEngine`; this file only notes where it does so.
-///
-/// Nothing here can run on the Mac or a simulator. Whether speech is heard at all is a device check.
-///
-/// ## Threads
-///
-/// The engine is an actor. Audio arrives on Core Audio's real-time thread through the input tap,
-/// which only copies the buffer into a bounded queue; a detached task converts it to the analyzer's
-/// format and feeds a second bounded queue; another reads recognizer results and yields them into
-/// the session's unbounded event stream. Either queue overflowing ends the recording with
-/// `audioGap` instead of losing speech silently, as in Flutter (128 buffers each).
-///
-/// ## One recording, one `Capture`
-///
-/// Everything a recording owns (the audio engine, analyzer, queues, tasks, observers and its hold
-/// on the audio session) is in one `Capture`. A `stop` or `cancel` that is still unwinding touches
-/// only its own capture, so it cannot silence the next recording. The capture's hold on the audio
-/// session is released once, by whichever ends it first.
 actor AppleSpeechEngine: SpeechEngine {
     private let audio: AudioSessionCoordinator
     private var reserved: Locale?
     private var prepared: Prepared?
     private var capture: Capture?
-    /// Moves on every `cancel()`. A `prepare` or `start` that sees it change after an `await` gives up.
     private var epoch = 0
     private var interruptibles: [Int: @Sendable () -> Void] = [:]
     private var nextInterruptible = 0
@@ -46,8 +23,6 @@ actor AppleSpeechEngine: SpeechEngine {
     init(audio: AudioSessionCoordinator = .shared) {
         self.audio = audio
     }
-
-    // MARK: SpeechEngine
 
     func capabilities() async -> SpeechCapabilities {
         let available = SpeechTranscriber.isAvailable
@@ -66,7 +41,6 @@ actor AppleSpeechEngine: SpeechEngine {
     func prepare(locale: TranscriptLocale, progress: @escaping @Sendable (Double) -> Void) async throws {
         let epoch = epoch
         prepared = nil
-        // The prompt shows the first time only; afterwards this returns at once.
         let granted = try await interruptible { await AVAudioApplication.requestRecordPermission() }
         try check(epoch)
         guard granted else { throw SpeechEngineError.permissionDenied }
@@ -77,7 +51,6 @@ actor AppleSpeechEngine: SpeechEngine {
             throw SpeechEngineError.localeUnsupported(locale)
         }
 
-        // One reservation at a time: let go of another locale before taking this one.
         if let reserved, reserved.identifier != match.identifier {
             self.reserved = nil
             _ = await AssetInventory.release(reservedLocale: reserved)
@@ -91,7 +64,6 @@ actor AppleSpeechEngine: SpeechEngine {
             try check(epoch)
         }
 
-        // Flutter's options plus `.fastResults`: gate 5 found provisional text took too long to appear.
         let transcriber = SpeechTranscriber(locale: match, transcriptionOptions: [],
                                             reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
         let request: AssetInstallationRequest?
@@ -125,7 +97,6 @@ actor AppleSpeechEngine: SpeechEngine {
         guard let prepared, prepared.locale == locale else {
             throw SpeechEngineError.failed("Transcription was not prepared.")
         }
-        // A transcriber belongs to one analyzer; the next session prepares a new one.
         self.prepared = nil
 
         do { try audio.recordingStarted() } catch {
@@ -141,8 +112,6 @@ actor AppleSpeechEngine: SpeechEngine {
             if error is CancellationError { throw error }
             throw (error as? SpeechEngineError) ?? .audioUnavailable(error.localizedDescription)
         }
-        // From here on interruptions and route changes describe this capture (the contract: none
-        // are reported before `start` returns).
         capture.startReportingAudioEvents()
         return capture.events
     }
@@ -179,8 +148,6 @@ actor AppleSpeechEngine: SpeechEngine {
         }
     }
 
-    // MARK: Helpers
-
     private func end(_ capture: Capture) async {
         if self.capture === capture { self.capture = nil }
         await capture.abandon()
@@ -190,9 +157,6 @@ actor AppleSpeechEngine: SpeechEngine {
         if epoch != self.epoch || Task.isCancelled { throw CancellationError() }
     }
 
-    /// Runs `operation` so that `cancel()` (or cancelling the caller) makes this return at once with
-    /// `CancellationError`, even if `operation` itself never notices: the microphone prompt and a
-    /// model download do not. The operation is left to finish on its own; its result is dropped.
     private func interruptible<T: Sendable>(_ operation: @escaping @Sendable () async throws -> T) async throws -> T {
         let box = ResumeOnce<T>()
         let id = nextInterruptible
@@ -216,8 +180,6 @@ actor AppleSpeechEngine: SpeechEngine {
     }
 }
 
-/// A continuation that resumes once, whichever of the operation, `cancel()` or task cancellation
-/// gets there first. A resume that comes before the continuation is set is kept for it.
 private final class ResumeOnce<T: Sendable>: Sendable {
     private enum State {
         case waiting
@@ -257,10 +219,6 @@ private struct AudioChunk: @unchecked Sendable {
     let buffer: AVAudioPCMBuffer
 }
 
-/// One recording's audio engine, analyzer, queues and tasks. Methods are called by the engine actor
-/// one at a time (the session never overlaps `pause`, `resume` and `stop`); `abandon` may come at
-/// any time and wins. Shared flags are behind locks because the tap, the converter, the results task
-/// and notifications read them from their own threads.
 private final class Capture: @unchecked Sendable {
     let events: AsyncStream<SpeechEvent>
 
@@ -285,8 +243,6 @@ private final class Capture: @unchecked Sendable {
         (events, eventSink) = AsyncStream.makeStream(of: SpeechEvent.self, bufferingPolicy: .unbounded)
     }
 
-    /// Sets up conversion, starts the analyzer, installs the tap and starts the microphone. Throws
-    /// with nothing left running for the caller to clean up beyond `abandon()`.
     func begin(transcriber: SpeechTranscriber) async throws {
         let source = engine.inputNode.outputFormat(forBus: 0)
         guard source.sampleRate > 0, source.channelCount > 0,
@@ -314,7 +270,6 @@ private final class Capture: @unchecked Sendable {
                     eventSink.yield(.result(parsed))
                 }
             } catch is CancellationError {
-                // Abandoned: the event stream is already finished.
             } catch {
                 fail(.failed(error.localizedDescription))
             }
@@ -359,8 +314,6 @@ private final class Capture: @unchecked Sendable {
         reportsAudioEvents.withLock { $0 = true }
     }
 
-    /// Microphone off, analyzer kept. If iOS will not turn the session off, the microphone goes
-    /// back on and the error is thrown (Flutter did the same).
     func pause() throws {
         engine.pause()
         do { try audio.recordingPaused() } catch {
@@ -379,8 +332,6 @@ private final class Capture: @unchecked Sendable {
         }
     }
 
-    /// The graceful finish: microphone off, the queues drained into the analyzer, the analyzer
-    /// finalized, every result delivered, then the stream finished. `abandon()` cuts it short.
     func finish() async throws {
         reportsAudioEvents.withLock { $0 = false }
         haltMicrophone()
@@ -397,8 +348,6 @@ private final class Capture: @unchecked Sendable {
         releaseResources()
     }
 
-    /// The hard stop: safe at any time and more than once. The audio session is let go before the
-    /// first `await`, so nothing of this capture can touch a later recording's session.
     func abandon() async {
         reportsAudioEvents.withLock { $0 = false }
         haltMicrophone()
@@ -410,8 +359,6 @@ private final class Capture: @unchecked Sendable {
         await analyzer?.cancelAndFinishNow()
         results?.cancel()
     }
-
-    // MARK: Private
 
     private func haltMicrophone() {
         engine.stop()
@@ -426,7 +373,6 @@ private final class Capture: @unchecked Sendable {
         if held { audio.recordingEnded() }
     }
 
-    /// Reports a failure once. The session then calls `cancel()`, which abandons this capture.
     private func fail(_ error: SpeechEngineError) {
         let first = hasFailed.withLock { failed in defer { failed = true }; return !failed }
         if first { eventSink.yield(.failed(error)) }
@@ -468,8 +414,7 @@ private final class Capture: @unchecked Sendable {
     }
 
     /// Built outside any actor: Core Audio calls the tap on its real-time thread, and a closure that
-    /// inherited the engine actor's isolation would trap there. It copies the buffer (Core Audio
-    /// reuses it) and queues the copy; a full queue or a failed copy is a gap.
+    /// inherited the engine actor's isolation would trap there.
     private static func tap(into sink: AsyncStream<AudioChunk>.Continuation,
                             onGap: @escaping @Sendable () -> Void) -> AVAudioNodeTapBlock {
         { buffer, _ in
@@ -489,7 +434,6 @@ private final class Capture: @unchecked Sendable {
         }
     }
 
-    /// The microphone's format to the analyzer's. Nil when the converter fails.
     private static func convert(_ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter,
                                 from source: AVAudioFormat, to target: AVAudioFormat) -> AVAudioPCMBuffer? {
         let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * target.sampleRate / source.sampleRate)) + 256

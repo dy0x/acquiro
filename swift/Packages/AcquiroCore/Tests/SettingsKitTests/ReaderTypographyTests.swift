@@ -8,7 +8,6 @@ private var repository: URL {
     return root
 }
 
-/// The PostScript name (name ID 6) of a TrueType or OpenType font file.
 private func postScriptName(of url: URL) throws -> String? {
     let data = try Data(contentsOf: url)
     func u16(_ at: Int) -> Int { Int(data[at]) << 8 | Int(data[at + 1]) }
@@ -45,7 +44,6 @@ private func postScriptName(of url: URL) throws -> String? {
         }
     }
 
-    // project.yml must copy and register the same files.
     let spec = try String(contentsOf: repository.appendingPathComponent("swift/project.yml"), encoding: .utf8)
     for file in ReaderFont.bundledFontFiles {
         #expect(spec.contains("path: ../assets/fonts/\(file)"), "\(file) is not copied")

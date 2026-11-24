@@ -3,8 +3,6 @@ import DictionaryKit
 import Foundation
 import Observation
 
-/// Selection, shared segmentation and chapter stepping without screen geometry.
-/// The app supplies dictionary work and a token resolver that preserves its hit testing.
 @Observable @MainActor public final class WordLookupSession {
     public private(set) var selection: WordSelection?
     public var isPresented = false {
@@ -21,7 +19,6 @@ import Observation
     private let cacheLimit: Int
     @ObservationIgnored private var cache: [VerseReference: SegmentedText] = [:]
     @ObservationIgnored private var pending: [VerseReference: Task<SegmentedText?, Never>] = [:]
-    /// Transcript passages, keyed by text: a live passage's id stays while its words change.
     @ObservationIgnored private var passageCache: [String: SegmentedText] = [:]
     @ObservationIgnored private var passagePending: [String: Task<SegmentedText?, Never>] = [:]
     private var words: [(verse: Verse, range: Range<Int>)] = []
@@ -50,7 +47,6 @@ import Observation
         return result
     }
 
-    /// A transcript passage cut into words, shared by every view showing the same text.
     public func segmented(text: String) async -> SegmentedText? {
         if let cached = passageCache[text] { return cached }
         if let running = passagePending[text] { return await running.value }
@@ -125,7 +121,6 @@ import Observation
         return wasPresented
     }
 
-    /// Used when a sheet finishes closing or the reader changes chapter.
     public func clear() {
         dismiss()
         selection = nil
@@ -162,7 +157,6 @@ import Observation
         stepInFlight = true
         return Task {
             defer { stepInFlight = false }
-            // A destination may have been evicted; compare ranges rather than cached token indices.
             guard let segmented = await segmented(word.verse), request == generation,
                   isPresented, !suspended, !Task.isCancelled,
                   let token = segmented.tokens.firstIndex(where: { $0.wordRange == word.range && $0.entry != nil }) else { return nil }

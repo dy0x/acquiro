@@ -1,8 +1,6 @@
 import SettingsKit
 import SwiftUI
 
-/// The top-level sections in Flutter order: Bible, Search, Listen, More.
-/// `AppModel.tab` holds the selection.
 enum AppTab: Hashable {
     case bible
     case search
@@ -44,7 +42,6 @@ struct AppShell: View {
     }
 }
 
-/// The Bible tab: the book list at the root, then chapters, verses and the reader.
 struct BibleTab: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors

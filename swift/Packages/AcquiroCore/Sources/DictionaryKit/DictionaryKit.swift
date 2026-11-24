@@ -47,14 +47,13 @@ public struct DictionaryEntry: Decodable, Equatable, Sendable {
 }
 
 public struct DictionaryMatch: Sendable {
-    /// UTF-16 offsets, matching Flutter selection offsets. Includes trailing punctuation.
+    /// UTF-16 offsets. Includes trailing punctuation.
     public let range: Range<Int>
     public let entry: DictionaryEntry
 }
 
 public enum DictionaryError: Error { case invalidIndex, database(String) }
 
-/// Owns a read-only connection. Actor isolation serializes SQLite statement lifetimes.
 /// Opening reads only the schema version; dictionary pages are fetched on demand.
 public actor ChineseDictionary {
     let connection: Connection
@@ -65,16 +64,15 @@ public actor ChineseDictionary {
     }
 
     /// The token containing a UTF-16 tap offset, from `segments(in:)`; nil for unknown text.
-    /// A tap on trailing punctuation selects the preceding token, as mergeLookupSegments does.
+    /// A tap on trailing punctuation selects the preceding token.
     public func longestMatch(in text: String, at index: Int) throws -> DictionaryMatch? {
         guard let token = try segments(in: text).first(where: { $0.range.contains(index) }),
               let entry = token.entry else { return nil }
         return DictionaryMatch(range: token.range, entry: entry)
     }
 
-    /// Forward maximum matching over the whole text, as Dart's SegmentationService followed
-    /// by mergeLookupSegments: each word takes the longest entry of up to six UTF-16 units,
-    /// unknown characters stand alone, and punctuation joins the token before it.
+    /// Forward maximum matching over the whole text: each word takes the longest entry of up to
+    /// six UTF-16 units, unknown characters stand alone, and punctuation joins the token before it.
     public func segments(in text: String) throws -> [LookupToken] {
         let scalars = Array(text.unicodeScalars)
         var tokens: [LookupToken] = []
@@ -104,7 +102,6 @@ public actor ChineseDictionary {
                 i = found.end; offset += found.length
             } else {
                 let width = scalar.utf16.count
-                // Dart's word pattern: a lone non-letter, non-digit keeps an empty word range.
                 let isWord = scalar.properties.isAlphabetic || scalar.properties.numericType != nil
                 tokens.append(LookupToken(range: offset..<(offset + width), wordRange: isWord ? offset..<(offset + width) : offset..<offset, entry: nil))
                 i += 1; offset += width
@@ -114,7 +111,6 @@ public actor ChineseDictionary {
     }
 }
 
-/// Dart's `[\p{P}\p{Z}\s]`: punctuation, separators and whitespace.
 func isLookupBreak(_ scalar: Unicode.Scalar) -> Bool {
     switch scalar.properties.generalCategory {
     case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation,
@@ -146,7 +142,6 @@ final class Connection {
     static func decode(_ payload: Data) throws -> DictionaryEntry {
         try JSONDecoder().decode(DictionaryEntry.self, from: payload)
     }
-    /// The raw JSON for a term, so segmentation decodes only the longest match.
     func payload(_ term: String) throws -> Data? {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "SELECT payload FROM entries WHERE term=?", -1, &stmt, nil) == SQLITE_OK else { throw error() }

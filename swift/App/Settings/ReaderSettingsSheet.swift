@@ -2,7 +2,6 @@ import SettingsKit
 import SwiftUI
 
 extension View {
-    /// The reader settings button for a screen's toolbar, and the sheet it opens.
     func readerSettingsButton() -> some View { modifier(ReaderSettingsButton()) }
 }
 
@@ -17,7 +16,6 @@ private struct ReaderSettingsButton: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { model.lookup.dismiss { isPresented = true } } label: {
                         Label("Reader settings", systemImage: "slider.horizontal.3")
-                            // A dot while the import from the old app needs a look.
                             .overlay(alignment: .topTrailing) {
                                 if model.showsMigrationBadge {
                                     Circle().fill(colors.accent).frame(width: 8, height: 8).offset(x: 3, y: -3)
@@ -28,19 +26,14 @@ private struct ReaderSettingsButton: ViewModifier {
                 }
             }
             .sheet(isPresented: $isPresented) { ReaderSettingsSheet() }
-            // The reader stays live under this sheet; word taps wait until it closes.
             .onChange(of: isPresented) { _, presented in model.lookup.suspended = presented }
     }
 }
 
-/// Screens pushed inside the reader settings sheet.
 enum SettingsRoute: Hashable {
     case migration
 }
 
-/// Theme, accent, text size, font and reading aids. Every change applies to the reader
-/// behind the sheet at once and is saved through SettingsKit. At the medium detent the
-/// reader stays scrollable, so a size or font can be judged on real text.
 struct ReaderSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -125,7 +118,6 @@ struct ReaderSettingsSheet: View {
                 .listRowBackground(grouped?.row)
 
                 Section("Reading aids") {
-                    // The paragraph layout has no English; the switch keeps its value for verses.
                     if model.settings.readingMode == .verse {
                         Toggle(isOn: setting(\.showEnglish)) {
                             Text("Show English")
@@ -151,7 +143,6 @@ struct ReaderSettingsSheet: View {
             // A new Form per theme: list rows otherwise kept the background they were
             // first drawn with when the theme changed under an open sheet.
             .id(model.settings.theme)
-            // Outside the Form's identity, so a theme change does not pop the pushed screen.
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
                 case .migration: MigrationStatusView()
@@ -180,7 +171,6 @@ struct ReaderSettingsSheet: View {
         }
     }
 
-    /// An accent's picker chip as it appears on the current page; see `AccentShades`.
     private func accentSwatch(_ accent: ReaderAccent) -> Color {
         let theme = model.settings.theme == .system ? (colors.isDark ? ReadingTheme.dark : .light) : model.settings.theme
         return theme.accentShades(accent).map { Color($0.swatch) } ?? colors.accent
@@ -191,9 +181,6 @@ struct ReaderSettingsSheet: View {
     }
 }
 
-/// The sheet's grouped-list colours for the fixed themes, so a Sepia or Black reader
-/// does not open a grey system sheet. System keeps the stock grouped look. Screens pushed
-/// inside the sheet and the More tab's lists use it too.
 struct GroupedColors {
     let background: Color
     let row: Color
@@ -209,14 +196,10 @@ struct GroupedColors {
     }
 }
 
-/// Round swatches with names beneath. A custom control because a stock picker cannot show
-/// what each page looks like; it wraps to more rows at large text sizes. The choice is
-/// marked by a ring, a checkmark badge and a bold name, never by colour alone.
 private struct SwatchGrid<Option: Hashable, Swatch: View>: View {
     let options: [Option]
     @Binding var selection: Option
     var diameter: CGFloat = 40
-    /// The list row's colour, so the checkmark badge is cut out of the swatch cleanly.
     let rowColor: Color
     @ViewBuilder let swatch: (Option) -> Swatch
     let label: (Option) -> String
@@ -256,7 +239,6 @@ private struct SwatchGrid<Option: Hashable, Swatch: View>: View {
         .padding(.vertical, 6)
     }
 
-    /// The page colour on the accent, which the accent rule keeps at 4.5:1 or more.
     private var checkmark: some View {
         Image(systemName: "checkmark")
             .font(.caption2.weight(.heavy))
@@ -271,9 +253,6 @@ private struct SwatchGrid<Option: Hashable, Swatch: View>: View {
     }
 }
 
-/// The accent as the reader paints it, on the page colour: the passage title, a selected
-/// chapter chip, and a selected word with its wash and underline. It reads the same
-/// `ReaderColors` the reader does, so it changes with the theme and the accent at once.
 private struct AccentPreview: View {
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
@@ -315,7 +294,6 @@ private struct AccentPreview: View {
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.accent.opacity(0.5), lineWidth: 1))
     }
 
-    /// 神爱世人 with 爱 marked as the reader marks a selected word.
     private var verse: some View {
         HStack(spacing: 0) {
             Text("神")
@@ -334,7 +312,6 @@ private struct AccentPreview: View {
     }
 }
 
-/// The page colour with 文 in its text colour; System shows light and dark halves.
 private struct ThemeSwatch: View {
     let theme: ReadingTheme
 
@@ -349,7 +326,6 @@ private struct ThemeSwatch: View {
             let light = ReadingTheme.light.palette()!, dark = ReadingTheme.dark.palette()!
             ZStack {
                 HStack(spacing: 0) { Color(light.background); Color(dark.background) }
-                // A mid grey reads on both halves, as in the Flutter swatch.
                 glyph.foregroundStyle(Color(red: 0x8E / 255, green: 0x8E / 255, blue: 0x93 / 255))
             }
         }
@@ -372,7 +348,6 @@ struct SizeStepper: View {
     }
 }
 
-/// A font choice named in its own face, with a short line of scripture as a sample.
 private struct FontOption: View {
     let font: ReaderFont
     @Environment(\.readerTypeface) private var typeface
@@ -387,7 +362,6 @@ private struct FontOption: View {
     }
 }
 
-/// mā má mǎ mà ma in the tone colours, matching the Flutter settings sheet.
 struct ToneSamples: View {
     let dark: Bool
 
@@ -415,7 +389,6 @@ private extension ReadingTheme {
 }
 
 private extension ReaderAccent {
-    /// Flutter's five keep their names; the rest are plain colour names.
     var title: String { rawValue.capitalized }
 }
 

@@ -1,10 +1,7 @@
 import BibleKit
 import SettingsKit
 
-/// One saved verse as the Saved Verses list shows it: the reference with the Chinese book
-/// name, as the Flutter list does for Chinese ("创世记 1:1"), and the text saved with it.
 public struct SavedVerseRow: Identifiable, Equatable, Sendable {
-    /// Where the row opens in the reader; nil when the reference is not in the Chinese Bible.
     public struct Location: Equatable, Sendable {
         public let book: BookID
         public let chapter: Int
@@ -75,7 +72,6 @@ extension ReferenceCollection {
         }
         var result = rebuilt(from: merged, order: records, newIndex: newIndex, bible: bible)
         var order = result.records.map(\.id).filter { $0 != removal.id }
-        // `rebuilt` kept the current order; the restored verse goes back to its old place.
         if result.records.contains(where: { $0.id == removal.id }) {
             order.insert(removal.id, at: min(removal.position, order.count))
             result.reorder(ids: order)
@@ -83,8 +79,6 @@ extension ReferenceCollection {
         return result
     }
 
-    /// A collection over `values`, in the order of `order` (records of this collection),
-    /// whose source positions moved as `newIndex` says. Records not in `order` follow.
     private func rebuilt(from values: [StoredValue], order: [LibraryRecord], newIndex: [Int: Int], bible: Bible?) -> Self {
         var result = Self(source: .array(values), kind: kind, bible: bible)
         let named = order.compactMap { record in
@@ -97,8 +91,6 @@ extension ReferenceCollection {
     }
 }
 
-/// What `ReferenceCollection.removing` took: the record's place in the list and every
-/// source entry dropped with it, so an undo can put them back where they were.
 public struct ReferenceRemoval: Equatable, Sendable {
     public struct Entry: Equatable, Sendable {
         let index: Int

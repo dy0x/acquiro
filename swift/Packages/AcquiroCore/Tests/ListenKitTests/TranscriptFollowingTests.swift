@@ -1,8 +1,6 @@
 import Testing
 @testable import ListenKit
 
-/// Flutter's `TranscriptView` following: the live list follows new text until the reader touches
-/// it, then offers "Return to live", counting final segments that arrived since.
 @Suite struct TranscriptFollowingTests {
     @Test func aLiveListFollowsUntilTouchedThenCountsNewFinalText() {
         var following = TranscriptFollowing()

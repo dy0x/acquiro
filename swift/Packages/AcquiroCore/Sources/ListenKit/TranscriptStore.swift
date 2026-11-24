@@ -1,42 +1,19 @@
 import Foundation
 
 public enum TranscriptStoreError: Error, Equatable, Sendable {
-    /// The caller asked for the legacy `Transcripts` folder. A file there marks the install as
-    /// a Flutter one (`MigrationKit` checks it at every launch), so Listen never writes to it.
     case legacyFolder
-    /// The legacy import was pointed at the store's own folder.
     case sameFolder
-    /// A session file exists but is not a valid session for its name: it cannot be decoded, or
-    /// the id inside it is not the one in the file name.
     case unreadable(UUID)
 }
 
-/// Saved listening sessions: one JSON file per session, named `<UUID>.json`, in a folder the
-/// caller chooses (the app passes `Application Support/Listen`, never `Transcripts`).
-///
-/// - Only final segments are saved; provisional text never reaches the disk.
-/// - Writes are atomic and protected until first unlock, so a locked phone can keep writing.
-/// - Ids are `UUID`s, so a file name cannot leave the folder.
-/// - Opening the store closes any session that has no end time as interrupted: the app was
-///   killed or crashed while it was listening.
-/// - The folder is in device backups. The Flutter store excluded its folder; the owner decided
-///   (2026-11-21) that a new phone should not lose every transcript. Do not set
-///   `isExcludedFromBackup` here, and do not set it on the folder elsewhere.
-///
-/// The store is as strict as the Flutter plugin about a session it is asked to read, and more
-/// forgiving about the folder as a whole: `list()` skips a file it cannot read, so one bad file
-/// does not hide the rest. A skipped file stays on disk untouched.
 public struct TranscriptStore: Sendable {
     public let directory: URL
 
-    /// What every write uses. Public so the values the privacy text relies on are checked.
     public static let writeOptions: Data.WritingOptions = [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
     public static var directoryAttributes: [FileAttributeKey: Any] {
         [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
     }
 
-    /// Creates the folder if needed and closes unfinished sessions at `now`. Throws if the
-    /// folder cannot be created or listed, or a session cannot be closed.
     public init(directory: URL, now: Date = Date()) throws {
         guard directory.lastPathComponent.caseInsensitiveCompare(Self.legacyFolderName) != .orderedSame else { throw TranscriptStoreError.legacyFolder }
         self.directory = directory
@@ -46,8 +23,6 @@ public struct TranscriptStore: Sendable {
         }
     }
 
-    /// Saved sessions, newest first (equal start times fall back to the id so the order is
-    /// stable). Files that are not `<UUID>.json`, cannot be read or hold another id are skipped.
     public func list() throws -> [TranscriptSession] {
         try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .compactMap { url -> TranscriptSession? in
@@ -65,7 +40,6 @@ public struct TranscriptStore: Sendable {
         do { return try load(id, from: url) } catch { throw TranscriptStoreError.unreadable(id) }
     }
 
-    /// Saves the session's final segments. The session on disk is replaced whole.
     public func save(_ session: TranscriptSession) throws {
         try write(session)
     }
@@ -77,8 +51,6 @@ public struct TranscriptStore: Sendable {
             try FileManager.default.removeItem(at: url)
         }
     }
-
-    // MARK: Internals shared with the legacy import
 
     static let legacyFolderName = "Transcripts"
 

@@ -1,9 +1,6 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// Platform-independent logic. No UIKit/SwiftUI here, so `swift test` runs on
-// the Mac with no simulator. Each target is one domain; the UI layer in
-// ../../App depends on them, never the reverse.
 let package = Package(
     name: "AcquiroCore",
     platforms: [.iOS(.v26), .macOS(.v26)],

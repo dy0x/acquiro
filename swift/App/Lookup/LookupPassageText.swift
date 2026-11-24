@@ -3,10 +3,6 @@ import ListenKit
 import SettingsKit
 import SwiftUI
 
-/// A Listen transcript passage with the reader's word lookup: the same text view, tap to
-/// open the definition sheet and hold to peek, with the transcript's own pinyin, tone
-/// colour and size settings. The selection carries the passage, so the sheet offers no
-/// Save verse and the AI tools ask about spoken Mandarin in this passage alone.
 struct LookupPassageText: View {
     let passage: TranscriptSegment
     let session: UUID
@@ -22,7 +18,6 @@ struct LookupPassageText: View {
 
     var body: some View {
         let lookup = model.lookup
-        // A live passage's words change as speech is revised; drop words for older text.
         let segmented = segmented?.text == passage.text ? segmented : nil
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { word in
@@ -30,7 +25,6 @@ struct LookupPassageText: View {
         }
         ChineseVerseText(
             text: passage.text, pointSize: pointSize, lineHeight: pointSize * (showPinyin ? 2.8 : 1.9),
-            // Provisional speech reads quieter until the recognizer settles it, as in Flutter.
             color: passage.isFinal ? .label : .secondaryLabel, typeface: typeface,
             decoration: ChineseTextDecoration(
                 pinyin: segmented?.pinyin ?? [],

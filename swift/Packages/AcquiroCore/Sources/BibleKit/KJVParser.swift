@@ -2,9 +2,6 @@ import Foundation
 
 /// Parses the Project Gutenberg King James Version (`assets/data/kjv.txt`).
 ///
-/// This is a port of the Flutter `KjvParser` (`lib/data/kjv_parser.dart`) that keeps its
-/// behaviour, so both apps show the same verses, with one exception noted below:
-///
 /// - The file is hard-wrapped prose. A verse starts at a `chapter:verse` marker anywhere in a
 ///   line, not only at the start, and runs to the next marker. Wrapped lines and paragraph
 ///   continuations are joined with single spaces.
@@ -13,12 +10,8 @@ import Foundation
 ///   contents, is ignored. A title line that follows `Otherwise Called:` or `Commonly Called:`
 ///   is skipped.
 /// - Parsing stops at the Project Gutenberg licence that follows Revelation.
-/// - `rawText` equals `text`: the file has no markup to strip.
+/// - The `***` rule and the testament headings between books are not verse text.
 /// - A marker with no text after it produces no verse.
-///
-/// One deliberate difference from the Dart parser: the `***` rule and the `The New Testament of
-/// the King James Bible` heading after Malachi are skipped. Dart treats them as verse text and
-/// appends both to Malachi 4:6. Every other verse is identical to Dart's.
 public struct KJVParser: BibleParser {
     public init() {}
 
@@ -28,7 +21,6 @@ public struct KJVParser: BibleParser {
         return scanner.run()
     }
 
-    /// Dart's `String.trim` whitespace: Unicode White_Space plus U+FEFF.
     static func isTrimmable(_ u: UInt16) -> Bool {
         switch u {
         case 0x09...0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
@@ -38,10 +30,8 @@ public struct KJVParser: BibleParser {
         }
     }
 
-    /// Dart's RegExp `\s` (ECMAScript): like `isTrimmable` without U+0085.
     static func isRegexSpace(_ u: UInt16) -> Bool { u != 0x85 && isTrimmable(u) }
 
-    /// Title lines, as they appear in the file, in canonical order.
     static let titles: [String: BookID] = {
         let pairs: [(String, BookID)] = [
             ("The First Book of Moses", .gen), ("The Second Book of Moses", .exod),
@@ -87,8 +77,6 @@ public struct KJVParser: BibleParser {
     }()
 }
 
-/// One pass over the file's UTF-16 code units, the same units Dart's string and regex
-/// operations index, so trimming and marker matching agree exactly.
 private struct KJVScanner {
     let units: [UInt16]
     var result: [ParsedVerse] = []
@@ -108,7 +96,6 @@ private struct KJVScanner {
 
     mutating func run() -> [ParsedVerse] {
         var start = 0
-        // A leading byte order mark is dropped, as the Dart parser does.
         if units.first == 0xFEFF { start = 1 }
         var skipAlternateTitle = false
         var lineStart = start
@@ -141,7 +128,6 @@ private struct KJVScanner {
         return result
     }
 
-    /// The `***` rule and the testament headings between books are not verse text.
     private static func isSectionBreak(_ line: ArraySlice<UInt16>) -> Bool {
         sectionBreaks.contains(where: { Array(line) == $0 })
     }
@@ -150,7 +136,6 @@ private struct KJVScanner {
                                         "The Old Testament of the King James Bible",
                                         "The New Testament of the King James Bible"].map { Array($0.utf16) }
 
-    /// A line is a title when it equals one, or when the text before its first colon does.
     private func title(of line: ArraySlice<UInt16>) -> BookID? {
         let end = line.firstIndex(of: 0x3A) ?? line.endIndex
         guard end - line.startIndex <= Self.longestTitle else { return nil }
@@ -177,7 +162,6 @@ private struct KJVScanner {
         buffer.append(contentsOf: units[from..<to])
     }
 
-    /// Splits a line on `chapter:verse` markers, like `(\d+):(\d+)(?:\s+|$)` with ASCII digits.
     private mutating func process(_ line: ArraySlice<UInt16>) {
         guard book != nil else { return }
         var position = line.startIndex
@@ -198,7 +182,6 @@ private struct KJVScanner {
         func digits(from: Int) -> (value: Int, end: Int)? {
             var end = from, value = 0
             while end < line.endIndex, (0x30...0x39).contains(units[end]) {
-                // Saturate rather than trap on absurdly long digit runs; Bible rejects the record.
                 value = value > Int.max / 20 ? Int.max / 10 : value * 10 + Int(units[end] - 0x30)
                 end += 1
             }

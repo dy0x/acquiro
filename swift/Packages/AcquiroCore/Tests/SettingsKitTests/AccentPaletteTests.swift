@@ -14,8 +14,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     }
 }
 
-/// The accent paints text and thin glyphs, including small chapter numbers, so it needs the
-/// normal-text 4.5:1 everywhere it is drawn. No large-text exception is taken.
 @Test func everyAccentReadsOnEverySurfaceOfEveryPage() throws {
     for accent in ReaderAccent.allCases {
         for theme in pages {
@@ -25,9 +23,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     }
 }
 
-/// The selected word stays findable and readable: its wash stands off the page and from a
-/// search match, body text keeps 4.5:1 on it, and tone colours keep at least
-/// the 3.5:1 the classic accents gave them (ink on sepia is the lowest, at 3.59).
 @Test func selectedWordWashStaysVisibleOnEveryPage() throws {
     for accent in ReaderAccent.allCases {
         for theme in pages {
@@ -45,11 +40,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     }
 }
 
-/// On light and sepia pages a pastel washes the selected word in the pastel itself, as its
-/// picker chip shows it, and that stronger wash is no harder to read on than the classic and
-/// standard washes: every tone colour and the muted pinyin keep at least the contrast they
-/// have on the faintest-reading of those on the same page. Elsewhere the wash is the text
-/// shade, as before.
 @Test func pastelWashIsThePastelAndKeepsToneColoursReadable() throws {
     for theme in pages {
         let palette = try #require(theme.palette())
@@ -69,7 +59,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     }
 }
 
-/// Twenty-one accents are only worth offering if each looks different on the page.
 @Test func accentsAreDistinctOnEveryPage() throws {
     for theme in pages {
         let accents = ReaderAccent.allCases
@@ -108,7 +97,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     #expect(ReaderAccent.allCases.allSatisfy { $0.rawValue == $0.rawValue.lowercased() })
 }
 
-/// Flutter's five keep their exact colours, so a migrated reader looks the same.
 @Test func classicAccentsKeepFlutterColours() throws {
     let expected: [ReaderAccent: (UInt32, UInt32, UInt32)] = [
         .ink: (0x1C1C1E, 0x2C1A0E, 0xECECF0), .plum: (0x7A3E6E, 0x74355F, 0xD6A2C8),
@@ -146,8 +134,6 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     }
 }
 
-/// A name from a newer build reads as the default and stays stored as it was, so upgrading
-/// again brings the choice back.
 @MainActor @Test func unknownStoredAccentFallsBackWithoutBeingWrittenBack() throws {
     let suite = "accent-unknown-\(UUID())"
     let defaults = try #require(UserDefaults(suiteName: suite))

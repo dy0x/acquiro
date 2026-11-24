@@ -4,14 +4,9 @@ import Testing
 @testable import AIKit
 import SettingsKit
 
-// Examples with no sentence in the answer: the on-device model is asked once more, by itself,
-// because it costs nothing and sends nothing. A cloud provider is paid for and is never asked
-// again except by the reader's Retry. Fakes only: no network, no key, no model.
-
 private let good = "Source: 神爱世人。\nEnglish: God loves the world."
 private let bad = "Sure! Here are some sentences for you. I hope they help."
 
-/// An on-device model that gives one scripted answer per request.
 private final class ScriptedGenerator: AIOnDeviceGenerating {
     private let answers: Mutex<[String]>
     let calls = Counter()
@@ -42,7 +37,6 @@ private func examples(provider: AIProvider, word: String = "神") -> AIRequest {
         #expect(loader.phase(for: request) == .answered(.examples([ExampleSentence(source: "神爱世人。", english: "God loves the world.")])))
     }
 
-    /// An answer in another shape the parser reads is an answer: no second request.
     @Test func aTolerantlyReadAnswerIsNotAskedAgain() async {
         let generator = ScriptedGenerator(["1. 神爱世人。\n   God loves the world.", good])
         let loader = loader(generator)
@@ -59,7 +53,6 @@ private func examples(provider: AIProvider, word: String = "神") -> AIRequest {
         #expect(await generator.calls.count == 1)
     }
 
-    /// Two bad answers: one automatic retry, then the failure with Retry. Retry asks anew.
     @Test func twoBadAnswersShowTheFailureWithRetryAndRetryAsksAgain() async {
         let generator = ScriptedGenerator([bad, bad, good])
         let loader = loader(generator)
@@ -72,10 +65,8 @@ private func examples(provider: AIProvider, word: String = "神") -> AIRequest {
         }
         #expect(problem.message == "Could not generate example sentences.")
         #expect(problem.recovery == .retryRequest && !problem.opensSettings)
-        // The same attempt run again (SwiftUI restarting its task) does not ask again.
         await loader.run(request, attempt: attempt)
         #expect(await generator.calls.count == 2)
-        // The reader's Retry is a new attempt.
         await loader.run(request, attempt: UUID())
         #expect(await generator.calls.count == 3)
         #expect(loader.phase(for: request) == .answered(.examples([ExampleSentence(source: "神爱世人。", english: "God loves the world.")])))
@@ -105,7 +96,6 @@ private func examples(provider: AIProvider, word: String = "神") -> AIRequest {
         #expect(await generator.calls.count == 1)
     }
 
-    /// A failure is a failure: only an answer with no example is retried by itself.
     @Test func aFailedRequestIsNotAskedAgain() async {
         let calls = Mutex(0)
         let loader = AIAnswerLoader { _ in
@@ -118,7 +108,6 @@ private func examples(provider: AIProvider, word: String = "神") -> AIRequest {
         #expect(loader.phase(for: request) == .failed(.failed))
     }
 
-    /// Leaving the word while the first answer is read: no second request.
     @Test func aCancelledRunDoesNotAskAgain() async {
         let calls = Mutex(0)
         let gate = Gate()
@@ -136,7 +125,6 @@ private func examples(provider: AIProvider, word: String = "神") -> AIRequest {
         #expect(loader.phase(for: request) == .loading)
     }
 
-    /// The service does not keep the answer with no example, so the second request really asks.
     @Test func theAnswerWithNoExampleIsNotKept() async {
         let generator = ScriptedGenerator([bad, good])
         let service = makeService(transport: FakeTransport(reply: Reply("{}")), onDevice: generator)

@@ -2,39 +2,22 @@ import CredentialsKit
 import Foundation
 import SettingsKit
 
-/// The on-device model, behind a seam so the cache, clipping and in-flight sharing already
-/// apply to it. The adapter that wraps Apple's model is a later slice; without one, asking for
-/// the on-device provider fails the way a missing plugin fails in Flutter.
 public protocol AIOnDeviceGenerating: Sendable {
     func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String
-    /// A structured image plan: exactly one JSON field `query`, a string or null.
-    /// Apple uses guided generation so model formatting cannot turn a valid plan into a failure.
     func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String
-    /// A structured yes or no: would the pictures found by the image search in `prompt` show
-    /// the dictionary meaning in it. Only asked about a phrase that does not repeat the meaning's words.
     func confirmImageQuery(prompt: String, locale: String) async throws -> Bool
 }
 
 extension AIOnDeviceGenerating {
-    /// Text-only generators can keep the strict JSON prompt/validation contract.
     public func generateImageQuery(prompt: String, locale: String, maxTokens: Int) async throws -> String {
         try await generate(prompt: prompt, locale: locale, maxTokens: maxTokens)
     }
 
-    /// Without structured output there is no reliable yes or no, so a phrase that does not
-    /// repeat the meaning's words is not searched.
     public func confirmImageQuery(prompt: String, locale: String) async throws -> Bool { false }
 }
 
-/// Asks a model about a word. Port of Flutter's `AiService.run`.
-///
-/// Identical requests share one running request, and finished answers are kept (128 of them,
-/// oldest dropped first). If every caller sharing a request cancels, the request is cancelled;
-/// if only some do, it carries on for the rest. Failed requests are never cached.
-///
 /// Throws `AIError`, or `CancellationError` when the calling task was cancelled.
 public actor AIService {
-    /// Flutter waits 45 seconds for a cloud provider.
     public static let defaultTimeout: Duration = .seconds(45)
 
     private struct Flight {
@@ -57,7 +40,6 @@ public actor AIService {
     private var flights: [AIRequestKey: Flight] = [:]
     private var nextID = 0
 
-    /// `sleep` is how the timeout waits. Tests replace it so none of them waits in real time.
     public init(
         transport: any AITransport = URLSessionTransport(),
         keys: any AIKeyProviding = CredentialStoreKeys(),
@@ -98,9 +80,6 @@ public actor AIService {
         }
     }
 
-    // MARK: Keys
-
-    /// Empty for the on-device model. Anything else needs a key with something in it.
     private func apiKey(for provider: AIProvider) throws(AIError) -> String {
         guard provider != .apple else { return "" }
         switch keys.readKey(for: provider) {
@@ -112,8 +91,6 @@ public actor AIService {
         case .failure: throw .keyUnreadable
         }
     }
-
-    // MARK: Work
 
     private func plan(task: AITask, selection: AISelection, configuration: AIConfiguration, key: String, prompt: String) throws(AIError) -> Plan {
         if configuration.provider == .apple {
@@ -143,8 +120,6 @@ public actor AIService {
             throw CancellationError()
         } catch let error as URLError {
             switch error.code {
-            // Only a cancellation this request asked for is one. Any other `.cancelled` is a
-            // failure every waiting caller should see.
             case .cancelled: throw Task.isCancelled ? CancellationError() : AIError.connection
             case .timedOut: throw AIError.timeout
             default: throw AIError.connection
@@ -154,7 +129,6 @@ public actor AIService {
         }
     }
 
-    /// Flutter's `.timeout(45s)`: gives up on a request that has not answered by then.
     private static func withDeadline<T: Sendable>(
         _ timeout: Duration, sleep: @escaping @Sendable (Duration) async throws -> Void,
         _ operation: @escaping @Sendable () async throws -> T
@@ -172,9 +146,6 @@ public actor AIService {
         }
     }
 
-    // MARK: Sharing
-
-    /// What `finish` needs to decide whether an answer is kept.
     private struct Finishing: Sendable {
         let task: AITask
         let selectedWord: String
@@ -212,7 +183,6 @@ public actor AIService {
 
     private func finish(_ key: AIRequestKey, flight id: Int, finishing: Finishing, result: Result<String, any Error>) {
         finishedRequests += 1
-        // A request everyone walked away from was removed, and a newer one may now own the key.
         guard let flight = flights[key], flight.id == id else { return }
         flights[key] = nil
         if case .success(let text) = result, Self.isCacheable(text, finishing: finishing) {
@@ -221,7 +191,6 @@ public actor AIService {
         for continuation in flight.waiters.values { continuation.resume(with: result) }
     }
 
-    /// Examples with no usable pair are returned but not kept, so Retry asks again.
     private static func isCacheable(_ text: String, finishing: Finishing) -> Bool {
         finishing.task != .examples || !ExampleSentences.parseTolerant(text, selectedWord: finishing.selectedWord).isEmpty
     }
@@ -237,12 +206,8 @@ public actor AIService {
         }
     }
 
-    // MARK: Test access
-
     var cachedKeys: [AIRequestKey] { cache.keys }
     var runningRequests: Int { flights.count }
-    /// Callers currently waiting on a running request.
     var waitingCallers: Int { flights.values.reduce(0) { $0 + $1.waiters.count } }
-    /// How many requests have reported back, including ones nobody was waiting for any more.
     private(set) var finishedRequests = 0
 }

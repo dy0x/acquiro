@@ -30,7 +30,7 @@ import SettingsKit
         await model.checkReadiness(for: zhCN)
 
         #expect(model.beginSetup())
-        #expect(model.readiness.setupAction == nil) // no second prompt while one is open
+        #expect(model.readiness.setupAction == nil)
         await model.finishSetup(.cancelled)
 
         #expect(model.readiness.setupAction == .retry)

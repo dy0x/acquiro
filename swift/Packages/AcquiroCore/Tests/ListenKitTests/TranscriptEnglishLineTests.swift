@@ -8,7 +8,6 @@ struct TranscriptEnglishLineTests {
         #expect(line.display == .translating)
         line.finished(.success("God so loved"))
 
-        // The passage text changed: its old request is cancelled and a new one waits.
         line.finished(.failure(CancellationError()))
         #expect(line.display == .english("God so loved"))
 
