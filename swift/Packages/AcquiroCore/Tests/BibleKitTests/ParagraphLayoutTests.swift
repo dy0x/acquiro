@@ -76,3 +76,14 @@ private func utf16(_ text: String, _ range: Range<Int>) -> String {
     }
     #expect(!sharedStartsEndingApart.isEmpty)
 }
+
+@Test func paragraphBlocksSizedForTheSmallestAndLargestTypeKeepEveryVerseOnce() throws {
+    let bible = try bundledCUV()
+    let reference = try #require(bible.chapterReference(book: .ps, number: 119))
+    let psalm = try #require(bible.chapter(reference))
+    for (points, pinyin) in [(14.0, false), (32.0, true)] {
+        let size = points * 1.1
+        let blocks = ParagraphLayout.blocks(for: psalm, pointSize: size, lineHeight: size * (pinyin ? 2.8 : 1.9))
+        #expect(blocks.flatMap(\.verses).map(\.reference) == psalm.verses.map(\.reference))
+    }
+}

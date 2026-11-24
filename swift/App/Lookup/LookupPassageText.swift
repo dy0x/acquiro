@@ -24,7 +24,7 @@ struct LookupPassageText: View {
             word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
         }
         ChineseVerseText(
-            text: passage.text, pointSize: pointSize, lineHeight: pointSize * (showPinyin ? 2.8 : 1.9),
+            text: passage.text, pointSize: pointSize, lineHeight: ChineseLine.height(pointSize: pointSize, showPinyin: showPinyin),
             color: passage.isFinal ? .label : .secondaryLabel, typeface: typeface,
             decoration: ChineseTextDecoration(
                 pinyin: segmented?.pinyin ?? [],
