@@ -1,6 +1,4 @@
 import Foundation
-import CoreFoundation
-import BibleKit
 
 public enum ReadingMode: String, CaseIterable, Sendable { case verse, paragraph }
 public enum ReadingTheme: String, CaseIterable, Sendable {
@@ -26,41 +24,6 @@ public struct TextSize: Equatable, Sendable {
     }
 }
 
-/// The chapter the reader was last on. It holds a canonical book and a chapter within that
-/// book's canonical range, so a stored value never points outside the Bible.
-public struct ReadingPosition: Equatable, Sendable {
-    public let book: BookID
-    public let chapter: Int
-    public var bookAbbr: String { book.rawValue }
-
-    public init?(book: BookID, chapter: Int) {
-        guard (1...book.canonicalChapterCount).contains(chapter) else { return nil }
-        self.book = book
-        self.chapter = chapter
-    }
-
-    /// Storage form: the Flutter abbreviation (`Gen`, `1Sam`) and a chapter number.
-    public init?(bookAbbr: String, chapter: Int) {
-        guard let book = BookID(rawValue: bookAbbr) else { return nil }
-        self.init(book: book, chapter: chapter)
-    }
-
-    public init(_ reference: ChapterReference) {
-        book = reference.book
-        chapter = reference.number
-    }
-}
-
-extension Bible {
-    /// Where the reader opens: the stored chapter, or Genesis 1 when nothing is stored.
-    public func openingChapter(for position: ReadingPosition?) -> ChapterReference {
-        if let position, let reference = chapterReference(book: position.book, number: position.chapter) {
-            return reference
-        }
-        return chapterReference(book: .gen, number: 1)!
-    }
-}
-
 public struct ReaderSettings: Equatable, Sendable {
     public var theme: ReadingTheme = .system
     public var accent: ReaderAccent = .teal
@@ -74,102 +37,48 @@ public struct ReaderSettings: Equatable, Sendable {
     public init() {}
 }
 
-/// Stores are main-actor confined so a read/modify/save from the app is serialized.
-///
-/// The migration from the Flutter app treats every stored reader key as the user's own
-/// choice, so the app writes only what the user changed: `save` stores the fields that
-/// differ from what is stored.
-@MainActor public protocol SettingsStore {
-    func load() -> ReaderSettings
-    func save(_ settings: ReaderSettings)
-    /// Reading's chapter as builds before `ReadingContexts` saved it; fills a missing Reading
-    /// place. Nothing writes it now.
-    func readingPositionSeed() -> ReadingPosition?
+extension ReaderSettings {
+    /// The reader's look: each choice, or the default when never chosen.
+    public init(_ choices: PreferenceChoices) {
+        self.init()
+        if let v = choices.theme { theme = v }
+        if let v = choices.accent { accent = v }
+        if let v = choices.font { font = v }
+        if let v = choices.textSize { textSize = v }
+        if let v = choices.englishTextSize { englishTextSize = v }
+        if let v = choices.readingMode { readingMode = v }
+        if let v = choices.showEnglish { showEnglish = v }
+        if let v = choices.showPinyin { showPinyin = v }
+        if let v = choices.toneColoring { toneColoring = v }
+    }
 }
 
-@MainActor public final class InMemorySettingsStore: SettingsStore {
-    private var settings: ReaderSettings
-    private let readingPosition: ReadingPosition?
-    public init(settings: ReaderSettings = ReaderSettings(), readingPosition: ReadingPosition? = nil) {
-        self.settings = settings
-        self.readingPosition = readingPosition
-    }
-    public func load() -> ReaderSettings { settings }
-    public func save(_ settings: ReaderSettings) { self.settings = settings }
-    public func readingPositionSeed() -> ReadingPosition? { readingPosition }
-}
-
-/// Keys and Flutter migration correspondence are recorded in docs/swift-settings-keys.md.
-@MainActor public final class UserDefaultsSettingsStore: SettingsStore {
-    private let defaults: UserDefaults
-    public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    public func load() -> ReaderSettings {
-        var result = ReaderSettings()
-        result.theme = value("themeMode", fallback: result.theme)
-        result.accent = value("accent", fallback: result.accent)
-        result.font = value("fontStyle", fallback: result.font)
-        result.readingMode = value("readingMode", fallback: result.readingMode)
-        result.textSize = size("fontSize", fallback: 20)
-        result.englishTextSize = size("englishFontSize", fallback: 16)
-        result.showEnglish = boolean("parallelMode")
-        result.showPinyin = boolean("showPinyin")
-        result.toneColoring = boolean("toneColoring")
-        return result
-    }
-
-    /// Writes only the keys whose stored value differs, so an unchanged field keeps no key.
-    public func save(_ settings: ReaderSettings) {
-        let stored = load()
-        func write<Value: Equatable>(_ key: String, _ field: KeyPath<ReaderSettings, Value>, _ value: (Value) -> Any) {
-            if settings[keyPath: field] != stored[keyPath: field] { defaults.set(value(settings[keyPath: field]), forKey: key) }
+extension PreferenceChoices {
+    /// The reader's look. Setting it records a choice only for the fields that change, so an
+    /// untouched field stays never chosen.
+    public var reader: ReaderSettings {
+        get { ReaderSettings(self) }
+        set {
+            let old = reader
+            if newValue.theme != old.theme { theme = newValue.theme }
+            if newValue.accent != old.accent { accent = newValue.accent }
+            if newValue.font != old.font { font = newValue.font }
+            if newValue.textSize != old.textSize { textSize = newValue.textSize }
+            if newValue.englishTextSize != old.englishTextSize { englishTextSize = newValue.englishTextSize }
+            if newValue.readingMode != old.readingMode { readingMode = newValue.readingMode }
+            if newValue.showEnglish != old.showEnglish { showEnglish = newValue.showEnglish }
+            if newValue.showPinyin != old.showPinyin { showPinyin = newValue.showPinyin }
+            if newValue.toneColoring != old.toneColoring { toneColoring = newValue.toneColoring }
         }
-        write("themeMode", \.theme) { $0.rawValue }
-        write("accent", \.accent) { $0.rawValue }
-        write("fontStyle", \.font) { $0.rawValue }
-        write("readingMode", \.readingMode) { $0.rawValue }
-        write("fontSize", \.textSize) { $0.points }
-        write("englishFontSize", \.englishTextSize) { $0.points }
-        write("parallelMode", \.showEnglish) { $0 }
-        write("showPinyin", \.showPinyin) { $0 }
-        write("toneColoring", \.toneColoring) { $0 }
     }
 
-    /// Writes all nine reader keys. Only the migration uses this: an imported field counts as
-    /// set, so Flutter's defaults stay pinned even where they equal Swift's.
-    public func saveEveryField(_ settings: ReaderSettings) {
-        defaults.set(settings.theme.rawValue, forKey: "themeMode")
-        defaults.set(settings.accent.rawValue, forKey: "accent")
-        defaults.set(settings.font.rawValue, forKey: "fontStyle")
-        defaults.set(settings.readingMode.rawValue, forKey: "readingMode")
-        defaults.set(settings.textSize.points, forKey: "fontSize")
-        defaults.set(settings.englishTextSize.points, forKey: "englishFontSize")
-        defaults.set(settings.showEnglish, forKey: "parallelMode")
-        defaults.set(settings.showPinyin, forKey: "showPinyin")
-        defaults.set(settings.toneColoring, forKey: "toneColoring")
-    }
-
-    public func readingPositionSeed() -> ReadingPosition? {
-        guard let raw = defaults.dictionary(forKey: "readingPosition"),
-              let book = raw["bookAbbr"] as? String,
-              let number = raw["chapter"] as? NSNumber,
-              CFGetTypeID(number) != CFBooleanGetTypeID(),
-              let chapter = Int(exactly: number.doubleValue) else { return nil }
-        return ReadingPosition(bookAbbr: book, chapter: chapter)
-    }
-
-    private func value<T: RawRepresentable>(_ key: String, fallback: T) -> T where T.RawValue == String {
-        guard let raw = defaults.object(forKey: key) as? String else { return fallback }
-        return T(rawValue: raw) ?? fallback
-    }
-    private func boolean(_ key: String) -> Bool {
-        guard let raw = defaults.object(forKey: key) as? NSNumber,
-              CFGetTypeID(raw) == CFBooleanGetTypeID() else { return false }
-        return raw.boolValue
-    }
-    private func size(_ key: String, fallback: Double) -> TextSize {
-        guard let raw = defaults.object(forKey: key) as? NSNumber,
-              CFGetTypeID(raw) != CFBooleanGetTypeID(), raw.doubleValue.isFinite else { return TextSize(fallback) }
-        return TextSize(raw.doubleValue)
+    /// Every reader field set to `settings`, chosen or not. The migration uses this so the old
+    /// app's defaults stay with the reader where they differ from this app's.
+    public init(choosingAll settings: ReaderSettings) {
+        self.init()
+        theme = settings.theme; accent = settings.accent; font = settings.font
+        textSize = settings.textSize; englishTextSize = settings.englishTextSize
+        readingMode = settings.readingMode; showEnglish = settings.showEnglish
+        showPinyin = settings.showPinyin; toneColoring = settings.toneColoring
     }
 }

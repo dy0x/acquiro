@@ -43,6 +43,7 @@ struct ReaderSettingsSheet: View {
         let grouped = GroupedColors(theme: model.settings.theme)
         NavigationStack {
             Form {
+                PreferencesSaveNotice()
                 Section("Appearance") {
                     SwatchGrid(options: ReadingTheme.allCases, selection: setting(\.theme), rowColor: rowColor(grouped)) { theme in
                         ThemeSwatch(theme: theme)

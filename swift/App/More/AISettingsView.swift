@@ -15,6 +15,7 @@ struct AISettingsView: View {
         let ai = model.ai
         let provider = ai.settings.provider
         Form {
+            PreferencesSaveNotice()
             Section {
                 Toggle(isOn: Binding(get: { ai.settings.premiumEnabled }, set: { ai.setPremiumEnabled($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -27,8 +28,6 @@ struct AISettingsView: View {
                 }
             } header: {
                 Text("AI settings")
-            } footer: {
-                if ai.settingsUnreadable { Text("Your AI settings could not be read, so changes here are not saved.") }
             }
             .listRowBackground(grouped?.row)
 
@@ -100,7 +99,7 @@ struct AISettingsView: View {
 
     private func keySection(_ ai: AISettingsModel, provider: AIProvider) -> some View {
         let state = ai.keyState(for: provider)
-        let canSave = !AISettingsEditor.trimmedModelName(keyDraft).isEmpty
+        let canSave = !AISettings.trimmedModelName(keyDraft).isEmpty
         let save = {
             ai.saveKey(keyDraft, for: provider)
             keyDraft = ""

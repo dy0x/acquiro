@@ -13,7 +13,7 @@ import CredentialsKit
     func overallStateInPlainWords(state: MigrationOverallState?, headline: String) {
         var report = MigrationReport()
         report.state = state
-        let summary = MigrationStatusSummary(report: report, extended: nil)
+        let summary = MigrationStatusSummary(report: report, preferences: PreferenceChoices())
         #expect(summary.headline == headline)
         #expect(summary.canRetry == (state != .complete))
     }
@@ -21,12 +21,12 @@ import CredentialsKit
     @Test func failureNamesItsReason() {
         var report = MigrationReport()
         report.state = .failed(.archiveUnwritable)
-        #expect(MigrationStatusSummary(report: report, extended: nil).detail.hasPrefix("The backup copy could not be saved."))
+        #expect(MigrationStatusSummary(report: report, preferences: PreferenceChoices()).detail.hasPrefix("The backup copy could not be saved."))
     }
 
     @Test func nothingToImportShowsNoStoresOrKeptRecords() throws {
         let harness = Harness(EmptySource())
-        let summary = MigrationStatusSummary(report: harness.run(), extended: ExtendedSettings())
+        let summary = MigrationStatusSummary(report: harness.run(), preferences: PreferenceChoices())
         #expect(summary.stores.isEmpty && summary.keptForLater.isEmpty && summary.resolvable.isEmpty)
     }
 
@@ -38,7 +38,7 @@ import CredentialsKit
         let harness = try Harness(domain: ["flutter.savedVerses": try json(verses), "flutter.targetLang": 2,
                                            "flutter.englishBibleVersions": ["asv", "bsb"]])
         let report = harness.run()
-        let summary = MigrationStatusSummary(report: report, extended: try harness.extended.load())
+        let summary = MigrationStatusSummary(report: report, preferences: harness.choices)
         let saved = try #require(summary.stores.first { $0.step == .savedVerses })
         #expect(saved.counts == ["1 imported", "2 kept for later", "1 set aside"])
         #expect(saved.notes == [.init(title: "Unknown book", value: "1")])
@@ -52,7 +52,7 @@ import CredentialsKit
     @Test func flutterDefaultVersionsAreNotListed() throws {
         func versions(_ domain: [String: Any]) throws -> [MigrationStatusSummary.Line] {
             let harness = try Harness(domain: domain.merging(["flutter.themeMode": 1]) { a, _ in a })
-            return MigrationStatusSummary(report: harness.run(), extended: try harness.extended.load())
+            return MigrationStatusSummary(report: harness.run(), preferences: harness.choices)
                 .keptForLater.filter { $0.title == "English versions" }
         }
         #expect(try versions([:]).isEmpty)
@@ -65,7 +65,7 @@ import CredentialsKit
     @Test func unreadableCheckpointListsNoStores() {
         var report = MigrationReport()
         report.state = .failed(.stateUnreadable)
-        let summary = MigrationStatusSummary(report: report, extended: nil)
+        let summary = MigrationStatusSummary(report: report, preferences: PreferenceChoices())
         #expect(summary.headline == "Import failed" && summary.stores.isEmpty)
     }
 
@@ -76,7 +76,7 @@ import CredentialsKit
     func settingsButtonDotFollowsTheState(state: MigrationOverallState?, dot: Bool) {
         var report = MigrationReport()
         report.state = state
-        #expect(MigrationStatusSummary(report: report, extended: nil).needsAttention == dot)
+        #expect(MigrationStatusSummary(report: report, preferences: PreferenceChoices()).needsAttention == dot)
     }
 
     @Test func everyReasonCodeHasPlainText() {
@@ -92,34 +92,33 @@ import CredentialsKit
         let harness = try Harness(domain: ["flutter.themeMode": 1])
         harness.keychain.statuses["openAiApiKey"] = errSecMissingEntitlement
         var report = harness.run()
-        var summary = MigrationStatusSummary(report: report, extended: nil)
+        var summary = MigrationStatusSummary(report: report, preferences: PreferenceChoices())
         #expect(summary.credentials.first?.value == "Could not be read, will retry (error \(errSecMissingEntitlement))")
         #expect(summary.resolvable.isEmpty)
         for _ in 1...3 { report = harness.run() }
-        summary = MigrationStatusSummary(report: report, extended: nil)
+        summary = MigrationStatusSummary(report: report, preferences: PreferenceChoices())
         #expect(summary.headline == "Partly imported")
         #expect(summary.credentials.map(\.value) == ["Needs attention (error \(errSecMissingEntitlement))", "Not found"])
         #expect(summary.resolvable == [.credentials])
         let resolved = try #require(harness.runner().resolve(.credentials))
-        summary = MigrationStatusSummary(report: resolved, extended: nil)
+        summary = MigrationStatusSummary(report: resolved, preferences: PreferenceChoices())
         #expect(summary.headline == "Import complete" && summary.resolvable.isEmpty)
     }
 
     @Test func lockedPhoneIsAWaitNotAMissingKey() throws {
         let harness = try Harness(domain: ["flutter.themeMode": 1])
         harness.keychain.statuses["openAiApiKey"] = errSecInteractionNotAllowed
-        let summary = MigrationStatusSummary(report: harness.run(), extended: nil)
+        let summary = MigrationStatusSummary(report: harness.run(), preferences: PreferenceChoices())
         #expect(summary.headline == "Will try again")
         #expect(summary.credentials.first?.value == "Phone locked, will retry")
     }
 
-    @Test func readerSettingsWaitForTheImport() throws {
-        #expect(!Harness(EmptySource()).runner().mayStillImportReaderSettings())
-        let harness = try Harness(domain: ["flutter.themeMode": 2])
-        #expect(harness.runner().mayStillImportReaderSettings())
-        harness.keychain.statuses["openAiApiKey"] = errSecInteractionNotAllowed
-        harness.run()
-        #expect(!harness.runner().mayStillImportReaderSettings())
+    @Test func unreadablePreferencesAreNamedEvenWithNothingToImport() {
+        let preferences = Preferences(storage: InMemoryPreferencesStorage(data: Data("{".utf8)))
+        let summary = MigrationStatusSummary(report: nil, preferences: preferences.choices,
+                                             preferencesSetAside: preferences.setAsideUnreadable)
+        #expect(summary.preferencesNote?.hasPrefix("Your preferences could not be read") == true)
+        #expect(MigrationStatusSummary(report: nil, preferences: PreferenceChoices()).preferencesNote == nil)
     }
 
     @Test func rehearsalCheckReportsOnlyMatchAndStatus() {

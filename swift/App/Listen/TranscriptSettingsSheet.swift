@@ -43,12 +43,7 @@ struct TranscriptSettingsSheet: View {
         let settings = model.settings
         NavigationStack {
             Form {
-                if let notice = model.notice {
-                    Section {
-                        Label(notice.message, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                PreferencesSaveNotice()
 
                 Section("Text size") {
                     SizeStepper(title: "Chinese", size: Binding {

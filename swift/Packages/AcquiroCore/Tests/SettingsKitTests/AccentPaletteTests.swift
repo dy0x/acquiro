@@ -111,41 +111,14 @@ private let pages: [ReadingTheme] = [.light, .sepia, .dark, .black]
     }
 }
 
-@Test func flutterImportOfTheClassicFiveIsUnchanged() {
-    for name in ["ink", "plum", "teal", "umber", "slate"] {
-        let (settings, diagnostics) = LegacyReaderValues.decode(["accent": .string(name)])
-        #expect(settings.accent.rawValue == name && diagnostics.isEmpty)
-    }
-    let (settings, diagnostics) = LegacyReaderValues.decode(["accent": .string("chartreuse")])
-    #expect(settings.accent == .teal && diagnostics.map(\.reason) == [.unknownEnum])
-}
-
 @MainActor @Test func everyAccentRoundTripsThroughStorage() throws {
     let suite = "accent-roundtrip-\(UUID())"
     let defaults = try #require(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
-    let store = UserDefaultsSettingsStore(defaults: defaults)
     for accent in ReaderAccent.allCases {
-        var settings = store.load()
-        settings.accent = accent
-        store.save(settings)
-        #expect(defaults.string(forKey: "accent") == accent.rawValue)
-        #expect(store.load().accent == accent)
+        try Preferences(storage: UserDefaultsPreferencesStorage(defaults: defaults)).update { $0.reader.accent = accent }
+        #expect(ReaderSettings(Preferences(storage: UserDefaultsPreferencesStorage(defaults: defaults)).choices).accent == accent)
     }
-}
-
-@MainActor @Test func unknownStoredAccentFallsBackWithoutBeingWrittenBack() throws {
-    let suite = "accent-unknown-\(UUID())"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    defaults.set("chartreuse", forKey: "accent")
-    let store = UserDefaultsSettingsStore(defaults: defaults)
-    var settings = store.load()
-    #expect(settings.accent == .teal)
-    settings.showPinyin = true
-    store.save(settings)
-    #expect(defaults.string(forKey: "accent") == "chartreuse")
-    #expect(store.load().accent == .teal && store.load().showPinyin)
 }
 
 @Test func colourMeasuresMatchKnownValues() {

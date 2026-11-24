@@ -54,6 +54,10 @@ _Avoid_: Main tab, default tab
 A pinned reading context that keeps its own place. Pinning one never moves the reader.
 _Avoid_: Tab on its own (that means the tab bar), bookmark
 
+**Preferences**:
+The reader's stored choices: how the reader looks, the English version, Listen settings, AI choices and the word-audio voice. Saved verses, search history and study tabs are not preferences.
+_Avoid_: Settings on its own (too many settings types), config
+
 **Place**:
 Where a reading context is: a book's title page, or a chapter with its top verse and how far that verse is scrolled.
 _Avoid_: Position, anchor, location

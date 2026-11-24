@@ -68,8 +68,8 @@ final class FakeKeychain: KeychainClient {
 
 @MainActor final class Harness {
     var source: any LegacyPreferencesSource
-    let reader: InMemoryReaderSettingsDestination
-    let extended = FaultyStore<ExtendedSettings>()
+    let preferencesStorage: InMemoryPreferencesStorage
+    let preferences: Preferences
     let saved = FaultyStore<ReferenceCollection>()
     let tabs = FaultyStore<ReferenceCollection>()
     let history = FaultyStore<SearchHistory>()
@@ -79,13 +79,15 @@ final class FakeKeychain: KeychainClient {
     var transcripts: URL?
     var bible: Bible? = testBible
 
-    init(_ source: any LegacyPreferencesSource, reader: InMemoryReaderSettingsDestination = .init()) {
-        self.source = source; self.reader = reader
+    init(_ source: any LegacyPreferencesSource, preferences seed: PreferenceChoices? = nil) {
+        self.source = source
+        preferencesStorage = seed.map(InMemoryPreferencesStorage.init) ?? InMemoryPreferencesStorage()
+        preferences = Preferences(storage: preferencesStorage)
     }
     convenience init(domain: [String: Any]) throws { self.init(try MigrationKitTests.source(domain)) }
 
     var destinations: MigrationDestinations {
-        MigrationDestinations(reader: reader, extendedSettings: extended, savedVerses: saved, studyTabs: tabs, searchHistory: history)
+        MigrationDestinations(preferences: preferences, savedVerses: saved, studyTabs: tabs, searchHistory: history)
     }
     func runner() -> MigrationRunner {
         MigrationRunner(source: source, destinations: destinations, state: state, archive: archive,
@@ -93,6 +95,12 @@ final class FakeKeychain: KeychainClient {
                         bible: bible, now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
     @discardableResult func run() -> MigrationReport { runner().run() }
+
+    var choices: PreferenceChoices { preferences.choices }
+    var readerSettings: ReaderSettings { ReaderSettings(choices) }
+    var readerUntouched: Bool { LegacyReaderValues.fields.allSatisfy { !$0.field.isChosen(in: choices) } }
+    var extendedUntouched: Bool { LegacyExtendedValues.fields.values.allSatisfy { !$0.isChosen(in: choices) } }
+    var preferencesWritten: Bool { preferencesStorage.data != nil }
 }
 
 extension MigrationReport {
