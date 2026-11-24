@@ -9,24 +9,24 @@ No code reads a Flutter domain, Keychain, files or transcript sessions.
 | --- | --- |
 | themeMode, accent, fontStyle, readingMode | Existing ReaderSettings; LegacyReaderValues.decode maps plain indexed values |
 | fontSize, englishFontSize, parallelMode, showPinyin, toneColoring | Existing ReaderSettings; LegacyReaderValues.decode validates types and reports clamping |
-| targetLang | SettingsKit.ExtendedSettings.language, including unavailable Hebrew |
-| englishBibleVersions, englishBibleVersionOrder, englishBibleVersion | ExtendedSettings.englishVersions and englishVersionOrder; legacy index fallback only when modern list is absent |
-| blurTranslation, wordsOfJesusMode, readerGuidanceDismissed, premiumEnabled | ExtendedSettings; premiumEnabled conveys no entitlement |
-| transcriptFontSize, transcriptEnglishFontSize, transcriptShowPinyin, transcriptToneColoring, transcriptShowTranslation, transcriptTranslationMode | ExtendedSettings transcript fields; finite sizes retain their original range |
-| aiProvider, openAiModel, deepSeekModel | ExtendedSettings AI fields; unknown provider uses apple with raw diagnostic |
-| mandarinVoiceId | ExtendedSettings.mandarinVoiceId; installed-voice validation waits until use |
+| targetLang | PreferenceChoices.language, including unavailable Hebrew |
+| englishBibleVersions, englishBibleVersionOrder, englishBibleVersion | PreferenceChoices.englishVersions and englishVersionOrder; legacy index fallback only when modern list is absent |
+| blurTranslation, wordsOfJesusMode, readerGuidanceDismissed, premiumEnabled | PreferenceChoices; premiumEnabled conveys no entitlement |
+| transcriptFontSize, transcriptEnglishFontSize, transcriptShowPinyin, transcriptToneColoring, transcriptShowTranslation, transcriptTranslationMode | PreferenceChoices transcript fields; sizes clamped to 14...32 |
+| aiProvider, openAiModel, deepSeekModel | PreferenceChoices AI fields; an unknown provider stays unchosen with a diagnostic |
+| mandarinVoiceId | PreferenceChoices.mandarinVoiceID; installed-voice validation waits until use |
 | savedVerses | LibraryKit.ReferenceCollection with kind savedVerses |
 | readerBookmarks | LibraryKit.ReferenceCollection with kind studyTabs |
 | searchHistory | LibraryKit.SearchHistory |
 | openAiApiKey, deepSeekApiKey, esvApiKey | Excluded; CredentialsKit and the migration runner own credential handling |
-| readingPosition | Existing SettingsKit ReadingPosition? unchanged; never derived from tabs |
+| readingPosition | Not imported; never derived from tabs |
 
 ## Calling and persistence
 
 `StoredValue` accepts JSON/plist primitive values via its throwing Any initializer.
-The runner supplies logical, unprefixed keys to `ExtendedSettings(values:)` and
-`LegacyReaderValues.decode`. ExtendedSettings retains only its explicit allowlist.
-`updating` applies subsequent edits through the same validation boundary.
+The runner supplies logical, unprefixed keys to `LegacyExtendedValues.decode` and
+`LegacyReaderValues.decode` in `MigrationKit`. Only the keys they list can become
+preferences; diagnostics go to the migration report, never into storage.
 
 `ReferenceCollection(json:kind:bible:)` accepts nested legacy JSON text.
 `ReferenceCollection(source:kind:bible:)` accepts parsed plain values.
@@ -69,9 +69,10 @@ Flutter single/double quote substitutions, without diacritic folding.
 `CodableStore<Value>` is main-actor confined and has throwing load/save operations.
 `UserDefaultsCodableStore` takes a key and injectable UserDefaults suite;
 `InMemoryCodableStore` uses the same protocol. Public aliases specialize these for
-reference collections, search history and extended settings. Use separate Swift
-keys, for example library.savedVerses.v1, library.studyTabs.v1,
-library.searchHistory.v1 and settings.extended.v1. Missing values load as nil;
+reference collections and search history. Use separate Swift
+keys, for example library.savedVerses.v1, library.studyTabs.v1 and
+library.searchHistory.v1. Preferences use their own record; see
+[swift-settings-keys.md](swift-settings-keys.md). Missing values load as nil;
 corrupt data throws and stays untouched. The runner owns initialization/conflicts.
 
 The remaining device rehearsal, unsupported-language presentation, transcript

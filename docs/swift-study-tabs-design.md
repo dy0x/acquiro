@@ -78,7 +78,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Not remembered.** Revealed English lines, the selected word, the definition sheet, search highlights. These are transient today and stay so.
 - **Live tracking.** The active context's place updates in memory as you read: page changes from swipes, the chevrons, the passage picker or the book list, and scroll (reported by the chapter pages, debounced by about 0.5 s).
 - **Persisted** on every switch, pin, close, replace, undo, move and page change. Also when the scene goes inactive or to the background, and otherwise at most every 2 s while scrolling.
-- **Reading's place** lives only in this store. The `readingPosition` key from earlier builds is read once, to fill a missing Reading place, and is never written or deleted.
+- **Reading's place** lives only in this store.
 
 ## Relaunch
 
