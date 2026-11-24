@@ -3,11 +3,8 @@ import Foundation
 import Testing
 @testable import AIKit
 
-// Fixtures/dart-ai-parsers-truth.json is ground truth from the Dart implementation, not from
-// Swift: 160 hand-written AI answers (Explain, Examples, Sentence breakdown, Translate) run
-// through the real functions in lib/services, plus the inline bold rule from the panel. The
-// strings are compared code unit for code unit, because Swift's String equality would treat
-// canonically equivalent text as equal and Dart's would not.
+// The strings are compared code unit for code unit, because Swift's String equality would
+// treat canonically equivalent text as equal and Dart's would not.
 
 struct Fixture: Decodable {
     var tables: Tables
@@ -23,7 +20,6 @@ struct Fixture: Decodable {
         var caseInsensitive: [CaseClass]
     }
 
-    /// A UTF-16 unit and the other units Dart's case-insensitive RegExp equates with it.
     struct CaseClass: Decodable {
         var unit: UInt16
         var others: [UInt16]
@@ -35,7 +31,6 @@ struct Fixture: Decodable {
     }
 }
 
-/// Plain text, or `[[string, count], ...]` parts repeated and joined, to keep the file small.
 struct CaseText: Decodable, Sendable {
     let value: String
     init(from decoder: any Decoder) throws {
@@ -137,8 +132,6 @@ func inlineBoldSegmentsMatchDart(_ test: InlineCase) {
     )
 }
 
-// MARK: The character classes the scanners rely on
-
 private func swiftSet(_ predicate: (UInt16) -> Bool) -> [UInt16] {
     (0...UInt16.max).filter(predicate)
 }
@@ -149,8 +142,6 @@ private func swiftSet(_ predicate: (UInt16) -> Bool) -> [UInt16] {
     #expect(swiftSet(Dart.isLineTerminator) == fixture.tables.dotExcluded)
 }
 
-/// Dart's case-insensitive RegExp equates two units exactly when they canonicalise alike. Every
-/// BMP unit that has a partner in Dart's table has the same partners here, and no other unit does.
 @Test func caseInsensitiveMatchingMatchesDart() {
     var groups: [UInt16: [UInt16]] = [:]
     for unit in UInt16.min...UInt16.max where !(0xD800...0xDFFF).contains(unit) {

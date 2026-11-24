@@ -30,8 +30,6 @@ import CredentialsKit
         #expect(summary.stores.isEmpty && summary.keptForLater.isEmpty && summary.resolvable.isEmpty)
     }
 
-    /// Verses the Chinese Bible lacks (often saved while reading another language) are kept
-    /// for later; an unknown book is set aside as broken.
     @Test func keptForLaterIsSplitFromSetAside() throws {
         let verses = [["bookAbbr": "Foreign", "chapter": 1, "verse": 1, "text": "?"],
                       ["bookAbbr": "Gen", "chapter": 1, "verse": 1, "text": "In principio"],
@@ -121,7 +119,6 @@ import CredentialsKit
         #expect(harness.runner().mayStillImportReaderSettings())
         harness.keychain.statuses["openAiApiKey"] = errSecInteractionNotAllowed
         harness.run()
-        // Only the Keychain is left to retry; the reader settings are settled.
         #expect(!harness.runner().mayStillImportReaderSettings())
     }
 
@@ -140,7 +137,6 @@ import CredentialsKit
         #expect(keychain.mutations == 0)
     }
 
-    /// The phone locks between the availability read and the comparison read.
     @Test func lockBetweenReadsIsReportedAsLocked() {
         final class LocksAfterFirstRead: KeychainClient {
             var dataReads = 0

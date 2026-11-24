@@ -6,7 +6,6 @@ import Testing
 private let premium = MandarinVoice(id: "premium", name: "Lilian (Premium)", language: "zh-CN", quality: .premium, gender: .female)
 private let standard = MandarinVoice(id: "standard", name: "Tingting", language: "zh-CN", quality: .standard, gender: .female)
 
-/// Yields until `condition` holds; records a failure instead of hanging if it never does.
 @MainActor private func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
     for _ in 0..<10_000 {
         if condition() { return }
@@ -15,9 +14,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
     Issue.record("Timed out waiting", sourceLocation: sourceLocation)
 }
 
-/// A speaker whose every request waits until the test ends it, each on its own, with or
-/// without an error. Unlike `FakeWordSpeaker`, a new request does not end the old one, so an
-/// old request can fail after a newer one has started, as a late system callback can.
 @MainActor private final class ScriptedSpeaker: WordSpeaker {
     let availableVoices = [premium]
     private(set) var requests: [CheckedContinuation<Void, any Error>] = []
@@ -34,7 +30,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
     }
 }
 
-/// Counts writes, and can refuse them, around the real in-memory store.
 @MainActor private final class CountingStore: CodableStore {
     let inner = InMemoryExtendedSettingsStore()
     var refusesSaves = false
@@ -77,7 +72,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
         #expect(!speaker.isSpeaking)
     }
 
-    // The next word interrupts the last: the first play's ending must not mark the second idle.
     @Test func aReplacedPlayDoesNotEndTheOneAfterIt() async {
         let speaker = FakeWordSpeaker(voices: [premium])
         speaker.finishesImmediately = false
@@ -125,7 +119,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
         for _ in 0..<20 { await Task.yield() }
         #expect(player.failure == nil)
         #expect(player.playing == .preview)
-        // The newer play still reports its own failure, with the preview's fallback text.
         speaker.end(1, throwing: Other())
         await waitUntil { player.playing == nil }
         #expect(player.failure == .init(clip: .preview, alert: WordAudioAlert(title: "Word audio", message: "Could not preview this voice.")))
@@ -153,7 +146,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
     }
 }
 
-/// The voice choice goes through the real UserDefaults store, as the app's does.
 @MainActor @Suite struct WordAudioVoiceChoiceTests {
     private let key = "extendedSettings"
 
@@ -206,7 +198,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
         #expect(try store.load()?.mandarinVoiceId == "standard")
     }
 
-    // A voice removed in Settings: the best voice plays, and the choice comes back with the voice.
     @Test func aSavedVoiceThatIsGoneFallsBackWithoutBeingForgotten() throws {
         let store = InMemoryExtendedSettingsStore()
         try store.saveMandarinVoiceID("standard")
@@ -230,7 +221,6 @@ private let standard = MandarinVoice(id: "standard", name: "Tingting", language:
         #expect(defaults.string(forKey: key) == "not settings")
     }
 
-    // The import from the Flutter app runs after launch and can bring a voice across.
     @Test func reloadingPicksUpAVoiceSavedElsewhere() throws {
         let store = InMemoryExtendedSettingsStore()
         let player = WordAudioPlayer(speaker: FakeWordSpeaker(voices: [premium, standard]), store: store)

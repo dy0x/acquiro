@@ -13,14 +13,12 @@ private func bundled(_ file: String, _ version: BibleVersion, _ parser: some Bib
     try Bible(contentsOf: assets.appendingPathComponent(file), version: version, parser: parser)
 }
 
-/// The real CUV and BSB, parsed and indexed once for every test in this target.
 let bundledIndex: SearchIndex = {
     let cuv = try! bundled("CUVS.txt", .cuv, CUVParser())
     let bsb = try! bundled("bsb.txt", .bsb, BSBParser())
     return SearchIndex(reading: cuv, english: bsb)
 }()
 
-/// The real CUV with the KJV as the English, as the app searches by default.
 let bundledKJVIndex: SearchIndex = {
     let cuv = try! bundled("CUVS.txt", .cuv, CUVParser())
     let kjv = try! bundled("kjv.txt", .kjv, KJVParser())
@@ -28,7 +26,6 @@ let bundledKJVIndex: SearchIndex = {
 }()
 
 @Test func theEnglishSideSearchesTheVersionTheIndexWasBuiltWith() {
-    // "Only begotten" is KJV wording; the BSB has "one and only Son" in John 3:16.
     let kjv = Search.run("only begotten Son", in: bundledKJVIndex)
     let john316 = kjv.results.first { label($0.reference) == "John.3:16" }
     #expect(john316?.english?.version == .kjv)
@@ -41,12 +38,6 @@ private func label(_ reference: VerseReference) -> String {
     "\(reference.chapter.book.rawValue).\(reference.chapter.number):\(reference.number)"
 }
 
-// MARK: Dart ground truth
-
-/// Captured by running the production Dart `BibleRepository.search`, `groupSearchResults` and
-/// `searchMatchRanges` over the bundled CUV and BSB for each query (Chinese reading language,
-/// BSB as the English version). Each group lists its reference and, per Bible, the highlight
-/// ranges (null where that Bible did not match).
 struct Truth: Decodable {
     struct Group: Decodable { let ref: String; let zh: [[Int]]?; let en: [[Int]]? }
     let query: String
@@ -76,9 +67,6 @@ extension Truth: CustomTestStringConvertible {
     var testDescription: String { "“\(query)”" }
 }
 
-// MARK: Behaviour the fixtures cannot show on the real Bibles
-
-/// A one-verse-per-book canon whose texts we control.
 private func tinyBible(_ version: BibleVersion, _ texts: [BookID: [String]] = [:]) throws -> Bible {
     struct Parser: BibleParser {
         let texts: [BookID: [String]]
@@ -97,7 +85,6 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
 }
 
 @Test func rangesAreUTF16OffsetsOfTheOriginalText() {
-    // The emoji is two UTF-16 units, so a character-based offset would land one unit early.
     let text = "😀 God 👨‍👩‍👧 god"
     let ranges = Search.matchRanges(in: text, query: "GOD")
     #expect(ranges == [3..<6, 16..<19])
@@ -109,10 +96,8 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
 
 @Test func combiningMarksMatchByScalarLikeFlutter() {
     let decomposed = "cafe\u{301} au lait"
-    // No normalisation: the precomposed query does not match decomposed text, nor the reverse.
     #expect(Search.matchRanges(in: decomposed, query: "café").isEmpty)
     #expect(Search.matchRanges(in: "café", query: decomposed).isEmpty)
-    // A query ending before the mark highlights up to it, exactly where Dart's range ends.
     #expect(Search.matchRanges(in: decomposed, query: "cafe") == [0..<4])
     #expect(Search.matchRanges(in: decomposed, query: "cafe\u{301}") == [0..<5])
     #expect(Search.matchRanges(in: "a\u{301}a", query: "A") == [0..<1, 2..<3])
@@ -124,7 +109,6 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     #expect(Search.matchRanges(in: text, query: "god") == [3..<6])
     #expect(Search.matchRanges(in: text, query: "i̇") == [0..<1, 1..<2])
     #expect(Search.matchRanges(in: text, query: "\u{307}g").isEmpty)
-    // A match that starts inside one scalar's expansion covers that scalar.
     #expect(Search.matchRanges(in: "İa", query: "\u{307}a") == [0..<2])
 }
 
@@ -154,7 +138,6 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     let reading = try tinyBible(.cuv, [.gen: ["神", "x"], .exod: ["神"], .john: ["神"]])
     let english = try tinyBible(.bsb, [.gen: ["神 and God", "x"], .lev: ["神"], .exod: ["no"], .matt: ["神"]])
     let results = Search.run("神", in: SearchIndex(reading: reading, english: english))
-    // Matt (English only) comes before John (reading) in the Bible but after it in the results.
     #expect(results.results.map { label($0.reference) } == ["Gen.1:1", "Exod.1:1", "John.1:1", "Lev.1:1", "Matt.1:1"])
     #expect(results.results.map { [$0.reading != nil, $0.english != nil] } == [[true, true], [true, false], [true, false], [false, true], [false, true]])
     #expect(results.readingMatchCount == 3 && results.englishMatchCount == 3)

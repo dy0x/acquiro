@@ -15,7 +15,6 @@ func fixtureData(_ format: String) throws -> Data {
     return try Data(contentsOf: url)
 }
 
-/// A domain as plist data, so native Boolean, integer and real types survive.
 func source(_ domain: [String: Any]) throws -> SerializedLegacyPreferencesSource {
     SerializedLegacyPreferencesSource(
         data: try PropertyListSerialization.data(fromPropertyList: domain, format: .binary, options: 0), format: .propertyList)
@@ -25,7 +24,6 @@ func json(_ object: Any) throws -> String {
     String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
 }
 
-/// Every book has 1:1; John also has chapters 2 and 3, with 3:1...16.
 let testBible: Bible = {
     struct Parser: BibleParser {
         func parse(_ data: Data) throws -> [ParsedVerse] {
@@ -54,8 +52,6 @@ final class FakeKeychain: KeychainClient {
     func delete(_ query: [CFString: Any]) -> OSStatus { mutations += 1; return errSecSuccess }
 }
 
-/// Fault injection: `writeThenFail` stores the value and then throws, as if the process died
-/// before the checkpoint; `failSaves` throws without storing.
 @MainActor final class FaultyStore<Value: Codable & Sendable>: CodableStore {
     let inner: InMemoryCodableStore<Value>
     var failSaves = 0

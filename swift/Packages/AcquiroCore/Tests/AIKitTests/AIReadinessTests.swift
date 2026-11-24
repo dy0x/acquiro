@@ -2,8 +2,6 @@ import Testing
 @testable import AIKit
 import SettingsKit
 
-/// What the AI tools may do for every provider, switch, key and model. The panel decides from
-/// this alone, so a wrong case either sends a request that cannot work or hides one that can.
 @Suite struct AIReadinessTests {
     private static let keyStates: [AIKeyState] = [.notSaved, .saved, .unreadable]
     private static let onDeviceStates = AppleIntelligenceAvailability.allCases

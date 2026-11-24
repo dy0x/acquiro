@@ -6,7 +6,6 @@ private let female = MandarinVoice(id: "female", name: "Mandarin test voice", la
 private let male = MandarinVoice(id: "male", name: "Male voice", language: "zh-TW", quality: .standard, gender: .male)
 
 @Suite struct WordAudioErrorTests {
-    // The wording is Flutter's; the phone shows these to the reader.
     @Test func messagesMatchFlutter() {
         #expect(WordAudioError.invalidText.message == "Select a word to hear its pronunciation.")
         #expect(WordAudioError.missingVoice.message == "Download a Mandarin voice in Settings → Accessibility → Read & Speak → Voices.")
@@ -67,8 +66,6 @@ private let male = MandarinVoice(id: "male", name: "Male voice", language: "zh-T
     }
 }
 
-/// Flutter's 'selects installed voice, saves it' and 'new lookup reloads a voice selected
-/// elsewhere': a choice made once is what the next lookup plays.
 @MainActor @Suite struct ChosenVoicePersistsTests {
     @Test func theSavedChoiceIsWhatNextPlays() async throws {
         let store = InMemoryExtendedSettingsStore()
@@ -81,7 +78,6 @@ private let male = MandarinVoice(id: "male", name: "Male voice", language: "zh-T
         try store.saveMandarinVoiceID("male")
         try await play()
         #expect(speaker.spoken.map(\.voice.id) == ["female", "male"])
-        // Removing the saved voice in Settings falls back without forgetting the choice.
         speaker.availableVoices = [female]
         try await play()
         #expect(speaker.spoken.last?.voice.id == "female")

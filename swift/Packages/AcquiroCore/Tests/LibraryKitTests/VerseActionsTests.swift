@@ -6,7 +6,6 @@ import LibraryKit
 
 private let john316 = LibraryReference(bookAbbr: "John", chapter: 3, verse: 16)
 
-/// A canon with one verse per book; Genesis 1:1 is stored spaced, as the CUV source is.
 private func oneVerseBible() throws -> Bible {
     struct Parser: BibleParser {
         func parse(_ data: Data) throws -> [ParsedVerse] {
@@ -22,8 +21,6 @@ private extension StoredValue {
 
 private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(json: json, kind: .savedVerses) }
 
-/// A save writes Flutter's record shape with the text exactly as shown, appends it, and
-/// leaves every existing entry, including ones this Bible cannot resolve, as it was.
 @Test func savingAppendsTheShownTextAndKeepsEverythingElse() throws {
     let before = saved(#"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"old"},{"bookAbbr":"Foreign","chapter":2,"verse":3,"text":""},null]"#)
     let text = "神爱世人，甚至将他的独生子赐给他们，👨‍👩‍👧 é\u{0301}"
@@ -36,8 +33,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(after.records.last?.originalText == text)
 }
 
-/// Identity ignores text, as in Flutter: a verse saved with other text (another language,
-/// an older Bible) counts as saved, and toggling removes it and any stored duplicate.
 @Test func togglingASavedReferenceRemovesEveryCopy() throws {
     let before = saved(#"[{"bookAbbr":"Ps","chapter":23,"verse":1,"text":"耶和华是我的牧者"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"For God so loved"},{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"duplicate"}]"#)
     #expect(before.contains(john316))
@@ -49,8 +44,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(entries.map { $0.objectString("text") } == ["耶和华是我的牧者", "起初"])
 }
 
-/// A verse this Bible cannot show (an unknown book, a coordinate the CUV lacks) is still
-/// saved, so toggling it removes it rather than adding a second copy.
 @Test func togglingAFlaggedReferenceRemovesIt() throws {
     let bible = try oneVerseBible()
     let before = ReferenceCollection(json: #"[{"bookAbbr":"Foreign","chapter":2,"verse":3,"text":"x"},{"bookAbbr":"Gen","chapter":1,"verse":2,"text":"y"}]"#, kind: .savedVerses, bible: bible)
@@ -62,7 +55,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     }
 }
 
-/// The reader shows `text`, the spaced source line cleaned up; that is what gets saved.
 @Test func aReaderVerseUsesTheShownText() throws {
     let bible = try oneVerseBible()
     let reference = try #require(bible.verseReference(book: .gen, chapter: 1, number: 1))
@@ -77,7 +69,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(ReferenceCollection(source: .array([]), kind: .studyTabs).togglingSaved(verse) == nil)
 }
 
-/// A save survives a relaunch: the store reloads the new verse with its text and place.
 @MainActor @Test func aSaveRoundTripsThroughTheStore() throws {
     let suite = "VerseActionsTests.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))
@@ -94,7 +85,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(reloaded.savedVerseRows.map(\.text) == ["神爱世人", "起初"])
 }
 
-/// Copy verse and the menu preview follow Flutter's verse sheet.
 @Test func clipboardAndPreviewMatchFlutter() {
     #expect(ReaderVerse(reference: john316, text: "神爱世人").clipboardText == "约翰福音 3:16\n神爱世人")
     let exact = String(repeating: "字", count: 120)
@@ -103,7 +93,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(ReaderVerse(reference: john316, text: long).preview == String(repeating: "👨‍👩‍👧", count: 119) + "…")
 }
 
-/// A store whose reads and writes can fail, counting writes.
 @MainActor private final class FlakyStore: CodableStore {
     var value: ReferenceCollection?
     var readFails = false
@@ -121,8 +110,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     }
 }
 
-/// Each toggle starts from the store as it is now, so a write made elsewhere in between
-/// (a removal in More, the import) is kept.
 @MainActor @Test func theEditorReadsTheStoreBeforeEveryWrite() throws {
     let store = FlakyStore()
     let editor = SavedVersesEditor(store: store)
@@ -159,8 +146,6 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(store.writes == 0)
 }
 
-/// The definition sheet saves the selected word's verse from its reference and text; the
-/// hold menu must see that as the same saved verse and remove it.
 @MainActor @Test func aVerseSavedFromTheSheetIsRemovedFromTheHoldMenu() throws {
     let bible = try oneVerseBible()
     let reference = try #require(bible.verseReference(book: .gen, chapter: 1, number: 1))

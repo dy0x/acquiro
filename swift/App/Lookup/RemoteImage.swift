@@ -3,15 +3,9 @@ import ImageSearchKit
 import SwiftUI
 import UIKit
 
-/// Loads pictures from the web for the Images section. One ephemeral session: no cookies, no
-/// disk cache and no stored credentials, so a picture's site cannot follow the reader between
-/// visits, as for the searches themselves. Fetched bytes stay in a small memory cache, so the
-/// viewer reuses a thumbnail's download when it is the same address. Every picture is decoded
-/// at the size it is drawn, never at full resolution: a Bing result can be a 6,000-pixel photo.
 actor RemoteImageLoader {
     static let shared = RemoteImageLoader()
 
-    /// A picture larger than this is not loaded.
     static let byteLimit = 25 * 1024 * 1024
 
     private let session: URLSession
@@ -38,7 +32,6 @@ actor RemoteImageLoader {
         session = URLSession(configuration: configuration)
     }
 
-    /// The picture at `url`, scaled down so its longer side is at most `maxPixel` pixels.
     func image(at url: URL, maxPixel: Int) async throws -> UIImage {
         let key = Key(url: url, maxPixel: maxPixel)
         if let image = decoded[key] { return image }
@@ -53,7 +46,6 @@ actor RemoteImageLoader {
         }
         try Task.checkCancellation()
         guard let image = Self.downsample(data, maxPixel: maxPixel) else { throw Failure.unreadable }
-        // A suspended download may have been completed by another caller for the same key.
         if let existing = decoded[key] { return existing }
         let cost = Self.cost(of: image)
         if cost <= Self.decodedByteLimit {
@@ -94,7 +86,6 @@ enum RemoteImagePhase {
     case failed
 }
 
-/// A web picture with its loading and failed states drawn by the caller.
 struct RemoteImage<Content: View>: View {
     typealias Phase = RemoteImagePhase
 
@@ -108,7 +99,6 @@ struct RemoteImage<Content: View>: View {
         self.maxPixel = maxPixel
         self.content = content
     }
-    /// Retry reloads by changing the task's id.
     @State private var attempt = 0
 
     var body: some View {
@@ -136,12 +126,9 @@ struct RetryAction {
 }
 
 extension EnvironmentValues {
-    /// Reloads the nearest `RemoteImage`, for a Retry button drawn inside it.
     @Entry var retryRemoteImage = RetryAction {}
 }
 
-/// A picture that zooms with a pinch or a double tap, and pans when zoomed: a `UIScrollView`,
-/// as Photos uses, rather than gestures rebuilt in SwiftUI.
 struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
     let label: String
@@ -186,7 +173,6 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // Unzoomed, the picture fills the view and fits inside it; the frame follows rotation.
         if zoomScale == minimumZoomScale, imageView.frame.size != bounds.size {
             imageView.frame = CGRect(origin: .zero, size: bounds.size)
             contentSize = bounds.size

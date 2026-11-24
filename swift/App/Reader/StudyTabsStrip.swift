@@ -5,9 +5,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension AppModel {
-    /// A request that moves the reader closes an open definition, then shows the other context
-    /// behind a 0.2 s crossfade instead of paging across the Bible. The crossfade stays under
-    /// Reduce Motion: it is a fade, not motion.
     func perform(_ request: ReadingContexts.Request) {
         guard let contexts else { return }
         guard contexts.movesReader(request) else { return contexts.perform(request) }
@@ -15,16 +12,12 @@ extension AppModel {
             guard let self else { return }
             withAnimation(.easeOut(duration: 0.1)) { readerFaded = true } completion: { [weak self] in
                 contexts.perform(request)
-                // A short pause lets the restored page scroll to its target before it shows.
                 withAnimation(.easeIn(duration: 0.1).delay(0.08)) { self?.readerFaded = false }
             }
         }
     }
 }
 
-/// The study tabs row under the navigation bar: Reading first, then each pinned tab, as
-/// glass chips. It swipes sideways when they do not all fit, and collapses to one menu at
-/// accessibility text sizes. See docs/swift-study-tabs-design.md.
 struct StudyTabsStrip: View {
     let library: Library
     @Environment(AppModel.self) private var model
@@ -46,7 +39,6 @@ struct StudyTabsStrip: View {
             if dynamicTypeSize.isAccessibilitySize {
                 collapsed
             } else if tabs.count <= 4 {
-                // Step down: Reading labelled, then Reading as an icon, then a scrolling row.
                 ViewThatFits(in: .horizontal) {
                     fixedRow(readingLabelled: true)
                     fixedRow(readingLabelled: false)
@@ -67,9 +59,6 @@ struct StudyTabsStrip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Five or more tabs, or too little room: the row scrolls, keeps the active chip in view,
-    /// and lets the last chip run off the edge so it reads as scrollable. Reading keeps its
-    /// label here, as in the light mock: room is no longer the limit once the row scrolls.
     private var scrollingRow: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
@@ -96,8 +85,6 @@ struct StudyTabsStrip: View {
         }
     }
 
-    // MARK: Chips
-
     private func readingChip(labelled: Bool) -> some View {
         let isActive = contexts.state.active == nil
         let place = contexts.readingPlace
@@ -113,7 +100,6 @@ struct StudyTabsStrip: View {
             .frame(minWidth: chipHeight, minHeight: chipHeight)
             .chipGlass(isActive: isActive, colors: colors, increasedContrast: contrast == .increased)
             .glassEffectID("reading", in: glass)
-            // The icon-only circle still gets a 44 pt square to hit.
             .padding(.horizontal, labelled && place != nil ? 0 : (rowHeight - chipHeight) / 2)
             .frame(height: rowHeight)
             .contentShape(.rect)
@@ -134,7 +120,6 @@ struct StudyTabsStrip: View {
         .id(chipID(nil))
     }
 
-    /// Pin Reading's own place, even while a different study tab is selected.
     @ViewBuilder private var readingPinActions: some View {
         if let place = contexts.readingPlace, let choices = contexts.pinChoices(for: place) {
             switch choices {
@@ -201,7 +186,6 @@ struct StudyTabsStrip: View {
         .id(chipID(tab.id))
     }
 
-    /// `约 3`: the short book name in the reader face, the chapter in SF with fixed digits.
     private func chipLabel(_ place: ReaderPlace) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(place.chipBook)
@@ -217,9 +201,6 @@ struct StudyTabsStrip: View {
         .fixedSize()
     }
 
-    // MARK: Accessibility sizes
-
-    /// One capsule naming the active context in full, opening a menu of every context.
     private var collapsed: some View {
         let state = contexts.state
         let activePlace = contexts.currentPlace
@@ -296,8 +277,6 @@ private struct TabReorderDropDelegate: DropDelegate {
 }
 
 private extension View {
-    /// Inactive chips are plain interactive glass; the active one is tinted with the accent
-    /// wash, so pastel accents use their pastel. Increased contrast adds a hairline border.
     func chipGlass(isActive: Bool, colors: ReaderColors, increasedContrast: Bool) -> some View {
         glassEffect(isActive ? .regular.tint(colors.accentWash).interactive() : .regular.interactive(), in: .capsule)
             .overlay {
@@ -306,9 +285,6 @@ private extension View {
     }
 }
 
-/// "Closed 罗马书 8" with Undo, for five seconds, where the reader's notices show. The reader
-/// notice takes no taps, so this is its tappable variant, built as the More tab's undo bar:
-/// system glass, a 44 pt Undo button.
 struct StudyTabsUndoBar: View {
     let notice: ReadingContexts.UndoNotice
     @Environment(AppModel.self) private var model
@@ -333,11 +309,9 @@ struct StudyTabsUndoBar: View {
         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         .task(id: notice.id) {
             AccessibilityNotification.Announcement(notice.text).post()
-            // A new close cancels this wait and starts its own; a cancelled wait expires nothing.
             do { try await Task.sleep(for: .seconds(5)) } catch { return }
             withAnimation(.easeOut(duration: 0.25)) { contexts.expire(notice) }
         }
-        // The undo is for the change just made; it does not wait for a later visit.
         .onDisappear { contexts.expire(notice) }
     }
 }

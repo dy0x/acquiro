@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Archive/export only. Never installs or uploads.
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 UNSIGNED=0
@@ -38,7 +37,6 @@ python3 scripts/build-dictionary.py
 xcodegen generate --quiet
 SIGNING=(-allowProvisioningUpdates)
 [[ "$UNSIGNED" == 0 ]] || SIGNING=(CODE_SIGNING_ALLOWED=NO)
-# Explicit command-scoped production settings leave project.yml and Dev builds unchanged.
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
   PRODUCT_BUNDLE_IDENTIFIER=com.dyox.acquiro ACQUIRO_DISPLAY_NAME=Acquiro \

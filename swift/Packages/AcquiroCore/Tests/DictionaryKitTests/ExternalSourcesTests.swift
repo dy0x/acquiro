@@ -15,14 +15,11 @@ private struct DartWord: Decodable {
     let links: [DartLink]
 }
 
-/// Ground truth captured by calling Flutter's `buildExternalDictionaryLinks` on each word in a
-/// throwaway `flutter test` (see the fixture's neighbours for the same approach).
 private func dartWords() throws -> [DartWord] {
     let url = try #require(Bundle.module.url(forResource: "dart-study-links", withExtension: "json", subdirectory: "Fixtures"))
     return try JSONDecoder().decode([DartWord].self, from: Data(contentsOf: url))
 }
 
-// Port of test/external_dictionary_links_test.dart. The Latin case waits for Latin links.
 @Test func plecoLinkUsesAppDeepLinkWithEncodedQueryAndFallback() throws {
     let links = ExternalSourceLink.links(for: .chinese, query: "你好")
     let pleco = try #require(links.first)
@@ -53,7 +50,6 @@ private func dartWords() throws -> [DartWord] {
             #expect(swift.url.absoluteString == dart.uri, "\(name)")
             #expect(swift.fallbackURL?.absoluteString == dart.fallback, "\(name) fallback")
             #expect(swift.subtitle == dart.subtitle, "\(name) subtitle")
-            // Flutter's list shows `subtitle ?? uri.host without www.`.
             let host = dart.host.hasPrefix("www.") ? String(dart.host.dropFirst(4)) : dart.host
             #expect(swift.displaySubtitle == (dart.subtitle ?? host), "\(name) displayed line")
         }
@@ -61,19 +57,13 @@ private func dartWords() throws -> [DartWord] {
 }
 
 @Test func encodingKeepsOnlyDartsUnreservedSet() {
-    // Kept as is, exactly Dart's set.
     #expect(percentEncodedComponent("AZaz09-_.!~*'()") == "AZaz09-_.!~*'()")
-    // Everything else is encoded, including what Swift's urlQueryAllowed or urlPathAllowed keep.
     #expect(percentEncodedComponent(" /?&=:;,@+$#%[]\"<>\\^`{}|") == "%20%2F%3F%26%3D%3A%3B%2C%40%2B%24%23%25%5B%5D%22%3C%3E%5C%5E%60%7B%7D%7C")
-    // UTF-8, capital hex, supplementary plane as one four-byte sequence.
     #expect(percentEncodedComponent("𠮷") == "%F0%A0%AE%B7")
     #expect(percentEncodedComponent("é") == "%C3%A9")
-    // No Unicode normalization: a decomposed é stays two scalars.
     #expect(percentEncodedComponent("e\u{301}") == "e%CC%81")
     #expect(percentEncodedComponent("") == "")
 }
-
-// MARK: The sheet's list and opening a row
 
 @Test func anEmptyOrBlankSelectionHasNoLinks() {
     #expect(ExternalSourceLink.links(for: .chinese, selectedText: "").isEmpty)
@@ -81,7 +71,6 @@ private func dartWords() throws -> [DartWord] {
     #expect(ExternalSourceLink.links(for: .chinese, selectedText: "神") == ExternalSourceLink.links(for: .chinese, query: "神"))
 }
 
-/// Records the system calls `open(canOpen:open:)` makes, in order.
 @MainActor private final class FakeSystem {
     var openable: Set<URL> = []
     var opens: Set<URL> = []
@@ -102,7 +91,6 @@ private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceL
     #expect(system.calls == ["can plecoapi", "open plecoapi"])
 }
 
-/// Not installed: `canOpenURL` says no, so the Pleco address is never tried.
 @MainActor @Test func mdbgOpensWhenPlecoIsMissing() async throws {
     let link = try pleco()
     let system = FakeSystem()
@@ -111,7 +99,6 @@ private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceL
     #expect(system.calls == ["can plecoapi", "open https"])
 }
 
-/// Flutter falls back when the open itself fails, too.
 @MainActor @Test func mdbgOpensWhenOpeningPlecoFails() async throws {
     let link = try pleco()
     let system = FakeSystem()
@@ -121,7 +108,6 @@ private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceL
     #expect(system.calls == ["can plecoapi", "open plecoapi", "open https"])
 }
 
-/// A web row has no fallback: if Safari cannot take it, nothing else opens.
 @MainActor @Test func aWebRowWithoutFallbackOpensOnlyItself() async throws {
     let wiktionary = try #require(ExternalSourceLink.links(for: .chinese, query: "神").first { $0.label == "Wiktionary" })
     let system = FakeSystem()
@@ -130,10 +116,7 @@ private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceL
     #expect(system.calls == ["can https", "open https"])
 }
 
-// MARK: Which addresses open in the app's Safari sheet
-
-/// `SFSafariViewController` raises an exception for a non-web address, so the gate is tested
-/// without any UI: web addresses go in-app, everything else goes to the system.
+/// `SFSafariViewController` raises an exception for a non-web address.
 @Test(arguments: [
     "https://en.wiktionary.org/wiki/%E7%A5%9E",
     "http://example.com/page",
@@ -159,8 +142,6 @@ private func pleco() throws -> ExternalSourceLink { try #require(ExternalSourceL
     #expect(!ExternalSourceLink.opensInApp(url))
 }
 
-/// The rows as built: Wiktionary, MDBG and Pleco's MDBG fallback open in the app; Pleco
-/// itself never does, so installed Pleco still opens Pleco.
 @Test func onlyPlecoLeavesTheApp() throws {
     let links = ExternalSourceLink.links(for: .chinese, query: "神")
     for link in links {

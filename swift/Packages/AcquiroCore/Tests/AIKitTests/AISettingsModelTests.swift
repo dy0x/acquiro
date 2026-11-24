@@ -5,16 +5,10 @@ import Testing
 @testable import AIKit
 import SettingsKit
 
-/// The AI settings screen's rules: a key goes to the Swift Keychain service and nowhere else,
-/// the old app's item is never changed, and settings writes change one key each.
-///
-/// The values below are made-up placeholders, not keys.
 @MainActor @Suite struct AISettingsModelTests {
-    /// One Keychain shared by both services, as on the phone, recording every change.
     final class FakeKeychain: KeychainClient {
         var items: [String: Data] = [:]
         var mutations: [(operation: String, service: String)] = []
-        /// Every query's service, and whether it asked for the item's data.
         var queries: [(service: String, returnsData: Bool)] = []
         var readStatus: [String: OSStatus] = [:]
         var writeStatus: [String: OSStatus] = [:]
@@ -83,7 +77,6 @@ import SettingsKit
                         onDeviceStatus: { .available })
     }
 
-    /// Everything the settings store holds, as text.
     private var storedSettings: String {
         defaults.dictionaryRepresentation().values.map { value in
             (value as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "\(value)"
@@ -95,8 +88,6 @@ import SettingsKit
         dump(model, to: &dumped)
         return dumped + String(describing: model) + String(reflecting: model)
     }
-
-    // MARK: Saving and removing a key
 
     @Test func savingAKeyWritesOnlyTheSwiftServiceAndKeepsItNowhereElse() {
         let screen = model()
@@ -114,7 +105,6 @@ import SettingsKit
         #expect(screen.readiness == .ready(AIConfiguration(provider: .openAi, model: "gpt-5.4-mini")))
         #expect(!storedSettings.contains(placeholder))
         #expect(!describes(screen).contains(placeholder))
-        // Still saved when the app opens again.
         #expect(model().keyState(for: .openAi) == .saved)
     }
 
@@ -169,8 +159,6 @@ import SettingsKit
         #expect(screen.keyState(for: .openAi) == .saved)
     }
 
-    // MARK: The old app's key
-
     @Test func theOldKeyIsOfferedOnlyWhenThisAppHasNone() {
         #expect(!model().offersLegacyKey(for: .openAi))
 
@@ -179,7 +167,6 @@ import SettingsKit
         #expect(screen.offersLegacyKey(for: .openAi))
         #expect(!screen.offersLegacyKey(for: .deepSeek))
         #expect(!screen.offersLegacyKey(for: .apple))
-        // Looking for it does not read it, and nothing is copied until the user asks.
         #expect(keychain.queries.contains { $0.service == legacy })
         #expect(keychain.legacyDataReads == 0)
         #expect(keychain.mutations.isEmpty)
@@ -206,7 +193,6 @@ import SettingsKit
         #expect(!storedSettings.contains("old-app-placeholder"))
         #expect(!describes(screen).contains("old-app-placeholder"))
 
-        // Removing the copied key leaves the old one, which is offered again.
         screen.removeKey(for: .deepSeek)
         #expect(keychain.value(legacy, .deepSeekApiKey) == "old-app-placeholder")
         #expect(screen.offersLegacyKey(for: .deepSeek))
@@ -291,8 +277,6 @@ import SettingsKit
         screen.refreshOnDevice()
         #expect(screen.readiness == .ready(AIConfiguration(provider: .apple)))
     }
-
-    // MARK: Settings
 
     @Test func settingsChangesPersistAndChangeOnlyTheirOwnKey() throws {
         let store = UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults)

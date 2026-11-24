@@ -1,13 +1,8 @@
 import AIKit
 import Testing
 
-// Edge cases with the answer written out by hand. Each was also run through the Dart code
-// (see DartParityTests); these read as the rule being pinned.
-
 private func pairs(_ sections: [LabeledSection]) -> [[String]] { sections.map { [$0.label, $0.text] } }
 private let explainLabels = ["Meaning", "Grammar", "Context"]
-
-// MARK: Labeled sections
 
 @Test func labeledSectionsOfNothingAreNothing() {
     #expect(LabeledSections.parse("", labels: explainLabels).isEmpty)
@@ -22,8 +17,6 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     #expect(LabeledSections.parse("Meaning: []\nGrammar: [ ]", labels: explainLabels).isEmpty)
 }
 
-/// Flutter's label match ends with `\s*`, which includes the line break. An empty label
-/// followed by a newline therefore swallows the next label as its own text. Kept as is.
 @Test func anEmptyLabelSwallowsTheNextLabelBecauseTheLineBreakIsConsumed() {
     let result = LabeledSections.parse("Meaning:\nGrammar: a noun\nContext: a location", labels: explainLabels)
     #expect(pairs(result) == [["Meaning", "Grammar: a noun"], ["Context", "a location"]])
@@ -84,8 +77,6 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     #expect(section.segments == [InlineSegment("起初", style: .bold), InlineSegment(" means beginning", style: .plain)])
 }
 
-// MARK: Sentence breakdown
-
 @Test func breakdownOfNothingIsNothing() {
     #expect(SentenceBreakdown.parse("").isEmpty)
     #expect(SentenceBreakdown.parse("Sentence breakdown:").isEmpty)
@@ -128,14 +119,11 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     #expect(items == [SentenceBreakdownItem(segment: "起初", meaning: "In the beginning", explanation: "\"quoted\"")])
 }
 
-/// A quote that does not pair with its partner is left alone, and so is a lone quote mark.
 @Test func mismatchedAndLoneQuotesAreKept() {
     let items = SentenceBreakdown.parse("Phrase: \"起初\"\nMeaning: “In the beginning\"\nGrammar: \"")
     #expect(items == [SentenceBreakdownItem(segment: "起初", meaning: "“In the beginning\"", explanation: "\"")])
 }
 
-/// Flutter treats a lone carriage return as part of a line, so the label that follows it is
-/// not at the start of a line and nothing parses. Kept as is.
 @Test func aLoneCarriageReturnDoesNotSplitLines() {
     #expect(SentenceBreakdown.parse("Phrase: 起初\rMeaning: beginning\nGrammar: time").isEmpty)
 }
@@ -164,8 +152,6 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     #expect(single[0].meaning.hasPrefix("start wrapped line wrapped line"))
     #expect(single[0].explanation == "a note")
 }
-
-// MARK: Example sentences
 
 @Test func examplesOfNothingAreNothing() {
     #expect(ExampleSentences.parse("").isEmpty)
@@ -215,8 +201,6 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     #expect(ExampleSentences.parse(pairs).count == 1)
 }
 
-// MARK: Inline bold
-
 @Test func plainTextIsOnePlainSegment() {
     #expect(InlineMarkup.segments(in: "no markup") == [InlineSegment("no markup", style: .plain)])
     #expect(InlineMarkup.segments(in: "").isEmpty)
@@ -238,7 +222,6 @@ private let explainLabels = ["Meaning", "Grammar", "Context"]
     ])
 }
 
-/// Bold needs at least one character between the markers, so four stars are not an empty run.
 @Test func aRunOfStarsIsBoldOnlyOnceItHasContent() {
     #expect(InlineMarkup.segments(in: "**") == [InlineSegment("**", style: .plain)])
     #expect(InlineMarkup.segments(in: "****") == [InlineSegment("****", style: .plain)])

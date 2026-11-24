@@ -8,8 +8,6 @@ private let dictionaryURL = URL(fileURLWithPath: #filePath)
     .appendingPathComponent("assets/data/character_components/dictionary.txt")
 private let components = try! CharacterComponents(contentsOf: dictionaryURL)
 
-/// Flutter checks for Han before it watches the components provider, so a selection with
-/// none says so even while the file is loading or after it failed, and never loads it.
 @Test func aSelectionWithNoHanSaysSoWhateverTheFileState() {
     for state in [ComponentsLoadState.loading, .failed, .loaded(components)] {
         guard case .noSelection = CharactersContent(selection: "，A1", components: state) else {
@@ -25,8 +23,6 @@ private let components = try! CharacterComponents(contentsOf: dictionaryURL)
     guard case .failed = CharactersContent(selection: "神", components: .failed) else { Issue.record("failed"); return }
 }
 
-/// One character: its breakdown, no reading line. Several: one breakdown each, in order
-/// with repeats, and a reading line under each. Punctuation and Latin are dropped.
 @Test func breakdownsFollowTheSelectionsHanCharacters() throws {
     guard case .breakdowns(let one, let oneSummaries) = CharactersContent(selection: "神", components: .loaded(components)) else {
         Issue.record("one character"); return
@@ -42,7 +38,6 @@ private let components = try! CharacterComponents(contentsOf: dictionaryURL)
     #expect(severalSummaries)
 }
 
-/// The punctuation around a single character does not make it a multi-character word.
 @Test func aSingleHanCharacterWithPunctuationHasNoReadingLine() {
     guard case .breakdowns(_, let summaries) = CharactersContent(selection: "神。", components: .loaded(components)) else {
         Issue.record("breakdowns"); return
@@ -50,7 +45,6 @@ private let components = try! CharacterComponents(contentsOf: dictionaryURL)
     #expect(!summaries)
 }
 
-/// Flutter's order of checks: loading, then failed, then no entry, then the entry.
 @Test func theComponentAlertLeadsWithTheCautionThenTheDictionaryState() {
     let caution = "Standalone dictionary entry. Its meaning may not explain its role in this character.\n\n"
     #expect(ComponentEntry.dictionaryLoading.alertMessage == caution + "Dictionary is loading. Please try again.")

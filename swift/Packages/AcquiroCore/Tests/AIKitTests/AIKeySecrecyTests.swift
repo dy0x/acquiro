@@ -4,12 +4,8 @@ import Testing
 import SettingsKit
 @testable import AIKit
 
-/// The API key must not reach a cache key, an error, a description or a dump. Flutter put the
-/// key in its cache key; this app does not. The key below is made up and distinctive so a leak
-/// is easy to see. These tests look at every place the key could surface.
 @Suite(.timeLimit(.minutes(1))) struct AIKeySecrecyTests {
     private let marker = fakeKey
-    /// An answer every task keeps (examples drops answers with no pair).
     private let pair = "Source: 我爱神。\nEnglish: I love God."
 
     private func everyRepresentation(of value: Any) -> [String] {
@@ -32,13 +28,10 @@ import SettingsKit
             #expect(cached.count == AITask.allCases.count, "\(provider)")
             assertNoMarker(cached.map(\.value), "cache key")
             assertNoMarker(cached.flatMap(everyRepresentation), "cache key representation")
-            // The key was sent, so the test is not vacuous.
             #expect(transport.requests.allSatisfy { $0.authorization == "Bearer \(marker)" })
         }
     }
 
-    /// Two different keys for the same request share one cached answer: the deliberate
-    /// difference from Flutter, whose key included the API key.
     @Test func changingTheKeyDoesNotInvalidateTheCache() async throws {
         let transport = FakeTransport(reply: deepSeekReply("ok"))
         let keys = TestKeys(deepSeek: "first-key")
@@ -78,7 +71,6 @@ import SettingsKit
         let request = try AICloud.request(provider: .openAi, model: "gpt-5.4-mini", key: marker, prompt: "VERSE-TEXT-神", maxTokens: 220)
         assertNoMarker(everyRepresentation(of: request), "request")
         for text in everyRepresentation(of: request) { #expect(!text.contains("VERSE-TEXT")) }
-        // The key is in the one place it has to be.
         #expect(request.urlRequest.value(forHTTPHeaderField: "Authorization") == "Bearer \(marker)")
         #expect(!request.body.contains(Data(marker.utf8)))
     }

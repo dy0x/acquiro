@@ -5,8 +5,6 @@ import LibraryKit
 import SettingsKit
 @testable import SearchKit
 
-/// Stands in for `Task.sleep`: each sleep waits until the test wakes it, and a cancelled
-/// sleep throws at once, as `Task.sleep` does.
 private final class ManualSleeper: Sendable {
     private struct Pending { let id: Int; let duration: Duration; let continuation: CheckedContinuation<Void, any Error> }
     private struct State { var pending: [Pending] = []; var cancelled: Set<Int> = []; var next = 0 }
@@ -37,7 +35,6 @@ private final class ManualSleeper: Sendable {
         }
     }
 
-    /// Waits for one sleep to start, checks its length and wakes it.
     func wake(expecting duration: Duration, sourceLocation: SourceLocation = #_sourceLocation) async {
         await until(sourceLocation: sourceLocation) { !self.pending.isEmpty }
         let next = state.withLock { $0.pending.isEmpty ? nil : $0.pending.removeFirst() }
@@ -46,7 +43,6 @@ private final class ManualSleeper: Sendable {
     }
 }
 
-/// Stands in for the background search: each search waits until the test releases it.
 private final class SearchGate: Sendable {
     private let waiting = Mutex<[String: CheckedContinuation<Void, Never>]>([:])
 
@@ -66,7 +62,6 @@ private final class UnreadableStore: CodableStore {
     func save(_ value: SearchHistory) throws { saves += 1 }
 }
 
-/// Polls until `condition` holds; the session's work hops threads, so a yield is not enough.
 private func until(sourceLocation: SourceLocation = #_sourceLocation, _ condition: @escaping @Sendable () async -> Bool) async {
     for _ in 0..<2000 {
         if await condition() { return }
@@ -87,7 +82,6 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     session.edit("g")
     session.edit("go")
     session.edit("God")
-    // The first two waits were cancelled; only the last one is left.
     await until { await MainActor.run { sleeper.pending.count == 1 } }
     await sleeper.wake(expecting: SearchSession.debounce)
     await until { await MainActor.run { session.results != nil } }
@@ -102,7 +96,6 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     let (session, sleeper) = await readySession()
     session.edit("God")
     await sleeper.wake(expecting: SearchSession.debounce)
-    // No suspension between the wake and the edit, so the first task resumes cancelled.
     session.edit("light")
     await until { await MainActor.run { sleeper.pending.count == 1 } }
     #expect(session.results == nil)
@@ -155,7 +148,6 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
 @MainActor @Test func submittingOrOpeningAResultRecordsAtOnceOnTopOfWhatTheStoreHoldsNow() async throws {
     let store = InMemorySearchHistoryStore()
     let (session, _) = await readySession(store: store)
-    // Written by someone else after the session last read the store.
     try store.save(SearchHistory(["光"]))
     session.edit("love")
     session.submit()
@@ -213,7 +205,6 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     await session.prepare { bundledKJVIndex }
     await until { await MainActor.run { session.results?.isEmpty == false } }
     #expect(session.results?.results.allSatisfy { $0.english?.version == .kjv } == true)
-    // No dwell wait follows the re-run, so the query does not join the history again.
     await session.work?.value
     #expect(sleeper.pending.isEmpty)
     #expect(session.history.isEmpty)
@@ -223,7 +214,6 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     let (session, _) = await readySession()
     let started = Mutex(false)
     let release = DispatchSemaphore(value: 0)
-    // The BSB build starts first and is held; the KJV build starts after it and finishes first.
     let older = Task { await session.prepare { started.withLock { $0 = true }; release.wait(); return bundledIndex } }
     await until { started.withLock { $0 } }
     await session.prepare { bundledKJVIndex }

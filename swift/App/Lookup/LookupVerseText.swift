@@ -5,19 +5,13 @@ import SettingsKit
 import SwiftUI
 
 extension EnvironmentValues {
-    /// The chapter the reader is showing, so a selected word can step through its chapter.
     @Entry var lookupChapter: Chapter?
 }
 
-/// A verse's Chinese text with tap-to-lookup, hold-to-peek, pinyin and tone colours. The
-/// verse is segmented once, off the main actor, when the row appears; until then it draws
-/// plain. Tapping a word opens the sheet; holding one shows `WordPeekCard` until the finger
-/// lifts, and the mark follows the held word instead of the sheet's.
 struct LookupVerseText: View {
     let verse: Verse
     let pointSize: CGFloat
     let lineHeight: CGFloat
-    /// A tap that lands on no word while no definition is open (the row reveals its English).
     let plainTap: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.lookupChapter) private var chapter
@@ -50,8 +44,6 @@ struct LookupVerseText: View {
             })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
-            // Lifting a held finger is not a tap. The flag holds until the next touch-down,
-            // because this can run before the long press's own end action (see `PeekHold`).
             guard !lookup.holdConsumesTap else { return }
             if !lookup.tap(tap.location, in: probe.view, verse: verse, chapter: chapter, segmented: segmented) {
                 plainTap()

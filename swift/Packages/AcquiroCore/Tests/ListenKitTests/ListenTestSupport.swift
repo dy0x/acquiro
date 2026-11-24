@@ -2,12 +2,6 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// A suspension point a test opens by hand.
-///
-/// - `honoursCancellation`: cancelling the waiting task releases it with `CancellationError`, as
-///   a call that looks at task cancellation does. A permission prompt or a model download may not.
-/// - `abortedByCancel`: `abort()`, which the fake engine calls from `cancel()`, releases it.
-///   Neither flag set makes a call that nothing but `open()` ends, an engine that is stuck.
 final class Gate: @unchecked Sendable {
     private let lock = NSLock()
     private let honoursCancellation: Bool
@@ -54,7 +48,6 @@ final class Gate: @unchecked Sendable {
         for continuation in pending.values { continuation.resume() }
     }
 
-    /// What the engine's `cancel()` does to a call in flight.
     func abort() {
         guard abortedByCancel else { return }
         lock.lock()
@@ -72,7 +65,6 @@ final class Gate: @unchecked Sendable {
     }
 }
 
-/// A clock that moves only when a test says so.
 final class TestClock: Clock, @unchecked Sendable {
     struct Instant: InstantProtocol {
         var offset: Duration
@@ -121,17 +113,6 @@ final class TestClock: Clock, @unchecked Sendable {
     }
 }
 
-/// A scriptable `SpeechEngine`. Everything it is asked is recorded in `calls`; what it does is set
-/// by the test, also while a session runs, and events are pushed with `emit`. Every field a test can
-/// change sits behind one lock, because the session calls in from other tasks.
-///
-/// `stop()` delivers `eventsOnStop` and finishes its stream, as a finalizing engine does, unless
-/// `stopGate` holds it. `cancel()` aborts the gates that allow it and, unless `cancelFinishesStream`
-/// is off (an engine slow to honour it), finishes every stream: the contract the session relies on.
-/// `overlapped` is set if `prepare`, `start`, `pause`, `resume` or `stop` is ever called while another
-/// of them is in flight, across sessions too, which the session promises never to do. A gate that is
-/// neither honoured on cancellation nor aborted by `cancel()` makes a call that returns only when
-/// the test lets it, which is how a call that unwinds after `cancel()` is simulated.
 final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     private struct State {
         var calls: [String] = []
@@ -186,7 +167,6 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
 
     private func record(_ call: String) { lock.withLock { state.calls.append(call) } }
 
-    /// Brackets pause, resume and stop so a second one starting while one is in flight is noticed.
     private func exclusive<T>(_ call: String, _ body: () async throws -> T) async rethrows -> T {
         lock.withLock {
             state.calls.append(call)
@@ -233,7 +213,6 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     }
 
     func stop() async throws {
-        // The stream of the session being stopped, whatever starts after.
         let mine = lock.withLock { state.continuations.last }
         try await exclusive("stop") {
             try await stopGate?.wait()
@@ -250,7 +229,6 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
         if cancelFinishesStream { lock.withLock { state.continuations }.forEach { $0.finish() } }
     }
 
-    /// Pushes an event into a stream: the newest, or the one that `start` returned `stream`th.
     func emit(_ event: SpeechEvent, stream: Int? = nil) {
         let continuation = lock.withLock { stream.map { state.continuations[$0] } ?? state.continuations.last }
         _ = continuation?.yield(event)
@@ -259,9 +237,6 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     func finishStream() { lock.withLock { state.continuations.last }?.finish() }
 }
 
-/// An in-memory store that can be told to fail, to hold every save at the gate, or to park each
-/// save on a gate of its own so a test decides the order they finish in. Its fields sit behind one
-/// lock.
 final class FakeStore: TranscriptStoring, @unchecked Sendable {
     struct Failure: Error, LocalizedError {
         var errorDescription: String? { "The disk is full." }
@@ -279,12 +254,10 @@ final class FakeStore: TranscriptStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var state = State()
 
-    /// Every save fails until this is turned off.
     var failSaves: Bool {
         get { lock.withLock { state.failingSaves == .max } }
         set { lock.withLock { state.failingSaves = newValue ? .max : 0 } }
     }
-    /// The next `count` saves fail, then saves work again.
     func failNextSaves(_ count: Int) { lock.withLock { state.failingSaves = count } }
     var saveGate: Gate? {
         get { lock.withLock { state.saveGate } }
@@ -295,7 +268,6 @@ final class FakeStore: TranscriptStoring, @unchecked Sendable {
         set { lock.withLock { state.parkSaves = newValue } }
     }
     var parkedCount: Int { lock.withLock { state.parked.count } }
-    /// Lets the most recently parked save go on. False if none is parked.
     @discardableResult func releaseNewestParked() -> Bool {
         guard let gate = lock.withLock({ state.parked.popLast() }) else { return false }
         gate.open()
@@ -340,8 +312,6 @@ enum Fixed {
     static let endedAt = Date(timeIntervalSince1970: 1_790_000_900)
 }
 
-/// What every session test builds: a session over a fake engine, a fake store and a clock that
-/// does not move, with a fixed id and times.
 @MainActor
 struct Rig {
     static var sessionID: UUID { Fixed.sessionID }
@@ -353,7 +323,6 @@ struct Rig {
     let clock = TestClock()
     let session: ListenSession
 
-    /// `backing` replaces the fake store, for the tests that need the real one.
     init(engine configure: (FakeSpeechEngine) -> Void = { _ in }, store configureStore: (FakeStore) -> Void = { _ in },
          backing: (any TranscriptStoring)? = nil) {
         configure(engine)
@@ -363,7 +332,6 @@ struct Rig {
                                 now: { ticks.next() }, makeID: { Fixed.sessionID }, makeTitle: { _ in "Lecture" })
     }
 
-    /// Starts and waits until recording. The first `now()` is the start, the next the end.
     func startRecording() async throws {
         try await session.start(locale: .defaultMandarin)
         #expect(session.snapshot.status == .recording)
@@ -373,7 +341,6 @@ struct Rig {
         engine.emit(.result(SpeechResult(text: text, startMs: start, endMs: end, isFinal: isFinal)!))
     }
 
-    /// Waits for the session to publish something that satisfies `condition`.
     func wait(_ comment: Comment = "", sourceLocation: SourceLocation = #_sourceLocation,
               until condition: (ListenSnapshot) -> Bool) async {
         for _ in 0..<3000 {
@@ -398,7 +365,6 @@ struct Rig {
     var texts: [String] { session.snapshot.session?.segments.map(\.text) ?? [] }
 }
 
-/// The session's first `now()` is its start, every later one an end.
 final class Ticks: @unchecked Sendable {
     private let lock = NSLock()
     private var used = false

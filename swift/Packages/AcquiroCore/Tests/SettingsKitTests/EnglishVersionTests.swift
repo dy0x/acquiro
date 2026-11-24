@@ -24,7 +24,6 @@ private func versions(_ names: String...) -> StoredValue { .array(names.map { .s
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         try EnglishVersionEditor(store: UserDefaultsExtendedSettingsStore(key: "extended", defaults: defaults)).choose(.bsb)
-        // A new store over the same defaults, as at the next launch.
         let reopened = UserDefaultsExtendedSettingsStore(key: "extended", defaults: defaults)
         #expect(try EnglishVersionEditor(store: reopened).current() == .bsb)
         #expect(try reopened.load()?.source["englishBibleVersions"] == versions("bsb"))
@@ -34,7 +33,6 @@ private func versions(_ names: String...) -> StoredValue { .array(names.map { .s
         let store = InMemoryExtendedSettingsStore(settings(["aiProvider": .string("openAi")]))
         let editor = EnglishVersionEditor(store: store)
         #expect(try editor.current() == .kjv)
-        // Something else writes after the editor last read; the choice must not undo it.
         try store.save(try #require(try store.load()).updating(["blurTranslation": .bool(true)]))
         try editor.choose(.bsb)
         let saved = try #require(try store.load())
@@ -61,12 +59,10 @@ private func versions(_ names: String...) -> StoredValue { .array(names.map { .s
         #expect(throws: EnglishVersionEditor.Failure.notReadable) { try EnglishVersionEditor(store: store).choose(.asv) }
     }
 
-    /// Flutter shows every selected version, first one first; this app shows one.
     @Test func theReaderShowsTheFirstSelectedVersionThisAppCanShow() {
         #expect(settings(["englishBibleVersions": versions("bsb", "kjv")]).readerEnglish == .bsb)
         #expect(settings(["englishBibleVersions": versions("asv", "bsb")]).readerEnglish == .bsb)
         #expect(settings(["englishBibleVersions": versions("asv")]).readerEnglish == .kjv)
-        // The old single-version key, imported from older Flutter builds: 4 is the BSB.
         #expect(settings(["englishBibleVersion": .signedInteger(4)]).readerEnglish == .bsb)
     }
 
@@ -81,8 +77,6 @@ private func versions(_ names: String...) -> StoredValue { .array(names.map { .s
         #expect(EnglishVersion.bsb.missingVerseText(underEveryVerse: false) == "Verse unavailable.")
     }
 }
-
-// MARK: - Fallback for verses a version leaves out (slice 44)
 
 private var assets: URL {
     var root = URL(fileURLWithPath: #filePath)
@@ -124,7 +118,6 @@ private func line(_ english: EnglishBibles, _ book: BookID, _ chapter: Int, _ ve
         let own = try line(english, .john, 3, 16)
         #expect(own?.isFallback == false)
         #expect(EnglishVersion.bsb.tag(for: own, underEveryVerse: true) == "BSB")
-        // A tapped-open verse carries no tag, as in Flutter.
         #expect(EnglishVersion.bsb.tag(for: own, underEveryVerse: false) == nil)
         let reference = try #require(bsbText.verseReference(book: .john, chapter: 3, number: 16))
         #expect(EnglishVersion.bsb.lineText(own, underEveryVerse: true) == bsbText.verse(reference)?.text)

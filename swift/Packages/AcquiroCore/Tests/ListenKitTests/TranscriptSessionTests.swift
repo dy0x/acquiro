@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// The fixtures are the bytes the Flutter app's native plugin wrote: its `Codable` structs,
-/// copied from `ios/Runner/TranscriptionPlugin.swift`, encoded with a default `JSONEncoder`.
 @Suite struct TranscriptSessionTests {
     private func fixture(_ name: String) throws -> Data {
         try Data(contentsOf: #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures")))

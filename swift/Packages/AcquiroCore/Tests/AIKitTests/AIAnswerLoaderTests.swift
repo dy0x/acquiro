@@ -4,17 +4,12 @@ import Testing
 @testable import AIKit
 import SettingsKit
 
-// The definition sheet's AI section without the sheet: which request's answer shows, what each
-// tool's answer becomes, and the text for anything in the way. Fakes only: no network, no key,
-// no model.
-
 private func request(_ word: String, _ task: AITask = .explain, provider: AIProvider = .deepSeek) -> AIRequest {
     AIRequest(task: task,
               selection: AISelection(selectedText: word, reading: "", glosses: [], verseContext: "\(word)。"),
               configuration: provider == .deepSeek ? deepSeekConfig : AIConfiguration(provider: provider))
 }
 
-/// A model the test answers by hand, one request at a time.
 private final class ScriptedModel: Sendable {
     private let gates = Mutex<[String: Gate]>([:])
     private let replies = Mutex<[String: Result<String, AIError>]>([:])
@@ -31,7 +26,6 @@ private final class ScriptedModel: Sendable {
         }
     }
 
-    /// Lets the waiting request for `word` and `task` finish with `reply`.
     func answer(_ word: String, _ task: AITask = .explain, with reply: Result<String, AIError>) async {
         let key = "\(word)|\(task.rawValue)"
         replies.withLock { $0[key] = reply }
@@ -63,13 +57,10 @@ private final class ScriptedModel: Sendable {
         ])))
     }
 
-    /// Stepping to the next word while the first still loads: the first word's late answer
-    /// never shows, under either word.
     @Test func aNewerRequestWinsOverALateAnswerToAnOlderOne() async {
         let model = ScriptedModel()
         let loader = AIAnswerLoader { try await model.perform($0) }
         let first = request("神"), second = request("天")
-        // Not cancelled, as when SwiftUI starts the new task before the old one is torn down.
         let old = Task { await loader.run(first, attempt: UUID()) }
         await model.calls.wait(for: 1)
         let new = Task { await loader.run(second, attempt: UUID()) }
@@ -82,7 +73,6 @@ private final class ScriptedModel: Sendable {
         #expect(loader.phase(for: first) == .loading)
     }
 
-    /// Another tool for the same word is another request.
     @Test func changingToolNeverShowsThePreviousToolsAnswer() async {
         let model = ScriptedModel()
         let loader = AIAnswerLoader { try await model.perform($0) }
@@ -97,8 +87,6 @@ private final class ScriptedModel: Sendable {
         #expect(loader.phase(for: translate) == .answered(.sections([LabeledSection(label: "Word", text: "God")])))
     }
 
-    /// Closing the sheet or leaving the section cancels the task: the request stops, and
-    /// the cancellation is not shown as a failure.
     @Test func cancellingTheTaskStopsTheRequestAndShowsNoFailure() async {
         let model = ScriptedModel()
         let loader = AIAnswerLoader { try await model.perform($0) }
@@ -110,7 +98,6 @@ private final class ScriptedModel: Sendable {
         #expect(loader.phase(for: a) == .loading)
     }
 
-    /// A model that ignores cancellation and answers anyway: the answer is dropped.
     @Test func anAnswerThatLandsAfterCancellationIsDropped() async {
         let gate = DeafGate()
         let calls = Counter()
@@ -128,8 +115,6 @@ private final class ScriptedModel: Sendable {
         #expect(loader.phase(for: a) == .loading)
     }
 
-    /// The same attempt run again, as when SwiftUI restarts the section's task, shows the
-    /// answer it has and asks nothing.
     @Test func runningTheSameAttemptAgainDoesNotAskAgain() async {
         let transport = FakeTransport(reply: deepSeekReply("Meaning: God"))
         let loader = AIAnswerLoader(service: makeService(transport: transport))
@@ -139,8 +124,6 @@ private final class ScriptedModel: Sendable {
         #expect(loader.phase(for: a) == .answered(.sections([LabeledSection(label: "Meaning", text: "God")])))
     }
 
-    /// Failures are not cached, so a restarted task must not resend: a 401 stays one request
-    /// until Retry makes a new attempt.
     @Test func aFailureIsNotResentUntilANewAttempt() async {
         let transport = FakeTransport(reply: Reply(status: 401, "{}"))
         let loader = AIAnswerLoader(service: makeService(transport: transport))
@@ -152,7 +135,6 @@ private final class ScriptedModel: Sendable {
         #expect(transport.callCount == 2)
     }
 
-    /// Two runs of one attempt while the first still loads share one network request.
     @Test func aSecondRunWhileLoadingSharesTheRequest() async {
         let gate = Gate()
         let transport = FakeTransport { _ in
@@ -173,7 +155,6 @@ private final class ScriptedModel: Sendable {
         #expect(loader.phase(for: a) == .answered(.plain([InlineSegment("heaven", style: .plain)])))
     }
 
-    /// Retry runs the same request again and asks the model again.
     @Test func retryAfterAFailureAsksAgain() async {
         let attempts = Mutex(0)
         let loader = AIAnswerLoader { _ in
@@ -202,8 +183,6 @@ private final class ScriptedModel: Sendable {
         }
     }
 
-    /// End to end through `AIService` with a fake transport: stepping words while the first
-    /// loads cancels its network request, and the second word gets its own answer.
     @Test func steppingWordsThroughTheServiceCancelsTheFirstRequest() async {
         let gate = Gate()
         let transport = FakeTransport { seen in
@@ -224,19 +203,15 @@ private final class ScriptedModel: Sendable {
     }
 }
 
-// MARK: Answers per tool
-
 @Test func explainAndTranslateBecomeCardsWithTheirOwnLabels() {
     #expect(AIAnswerContent(task: .explain, text: "Meaning: **God**\nContext: subject", selectedWord: "神") == .sections([
         LabeledSection(label: "Meaning", text: "**God**"), LabeledSection(label: "Context", text: "subject"),
     ]))
-    // Translate's labels are its own: an Explain label is not one of them.
     #expect(AIAnswerContent(task: .translate, text: "Word: God\nVerse: In the beginning\nMeaning: x", selectedWord: "神") == .sections([
         LabeledSection(label: "Word", text: "God"), LabeledSection(label: "Verse", text: "In the beginning\nMeaning: x"),
     ]))
 }
 
-/// Flutter shows an answer its parser cannot split as it came, with bold kept.
 @Test func anAnswerWithNoLabelsShowsAsTextWithBold() {
     let expected = AIAnswerContent.plain([InlineSegment("It means ", style: .plain), InlineSegment("God", style: .bold)])
     for task in [AITask.explain, .translate, .breakdown] {
@@ -251,7 +226,6 @@ private final class ScriptedModel: Sendable {
         return
     }
     #expect(pairs.count == 3)
-    // The bare word repeated back is not an example.
     #expect(AIAnswerContent(task: .examples, text: "Source: 神\nEnglish: God", selectedWord: "神") == .noExamples)
     #expect(AIAnswerContent(task: .examples, text: "Sorry.", selectedWord: "神") == .noExamples)
 }
@@ -261,14 +235,11 @@ private final class ScriptedModel: Sendable {
     #expect(content == .breakdown([SentenceBreakdownItem(segment: "起初", meaning: "In the beginning", explanation: "Time phrase.")]))
 }
 
-// MARK: Problems
-
 private let everyError: [AIError] = [
     .selectionTooLong, .missingKey(.openAi), .missingKey(.deepSeek), .keyUnreadable, .missingModel, .unauthorized,
     .rateLimited, .unavailable, .requestFailed, .invalidResponse, .responseLimit, .emptyResponse, .timeout, .connection, .failed,
 ]
 
-/// The sheet offers the way to More → AI API exactly when the message sends the reader there.
 @Test func theSettingsButtonAppearsExactlyWhenTheMessageNamesMoreAIAPI() {
     for error in everyError {
         let problem = AIProblem(error: error)
@@ -277,7 +248,6 @@ private let everyError: [AIError] = [
     }
 }
 
-/// Every failure has Flutter's Retry; a refused Keychain read is read again first.
 @Test func everyFailureCanBeRetriedAndAnUnreadableKeyIsReadAgainFirst() {
     for error in everyError {
         #expect(AIProblem(error: error).recovery == (error == .keyUnreadable ? .reloadKeys : .retryRequest), "\(error)")
@@ -299,8 +269,6 @@ private let everyError: [AIError] = [
     }
 }
 
-/// What the sheet sees for every combination of the switch, the provider, the key and the
-/// model: AI is offered whenever the switch is on, and only `ready` asks the model.
 @Test func onlyAReadyCombinationAsksTheModel() {
     for premium in [false, true] {
         for provider in AIProvider.allCases {

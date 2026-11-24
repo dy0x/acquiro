@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Up to 20 recent searches as chips, newest first, eight at a time until expanded, as in
-/// Flutter. Tap one to search again; hold it to remove it. With none yet, a short prompt.
 struct RecentSearches: View {
     private static let collapsedCount = 8
 
@@ -43,7 +41,6 @@ struct RecentSearches: View {
                             expandButton
                         }
                     }
-                    // Chips carry their own touch padding; pull the row back to the text's edge.
                     .padding(.horizontal, -4)
                 }
                 .padding(.horizontal, 20)
@@ -92,7 +89,6 @@ private struct HistoryChip: View {
                 .padding(.vertical, 6)
                 .background(colors.chipFill, in: .capsule)
                 .overlay(Capsule().strokeBorder(colors.border, lineWidth: 0.5))
-                // Reaches 44 pt tall with the text at the default size.
                 .padding(.horizontal, 4)
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
@@ -111,12 +107,9 @@ private struct HistoryChip: View {
 }
 
 private extension ReaderColors {
-    /// Flutter's `groupedFill`: the surface, or the divider tint where the surface is the page.
     var chipFill: Color { surface == background ? divider : surface }
 }
 
-/// Lays chips out in rows, wrapping at the available width. No chip is wider than
-/// `maxItemFraction` of the row, so a long query truncates instead of filling a line.
 private struct ChipFlow: Layout {
     var maxItemFraction: CGFloat
 

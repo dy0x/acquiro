@@ -7,7 +7,6 @@ private func system(_ id: String, _ language: String = "zh-CN", quality: Mandari
 }
 
 @Suite struct MandarinVoiceTests {
-    // Ported from Flutter's 'voice labels remove only repeated quality'.
     @Test(arguments: [
         ("Han (Premium) · zh-CN · Male · Premium", "Han (Premium) · zh-CN · Male"),
         ("Ting (Enhanced) · zh-CN · Enhanced", "Ting (Enhanced) · zh-CN"),
@@ -22,7 +21,6 @@ private func system(_ id: String, _ language: String = "zh-CN", quality: Mandari
         let voice = MandarinVoice(id: "x", name: "Han (Premium)", language: "zh-CN", quality: .premium, gender: .male)
         #expect(voice.label == "Han (Premium) · zh-CN · Male · Premium")
         #expect(voice.displayLabel == "Han (Premium) · zh-CN · Male")
-        // Flutter's test voice 'Male voice' has a gender and no quality.
         let plain = MandarinVoice(id: "m", name: "Male voice", language: "zh-TW", quality: .standard, gender: .male)
         #expect(plain.displayLabel == "Male voice · zh-TW · Male")
         #expect(MandarinVoice(id: "n", name: "Name", language: "zh-CN", quality: .standard).label == "Name · zh-CN")
@@ -52,7 +50,6 @@ private func system(_ id: String, _ language: String = "zh-CN", quality: Mandari
     }
 
     @Test func standardVoicesAreListedToo() {
-        // Owner decision: every Mandarin voice, not only Enhanced and Premium.
         #expect(MandarinVoices.available(from: [system("only")]).count == 1)
     }
 

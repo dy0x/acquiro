@@ -1,7 +1,5 @@
 import XCTest
 
-/// Runs against the real speech stack on a physical iPhone. Does not reset the container,
-/// delete transcripts, inject recognizer results, or change permission outside Apple's prompt.
 final class ListenUITests: XCTestCase {
     @MainActor func testRealMicrophonePauseResumeStop() throws {
         continueAfterFailure = false
@@ -29,8 +27,6 @@ final class ListenUITests: XCTestCase {
         let pause = app.buttons["listen.pauseResume"]
         XCTAssertTrue(pause.waitForExistence(timeout: 180), "Model preparation or microphone start failed: \(app.debugDescription)")
         XCTAssertEqual(pause.label, "Pause listening")
-        // A short real capture window permits an audible Mandarin sample during this test.
-        // Recognition quality is checked separately from the control assertions.
         let captureWindow = XCTestExpectation(description: "Real microphone capture window")
         captureWindow.isInverted = true
         _ = XCTWaiter.wait(for: [captureWindow], timeout: 10)
@@ -49,8 +45,6 @@ final class ListenUITests: XCTestCase {
         capture("Completed transcript")
     }
 
-    /// Issue 70: the recording bar on other tabs, recording kept while the app is in the background,
-    /// Return to transcript, and Stop from the bar.
     @MainActor func testRecordingBarAndBackground() throws {
         let app = try launchAndStartRecording()
         app.tabBars.buttons["Bible"].tap()
@@ -59,7 +53,6 @@ final class ListenUITests: XCTestCase {
         XCTAssertTrue(returnButton.label.contains("Listening"), returnButton.label)
         capture("Recording bar on Bible")
 
-        // The background audio mode keeps capture running with another app in front.
         XCUIDevice.shared.press(.home)
         wait(seconds: 20)
         app.activate()

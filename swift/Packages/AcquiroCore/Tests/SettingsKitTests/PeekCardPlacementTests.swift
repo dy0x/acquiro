@@ -2,7 +2,6 @@ import CoreGraphics
 import Testing
 import SettingsKit
 
-/// An iPhone-sized safe area: 393 by 852 with the status bar and home indicator removed.
 private let phone = CGRect(x: 0, y: 59, width: 393, height: 852 - 59 - 34)
 
 @Test func centresAboveTheFingerWhenThereIsRoom() {
@@ -43,7 +42,6 @@ private let phone = CGRect(x: 0, y: 59, width: 393, height: 852 - 59 - 34)
 }
 
 @Test func cardTallerThanEitherSideIsShortenedAboveUnlessTooLittleRoom() {
-    // 300 points tall: neither side of the finger has 220 points to spare.
     let short = CGRect(x: 0, y: 0, width: 393, height: 300)
     let high = PeekCardPlacement(touch: CGPoint(x: 196, y: 220), in: short)
     #expect(high.isAbove)
@@ -56,8 +54,6 @@ private let phone = CGRect(x: 0, y: 59, width: 393, height: 852 - 59 - 34)
 }
 
 @Test func prefersAShortenedCardAboveToOneUnderTheThumb() {
-    // A word a few lines down the page: 130 points above the finger, a full card below.
-    // The hand comes from below, so the card goes above, shortened, clear of the thumb.
     let placement = PeekCardPlacement(touch: CGPoint(x: 196, y: 59 + 8 + 16 + 130), in: phone)
     #expect(placement.isAbove)
     #expect(placement.frame.height == 130)

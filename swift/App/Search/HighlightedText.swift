@@ -1,8 +1,6 @@
 import SwiftUI
 
 extension AttributedString {
-    /// `text` with a background behind each range. Ranges are UTF-16 offsets in order, as
-    /// `SearchHit.ranges` and `SearchMatchScope` give them; they never split a surrogate pair.
     init(_ text: String, highlighting ranges: [Range<Int>], with color: Color, matchFont: Font? = nil) {
         guard !ranges.isEmpty else { self.init(text); return }
         let length = text.utf16.count

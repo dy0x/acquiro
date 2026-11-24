@@ -1,7 +1,6 @@
 import BibleKit
 import SwiftUI
 
-/// A book's chapters as tiles, as in the Flutter chapter grid.
 struct ChapterGridView: View {
     let book: BookID
     let library: Library
@@ -19,7 +18,6 @@ struct ChapterGridView: View {
     }
 }
 
-/// A chapter's verses as tiles; choosing one opens the reader at that verse.
 struct VerseGridView: View {
     let chapter: ChapterReference
     let library: Library
@@ -65,7 +63,6 @@ private struct NumberGrid<Cell: View>: View {
 private struct NumberTile: View {
     let number: Int
     @Environment(\.readerColors) private var colors
-    /// Matches the grid's column minimum, so tiles are at least square and fit "176".
     @ScaledMetric(relativeTo: .body) private var height = 54.0
 
     var body: some View {

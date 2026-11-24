@@ -5,10 +5,6 @@ import DictionaryKit
 import SwiftUI
 import UIKit
 
-/// The Characters section: for each Han character of the selected word, its parts as
-/// chips with the dictionary radical marked, then Flutter's notes. A chip opens the part's
-/// standalone dictionary entry with Flutter's caution. Wording and decisions come from
-/// `ComponentsKit`; this view only draws them.
 struct CharactersSection: View {
     let selection: WordSelection
     let lookup: LookupModel
@@ -16,8 +12,6 @@ struct CharactersSection: View {
     @Environment(\.readerTypeface) private var typeface
     @ScaledMetric(relativeTo: .title) private var characterSize = 28.0
     @ScaledMetric(relativeTo: .body) private var chipSize = 18.0
-    /// Each character's "reading · meaning" line, keyed by the word it was looked up for,
-    /// so a lookup that lands after the reader moved on is never shown.
     @State private var summaries: (word: String, lines: [Unicode.Scalar: String])?
     @State private var alert: ComponentAlert?
 
@@ -46,7 +40,6 @@ struct CharactersSection: View {
             }
         }
         .task(id: selection.text) {
-            // Flutter only reads the components file for a selection with Han in it.
             if CharactersContent.needsComponents(selection: selection.text) { lookup.loadComponentsIfNeeded() }
             await loadSummaries(for: selection.text)
         }
@@ -60,7 +53,6 @@ struct CharactersSection: View {
 
     private func breakdownList(_ breakdowns: [CharacterBreakdown], showsSummaries: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            // The word's first meaning, as Flutter leads the section with it.
             if let entry = selection.entry,
                let first = WordDefinition(entry: entry, selectedText: selection.text, inBible: selection.inBible).glosses.first {
                 muted(first).lineLimit(2)
@@ -102,8 +94,6 @@ struct CharactersSection: View {
     @ViewBuilder private func chip(_ chip: CharacterBreakdown.Chip, font: CTFont) -> some View {
         switch chip.part {
         case .unknown:
-            // The same chip as a known part, in the muted colour, so the row is even. It has no
-            // entry to open: a tap only says why it is empty.
             Button {
                 alert = ComponentAlert(title: Part.unknownText, message: ComponentsText.unknownPartAlert)
             } label: {
@@ -140,15 +130,11 @@ struct CharactersSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: Lookups
-
     private func summary(for character: HanCharacter) -> String? {
         guard let summaries, summaries.word == selection.text else { return nil }
         return summaries.lines[character.scalar]
     }
 
-    /// Looks each character up once. Only a word of two or more Han characters shows the
-    /// lines, as in Flutter, so a single character costs nothing.
     private func loadSummaries(for word: String) async {
         let characters = HanCharacter.selected(in: word)
         guard characters.count > 1 else { return }
@@ -157,11 +143,9 @@ struct CharactersSection: View {
             if let entry = await lookup.entry(for: character.text) { lines[character.scalar] = entry.characterSummary }
             if Task.isCancelled { return }
         }
-        // Keyed by word: `summary(for:)` ignores lines for any word but the one shown.
         summaries = (word, lines)
     }
 
-    /// Looks the part up, then opens its alert, unless the reader has moved to another word.
     private func show(_ component: Unicode.Scalar, titled title: String) {
         let word = selection.text
         Task {
@@ -177,8 +161,6 @@ private struct ComponentAlert {
     let message: String
 }
 
-/// Lays chips out in rows, wrapping to the next row when one will not fit, like Flutter's
-/// `Wrap`. Each row is leading-aligned.
 private struct ChipFlow: Layout {
     var spacing: CGFloat
 
@@ -209,7 +191,6 @@ private struct ChipFlow: Layout {
         var rows: [Row] = []
         var row = Row()
         for index in subviews.indices {
-            // A chip wider than the row is shown on a row of its own, at the row's width.
             var size = subviews[index].sizeThatFits(.unspecified)
             size.width = min(size.width, width)
             if !row.indices.isEmpty, row.width + spacing + size.width > width {

@@ -1,9 +1,6 @@
 import LibraryKit
 import SwiftUI
 
-/// Saved verses: the reference and the text saved with it. Tap to read the verse on the
-/// Bible tab, swipe to remove with a short chance to undo. Verses are saved from the
-/// reader's verse menu.
 struct SavedVersesView: View {
     @Environment(AppModel.self) private var model
 
@@ -31,7 +28,6 @@ struct SavedVersesView: View {
                                 Button { model.show(location) } label: { SavedVerseCell(row: row) }
                                     .accessibilityHint("Opens the verse in the Bible tab")
                             } else {
-                                // Not in this Bible: nothing to open, but it can still be removed.
                                 SavedVerseCell(row: row)
                             }
                         }
@@ -57,7 +53,6 @@ struct SavedVersesView: View {
         .animation(.default, value: saved.undo)
         .navigationTitle("Saved Verses")
         .toolbarTitleDisplayMode(.inline)
-        // The undo is for the removal just made; it does not wait for a later visit.
         .onDisappear { if let undo = saved.undo { saved.expire(undo) } }
     }
 }
@@ -90,8 +85,6 @@ private struct SavedVerseCell: View {
     }
 }
 
-/// "Verse removed" with Undo, above the tab bar for a few seconds. A custom surface
-/// because SwiftUI has no stock snackbar; it uses system glass, as the tab bar does.
 private struct UndoBar: View {
     let token: SavedVersesModel.UndoToken
     @Environment(AppModel.self) private var model
@@ -112,7 +105,6 @@ private struct UndoBar: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .task(id: token.id) {
             AccessibilityNotification.Announcement("Verse removed").post()
-            // A new removal cancels this wait and starts its own; a cancelled wait expires nothing.
             do { try await Task.sleep(for: .seconds(6)) } catch { return }
             withAnimation { model.savedVerses.expire(token) }
         }

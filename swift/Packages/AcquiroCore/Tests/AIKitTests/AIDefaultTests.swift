@@ -4,12 +4,7 @@ import Testing
 @testable import AIKit
 import SettingsKit
 
-/// "AI Powered features" is on by default with the on-device model, when that model can be
-/// used and the reader never chose. The default is worked out when the settings are read and
-/// never saved: only what the reader changes is written, and an unreadable store is never
-/// written. No key, no Keychain write and no network request is involved.
 @MainActor @Suite struct AIDefaultTests {
-    /// A store that counts saves, and can refuse to be read.
     @MainActor final class CountingStore: CodableStore {
         var value: ExtendedSettings?
         var saves = 0
@@ -36,15 +31,12 @@ import SettingsKit
         CountingStore(ExtendedSettings(values: values))
     }
 
-    // MARK: When it is on
-
     @Test func aFreshInstallWithAUsableOnDeviceModelHasAIOnWithAppleAndWritesNothing() {
         let store = CountingStore()
         let screen = model(store)
         #expect(screen.settings.premiumEnabled)
         #expect(screen.settings.provider == .apple)
         #expect(screen.readiness == .ready(AIConfiguration(provider: .apple, model: "")))
-        // Launching, reading and reloading save nothing, and the Keychain is not touched.
         screen.reload()
         screen.refreshOnDevice()
         #expect(store.saves == 0)
@@ -66,8 +58,6 @@ import SettingsKit
         }
     }
 
-    /// Apple Intelligence off in Settings: AI is on so the section shows the hint that guides the
-    /// reader, and nothing runs.
     @Test func withAppleIntelligenceTurnedOffTheSectionShowsTheHint() {
         let screen = model(CountingStore(), onDevice: .appleIntelligenceNotEnabled)
         #expect(screen.readiness == .unavailable(.appleIntelligenceNotEnabled))
@@ -79,8 +69,6 @@ import SettingsKit
         #expect(screen.readiness == .switchedOff)
     }
 
-    /// The default follows the model: turning Apple Intelligence on while the app runs turns
-    /// the default on at the next check, and still nothing is saved.
     @Test func theDefaultIsReadAgainWhenTheModelsAvailabilityChanges() {
         let store = CountingStore()
         var availability = AppleIntelligenceAvailability.deviceNotEligible
@@ -92,8 +80,6 @@ import SettingsKit
         #expect(screen.settings.premiumEnabled)
         #expect(store.saves == 0)
     }
-
-    // MARK: A saved choice always wins
 
     @Test func aSavedOffStaysOff() {
         let store = saved(["premiumEnabled": .bool(false)])
@@ -108,8 +94,6 @@ import SettingsKit
         #expect(screen.settings.premiumEnabled)
     }
 
-    /// A value of the wrong type is still something the store holds: the default does not
-    /// replace it.
     @Test func aSavedValueOfTheWrongTypeIsNotReplacedByTheDefault() {
         let screen = model(saved(["premiumEnabled": .string("yes")]))
         #expect(!screen.settings.premiumEnabled)
@@ -126,14 +110,12 @@ import SettingsKit
         }
     }
 
-    /// A saved cloud provider with the switch saved on is as the reader left it.
     @Test func aSavedCloudProviderWithTheSwitchOnStaysAsSaved() {
         let screen = model(saved(["aiProvider": .string("openAi"), "premiumEnabled": .bool(true)]))
         #expect(screen.settings.premiumEnabled && screen.settings.provider == .openAi)
         #expect(screen.readiness == .needsKey(.openAi))
     }
 
-    /// Values the old app saved are kept, each as it was: a switch it saved off is off.
     @Test func settingsImportedFromFlutterKeepTheirValues() {
         let off = saved(["premiumEnabled": .bool(false), "aiProvider": .string("apple")])
         #expect(!model(off).settings.premiumEnabled)
@@ -142,8 +124,6 @@ import SettingsKit
         #expect(screen.settings == AISettings(provider: .deepSeek, openAiModel: "gpt-5.4-mini", deepSeekModel: "deepseek-v4-pro", premiumEnabled: true))
         #expect(cloud.saves == 0)
     }
-
-    // MARK: Nothing is written without the reader
 
     @Test func anUnreadableStoreIsNeverWrittenAndNeverTurnsAIOn() {
         let store = saved(["premiumEnabled": .bool(false)])
@@ -178,23 +158,19 @@ import SettingsKit
         let screen = model(store)
         screen.setPremiumEnabled(true)
         #expect(store.value?.source == ["premiumEnabled": .bool(true)])
-        // Now it is the reader's, whatever the model's state: it stays on without the model.
         #expect(model(store, onDevice: .deviceNotEligible).settings.premiumEnabled)
     }
 
-    /// The switch the reader sees on must not turn itself off by choosing a cloud provider.
     @Test func choosingACloudProviderKeepsTheSwitchTheReaderSawOn() {
         let store = CountingStore()
         let screen = model(store)
         screen.chooseProvider(.openAi)
         #expect(store.value?.source == ["premiumEnabled": .bool(true), "aiProvider": .string("openAi")])
         #expect(screen.settings.premiumEnabled && screen.settings.provider == .openAi)
-        // No key was saved or read for it: choosing a provider never sends anything.
         #expect(screen.readiness == .needsKey(.openAi))
         #expect(keychain.mutations.isEmpty)
     }
 
-    /// With the switch saved off, choosing a provider writes the provider alone.
     @Test func choosingAProviderWithTheSwitchSavedOffWritesOnlyTheProvider() {
         let store = saved(["premiumEnabled": .bool(false)])
         let screen = model(store)
@@ -212,10 +188,6 @@ import SettingsKit
         #expect(store.saves == 1)
     }
 
-    // MARK: Nothing is asked of a provider
-
-    /// On by default, asking for an answer needs the reader opening a tool; and no cloud
-    /// provider is ever the default, so there is no request without a key the reader saved.
     @Test func theDefaultNeverSelectsACloudProviderOrSavesAKey() {
         let store = CountingStore()
         let screen = model(store)

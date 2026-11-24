@@ -20,11 +20,9 @@ private func unpaired(with english: Bible) -> [String] {
     }
 }
 
-/// The reader lists the Chinese verses and pairs each with the English verse of the same number.
 @Test func everyChineseVerseHasAKJVVerse() throws {
     let kjv = try Bible(contentsOf: assets.appendingPathComponent("kjv.txt"), version: .kjv, parser: KJVParser())
     #expect(unpaired(with: kjv).isEmpty)
-    // The CUV folds 1 Chronicles 16:13 into 16:12; the reader shows no row for the KJV's 16:13.
     let chapter = try #require(cuv.chapterReference(book: .book1Chr, number: 16))
     let rows = try #require(cuv.chapter(chapter)).paired(with: kjv.chapter(chapter))
     #expect(!rows.contains { $0.verse.reference.number == 13 })

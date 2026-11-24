@@ -4,9 +4,6 @@ import Synchronization
 import Testing
 @testable import ImageSearchKit
 
-// Flutter's `_ImagesContentState._searchWithPlanning`: plan, fall back, search, and what the
-// section says for each outcome.
-
 private struct FakePlanner: ImageQueryPlanning {
     let answer: @Sendable () async throws -> String?
     func plan(for selection: AISelection) async throws -> String? { try await answer() }
@@ -45,7 +42,6 @@ private func lookup(
     #expect(log.queries.withLock { $0 } == [ImageSearchQuery("grazing sheep", kind: .planned)])
 }
 
-/// A model that says the meaning has no picture is trusted: no fallback search.
 @Test func aDeclinedPlanShowsNoPictureWithoutSearching() async throws {
     let log = SearchLog()
     let outcome = try await lookup(planner: { nil }, log: log).run(word(["sheep"]))
@@ -71,7 +67,6 @@ private func lookup(
     #expect(log.queries.withLock { $0 }.isEmpty)
 }
 
-/// Flutter gives the planner 12 seconds, then falls back.
 @Test func aSlowPlanTimesOutIntoTheFallback() async throws {
     let waited = Mutex<Duration?>(nil)
     let outcome = try await lookup(planner: {
@@ -114,8 +109,6 @@ private func lookup(
     #expect(loader.phase(for: fast) == .done(.noPicture))
 }
 
-/// The dictionary's primary biblical sense of 神 (also 上帝) is exactly "God".
-/// A syntactically valid action from the verse must never displace that selected meaning.
 private struct UnrelatedImageGenerator: AIOnDeviceGenerating {
     func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {
         #"{"query":"hand-making"}"#
@@ -141,7 +134,6 @@ private struct SenseImageGenerator: AIOnDeviceGenerating {
     }
 }
 
-/// A proper dictionary label must not overwrite a different sense or a transcript selection.
 @Test func biblicalGodAnchoringKeepsOtherSensesDistinct() async throws {
     let cases: [(AISelection, String)] = [
         (AISelection(selectedText: "圣灵", glosses: ["holy spirit"], verseContext: "圣灵降临。"), "Holy Spirit"),
@@ -156,10 +148,6 @@ private struct SenseImageGenerator: AIOnDeviceGenerating {
     }
 }
 
-// MARK: Owner screenshots, Matthew 10:38–40 (2026-11-22)
-
-/// Replays the Apple adapter's actual outputs for a selection, recorded on the Mac with the
-/// bundled dictionary's glosses and the real verse. Each call takes the next answer.
 private final class ReplayGenerator: AIOnDeviceGenerating, Sendable {
     private let answers: Mutex<[Result<String?, AppleOnDeviceError>]>
     let prompts = Mutex<[String]>([])
@@ -189,8 +177,6 @@ private func run(_ selection: AISelection, _ answers: [Result<String?, AppleOnDe
     return (outcome, log.queries.withLock { $0 }, generator.prompts.withLock { $0 })
 }
 
-/// 失 "to lose": the model copied the prompt's own sheep example (4 of 4 live runs). A phrase
-/// that names nothing from the selected meaning is asked for again, then never searched.
 @Test func aPlanUnrelatedToTheSelectedMeaningIsNeverSearched() async throws {
     let lose = AISelection(selectedText: "失", glosses: ["to lose", "to miss", "to fail"], verseContext: matthew10v39)
     let result = try await run(lose, [.success("sheep"), .success("sheep")])
@@ -201,7 +187,6 @@ private func run(_ selection: AISelection, _ answers: [Result<String?, AppleOnDe
     #expect(result.prompts.last?.contains("lose, miss, fail") == true)
 }
 
-/// A corrected second answer that names the meaning is searched.
 @Test func anUnrelatedPlanIsAskedForAgainAndAGroundedOneSearched() async throws {
     let welcome = AISelection(selectedText: "接待", glosses: ["to receive; to entertain; to host (guests, visitors or clients)"],
                               verseContext: matthew10v40)
@@ -209,8 +194,6 @@ private func run(_ selection: AISelection, _ answers: [Result<String?, AppleOnDe
     #expect(result.searched == [ImageSearchQuery("welcoming guests", kind: .planned)])
 }
 
-/// 接待: guided generation produced the string "null" (2 of 4 live runs). A sentinel is the
-/// model declining, never a search for SQL and set theory.
 @Test(arguments: ["null", "NULL", "None", "nil", "undefined", "no image"])
 func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
     let welcome = AISelection(selectedText: "接待", glosses: ["to receive; to entertain; to host (guests, visitors or clients)"],
@@ -220,9 +203,6 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
     #expect(result.outcome == .noPicture)
 }
 
-/// 丧生 "to die": Apple's guardrail refused the death verse (4 of 4), and the dictionary
-/// fallback stripped "to" so "die" found dice. Asked again without the verse, the model can
-/// name the action; refused again, a verb meaning is never searched bare.
 @Test func aRefusedVerbMeaningIsAskedWithoutTheVerseAndNeverSearchedBare() async throws {
     let die = AISelection(selectedText: "丧生", glosses: ["to die", "to lose one's life"], verseContext: matthew10v39)
     let retried = try await run(die, [.failure(.refused), .success("person dying")])
@@ -233,16 +213,12 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
     #expect(refused.outcome == .noPicture)
 }
 
-/// 十字架, the owner's correct control: when the verse and the bare word are both refused,
-/// the plain noun meaning "cross" is still searched from the dictionary.
 @Test func aRefusedConcreteNounStillSearchesItsDictionaryMeaning() async throws {
     let cross = AISelection(selectedText: "十字架", glosses: ["cross", "crucifix", "yoke one has to endure"], verseContext: matthew10v38)
     let result = try await run(cross, [.failure(.refused), .failure(.refused)])
     #expect(result.searched == [ImageSearchQuery("cross", kind: .dictionary)])
 }
 
-/// An abstract meaning the model cannot name finds namesakes when searched bare ("pride"
-/// found rainbow flags, "honor" found Honor phones), so it shows no useful picture instead.
 @Test func anUngroundedPlanDoesNotFallBackToABareDictionaryWord() async throws {
     let pride = AISelection(selectedText: "骄傲", glosses: ["pride", "arrogance", "conceited"], verseContext: "那骄傲、狂妄")
     let result = try await run(pride, [.success("rainbow flag"), .success("rainbow flag")])
@@ -251,8 +227,6 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
     #expect(result.outcome.title == "No useful picture")
 }
 
-/// Grounding is about meaning, not one character: varied concrete, action, abstract and
-/// name senses keep a phrase that names them and reject one that does not.
 @Test func plansMustNameTheSelectedMeaningAcrossKindsOfWords() async throws {
     let grounded: [(String, [String], String)] = [
         ("羊", ["sheep; goat"], "grazing sheep"),
@@ -284,7 +258,6 @@ func aSentinelStringIsADeclineNotASearch(sentinel: String) async throws {
     }
 }
 
-/// Switching words while a plan is in flight: each word shows only its own outcome.
 @MainActor @Test func aSlowPlanForOneWordNeverShowsUnderTheNextWord() async throws {
     let gate = Mutex<CheckedContinuation<Void, Never>?>(nil)
     let lose = AISelection(selectedText: "失", glosses: ["to lose"], verseContext: matthew10v39)

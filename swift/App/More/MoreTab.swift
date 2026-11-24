@@ -2,7 +2,6 @@ import AboutKit
 import AIKit
 import SwiftUI
 
-/// Screens pushed inside the More tab.
 enum MoreRoute: Hashable {
     case savedVerses
     case aiAPI
@@ -13,8 +12,6 @@ enum MoreRoute: Hashable {
     case licence(Licence)
 }
 
-/// The More tab: the app, the library, reader settings, acknowledgements and legal text,
-/// grouped as in the Flutter More screen.
 struct MoreTab: View {
     @Environment(AppModel.self) private var model
     @State private var showsSettings = false
@@ -39,7 +36,6 @@ struct MoreTab: View {
                 .listRowBackground(grouped?.row)
 
                 Section("Learning tools") {
-                    // Flutter's row: the label, with the chosen provider beneath.
                     NavigationLink(value: MoreRoute.aiAPI) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -64,7 +60,6 @@ struct MoreTab: View {
                 .listRowBackground(grouped?.row)
 
                 Section("Reader") {
-                    // Opens the same sheet as the reader's toolbar button.
                     Button { showsSettings = true } label: {
                         Label {
                             Text("Reader settings").foregroundStyle(.primary)
@@ -99,7 +94,6 @@ struct MoreTab: View {
                 }
                 .listRowBackground(grouped?.row)
             }
-            // As in the settings sheet: rows keep their first background unless the List is rebuilt.
             .id(model.settings.theme)
             .navigationDestination(for: MoreRoute.self) { route in
                 switch route {
@@ -127,7 +121,6 @@ struct MoreTab: View {
     }
 }
 
-/// The app's name, what it is for, and the version and build from the bundle.
 private struct AppHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

@@ -13,9 +13,6 @@ private func utf16(_ text: String, _ range: Range<Int>) -> String {
     return String(decoding: units[range], as: UTF16.self)
 }
 
-/// Every chapter of the CUV: the blocks hold every verse once, in order, each verse's
-/// number and text sit where the block says, and offsets map back to their verse. A wrong
-/// offset would open the wrong word or verse from a tap.
 @Test func paragraphBlocksKeepEveryVerseAndItsOffsets() throws {
     let bible = try bundledCUV()
     var blockCount = 0
@@ -40,7 +37,6 @@ private func utf16(_ text: String, _ range: Range<Int>) -> String {
             }
         }
     }
-    // Chapters are cut into readable blocks, not one block each nor one per verse.
     #expect(blockCount > 1189 * 2 && blockCount < 31_102 / 2)
 }
 
@@ -58,10 +54,6 @@ private func utf16(_ text: String, _ range: Range<Int>) -> String {
     #expect(!ParagraphLayout.endsSentence("神说："))
 }
 
-/// Psalm 119 at the sizes the reader uses: the reader names each block by its verses and
-/// finds a verse's block to keep the place across a layout or size change. Some blocks start
-/// at the same verse but end elsewhere at another size, which is why the first verse alone
-/// cannot name a block's view: its segmented words would belong to other verses.
 @Test func paragraphBlocksAreNamedByTheirVersesAcrossSizes() throws {
     let bible = try bundledCUV()
     let reference = try #require(bible.chapterReference(book: .ps, number: 119))
