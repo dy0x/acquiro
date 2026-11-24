@@ -19,13 +19,12 @@ public struct TranscriptPassageSource: Hashable, Sendable {
     }
 }
 
-/// Where a selected word was read: a Bible verse, or a passage of spoken Mandarin.
 public enum WordSource: Hashable, Sendable {
     case verse(VerseReference)
     case transcript(TranscriptPassageSource)
 }
 
-/// The selected word and its context. Ranges are UTF-16, matching the text view.
+/// Ranges are UTF-16.
 public struct WordSelection: Equatable, Sendable {
     public let source: WordSource
     /// The verse, or the transcript passage, the word sits in. This is all the AI tools
@@ -66,12 +65,11 @@ public struct WordSelection: Equatable, Sendable {
         if case .transcript(let passage) = source { passage } else { nil }
     }
 
-    /// Whether the word was read in the Bible, which puts 圣经's scriptural sense first
-    /// (Flutter's `hasBibleReference`).
+    /// Whether the word was read in the Bible, which puts 圣经's scriptural sense first.
     public var inBible: Bool { verse != nil }
 
-    /// The heading above the context in the definition sheet. A transcript passage shows
-    /// when it was spoken, as Flutter's "Transcript · m:ss" label.
+    /// The heading above the context in the definition sheet. A transcript passage shows when
+    /// it was spoken ("Transcript · m:ss").
     public var contextHeading: String {
         switch source {
         case .verse: "VERSE CONTEXT"
@@ -81,8 +79,7 @@ public struct WordSelection: Equatable, Sendable {
 }
 
 extension AISelection {
-    /// The selected word as Flutter's `ReaderSelection` hands it to `AiService`: the
-    /// dictionary reading and meanings, and the verse or transcript passage with where the
+    /// The dictionary reading and meanings, and the verse or transcript passage with where the
     /// word starts in it. A transcript word asks about spoken Mandarin.
     public init(_ word: WordSelection) {
         let definition = word.entry.map { WordDefinition(entry: $0, selectedText: word.text, inBible: word.inBible) }
@@ -91,13 +88,10 @@ extension AISelection {
                   language: .chineseCUV, isTranscript: word.transcriptPassage != nil)
     }
 
-    /// The selection for the Images section, which plans from the first meanings and falls
-    /// back to searching the first one. CC-CEDICT can put a namesake sense first: 井 leads
-    /// with "Jing, one of the 28 constellations", 狮子 with "Leo (star sign)", so the well
-    /// and the lion were never pictured (#96). Here ordinary senses come first. The first
-    /// meaning of each namesake sense comes second, so a passage about the stars can still
-    /// choose it, and nothing is dropped. The definition sheet and the AI tools keep the
-    /// dictionary's order.
+    /// Ordinary senses come first, then the first meaning of each namesake sense, so nothing is
+    /// dropped. CC-CEDICT can put a namesake sense first (井 leads with "Jing, one of the 28
+    /// constellations"), which left the well unpictured (#96). The definition sheet and the AI
+    /// tools keep the dictionary's order.
     public init(imagesOf word: WordSelection) {
         self.init(word)
         guard let entry = word.entry else { return }
@@ -110,8 +104,6 @@ extension AISelection {
             + namesakes.flatMap { $0.dropFirst() }
     }
 
-    /// A star, sign of the zodiac, surname or place: a namesake of the word, not its
-    /// everyday meaning.
     static func isNamesake(_ gloss: String) -> Bool {
         let lowered = gloss.lowercased()
         return lowered.hasPrefix("surname ")

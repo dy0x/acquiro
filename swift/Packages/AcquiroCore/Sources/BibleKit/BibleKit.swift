@@ -1,14 +1,10 @@
 import Foundation
 
-/// Version identity is extensible independently of file formats and domain types.
 public struct BibleVersion: RawRepresentable, Hashable, Sendable {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
     public static let cuv = Self(rawValue: "cuv")
     public static let bsb = Self(rawValue: "bsb")
-    /// The King James Version from Project Gutenberg (`assets/data/kjv.txt`). It is the
-    /// Flutter app's default English text. Read it with ``KJVParser``; licence notes are in
-    /// docs/licenses/kjv-text.md.
     public static let kjv = Self(rawValue: "kjv")
 }
 
@@ -90,7 +86,6 @@ public struct Bible: Sendable {
         self.version = version
         books = try BookID.allCases.map { id in
             guard let chapters = grouped[id], let last = chapters.keys.max() else { throw BibleError.missingBook(id) }
-            // Bound the range before iterating over untrusted input.
             guard last == chapters.count else { throw BibleError.missingChapter(id, chapters.count) }
             return try Book(id: id, chapters: (1...last).map { number in
                 guard let verses = chapters[number] else { throw BibleError.missingChapter(id, number) }
@@ -148,10 +143,8 @@ public struct Bible: Sendable {
 }
 
 extension Chapter {
-    /// Each verse of this chapter with the verse of the same number in `other`, as the Flutter
-    /// reader pairs its reading text with an English version. Verses are matched by number
-    /// only. A verse `other` lacks gets nil; a verse only `other` has is not shown, as when the
-    /// CUV folds a KJV verse into the one before it.
+    /// Each verse of this chapter with the verse of the same number in `other`. A verse `other`
+    /// lacks gets nil; a verse only `other` has is dropped.
     public func paired(with other: Chapter?) -> [(verse: Verse, counterpart: Verse?)] {
         var byNumber: [Int: Verse] = [:]
         for verse in other?.verses ?? [] where byNumber[verse.reference.number] == nil {

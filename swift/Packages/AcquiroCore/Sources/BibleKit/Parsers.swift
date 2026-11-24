@@ -16,7 +16,6 @@ public struct BSBParser: BibleParser {
 
 private func parseLines(_ data: Data, pattern: String, compact: Bool) throws -> [ParsedVerse] {
     guard let source = String(data: data, encoding: .utf8) else { throw BibleError.invalidUTF8 }
-    // Compile once per file, not once per verse. Header lines intentionally do not match.
     let regex = try NSRegularExpression(pattern: pattern)
     let names = Dictionary(uniqueKeysWithValues: BookID.allCases.map { ($0.metadata.englishName, $0) })
     var result: [ParsedVerse] = []

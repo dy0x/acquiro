@@ -1,7 +1,5 @@
 import Foundation
 
-/// Pure colour measures used to keep reader colours readable: WCAG 2 contrast for text and
-/// glyphs, and CIE76 ΔE for whether two marks look different.
 extension SRGBColor {
     /// WCAG 2 relative luminance.
     public var luminance: Double {

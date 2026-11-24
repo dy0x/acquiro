@@ -50,8 +50,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         case .partial?, .pendingRetry?, .failed?: true
         default: false
         }
-        // An unreadable checkpoint comes back as an empty placeholder report, whose steps
-        // would all read "Not started".
         let imported = report != nil && state != .notNeeded && state != .failed(.stateUnreadable)
         guard let report, imported else {
             stores = []; keptForLater = []; credentials = []; credentialNote = nil; transcripts = []
@@ -75,8 +73,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         canRetry = state != .complete
     }
 
-    // MARK: Overall
-
     private static func overall(_ state: MigrationOverallState?) -> (String, String, Tone) {
         switch state {
         case nil:
@@ -94,7 +90,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         }
     }
 
-    /// Short reasons that read after "Failed: ".
     static func failureText(_ reason: MigrationFailureReason) -> String {
         switch reason {
         case .stateUnreadable: "the import record could not be read"
@@ -108,8 +103,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         case .unrecognized: "an error from another version of the app"
         }
     }
-
-    // MARK: Stores
 
     public static func title(of step: MigrationStep) -> String {
         switch step {
@@ -146,7 +139,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         return Store(step: report.step, title: title(of: report.step), status: status, tone: tone, counts: counts, notes: notes)
     }
 
-    /// Reason codes from the report in plain words. Unknown codes are shown as they are.
     static func reasonText(_ code: String) -> String {
         guard let reason = UnresolvedReason(rawValue: code) else {
             return code == "unreadable" ? "File could not be read" : "Other (\(code))"
@@ -165,8 +157,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         }
     }
 
-    // MARK: Kept for later
-
     private static func keptForLater(_ report: MigrationReport, extended: ExtendedSettings?) -> [Line] {
         var lines: [Line] = []
         for step in [MigrationStep.savedVerses, .studyTabs] {
@@ -178,7 +168,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         if extended.source["targetLang"] != nil, extended.language != .chineseCUV {
             lines.append(Line(title: "Reading language", value: languageTitle(extended.language)))
         }
-        // Flutter's default list (KJV only) is not worth listing; a version this app cannot show yet is.
         let hasVersions = extended.source["englishBibleVersions"] != nil || extended.source["englishBibleVersion"] != nil
         let waiting = extended.englishVersions.filter { $0.bibleVersion == nil }
         if hasVersions, extended.englishVersions != [.kjv], !waiting.isEmpty {
@@ -204,8 +193,6 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         case .bsb: "BSB"
         }
     }
-
-    // MARK: Credentials and transcripts
 
     static func accountTitle(_ account: String) -> String {
         switch account {

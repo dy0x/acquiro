@@ -3,12 +3,10 @@ import Foundation
 import Observation
 import SettingsKit
 
-/// Owns all reading places; UI adapters supply animation and scroll geometry.
 @Observable @MainActor public final class ReadingContexts {
     public struct Target: Equatable, Sendable {
         public let verse: VerseReference
         public let fraction: Double
-        /// Going to the same verse again is a new target, so the page scrolls to it again.
         fileprivate let id: Int
     }
     public enum Move: Equatable, Sendable { case pageTurn, contextChange, openedPassage }
@@ -41,7 +39,6 @@ import SettingsKit
     @ObservationIgnored private var unreadable = false
     @ObservationIgnored private var held = false
     @ObservationIgnored private var live: ReaderPlace?
-    /// A request may fold the live place in and then do nothing; the settle wait still saves it.
     @ObservationIgnored private var unsaved = false
     @ObservationIgnored private var settle: Task<Void, Never>?
     @ObservationIgnored private var throttle: Task<Void, Never>?
@@ -76,12 +73,10 @@ import SettingsKit
         case .closeAll: return state.active != nil
         case .undo(let notice):
             guard undo?.id == notice.id else { return false }
-            // `perform` saves the scroll first, so the answer must count it too.
             var now = state
             if let live, !held { now.updateActivePlace(live) }
             var restored = now
             restored.restore(notice.token)
-            // A replaced tab that has since become active moves the reader back to its old place.
             return restored.active != now.active || restored.activePlace != now.activePlace
         }
     }
@@ -101,7 +96,6 @@ import SettingsKit
             let token = state.closeAll()
             notice(token.tabs.count == 1 ? "Closed \(token.tabs[0].place.chineseTitle)" : "Closed \(token.tabs.count) tabs", token)
         case .undo(let notice):
-            // A fade can delay this past another change, which has its own notice.
             guard undo?.id == notice.id else { return }
             state.restore(notice.token)
             self.undo = nil
@@ -204,7 +198,6 @@ import SettingsKit
     }
     public func flush() { flushLive(); save() }
 
-    /// A pending scroll save must never write into the place shown next.
     private func dropScrollWork() {
         generation += 1
         settle?.cancel(); settle = nil

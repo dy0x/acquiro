@@ -70,8 +70,6 @@ public struct ReferenceCollection: Codable, Equatable, Sendable {
         }
         records = result; diagnostics = issues
     }
-    /// The entry's reference when it is a well-formed record of `kind`: saved verses also
-    /// need their text. Anything else loads as an unresolved record.
     static func reference(in raw: StoredValue, kind: Kind) -> LibraryReference? {
         guard case .object(let fields) = raw, let book = fields["bookAbbr"]?.string,
               let chapter = fields["chapter"]?.integer, let verse = fields["verse"]?.integer,
@@ -98,7 +96,7 @@ public struct SearchHistory: Codable, Equatable, Sendable {
             return text
         }.prefix(20))
     }
-    /// Dart's locale-independent lowercase and quote folding, without accent folding.
+    /// Locale-independent lowercase and quote folding, without accent folding.
     public static func fold(_ text: String) -> String {
         text.lowercased().unicodeScalars.map { scalar -> String in
             switch scalar {
@@ -109,7 +107,6 @@ public struct SearchHistory: Codable, Equatable, Sendable {
         }.joined()
     }
     private static func trim(_ text: String) -> String {
-        // Dart String.trim uses Unicode White_Space plus BOM.
         let spaces = CharacterSet(charactersIn: "\u{0009}"..."\u{000D}")
             .union(CharacterSet(charactersIn: "\u{0020}\u{0085}\u{00A0}\u{1680}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}"))
             .union(CharacterSet(charactersIn: "\u{2000}"..."\u{200A}"))

@@ -37,7 +37,6 @@ extension TranscriptInventory {
 
     static func hasFiles(in directory: URL?) -> Bool {
         guard let directory, FileManager.default.fileExists(atPath: directory.path) else { return false }
-        // An unreadable directory exists, so it is treated as legacy data and inventoried later.
         return (try? FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty == false) ?? true
     }
 }

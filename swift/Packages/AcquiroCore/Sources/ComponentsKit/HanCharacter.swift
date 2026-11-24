@@ -1,9 +1,9 @@
-/// A Unicode scalar in one of the Han blocks Flutter's `isHan` accepts: Extension A,
-/// the unified ideographs, the compatibility ideographs and Extensions B to G.
+/// A Unicode scalar in Extension A, the unified ideographs, the compatibility ideographs or
+/// Extensions B to G.
 ///
 /// It is a scalar, not a `Character` or `String`: a supplementary-plane ideograph is one
 /// scalar and two UTF-16 units, and Swift `String` equality treats a compatibility
-/// ideograph as equal to its unified twin, which Dart's does not.
+/// ideograph as equal to its unified twin.
 public struct HanCharacter: Hashable, Sendable {
     public let scalar: Unicode.Scalar
 

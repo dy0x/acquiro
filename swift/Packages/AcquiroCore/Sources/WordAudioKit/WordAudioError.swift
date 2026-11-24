@@ -1,6 +1,5 @@
 import Foundation
 
-/// Why a word could not be spoken. The messages are Flutter's, word for word.
 public enum WordAudioError: Error, Equatable, Sendable {
     /// The text is empty or only whitespace.
     case invalidText
@@ -18,7 +17,6 @@ public enum WordAudioError: Error, Equatable, Sendable {
     }
 }
 
-/// Everything else the audio flow tells the reader. Flutter's wording.
 public enum WordAudioText {
     /// What a failed action shows when the error is not a `WordAudioError`.
     public enum Fallback {
@@ -27,7 +25,6 @@ public enum WordAudioText {
         public static let saveVoice = "Could not save the selected voice."
     }
 
-    /// The title of an alert for a failed play or save. Flutter's name for its audio section.
     public static let title = "Word audio"
     public static let noVoiceInstalled = "No Mandarin voice installed"
     public static let checkingVoices = "Checking voices…"

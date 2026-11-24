@@ -2,7 +2,6 @@ import BibleKit
 import Foundation
 
 extension EnglishVersion {
-    /// Flutter's `EnglishBibleVersion.displayName`.
     public var displayName: String {
         switch self {
         case .kjv: "King James Version"
@@ -12,7 +11,7 @@ extension EnglishVersion {
         }
     }
 
-    /// Flutter's `EnglishBibleVersion.shortName`: the tag beside an English line.
+    /// The tag beside an English line.
     public var shortName: String {
         switch self {
         case .kjv: "KJV"
@@ -31,23 +30,22 @@ extension EnglishVersion {
         }
     }
 
-    /// The versions this app can show, in Flutter's order (KJV first).
+    /// The versions this app can show, KJV first.
     public static var readable: [EnglishVersion] { allCases.filter { $0.bibleVersion != nil } }
 
-    /// The English version a loaded text is, if it is one this app can show.
     public init?(_ version: BibleVersion) {
         guard let match = Self.readable.first(where: { $0.bibleVersion == version }) else { return nil }
         self = match
     }
 
-    /// What the reader shows for a verse this version lacks, as Flutter's verse widget does:
-    /// with English under every verse the line names the version; a tapped verse does not.
+    /// What the reader shows for a verse this version lacks: with English under every verse the
+    /// line names the version; a tapped verse does not.
     public func missingVerseText(underEveryVerse: Bool) -> String {
         underEveryVerse ? "\(shortName) verse unavailable." : "Verse unavailable."
     }
 
     /// The version whose text fills in verses this one leaves out: the KJV, which is bundled
-    /// and has every verse the CUV has. Nil for the KJV itself. Flutter has no fallback.
+    /// and has every verse the CUV has. Nil for the KJV itself.
     public var fallback: EnglishVersion? { self == .kjv ? nil : .kjv }
 
     /// The English line's text for a verse: the line's own text, which is the fallback's for a
@@ -67,21 +65,16 @@ extension EnglishVersion {
 }
 
 extension EnglishLine {
-    /// The short name of the text this line is from.
     public var tag: String { EnglishVersion(version)?.shortName ?? version.rawValue.uppercased() }
 }
 
 extension ExtendedSettings {
-    /// The English the reader and search use. Flutter uses the first selected version
-    /// (`englishBibleVersionProvider`); this app shows one version, so it takes the first
-    /// selected version it can show, and KJV, Flutter's default, when there is none.
+    /// The English the reader and search use: the first selected version this app can show, or
+    /// the KJV when there is none.
     public var readerEnglish: EnglishVersion {
         englishVersions.first { $0.bibleVersion != nil } ?? .kjv
     }
 
-    /// The `englishBibleVersions` value that makes `version` the reader's English. Selected
-    /// versions this app cannot show yet stay after it, so an imported choice is kept for
-    /// when they ship; other versions this app can show are dropped, since it shows one.
     func choosingEnglish(_ version: EnglishVersion) -> StoredValue {
         let kept = englishVersions.filter { $0.bibleVersion == nil && $0 != version }
         return .array(([version] + kept).map { .string($0.rawValue) })
@@ -105,7 +98,7 @@ extension ExtendedSettings {
 
     public init(store: any CodableStore<ExtendedSettings>) { self.store = store }
 
-    /// The stored choice; KJV when nothing is stored, as in Flutter.
+    /// The stored choice; KJV when nothing is stored.
     public func current() throws(Failure) -> EnglishVersion {
         try stored().readerEnglish
     }

@@ -4,8 +4,6 @@ import SettingsKit
 import LibraryKit
 import CredentialsKit
 
-/// Imports the Flutter app's data into the Swift stores, following docs/swift-migration.md.
-///
 /// `run()` is safe at every launch: once the migration is complete or not needed it only
 /// reads the stored report. Each store is staged, archived, written, read back and then
 /// checkpointed, so an interrupted run resumes at the first unfinished store. Flutter keys,
@@ -52,7 +50,7 @@ import CredentialsKit
     /// reads the checkpoint and, before the first import, the legacy domain.
     public func mayStillImportReaderSettings() -> Bool {
         let report: MigrationReport?
-        do { report = try state.load() } catch { return false } // run() fails without writing
+        do { report = try state.load() } catch { return false }
         if let report {
             guard report.version <= MigrationReport.currentVersion else { return false }
             let status = report.step(.readerSettings).status
@@ -66,12 +64,10 @@ import CredentialsKit
     @discardableResult public func run() -> MigrationReport {
         var report: MigrationReport
         do { report = try state.load() ?? MigrationReport() } catch {
-            // A corrupt checkpoint is left untouched rather than replaced by a fresh run.
             var failed = MigrationReport()
             failed.state = .failed(.stateUnreadable)
             return failed
         }
-        // A checkpoint from a newer build is left untouched.
         if report.version > MigrationReport.currentVersion {
             report.state = .failed(.stateUnreadable)
             return report
@@ -122,7 +118,6 @@ import CredentialsKit
 
     /// The owner accepts a failed or retrying store, so it no longer blocks completion.
     @discardableResult public func resolve(_ step: MigrationStep) -> MigrationReport? {
-        // A checkpoint from a newer build would lose fields this build does not know.
         guard var report = currentReport(), report.version <= MigrationReport.currentVersion else { return nil }
         var entry = report.step(step)
         switch entry.status {
@@ -154,12 +149,10 @@ import CredentialsKit
         return report
     }
 
-    /// The archived snapshot, created from the source on the first run. Nil means no legacy data.
     private func loadArchive(firstRun: Bool, date: Date) throws(MigrationFailureReason) -> MigrationArchive? {
         let existing: MigrationArchive?
         do { existing = try archive.load() } catch { throw .archiveUnreadable }
         if let existing {
-            // An archive from a newer build is never decoded further or overwritten.
             guard existing.version <= MigrationArchive.currentVersion else { throw .archiveUnreadable }
             return existing
         }
@@ -170,8 +163,6 @@ import CredentialsKit
         do { try archive.save(created) } catch { throw .archiveUnwritable }
         return created
     }
-
-    // MARK: Staging
 
     private enum Write {
         case reader(ReaderSettings), extended(ExtendedSettings), history(SearchHistory)
@@ -197,8 +188,6 @@ import CredentialsKit
             collisions.append(.init(step: step, field: field, legacy: legacy))
             counts.collisions += 1
         }
-        /// Unresolved library records stay in the store but are counted as quarantined.
-        /// `legacyIndex` names the record by its position in the Flutter list.
         mutating func count(_ record: LibraryRecord, legacyIndex: Int? = nil) {
             switch record.reason {
             case nil, .unvalidatedCoordinate?: counts.imported += 1
@@ -225,8 +214,6 @@ import CredentialsKit
         do { return try store.load() } catch { throw .destinationUnreadable }
     }
 
-    /// Missing or malformed Flutter keys give Flutter's default, applied only to fields Swift
-    /// has not stored. The reading position is never touched.
     private func stageReader(_ values: [String: StoredValue]) throws -> Staged {
         let (legacy, diagnostics) = LegacyReaderValues.decode(values)
         let current: ReaderSettings, initialized: Set<ReaderField>
@@ -252,7 +239,6 @@ import CredentialsKit
         return staged
     }
 
-    /// Swift keys win. ExtendedSettings defaults equal Flutter's, so absent keys need no write.
     private func stageExtended(_ values: [String: StoredValue]) throws -> Staged {
         let legacy = ExtendedSettings(values: values)
         let existing = try load(destinations.extendedSettings)
@@ -270,8 +256,6 @@ import CredentialsKit
         return staged
     }
 
-    /// Legacy records are appended after existing Swift records, matched by reference ID
-    /// (or by raw value for records without a reference), so a rerun adds nothing twice.
     private func stageReferences(_ step: MigrationStep, kind: ReferenceCollection.Kind, key: String,
                                  store: any CodableStore<ReferenceCollection>, values: [String: StoredValue]) throws -> Staged {
         var staged = Staged(step: step)
@@ -292,7 +276,6 @@ import CredentialsKit
         var base: [StoredValue] = []
         if let existing {
             guard case .array(let items) = existing.source else {
-                // Swift holds a collection it cannot read. It wins; the archive keeps every legacy record.
                 for record in legacy.records { staged.collision(record.id, record.raw) }
                 return staged
             }
@@ -312,8 +295,6 @@ import CredentialsKit
         }
         guard !appended.isEmpty else { return staged }
         var merged = ReferenceCollection(source: .array(base), kind: kind, bible: bible)
-        // Records that do not fit (tab limit, or a duplicate of a hidden Swift entry) stay out of
-        // the Swift source, so a rerun cannot append them again. The archive keeps them.
         let keptIndexes = Set(merged.records.map(\.sourceIndex))
         for (index, record) in appended where !keptIndexes.contains(index) {
             let reason = merged.diagnostics.first { $0.field == "\(index)" }?.reason ?? .limitExceeded
@@ -334,7 +315,6 @@ import CredentialsKit
         return staged
     }
 
-    /// Swift history stays first; legacy entries follow, deduplicated with Flutter's folding.
     private func stageHistory(_ values: [String: StoredValue]) throws -> Staged {
         var staged = Staged(step: .searchHistory)
         guard let raw = values["searchHistory"] else { return staged }
@@ -371,7 +351,6 @@ import CredentialsKit
         return staged
     }
 
-    /// Status only. The value is neither copied nor adopted; `availability` drops it at once.
     private func stageCredentials() -> Staged {
         var staged = Staged(step: .credentials)
         let statuses = CredentialAccount.allCases.map { account in
@@ -382,9 +361,6 @@ import CredentialsKit
         return staged
     }
 
-    /// `locked` is retried indefinitely. Other failures are retried on the next
-    /// `credentialRetryLimit` launches, then wait for the owner as `needsAttention`.
-    /// The legacy item is never deleted, re-created or reported as missing.
     private func applyAttempts(_ staged: inout Staged, report: inout MigrationReport) {
         let statuses = staged.credentials ?? []
         let locked = statuses.contains { if case .locked = $0.status { true } else { false } }
@@ -406,8 +382,6 @@ import CredentialsKit
         if inventory.unreadable > 0 { staged.reasons["unreadable"] = inventory.unreadable }
         return staged
     }
-
-    // MARK: Commit
 
     private func commit(_ write: Write) throws(MigrationFailureReason) {
         func attempt(_ body: () throws -> Void) throws(MigrationFailureReason) {

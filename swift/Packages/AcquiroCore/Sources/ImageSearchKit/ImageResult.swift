@@ -1,7 +1,5 @@
 import Foundation
 
-/// Where a picture was found. The sheet names it under the picture, so a reader knows whose
-/// page "View source" opens.
 public enum ImageProvider: String, Sendable, Equatable, CaseIterable {
     case bing
     case wikipedia
@@ -16,8 +14,7 @@ public enum ImageProvider: String, Sendable, Equatable, CaseIterable {
     }
 }
 
-/// One picture: a small one for the grid, the full one for the viewer, and the page it
-/// came from. Every address is `http` or `https` with a host and no user name.
+/// Every address is `http` or `https` with a host and no user name.
 public struct ImageResult: Sendable, Equatable, Identifiable {
     public let title: String
     public let thumbnailURL: URL
@@ -42,10 +39,9 @@ public struct ImageResult: Sendable, Equatable, Identifiable {
     }
 }
 
-/// What to search for, and how strictly. A query the on-device model planned is a short
-/// description of a picture, so Commons matches its keywords loosely and reads file
-/// descriptions too. A query from the dictionary meaning is searched as a phrase and must
-/// appear in a Commons file's name. Flutter's `plannedQuery` and `query`.
+/// What to search for, and how strictly. A planned query matches Commons keywords loosely
+/// and reads file descriptions too. A dictionary query is searched as a phrase and must
+/// appear in a Commons file's name.
 public struct ImageSearchQuery: Sendable, Hashable {
     public enum Kind: Sendable, Hashable { case planned, dictionary }
 

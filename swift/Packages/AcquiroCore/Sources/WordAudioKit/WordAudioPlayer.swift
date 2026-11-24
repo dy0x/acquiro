@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import SettingsKit
 
-/// What is being spoken: a word from the definition sheet, or More → Audio's preview phrase.
 public enum WordAudioClip: Equatable, Sendable {
     case word(String)
     case preview
@@ -22,13 +21,10 @@ public enum WordAudioClip: Equatable, Sendable {
     }
 }
 
-/// An alert the audio UI shows. Flutter showed these as a caption in its audio section;
-/// the Swift sheet has no audio section, so a failed play is an alert from the button.
 public struct WordAudioAlert: Equatable, Sendable {
     public let title: String
     public let message: String
 
-    /// Flutter's "Add more voices" guidance.
     public static let addVoices = WordAudioAlert(title: WordAudioText.addVoicesTitle, message: WordAudioText.addVoicesMessage)
     public static let saveFailed = WordAudioAlert(title: WordAudioText.title, message: WordAudioText.Fallback.saveVoice)
 
@@ -48,7 +44,6 @@ public struct WordAudioAlert: Equatable, Sendable {
         public let alert: WordAudioAlert
     }
 
-    /// What is playing now, or nil.
     public private(set) var playing: WordAudioClip?
     /// The last play that failed, until it is dismissed or another play starts.
     public private(set) var failure: Failure?
@@ -59,7 +54,6 @@ public struct WordAudioAlert: Equatable, Sendable {
     @ObservationIgnored private let speaker: any WordSpeaker
     @ObservationIgnored private let store: any CodableStore<ExtendedSettings>
     @ObservationIgnored private var playback: Task<Void, Never>?
-    /// Bumped by every play and stop, so a play that was replaced cannot report or clear state.
     @ObservationIgnored private var generation = 0
 
     public init(speaker: any WordSpeaker, store: any CodableStore<ExtendedSettings>) {
@@ -74,22 +68,17 @@ public struct WordAudioAlert: Equatable, Sendable {
     /// The voice that plays: the saved one if installed, otherwise the best.
     public var voice: MandarinVoice? { MandarinVoices.resolve(saved: savedVoiceID, in: voices) }
 
-    /// Reads the saved voice again, as after the import from the Flutter app. An unreadable
-    /// store reads as no choice, so the best voice plays.
+    /// Reads the saved voice again. An unreadable store reads as no choice, so the best voice
+    /// plays.
     public func reloadSavedVoice() {
         savedVoiceID = (try? store.load())?.mandarinVoiceId
     }
 
-    /// Stops `clip` if it is playing, otherwise plays it.
     public func toggle(_ clip: WordAudioClip) {
         if playing == clip { stop() } else { play(clip) }
     }
 
     public func play(_ clip: WordAudioClip) {
-        // The old task is not cancelled: the speaker stops the previous utterance itself when
-        // the next one starts, keeping the audio session active between them. Cancelling would
-        // make the adapter stop, and end the session, first. The old task ends when the speaker
-        // releases it, and the generation check drops whatever it reports.
         generation += 1
         let mine = generation
         failure = nil
