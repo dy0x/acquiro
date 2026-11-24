@@ -41,7 +41,6 @@ import CredentialsKit
         let harness = try Harness(domain: ["flutter.deepSeekApiKey": fakePlaintextSecret])
         let report = harness.run()
         #expect(report.state == .complete && report.obsoletePlaintextCredentialKeys == ["deepSeekApiKey"])
-        // A legacy installation gets Flutter's missing-key defaults.
         #expect(harness.reader.settings.font == .sans)
         let archive = try #require(try harness.archive.load())
         let text = try encoded(archive)
@@ -70,8 +69,6 @@ import CredentialsKit
     }
 
     @Test func olderStateShapeStillDecodesAndResumes() throws {
-        // The shape head f496d60 saved: no credentialAttempts, no transcript unreadable count,
-        // and a failure reason this build no longer has.
         let old = #"""
         {"version":1,"state":{"partial":{}},"firstRunAt":0,"lastRunAt":0,"credentials":[],
          "obsoletePlaintextCredentialKeys":[],"unreadableLegacyKeys":[],"otherLegacyKeyCount":0,
@@ -121,7 +118,6 @@ import CredentialsKit
 
         let reader = harness.reader.settings
         #expect(reader.theme == .sepia && reader.font == .serif && reader.textSize.points == 24 && reader.showPinyin)
-        // Missing keys take Flutter defaults: sans would only differ from Swift's system font if fontStyle were absent.
         #expect(reader.accent == .teal && reader.readingMode == .verse && reader.englishTextSize.points == 16)
         #expect(!reader.showEnglish && !reader.toneColoring)
         #expect(report.counts(.readerSettings).imported == 4 && report.counts(.readerSettings).defaulted == 5)
@@ -198,7 +194,6 @@ import CredentialsKit
         let archive = try #require(try harness.archive.load())
         #expect(archive.issues.contains { $0.step == .savedVerses && $0.raw == .string("[{\"bookAbbr\":\"Gen\"") })
 
-        // John 3:16, null, fractional and zero chapters fill the four slots; the duplicate and Gen 1:1 do not fit.
         let stored = try #require(try harness.tabs.load())
         #expect(stored.records.map(\.sourceIndex) == [0, 1, 2, 3])
         #expect(stored.records.compactMap(\.reference).map(\.id) == ["John:3:16", "Gen:0:1"])
@@ -262,11 +257,9 @@ import CredentialsKit
             ("\(UUID().uuidString).json", Data("{broken".utf8)), ("notes.json", session(true)), ("\(UUID().uuidString).txt", Data()),
         ]
         for (name, data) in files { try data.write(to: directory.appendingPathComponent(name)) }
-        // An entry with a session name that cannot be read as a file.
         try FileManager.default.createDirectory(at: directory.appendingPathComponent("\(UUID().uuidString).json"), withIntermediateDirectories: false)
         let before = try snapshot(directory)
 
-        // Transcripts alone identify a legacy installation.
         let harness = Harness(LegacyPreferencesSnapshot.Empty())
         harness.transcripts = directory
         let report = harness.run()
@@ -350,7 +343,6 @@ import CredentialsKit
         for step in MigrationStep.allCases where step != .readerSettings {
             #expect(second.counts(step) == first.counts(step))
         }
-        // The first run wrote all nine reader fields, so the rerun sees them as Swift's and imports nothing new.
         #expect(second.counts(.readerSettings).collisions == 0)
         #expect(try harness.saved.load()?.records.count == 2 && harness.history.saves == 1)
         #expect(try harness.archive.load()?.collisions.isEmpty == true)
@@ -400,7 +392,6 @@ import CredentialsKit
         #expect(report.step(.credentials).status == (expected.isFinal ? .complete : .retryLater))
         #expect(harness.keychain.mutations == 0)
 
-        // After unlock the next launch finishes; a locked read never became "no credential".
         guard !expected.isFinal else { return }
         harness.keychain.statuses = [:]
         let retried = harness.run()
@@ -489,7 +480,6 @@ import CredentialsKit
     }
 }
 
-/// Name to contents; a directory entry maps to empty data.
 private func snapshot(_ directory: URL) throws -> [String: Data] {
     Dictionary(uniqueKeysWithValues: try FileManager.default.contentsOfDirectory(atPath: directory.path).map {
         ($0, (try? Data(contentsOf: directory.appendingPathComponent($0))) ?? Data())

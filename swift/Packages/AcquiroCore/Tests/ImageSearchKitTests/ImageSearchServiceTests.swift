@@ -3,10 +3,6 @@ import Synchronization
 import Testing
 @testable import ImageSearchKit
 
-// Ports of Flutter's `test/image_search_service_test.dart`. Nothing here touches the network:
-// the transport is a fake that answers by host.
-
-/// Answers each request with the handler's response and records the URLs asked for.
 final class FakeTransport: ImageSearchTransport {
     typealias Handler = @Sendable (URL) throws -> (Int, String)
     private let handler: Handler
@@ -48,8 +44,6 @@ private func commonsPage(_ title: String, description: String = "", index: Int =
     ]
 }
 
-/// An `iusc` anchor whose `m` attribute is the metadata's JSON, attribute-escaped as Dart's
-/// `HtmlEscape(HtmlEscapeMode.attribute)` does.
 private func bingAnchor(_ metadata: [String: Any]) -> String {
     let escaped = json(metadata)
         .replacingOccurrences(of: "&", with: "&amp;")
@@ -74,7 +68,6 @@ private let emptyCommons = #"{"query":{"pages":{}}}"#
     let request = try #require(transport.requests.first)
     #expect(request.path() == "/images/async")
     #expect(request.queryValues == ["q": "garden & trees", "adlt": "strict", "mmasync": "1", "count": "35", "first": "1"])
-    // The ampersand is encoded, so it cannot start another parameter.
     #expect(request.absoluteString.contains("q=garden%20%26%20trees"))
     let result = try #require(results.first)
     #expect(results.count == 1)
@@ -84,7 +77,6 @@ private let emptyCommons = #"{"query":{"pages":{}}}"#
     #expect(result.title == "A \"garden\" & trees")
     #expect(result.provider == .bing)
     #expect(result.sourceHost == "publisher.test")
-    // Kept: the same search does not ask again.
     _ = try await service.search(ImageSearchQuery("garden & trees", kind: .dictionary))
     #expect(transport.requests.count == 1)
 }
@@ -116,7 +108,6 @@ private let emptyCommons = #"{"query":{"pages":{}}}"#
     #expect(results[1].title == "Description 0")
 }
 
-/// Every Bing failure goes to Wikipedia, then Commons, once each, with no retry of Bing.
 @Test(arguments: ["status", "redirect", "challenge", "empty", "malformed", "network", "oversized"])
 func bingTroubleFallsBackToWikimediaWithoutRetrying(mode: String) async throws {
     let transport = FakeTransport { url in
@@ -162,7 +153,6 @@ func bingTroubleFallsBackToWikimediaWithoutRetrying(mode: String) async throws {
     let commons = { transport.requests.filter { $0.host() == "commons.wikimedia.org" }.map { $0.queryValues["gsrsearch"] ?? "" } }
     #expect(commons() == ["sunlit garden path filetype:bitmap"])
     #expect(planned.map(\.title) == ["Sunlit garden path.jpg", "DSC123.jpg"])
-    // The same words as a dictionary query must not reuse the looser planned results.
     let strict = try await service.search(ImageSearchQuery("sunlit garden path", kind: .dictionary))
     #expect(commons().last == "\"sunlit garden path\" filetype:bitmap")
     #expect(strict.map(\.title) == ["Sunlit garden path.jpg"])
@@ -253,8 +243,6 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
     }
 }
 
-// MARK: Failures the reader sees
-
 @Test func whenEverySourceFailsTheErrorSaysWhy() async {
     let offline = FakeTransport { _ in throw URLError(.notConnectedToInternet) }
     await #expect(throws: ImageSearchError.offline) {
@@ -272,7 +260,6 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
     #expect(ImageSearchError.offline.message.contains("internet connection"))
 }
 
-/// One source failing still allows useful results from the other.
 @Test func oneWikimediaSourceFailingStillShowsTheOther() async throws {
     let transport = FakeTransport { url in
         switch url.host() {
@@ -285,7 +272,6 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
     #expect(results.map(\.title) == ["Sheep.jpg"])
 }
 
-/// A failure is not kept, so Retry asks the sources again.
 @Test func failuresAreNotKept() async throws {
     let fail = Mutex(true)
     let transport = FakeTransport { url in
@@ -307,7 +293,6 @@ func aFailedWikipediaFallsThroughAndDisambiguationPicturesAreSkipped(wikipediaFa
     #expect(anchors[0]["href"] == "x")
 }
 
-/// An empty response cannot settle the search while another source is temporarily unavailable.
 @Test(arguments: ["en.wikipedia.org", "commons.wikimedia.org"])
 func aPartialEmptySearchCanBeRetried(failingHost: String) async throws {
     let failing = Mutex(true)

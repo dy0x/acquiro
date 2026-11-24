@@ -2,9 +2,6 @@ import MigrationKit
 import SettingsKit
 import SwiftUI
 
-/// "Data from the old app": what the import from the Flutter app brought across, what it
-/// kept for later and what needs the owner. Pushed from the reader settings sheet and from
-/// More, and themed like either. The words come from `MigrationStatusSummary`.
 struct MigrationStatusView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -88,8 +85,6 @@ struct MigrationStatusView: View {
                 .listRowBackground(grouped?.row)
             }
 
-            // REHEARSAL ONLY: remove this section, `AppModel.checkRehearsalKeys` and
-            // MigrationKit's RehearsalKeyCheck once the Dev migration rehearsal has passed.
             Section {
                 DisclosureGroup("Advanced", isExpanded: $showsAdvanced) {
                     Button("Check rehearsal keys (fake test keys only)") { model.checkRehearsalKeys() }
@@ -106,7 +101,6 @@ struct MigrationStatusView: View {
             }
             .listRowBackground(grouped?.row)
         }
-        // As in the settings sheet: rows keep their first background unless the Form is rebuilt.
         .id(model.settings.theme)
         .scrollContentBackground(grouped == nil ? .automatic : .hidden)
         .background { grouped?.background.ignoresSafeArea() }
@@ -134,7 +128,6 @@ struct MigrationStatusView: View {
     }
 }
 
-/// The row that opens the status screen: its name and the import's state in a few words.
 struct MigrationStatusLabel: View {
     @Environment(AppModel.self) private var model
 
@@ -146,7 +139,6 @@ struct MigrationStatusLabel: View {
     }
 }
 
-/// One store: its name and step status, then its counts and the reasons behind them.
 private struct StoreRow: View {
     let store: MigrationStatusSummary.Store
     let tint: Color

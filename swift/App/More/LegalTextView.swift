@@ -1,8 +1,6 @@
 import AboutKit
 import SwiftUI
 
-/// A bundled plain-text document, selectable, in the system text styles so it follows
-/// Dynamic Type. The privacy policy and the font licence use it.
 struct LegalTextView: View {
     enum Kind { case policy, licence }
 

@@ -3,12 +3,7 @@ import Testing
 import SettingsKit
 @testable import AIKit
 
-// Flutter's test/ai_service_test.dart, minus the eight on-device image-query planning tests,
-// which belong to the slices that build that code (the Apple adapter and image search), plus
-// test/ai_api_settings_test.dart's provider default (see SettingsKitTests/AISettingsEditorTests).
-
 @Suite(.timeLimit(.minutes(1))) struct AIServicePortedTests {
-    /// 'recovery messages are actionable and never expose response bodies'
     @Test(arguments: [401, 403, 429, 500, 400, 200])
     func failuresGiveAnActionableMessageAndNeverTheBody(status: Int) async throws {
         let transport = FakeTransport(reply: Reply(status: status, "sensitive provider body"))
@@ -31,7 +26,6 @@ import SettingsKit
         #expect(!AIError.message(for: Secretive()).contains("secret"))
     }
 
-    /// 'context clipping keeps selection offsets aligned with leading whitespace'
     @Test(arguments: AITask.allCases)
     func clippingKeepsOffsetsAlignedWithLeadingWhitespace(task: AITask) {
         let passage = String(repeating: " ", count: 800) + String(repeating: "甲", count: 600) + "神" + String(repeating: "乙", count: 1500)
@@ -40,7 +34,6 @@ import SettingsKit
         #expect(prompt.contains("神" + String(repeating: "乙", count: 10)))
     }
 
-    /// 'DeepSeek uses its own endpoint, short output and no thinking'
     @Test func deepSeekUsesItsOwnEndpointShortOutputAndNoThinking() async throws {
         let transport = FakeTransport(reply: deepSeekReply("Meaning:\nGod"))
         let service = makeService(transport: transport)
@@ -57,7 +50,6 @@ import SettingsKit
         #expect(!seen.bodyText.contains("test-openai"))
     }
 
-    /// 'OpenAI uses low verbosity, no reasoning and parses Responses output'
     @Test func openAIUsesLowVerbosityNoReasoningAndParsesResponsesOutput() async throws {
         let transport = FakeTransport(reply: Reply(#"{"output":[{"content":[{"text":"Sentence breakdown:\n起初"}]}]}"#))
         let service = makeService(transport: transport)
@@ -72,7 +64,6 @@ import SettingsKit
         #expect(body["store"] as? Bool == false)
     }
 
-    /// 'matching in-flight and completed requests are reused; tasks stay separate'
     @Test func matchingInFlightAndCompletedRequestsAreReusedAndTasksStaySeparate() async throws {
         let gate = Gate()
         let transport = FakeTransport { _ in
@@ -91,7 +82,6 @@ import SettingsKit
         #expect(transport.callCount == 2)
     }
 
-    /// 'failed calls are not cached and never switch providers'
     @Test func failedCallsAreNotCachedAndNeverSwitchProviders() async throws {
         let transport = FakeTransport(reply: Reply(status: 429, #"{"error":{"message":"Rate limited"}}"#))
         let service = makeService(transport: transport)
@@ -103,7 +93,6 @@ import SettingsKit
         #expect(transport.requests.allSatisfy { $0.url.host == "api.deepseek.com" })
     }
 
-    /// 'long transcript context stays bounded around the selected word'
     @Test func longContextStaysBoundedAroundTheSelectedWord() {
         let passage = String(repeating: "a", count: 3000) + "神" + String(repeating: "b", count: 3000)
         let context = AIPrompt.context(for: godSelection(context: passage))
@@ -113,7 +102,6 @@ import SettingsKit
         #expect(greek.contains("Biblical Ancient Greek"))
     }
 
-    /// 'Apple failures never issue HTTP requests'
     @Test func onDeviceFailuresNeverIssueHTTPRequests() async throws {
         struct NotReady: AIOnDeviceGenerating {
             func generate(prompt: String, locale: String, maxTokens: Int) async throws -> String {

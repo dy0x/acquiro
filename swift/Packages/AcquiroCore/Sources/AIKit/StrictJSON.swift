@@ -1,9 +1,5 @@
 import Foundation
 
-/// A strict JSON reader with the behaviour of Dart's `jsonDecode` where Foundation's differs:
-/// a trailing comma is an error, a repeated key keeps its last value, and only space, tab, line
-/// feed and carriage return are whitespace. Only the shapes the answer readers look at are
-/// kept: objects, arrays and strings. Numbers, booleans and null all read as `.other`.
 enum StrictJSON: Sendable {
     case object([String: StrictJSON])
     case array([StrictJSON])
@@ -14,7 +10,6 @@ enum StrictJSON: Sendable {
     var array: [StrictJSON]? { if case .array(let value) = self { value } else { nil } }
     var string: String? { if case .string(let value) = self { value } else { nil } }
 
-    /// Nil for anything that is not exactly one JSON value, including invalid UTF-8.
     static func parse(_ data: Data) -> StrictJSON? {
         var parser = Parser(bytes: Array(data))
         guard let value = parser.value(depth: 0) else { return nil }
@@ -25,7 +20,6 @@ enum StrictJSON: Sendable {
     private struct Parser {
         let bytes: [UInt8]
         var index = 0
-        /// Dart has no limit; a reply nested this deep is not an answer.
         static let maxDepth = 256
 
         init(bytes: [UInt8]) { self.bytes = bytes }
@@ -93,8 +87,7 @@ enum StrictJSON: Sendable {
             }
         }
 
-        /// Reads a string; the opening quote is at `index`. A lone surrogate escape reads as
-        /// U+FFFD, since a Swift `String` cannot hold one.
+        /// A lone surrogate escape reads as U+FFFD, since a Swift `String` cannot hold one.
         mutating func string() -> String? {
             index += 1
             var units: [UInt16] = []
@@ -149,7 +142,6 @@ enum StrictJSON: Sendable {
             }
         }
 
-        /// `-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?`
         mutating func number() -> Bool {
             func digits(_ parser: inout Parser) -> Int {
                 var count = 0

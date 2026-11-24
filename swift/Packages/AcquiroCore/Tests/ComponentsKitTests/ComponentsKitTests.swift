@@ -9,7 +9,6 @@ private let swiftRoot = URL(fileURLWithPath: #filePath)
 private let assets = swiftRoot.deletingLastPathComponent().appendingPathComponent("assets/data")
 private let dictionaryURL = assets.appendingPathComponent("character_components/dictionary.txt")
 
-/// The pinned file, parsed once for the tests that read real data.
 private let data = try! CharacterComponents(contentsOf: dictionaryURL)
 
 private func scalar(_ string: String) -> Unicode.Scalar {
@@ -18,8 +17,6 @@ private func scalar(_ string: String) -> Unicode.Scalar {
 }
 
 private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string))! }
-
-// MARK: Ported from test/character_components_test.dart
 
 @Test func selectionUsesScalarsPreservesOrderAndRepeatedCharacters() {
     #expect(HanCharacter.selected(in: "神，𠀀神A").map(\.text) == ["神", "𠀀", "神"])
@@ -68,10 +65,7 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     #expect(breakdowns[1].notes.isEmpty)
 }
 
-// MARK: Beyond the Flutter tests
-
 @Test func partialAndRadicalOutsideThePartsGetTheirNotesInFlutterOrder() throws {
-    // ⿰木？ with radical 水: a known part, an unknown part, and a radical that is not a part.
     let parts = try #require(CharacterParts(radical: scalar("水"), ids: "⿰木？"))
     let source = Data(#"{"character":"测","radical":"水","decomposition":"⿰木？"}"#.utf8)
     let index = try CharacterComponents(parsing: source)
@@ -110,8 +104,6 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
 }
 
 @Test func aStructureNamingTheCompatibilityTwinIsNotTheCharacterItself() throws {
-    // 豈 U+F900 described as its canonical twin U+8C48: Dart sees two different strings,
-    // so the source did supply a part, and no "No smaller parts" note may appear.
     let twin = #"{"character":"\#u{F900}","radical":"豆","decomposition":"\#u{8C48}"}"#
     let itself = #"{"character":"\#u{F900}","radical":"豆","decomposition":"\#u{F900}"}"#
     let character = HanCharacter(Unicode.Scalar(0xF900)!)!
@@ -127,18 +119,15 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     let mixed = try CharacterComponents(parsing: Data("\(a)\r\n\r\n  \n\(b)\r".utf8))
     #expect(mixed.recordCount == 2)
     #expect(mixed.parts(for: scalar("林"))?.parts.count == 2)
-    // The later record for a character wins, as in Flutter's map.
     let again = try CharacterComponents(parsing: Data("\(b)\n\(a)\n\(a.replacingOccurrences(of: "？", with: "⿰木木"))".utf8))
     #expect(again.parts(for: scalar("木"))?.parts.count == 2)
 
     #expect(throws: CharacterComponents.LoadError(line: 2)) {
         try CharacterComponents(parsing: Data("\(a)\n{not json}\n\(b)".utf8))
     }
-    // The reported line is the real one: blank lines and CRLF breaks count once each.
     #expect(throws: CharacterComponents.LoadError(line: 5)) {
         try CharacterComponents(parsing: Data("\(a)\r\n\r\n  \n\(b)\r\n{bad}\r\n".utf8))
     }
-    // A character that is not one scalar cannot be a key.
     #expect(throws: CharacterComponents.LoadError(line: 1)) {
         try CharacterComponents(parsing: Data(#"{"character":"木木","radical":"木","decomposition":"？"}"#.utf8))
     }
@@ -173,32 +162,9 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
         try await group.waitForAll()
     }
     _ = try await store.components()
-    // One failed load, then one successful load shared by nine callers.
     #expect(loads.withLock { $0 } == 2)
 }
 
-// MARK: Against the Dart implementation
-
-/// Fixtures/dart-components-truth.json is ground truth from the Dart implementation, not
-/// from Swift. It was produced on 2026-11-21 by a throwaway `flutter test` file (not
-/// committed) that imported lib/services/character_components.dart as of commit
-/// eac78f5c18bf0264b577023a9e1454810d0e2a51 (the last commit to touch it and to
-/// dictionary.txt and CUVS.txt) and read the same two data files. It wrote:
-///
-/// - `recordCount`, `recordsWithParts`: the number of records, and how many Dart's
-///   `CharacterParts.parse` accepted.
-/// - `digest`: FNV-1a 64 (offset 0xcbf29ce484222325, prime 0x100000001b3, wrapping) over the
-///   UTF-8 of one line per record in scalar order,
-///   `hex(character)|hex(radical)|-` when `lookup` is null, otherwise
-///   `hex(character)|hex(radical)|hex(structure)|hex(part);hex(part);...|partial`, each line
-///   ending in `\n`. `hex` is the lowercase code points joined by `,`. Dart printed the 64-bit
-///   value signed; the fixture stores it as unsigned.
-/// - `cuv`: the distinct `isHan` runes of CUVS.txt and how many `radical()` has no record for.
-/// - `sample`: `lookup` and `radical` for every 12th distinct CUVS character (sorted by
-///   code point), plus the first 6 absent, first 6 unknown-only, first 12 partial and first 6
-///   no-parts characters, plus ⺀ ⼀ 人 𠀀 豈 (U+F900) 豈 (U+8C48) A ？.
-/// - `selections`: `selectedHan` for ten strings (supplementary planes, block edges,
-///   compatibility ideographs, Latin, empty).
 private struct DartTruth: Decodable {
     struct Parts: Decodable { let radical: String; let structure: String; let parts: [String]; let partial: Bool }
     struct Row: Decodable { let c: String; let radical: String?; let parts: Parts? }
@@ -217,8 +183,6 @@ private func dartTruth() throws -> DartTruth {
     return try JSONDecoder().decode(DartTruth.self, from: Data(contentsOf: url))
 }
 
-/// The raw `character`, `radical` and `decomposition` of every line, for checks that
-/// need what the public API hides.
 private func rawRecords() throws -> [(character: Unicode.Scalar, radical: Unicode.Scalar, decomposition: String)] {
     try Data(contentsOf: dictionaryURL).split(separator: 0x0A).map { line in
         let object = try #require(try JSONSerialization.jsonObject(with: line) as? [String: Any])
@@ -262,11 +226,6 @@ private func rawRecords() throws -> [(character: Unicode.Scalar, radical: Unicod
     #expect(String(hash, radix: 16) == truth.digest)
 }
 
-// MARK: Coverage of the bundled Bible
-
-/// Measured on 2026-11-21 over every Han scalar in CUVS.txt. docs/character-components-prototype.md
-/// reports 3,058 distinct, 17 absent and 203 with an unknown marker for U+3400 to U+9FFF; the
-/// 3,059th character and 18th absence sit outside that range (see the second expectation).
 @Test func chineseBibleCoverageIsMeasuredNotRemembered() throws {
     let text = try String(contentsOf: assets.appendingPathComponent("CUVS.txt"), encoding: .utf8)
     let distinct = Set(HanCharacter.selected(in: text))
@@ -282,7 +241,6 @@ private func rawRecords() throws -> [(character: Unicode.Scalar, radical: Unicod
     #expect(distinct.count == 3_059)
     #expect(absent.count == 18)
     #expect(withUnknownMarker.count == 203)
-    // Every record Swift rejects is a bare ？: the parser drops nothing else the Bible uses.
     #expect(withoutParts.count == 25)
     #expect(withoutParts.allSatisfy { raw[$0.scalar] == Part.unknownText })
 

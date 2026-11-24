@@ -7,8 +7,6 @@ import SwiftUI
 import UIKit
 import WordAudioKit
 
-/// Which screen hosts the sheet. The reader and the Listen transcript share one
-/// `LookupModel`, and both stay alive in the tab view, so each presents only its own words.
 enum DefinitionSheetHost {
     case reader
     case transcript
@@ -22,8 +20,6 @@ enum DefinitionSheetHost {
 }
 
 extension View {
-    /// Presents the definition sheet for the selected word. The sheet rests low with the
-    /// text still live behind it, so the next word is one tap away.
     func definitionSheet(_ lookup: LookupModel, host: DefinitionSheetHost = .reader) -> some View {
         modifier(DefinitionSheetPresenter(lookup: lookup, host: host))
     }
@@ -52,24 +48,14 @@ private struct DefinitionSheetPresenter: ViewModifier {
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.visible)
                 .sheetAppearance()
-                // Where the sheet starts, so a held word's card stays above it.
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { lookup.sheetTop = $0 }
-                // The reader behind stays live, so it can be popped while the sheet is up,
-                // taking the handlers below with it. The sheet stops the word itself too.
                 .onDisappear { model.wordAudio.stop() }
         }
-        // A word stops speaking when another is chosen or the sheet closes.
         .onChange(of: lookup.selection) { model.wordAudio.stop() }
         .onChange(of: lookup.isPresented) { if !lookup.isPresented { model.wordAudio.stop() } }
     }
 }
 
-/// The selected word: characters in copybook squares, the reading, frequency, numbered
-/// meanings, other readings, the verse it came from with Save verse (or the transcript
-/// passage, which has no Save verse and no word stepping), and links to other
-/// dictionaries, the Characters section and, with AI Powered features on, the Images and AI sections,
-/// with a pronounce button beside the reading. Mirrors the Flutter definition panel. The
-/// section picker appears once there are two sections.
 struct DefinitionSheet: View {
     static let resting = PresentationDetent.fraction(0.45)
 
@@ -107,15 +93,12 @@ struct DefinitionSheet: View {
         }
     }
 
-    // MARK: Header
-
     private func header(_ selection: WordSelection) -> some View {
         let definition = selection.entry.map { WordDefinition(entry: $0, selectedText: selection.text, inBible: selection.inBible) }
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 glyphs(selection.text)
                 Spacer(minLength: 8)
-                // Stepping walks the reader's chapter; a transcript has none to walk.
                 if selection.verse != nil {
                     stepButton("chevron.left", "Previous word", enabled: lookup.canSelectPrevious, action: lookup.selectPrevious)
                     stepButton("chevron.right", "Next word", enabled: lookup.canSelectNext, action: lookup.selectNext)
@@ -133,8 +116,6 @@ struct DefinitionSheet: View {
                 .accessibilityLabel("Close definition")
             }
             if let definition {
-                // The reading has its own line so long pinyin never wraps beside the
-                // characters; frequency drops beneath it when both will not fit.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {
                         readingLine(definition.reading, for: selection.text)
@@ -150,7 +131,6 @@ struct DefinitionSheet: View {
         }
     }
 
-    /// Up to four characters in copybook squares, as in Flutter; longer words as plain text.
     @ViewBuilder private func glyphs(_ word: String) -> some View {
         let characters = word.map(String.init)
         if (1...4).contains(characters.count) {
@@ -185,7 +165,6 @@ struct DefinitionSheet: View {
         .accessibilityLabel(label)
     }
 
-    /// The reading with the pronounce button after it, as Flutter places it.
     private func readingLine(_ reading: String, for word: String) -> some View {
         HStack(spacing: 2) {
             self.reading(reading, for: word)
@@ -193,7 +172,6 @@ struct DefinitionSheet: View {
         }
     }
 
-    /// The reading, each syllable in its tone colour when tone colouring is on.
     private func reading(_ reading: String, for word: String) -> some View {
         let syllables = ChinesePinyin.syllables(for: reading, characterCount: word.unicodeScalars.count)
         var text = AttributedString()
@@ -224,9 +202,6 @@ struct DefinitionSheet: View {
         }
     }
 
-    // MARK: Content
-
-    /// One case and one view per section.
     @ViewBuilder private func content(_ selection: WordSelection) -> some View {
         switch lookup.sections.active {
         case .meaning: meaning(selection)
@@ -236,7 +211,6 @@ struct DefinitionSheet: View {
         }
     }
 
-    /// Flutter's section strip as a stock segmented control, above the one scroll.
     private var sectionPicker: some View {
         Picker("Section", selection: Binding(get: { lookup.sections.active }, set: lookup.selectSection)) {
             ForEach(lookup.sections.available, id: \.self) { section in
@@ -246,7 +220,6 @@ struct DefinitionSheet: View {
         .pickerStyle(.segmented)
     }
 
-    /// Meanings, then the verse, then External sources, in Flutter's order.
     private func meaning(_ selection: WordSelection) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let entry = selection.entry {
@@ -263,7 +236,6 @@ struct DefinitionSheet: View {
             }
             verseContext(selection)
             externalSources(selection.text)
-            // Flutter's note while AI is off; with it on, the AI section is in the picker.
             if !lookup.ai.settings.premiumEnabled {
                 Text(AIReadiness.meaningSectionHint)
                     .font(.footnote)
@@ -273,7 +245,6 @@ struct DefinitionSheet: View {
         }
     }
 
-    /// The calm state for a character with no entry, or for lookup without a dictionary.
     @ViewBuilder private var missing: some View {
         let (title, detail): (String, String) = switch lookup.status {
         case .ready: ("No definition", "This character is not in the offline dictionary.")
@@ -307,7 +278,6 @@ struct DefinitionSheet: View {
         }
     }
 
-    /// Section labels share the Settings section style; a reading keeps its case.
     private func heading(_ title: String) -> some View {
         Text(title)
             .font(.caption.weight(.semibold))
@@ -316,8 +286,6 @@ struct DefinitionSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The verse, or the transcript passage, with the selected word marked the way the
-    /// reader marks it.
     private func verseContext(_ selection: WordSelection) -> some View {
         var text = AttributedString(selection.context)
         let utf16 = selection.context.utf16
@@ -331,8 +299,6 @@ struct DefinitionSheet: View {
             text[lower..<upper].inlinePresentationIntent = .stronglyEmphasized
         }
         return VStack(alignment: .leading, spacing: 4) {
-            // Save verse sits in the heading row, as in Flutter, and saves the same record
-            // the reader's hold menu does. A transcript passage has no verse to save.
             HStack(spacing: 8) {
                 heading(selection.contextHeading)
                 Spacer(minLength: 0)
@@ -340,8 +306,6 @@ struct DefinitionSheet: View {
                     SaveVerseButton(verse: ReaderVerse(reference: LibraryReference(verse), text: selection.context))
                 }
             }
-            // The heading alone is short; keep the row the Save verse row's height so the
-            // passage sits where the verse would.
             .frame(minHeight: 44)
             Text(text)
                 .font(typeface.font(size: contextSize))
@@ -351,7 +315,6 @@ struct DefinitionSheet: View {
         .padding(.top, 20)
     }
 
-    /// Pleco, Wiktionary and MDBG for the selected text, listed under Meaning as Flutter does.
     @ViewBuilder private func externalSources(_ text: String) -> some View {
         let links = ExternalSourceLink.links(for: .chinese, selectedText: text)
         if !links.isEmpty {
@@ -369,10 +332,6 @@ struct DefinitionSheet: View {
     }
 }
 
-/// Speaks the word with the chosen Mandarin voice. Tapping it while it plays stops it; Flutter
-/// disabled it instead. A failure is an alert with Flutter's message, and with no voice
-/// installed that message says where to download one. Flutter sent a failure to its audio
-/// section; the Swift sheet has none, so the guidance comes to the button instead.
 private struct PronounceButton: View {
     let word: String
     @Environment(AppModel.self) private var model
@@ -403,10 +362,6 @@ private struct PronounceButton: View {
     }
 }
 
-/// Saves or removes the verse through the same owner as the reader's hold menu, so the
-/// reader's bookmark and this button always agree. Flutter's wording: "Save verse", then
-/// "Saved". The label change is the confirmation, as in Flutter; the reader's notice bar
-/// would be hidden behind the sheet.
 private struct SaveVerseButton: View {
     let verse: ReaderVerse
     @Environment(AppModel.self) private var model
@@ -431,7 +386,6 @@ private struct SaveVerseButton: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(colors.text)
-        // The heading beside it wraps first at large text sizes; this label never truncates.
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityHint(isSaved ? "Removes the verse from Saved Verses" : "Adds the verse to Saved Verses")
         .alert("Saved verses could not be changed", isPresented: $failed) {
@@ -440,9 +394,6 @@ private struct SaveVerseButton: View {
     }
 }
 
-/// One External sources row: the name, the site (or "Open in Pleco"), and an arrow. Web
-/// pages open in the app's Safari sheet, over the definition sheet; Pleco opens the Pleco app.
-/// It falls back from Pleco to MDBG as Flutter's `_launch` does, and MDBG then opens in the app.
 private struct ExternalSourceRow: View {
     let link: ExternalSourceLink
     @Environment(\.readerColors) private var colors

@@ -6,8 +6,6 @@ import XCTest
 import UIKit
 @testable import Acquiro
 
-/// Opt-in integration checks for the real Apple model on a physical iPhone. No network,
-/// credentials, dictionary changes or app-data resets. Run with -only-testing:AcquiroDeviceTests.
 final class ImagePlannerDeviceTests: XCTestCase {
     func testStructuredImageResponsePreservesQueryAndExplicitNull() throws {
         for query in ["God hand", "shepherd's flock", nil] {
@@ -46,7 +44,6 @@ final class ImagePlannerDeviceTests: XCTestCase {
         }
     }
 
-    /// Read the actual bundled dictionary, then assert the exact query passed to image search.
     func testBundledGodSenseSearchesForTheChristianGod() async throws {
         let index = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
         let dictionary = try ChineseDictionary(indexURL: index)
@@ -67,10 +64,6 @@ final class ImagePlannerDeviceTests: XCTestCase {
         }
     }
 
-    /// The owner's Matthew 10:38–40 screenshots, with the bundled dictionary's real glosses and
-    /// the real model: never the prompt's old sheep example, the word "null", bare "die" or
-    /// "life lost" (mortality charts);
-    /// the correct cross control still searches for a cross.
     func testRealPlannerKeepsMatthewTenSelectionsOnTheirMeaning() async throws {
         guard AppleOnDeviceGenerator.availability.isAvailable else {
             throw XCTSkip("Enable Apple Intelligence and wait for the model to download on this phone.")
@@ -111,8 +104,6 @@ final class ImagePlannerDeviceTests: XCTestCase {
         add(attachment)
     }
 
-    /// Keep the phone idle with the test host visible: switching apps correctly interrupts
-    /// generation. Wait for launch to become active before exercising the real model.
     @MainActor private static func waitForActiveTestHost() async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while UIApplication.shared.applicationState != .active {

@@ -73,7 +73,6 @@ import Testing
         func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
         return 0.2126 * linear(c.red) + 0.7152 * linear(c.green) + 0.0722 * linear(c.blue)
     }
-    // Tone colours also paint small pinyin, so they need the 4.5:1 of normal-size text.
     for theme in ReadingTheme.allCases where theme != .system {
         let page = try #require(theme.palette()).background
         let dark = luminance(page) < 0.1
@@ -86,8 +85,6 @@ import Testing
     #expect(ToneColors.color(tone: 0, onDarkPage: false) == nil)
 }
 
-/// Flutter's search_highlight_contrast_test: text, secondary text and every tone colour stay
-/// readable on the search wash, and the wash is not the theme's own highlight.
 @Test func searchHighlightKeepsTextReadable() throws {
     func luminance(_ c: SRGBColor) -> Double {
         func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
@@ -106,8 +103,6 @@ import Testing
     }
 }
 
-/// Switching layout saves only the layout, under Flutter's key and value, and leaves Show
-/// English as it was, so switching back to verses brings the English back.
 @Test @MainActor func switchingLayoutKeepsShowEnglish() throws {
     try isolated { defaults, store in
         var settings = store.load()

@@ -1,9 +1,6 @@
 import SwiftUI
 import WordAudioKit
 
-/// More → Audio: every installed Mandarin voice, best first, with the chosen one checked,
-/// a preview of the voice, and where to download more. Flutter's wording. The list follows
-/// the system's voices, which the speaker reads again when the app returns from Settings.
 struct AudioSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var alert: WordAudioAlert?
@@ -46,7 +43,6 @@ struct AudioSettingsView: View {
                         Label(isPlaying ? "Stop" : "Preview voice", systemImage: isPlaying ? "stop.fill" : "play.fill")
                             .contentTransition(.symbolEffect(.replace))
                     }
-                    // A failed preview. Its own alert, apart from the screen's, so neither hides the other.
                     .alert(audio.failure?.alert.title ?? WordAudioText.title,
                            isPresented: Binding(get: { audio.failure?.clip == .preview }, set: { if !$0 { audio.dismissFailure() } }),
                            presenting: audio.failure) { _ in

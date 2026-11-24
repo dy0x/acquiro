@@ -68,7 +68,6 @@ public enum ReaderField: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Swift keys for the stores slice 13 defined.
 public enum SwiftStoreKeys {
     public static let extendedSettings = "settings.extended.v1"
     public static let savedVerses = "library.savedVerses.v1"

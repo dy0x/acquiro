@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import SettingsKit
 
-/// The migration counts every stored key as the user's choice, so choosing a voice must not
-/// write, drop or rewrite any other setting.
 @MainActor @Suite struct ExtendedSettingsWriteTests {
     private let name = "ExtendedSettingsWriteTests.\(UUID().uuidString)"
 

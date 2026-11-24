@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Check low-space refusal and cleanup boundaries using temporary outputs."""
 import contextlib
 import importlib.util
 import io

@@ -3,15 +3,11 @@ import Synchronization
 import Testing
 @testable import AIKit
 
-/// `URLSessionTransport` against a `URLProtocol` stub. Nothing leaves the process: the stub
-/// answers every request in the session, and the hosts are reserved `.test` names.
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     typealias Handler = @Sendable (URLRequest, Data) throws -> (Int, Data)?
     static let handlers = Mutex<[String: Handler]>([:])
     static let stopped = Mutex<Set<String>>([])
-    /// Hosts that answer with a 307 to the given location.
     static let redirects = Mutex<[String: String]>([:])
-    /// Every host a request reached, in order.
     static let reached = Mutex<[String]>([])
 
     static func install(host: String, _ handler: @escaping Handler) { handlers.withLock { $0[host] = handler } }
@@ -41,7 +37,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             return
         }
         do {
-            guard let (status, data) = try handler(request, body) else { return }  // never answers
+            guard let (status, data) = try handler(request, body) else { return }
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
@@ -106,7 +102,6 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(configuration.timeoutIntervalForRequest == 45)
     }
 
-    /// The whole path, service to `URLSession`, with the stub standing in for the provider.
     @Test func aWholeRequestGoesThroughURLSessionToTheProviderHost() async throws {
         let seen = Mutex<(URLRequest, Data)?>(nil)
         StubURLProtocol.install(host: "api.deepseek.com") { request, body in

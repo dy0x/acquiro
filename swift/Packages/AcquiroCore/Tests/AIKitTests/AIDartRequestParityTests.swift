@@ -3,13 +3,8 @@ import Testing
 import SettingsKit
 @testable import AIKit
 
-// Fixtures/dart-ai-requests-truth.json is ground truth from the Dart implementation, not from
-// Swift. A throwaway `flutter test` (not committed) drove the real `AiService` in
-// lib/services/ai_service.dart with a mock HTTP client over a fixed corpus and recorded what it
-// sent and what it made of each reply: the URL, the headers, the exact request body string, and
-// for every failure the message `AiService.errorMessage` gives. Strings are compared by their
-// UTF-8 bytes or UTF-16 units, because Swift's String equality treats canonically equivalent
-// text as equal and Dart's does not.
+// Strings are compared by their UTF-8 bytes or UTF-16 units, because Swift's String equality
+// treats canonically equivalent text as equal and Dart's does not.
 
 struct RequestTruth: Decodable, Sendable {
     var outputLimits: [String: Int]
@@ -81,7 +76,6 @@ let requestTruth: RequestTruth = {
         #expect(requestTruth.outputLimits.count == AITask.allCases.count)
     }
 
-    /// Prompt, JSON encoding, clipping, endpoint, headers and body, for every input and task.
     @Test(arguments: requestTruth.requests)
     func requestsMatchDart(_ test: RequestCase) async throws {
         let provider = try #require(AIProvider(rawValue: test.provider))
@@ -102,7 +96,6 @@ let requestTruth: RequestTruth = {
         }
     }
 
-    /// Everything Dart refuses before it sends: a long selection, a missing key or model.
     @Test(arguments: requestTruth.errors)
     func refusalsMatchDartAndSendNothing(_ test: RequestCase) async throws {
         let provider = try #require(AIProvider(rawValue: test.provider))
@@ -118,7 +111,6 @@ let requestTruth: RequestTruth = {
         }
     }
 
-    /// Status handling and reading the reply, for every status and body shape in the corpus.
     @Test(arguments: requestTruth.responses)
     func responsesMatchDart(_ test: ResponseCase) async throws {
         let provider = try #require(AIProvider(rawValue: test.provider))
@@ -136,11 +128,9 @@ let requestTruth: RequestTruth = {
     }
 }
 
-/// `AISettingsEditor` validates a model name with its own trim; the request trims with
-/// `Dart.trim`. They must agree on every UTF-16 unit, or a name could be saved and then refused.
 @Test func theSettingsTrimAndTheRequestTrimAgreeOnEveryCodeUnit() {
     for value in UInt16.min...UInt16.max {
-        guard let scalar = Unicode.Scalar(value) else { continue }  // surrogates cannot be in a String
+        guard let scalar = Unicode.Scalar(value) else { continue }
         let padded = String(Character(scalar)) + "m" + String(Character(scalar))
         let fromSettings = AISettingsEditor.trimmedModelName(padded)
         let fromDart = String(units: Dart.trim(Units(padded)))

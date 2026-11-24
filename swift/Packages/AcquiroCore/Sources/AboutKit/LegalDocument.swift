@@ -1,9 +1,8 @@
 import Foundation
 
-/// A plain-text legal document split for display, by the Flutter privacy screen's rules:
-/// paragraphs are separated by a blank line; the first is the title, the second a note
-/// such as the effective date, and a later one-line paragraph that does not end in a full
-/// stop is a heading.
+/// Paragraphs are separated by a blank line; the first is the title, the second a note such
+/// as the effective date, and a later one-line paragraph that does not end in a full stop is
+/// a heading.
 public struct LegalDocument: Sendable {
     public enum Block: Equatable, Sendable {
         case title(String), note(String), heading(String), paragraph(String)
@@ -11,7 +10,7 @@ public struct LegalDocument: Sendable {
 
     public let blocks: [Block]
 
-    /// The privacy policy: one paragraph per line, as the Flutter screen shows it.
+    /// The privacy policy, with one paragraph per line.
     public init(policy text: String) {
         blocks = Self.paragraphs(text).enumerated().compactMap { index, raw in
             let paragraph = raw.trimmingCharacters(in: .whitespacesAndNewlines)

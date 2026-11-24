@@ -2,15 +2,12 @@ import AIKit
 import Foundation
 import Observation
 
-/// Plans a picture search for a word in context. `ImageQueryPlanner` is the app's; tests
-/// give a fake.
 public protocol ImageQueryPlanning: Sendable {
     func plan(for selection: AISelection) async throws -> String?
 }
 
 extension ImageQueryPlanner: ImageQueryPlanning {}
 
-/// What the Images section shows for a word.
 public enum ImageLookupOutcome: Sendable, Equatable {
     case images([ImageResult], query: ImageSearchQuery)
     /// The search ran and found nothing.
@@ -23,7 +20,6 @@ public enum ImageLookupOutcome: Sendable, Equatable {
     case cannotPlan(reason: String?)
     case failed(ImageSearchError)
 
-    /// The heading of an outcome with no pictures.
     public var title: String {
         switch self {
         case .images: ""
@@ -34,7 +30,6 @@ public enum ImageLookupOutcome: Sendable, Equatable {
         }
     }
 
-    /// What to tell the reader when there are no pictures.
     public var message: String {
         switch self {
         case .images: ""
@@ -57,10 +52,9 @@ public enum ImageLookupOutcome: Sendable, Equatable {
     }
 }
 
-/// Flutter's `_searchWithPlanning`: ask the on-device model for a query (12 seconds at
-/// most), search it loosely; if planning fails, search the first dictionary meaning strictly,
-/// but only when it is plain (`ImageQueries.fallback`). A model that answers `null` is
-/// trusted, with no fallback.
+/// Asks the on-device model for a query (12 seconds at most) and searches it loosely; if
+/// planning fails, searches the first dictionary meaning strictly, but only when it is plain
+/// (`ImageQueries.fallback`). A model that answers `null` is trusted, with no fallback.
 public struct ImageLookup: Sendable {
     public static let planningTimeout: Duration = .seconds(12)
 
@@ -68,7 +62,6 @@ public struct ImageLookup: Sendable {
     private let search: @Sendable (ImageSearchQuery) async throws -> [ImageResult]
     private let sleep: @Sendable (Duration) async throws -> Void
 
-    /// `sleep` is how the planning timeout waits; tests replace it.
     public init(
         planner: any ImageQueryPlanning,
         search: @escaping @Sendable (ImageSearchQuery) async throws -> [ImageResult],
@@ -94,7 +87,6 @@ public struct ImageLookup: Sendable {
         case .failed(let reason, let unpicturable):
             try Task.checkCancellation()
             guard let fallback = ImageQueries.fallback(glosses: selection.glosses, selectedText: selection.selectedText) else {
-                // Asking again would get the same refusal or the same unrelated subject.
                 return unpicturable ? .noPicture : .cannotPlan(reason: reason)
             }
             query = fallback
@@ -112,8 +104,6 @@ public struct ImageLookup: Sendable {
     private enum Plan: Sendable {
         case planned(String)
         case declined
-        /// `unpicturable`: the guardrails refused the word even without its passage, which a
-        /// retry will not change.
         case failed(reason: String?, unpicturable: Bool = false)
     }
 
@@ -138,9 +128,6 @@ public struct ImageLookup: Sendable {
             case .refused: return .failed(reason: nil, unpicturable: true)
             }
         } catch ImageQueryPlanError.ungrounded {
-            // The model could not name the meaning even when told its words. That is mostly an
-            // abstract meaning, whose bare dictionary word finds namesakes ("pride" found rainbow
-            // flags, "honor" found Honor phones), so the dictionary is not searched either.
             return .declined
         } catch {
             return .failed(reason: nil)
@@ -150,8 +137,8 @@ public struct ImageLookup: Sendable {
     private struct PlanningTimeout: Error {}
 }
 
-/// The Images section's state, like `AIAnswerLoader`: one word at a time, a late outcome for
-/// an earlier word or attempt is dropped, and a cancelled run leaves nothing behind.
+/// The Images section's state: one word at a time, a late outcome for an earlier word or
+/// attempt is dropped, and a cancelled run leaves nothing behind.
 @Observable @MainActor public final class ImageLookupLoader {
     public enum Phase: Sendable, Equatable {
         case loading

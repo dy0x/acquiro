@@ -2,12 +2,6 @@ import SearchKit
 import SettingsKit
 import SwiftUI
 
-/// The Search tab: a literal search of the Chinese and English Bibles, as in the Flutter
-/// app. Recent searches show while the field is empty; a result opens its verse on the
-/// Bible tab with the match highlighted.
-///
-/// The field stays under the title, as in Flutter, and does not take focus when the tab
-/// opens.
 struct SearchTab: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -16,7 +10,6 @@ struct SearchTab: View {
         let search = model.search
         NavigationStack {
             Group {
-                // Without the Bible there is no index to build, so it would never stop preparing.
                 if case .failed = model.phase {
                     ContentUnavailableView {
                         Label("Search is unavailable", systemImage: "book.closed")
@@ -55,8 +48,6 @@ struct SearchTab: View {
     }
 }
 
-/// Matching verses in Bible order: Chinese matches first, then verses that matched only in
-/// English. A verse that matched in both shows both texts.
 private struct SearchResultsList: View {
     let results: SearchResults
     @Environment(AppModel.self) private var model
@@ -83,13 +74,10 @@ private struct SearchResultsList: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
-        // A new query starts at the top of its results.
         .id(results.query)
     }
 }
 
-/// The reference, then each Bible's text that matched, under its version name, with the
-/// matches marked.
 private struct SearchResultRow: View {
     let result: SearchResult
     @Environment(\.readerColors) private var colors
@@ -107,7 +95,6 @@ private struct SearchResultRow: View {
                 snippet("和合本", hit: hit, font: typeface.font(size: size), size: size)
             }
             if let hit = result.english {
-                // Named after the text searched, which is the reader's English version.
                 snippet(EnglishVersion(hit.version)?.shortName ?? "English", hit: hit, font: .system(size: size), size: size)
             }
         }
@@ -126,8 +113,6 @@ private struct SearchResultRow: View {
                 .padding(.vertical, 3)
                 .background(colors.background, in: .capsule)
                 .overlay(Capsule().strokeBorder(colors.border, lineWidth: 0.5))
-            // The theme's highlight with semibold matches, as Flutter's results list. The
-            // reader uses the stronger search wash instead.
             Text(AttributedString(hit.text, highlighting: hit.ranges, with: colors.highlight, matchFont: font.weight(.semibold)))
                 .font(font)
                 .lineSpacing(size * 0.45)

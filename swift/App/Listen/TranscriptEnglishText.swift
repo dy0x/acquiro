@@ -1,9 +1,6 @@
 import ListenKit
 import SwiftUI
 
-/// The English under one transcript passage, from the shared translation queue. The view lives
-/// as long as the passage id, so a revised passage keeps its English until the new English
-/// arrives; its request is keyed by the text, so the old one is cancelled.
 struct TranscriptEnglishText: View {
     let passage: TranscriptSegment
     let locale: TranscriptLocale
@@ -34,11 +31,9 @@ struct TranscriptEnglishText: View {
                                                 revision: model.translationRevision)) {
             do {
                 let english = try await model.queue.translate(passage.text, locale: locale, isFinal: passage.isFinal)
-                // A translator that ignored cancellation must not show English for older text.
                 guard !Task.isCancelled else { return }
                 line.finished(.success(english))
             } catch {
-                // An error from a request already replaced must not hide the English on screen.
                 guard !Task.isCancelled else { return }
                 line.finished(.failure(error))
             }

@@ -1,4 +1,3 @@
-/// A sentence in the language being studied and its English translation.
 public struct ExampleSentence: Sendable, Hashable {
     public let source: String
     public let english: String
@@ -10,16 +9,8 @@ public struct ExampleSentence: Sendable, Hashable {
 }
 
 public enum ExampleSentences {
-    /// The most examples shown.
     public static let limit = 3
 
-    /// Port of Flutter's `parseExampleSentences`. Reads `Source:` lines, each followed by an
-    /// `English:` line, and keeps up to three complete pairs. An `English:` line with no pending
-    /// `Source:` is ignored; a `Source:` replaces an earlier one that had no `English:`. A pair
-    /// is dropped when either side is empty, when its source repeats an earlier pair's source,
-    /// or when its source is only the selected word. That comparison ignores whitespace and the
-    /// punctuation `。，！？.!?`, so a model that echoes the word back as its "sentence" gets no
-    /// credit. The labels are case-sensitive, as in Flutter.
     public static func parse(_ text: String, selectedWord: String? = nil) -> [ExampleSentence] {
         let selected = selectedWord.map { strippedForComparison(Units($0)) }
         var pairs: [(source: Units, english: Units)] = []
@@ -45,7 +36,6 @@ public enum ExampleSentences {
     private static let sourceLabel = Units("Source:")
     private static let englishLabel = Units("English:")
 
-    /// `replaceAll(RegExp(r'[\s。，！？.!?]'), '')`.
     private static func strippedForComparison(_ units: Units) -> Units {
         units.filter { unit in
             switch unit {

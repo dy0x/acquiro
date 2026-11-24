@@ -1,10 +1,8 @@
-/// One leaf of an ideographic description sequence.
 public enum Part: Hashable, Sendable {
     case component(Unicode.Scalar)
-    /// The source's `？`: a part it does not know.
     case unknown
 
-    /// The unknown marker as the source and Flutter write it (full-width question mark).
+    /// The unknown marker as the source writes it (full-width question mark).
     public static let unknownText = "？"
     static let unknownScalar = Unicode.Scalar(0xFF1F)!
 
@@ -16,22 +14,19 @@ public enum Part: Hashable, Sendable {
     }
 }
 
-/// The parts the source gives for one character, from a validated IDS tree.
 public struct CharacterParts: Hashable, Sendable {
     /// The dictionary (Unicode primary) radical. It need not be one of `parts`.
     public let radical: Unicode.Scalar
-    /// The source's description sequence, kept as given.
     public let structure: String
     /// Leaves in reading order. A part can repeat.
     public let parts: [Part]
-    /// True when at least one leaf is `？`.
     public let isPartial: Bool
 
-    /// Validates the prefix tree before exposing any parts, as Flutter does: an operator
-    /// takes two operands (three for ⿲ and ⿳), a leaf is a Han character, a radical or
-    /// stroke, 〇 or `？`, the whole string must be consumed, and nesting stops at 32. It is
-    /// never expanded recursively, because a source structure can contain the character
-    /// itself. A malformed sequence, or the bare `？`, gives `nil`: no parts are invented.
+    /// Validates the prefix tree before exposing any parts: an operator takes two operands
+    /// (three for ⿲ and ⿳), a leaf is a Han character, a radical or stroke, 〇 or `？`, the whole
+    /// string must be consumed, and nesting stops at 32. It is never expanded recursively,
+    /// because a source structure can contain the character itself. A malformed sequence, or
+    /// the bare `？`, gives `nil`.
     public init?(radical: Unicode.Scalar, ids: String) {
         let scalars = Array(ids.unicodeScalars)
         var cursor = 0

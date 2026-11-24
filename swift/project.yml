@@ -21,7 +21,6 @@ targets:
     platform: iOS
     sources:
       - App
-      # Bible texts are read from assets/data, never copied (docs/swift-conventions.md).
       - path: ../assets/data/CUVS.txt
         group: Resources
         buildPhase: resources
@@ -31,7 +30,6 @@ targets:
       - path: ../assets/data/kjv.txt
         group: Resources
         buildPhase: resources
-      # Reader fonts, shared with the Flutter app (SIL OFL 1.1, docs/licenses/noto-fonts.md).
       - path: ../assets/fonts/NotoSansSC-Regular.ttf
         group: Resources
         buildPhase: resources
@@ -46,7 +44,6 @@ targets:
         buildPhase: resources
       - path: build/dictionary.sqlite
         buildPhase: resources
-      # Shown in More: the privacy policy and the full OFL text the fonts require.
       - path: ../assets/legal/privacy_policy.txt
         group: Resources
         buildPhase: resources
@@ -111,17 +108,14 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSApplicationQueriesSchemes:
           - plecoapi
-        # Listen: the prompt shows at the first Start, never at launch. Flutter's text. No speech
-        # recognition key: SpeechAnalyzer runs on the phone and does not use SFSpeechRecognizer.
+        # No speech recognition key: SpeechAnalyzer runs on the phone and does not use SFSpeechRecognizer.
         NSMicrophoneUsageDescription: Acquiro uses the microphone to transcribe Chinese speech while you listen and look up words.
-        # Recording carries on with another app open or the screen locked, until Stop.
         UIBackgroundModes:
           - audio
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev
         ACQUIRO_DISPLAY_NAME: Acquiro Dev
-        # scripts/build-testflight overrides this with AppIcon for production.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDev
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "0.1.0"

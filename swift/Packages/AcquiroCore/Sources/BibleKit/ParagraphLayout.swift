@@ -1,18 +1,11 @@
-/// Verses set as running text for the reader's paragraph layout: each verse's number, then
-/// its text, with the next verse following on the same line.
-///
-/// The CUV text has no paragraph marks, so a chapter is cut into blocks after a verse that
-/// ends a sentence once the block reaches `ParagraphLayout`'s target length, and before a
-/// verse that would take it past the limit. The limit keeps one block short enough to draw
-/// as a single view on a phone. Offsets are UTF-16, matching the text view.
+/// Verses set as running text: each verse's number, then its text, with the next verse
+/// following on the same line. Offsets are UTF-16.
 public struct ParagraphBlock: Sendable, Identifiable {
     public let verses: [Verse]
     /// "1 太初…。 2 地是…。": each number is followed by a narrow no-break space, so it never
     /// ends a line apart from its verse, and verses are joined by a plain space.
     public let text: String
-    /// Where each verse's number sits in `text`.
     public let numberRanges: [Range<Int>]
-    /// Where each verse's own text starts in `text`.
     public let textOffsets: [Int]
 
     init(verses: [Verse]) {
@@ -42,13 +35,10 @@ public struct ParagraphBlock: Sendable, Identifiable {
         return numberRanges.lastIndex { $0.lowerBound <= offset }
     }
 
-    /// The block's first and last verse numbers. A layout at another text size can start a
-    /// block at the same verse and end it elsewhere, so the first number alone does not name it.
     public var id: ClosedRange<Int> {
         (verses.first?.reference.number ?? 0)...(verses.last?.reference.number ?? 0)
     }
 
-    /// The index of a verse in this block.
     public func index(of reference: VerseReference) -> Int? {
         verses.firstIndex { $0.reference == reference }
     }
@@ -87,7 +77,6 @@ public enum ParagraphLayout {
         return blocks
     }
 
-    /// The block in `blocks` that holds `verse`.
     public static func block(holding verse: VerseReference, in blocks: [ParagraphBlock]) -> ParagraphBlock? {
         blocks.first { $0.index(of: verse) != nil }
     }

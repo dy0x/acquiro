@@ -8,20 +8,16 @@ import UIKit
 ///
 /// Word lookup needs character geometry: which character is under a tap, the boxes of the
 /// selected word for its highlight, and each character's box so its pinyin can sit above it.
-/// SwiftUI `Text` exposes none of that. The view owns its line layout (see
-/// `ChineseLineLayout`) so the glyph position within each line is known, not inferred.
+/// SwiftUI `Text` exposes none of that.
 struct ChineseVerseText: UIViewRepresentable {
     let text: String
     let pointSize: CGFloat
     let lineHeight: CGFloat
     let color: UIColor
     var typeface = ReaderTypeface()
-    /// Verse numbers set inside the text, as in the paragraph layout.
     var numbers: [VerseNumberRun] = []
     var decoration = ChineseTextDecoration()
-    /// Gives the row a handle on the view for hit-testing taps.
     var probe: ChineseTextProbe?
-    /// What holding a word looks up; nil turns holding off.
     var hold: WordHoldTarget?
 
     func makeUIView(context: Context) -> ChineseTextView { ChineseTextView() }
@@ -39,27 +35,20 @@ struct ChineseVerseText: UIViewRepresentable {
     }
 }
 
-/// A verse number inside running text: small, raised and coloured like the verse layout's
-/// number column, in place of a separate column.
 struct VerseNumberRun: Equatable {
     let range: Range<Int>
     let color: UIColor
 }
 
-/// What is drawn on top of the plain verse: pinyin, tone colours and the selected word.
 struct ChineseTextDecoration: Equatable {
-    /// Per-character readings; drawn above the text when `showPinyin` is on.
     var pinyin: [PinyinAnnotation] = []
     var showPinyin = false
     var toneColors = false
     var darkPage = false
     var pinyinColor: UIColor = .secondaryLabel
-    /// The selected word's UTF-16 range, painted with an accent wash and underline.
     var highlight: Range<Int>?
     var accent: UIColor = .tintColor
-    /// The fill behind the selected word, with its opacity; see `AccentWash`.
     var accentWash: UIColor = .clear
-    /// Search matches as UTF-16 ranges, painted behind the characters.
     var searchMatches: [Range<Int>] = []
     var searchColor: UIColor = .clear
 }
@@ -68,10 +57,8 @@ struct ChineseTextDecoration: Equatable {
     weak var view: ChineseTextView?
 }
 
-/// Where a hold on a verse's text sends the word under the finger.
 struct WordHoldTarget {
     let lookup: LookupModel
-    /// The word with a dictionary entry at a point in the view, or nil.
     let word: @MainActor (ChineseTextView, CGPoint) -> WordSelection?
 }
 
@@ -85,16 +72,11 @@ final class ChineseTextView: UIView {
     private var source: NSAttributedString?
     var holdTarget: WordHoldTarget?
     private lazy var holdRecognizer = HoldRecognizer(target: self, action: #selector(held))
-    /// Kept for the view's life and prepared on touch-down, so the first tick is on time.
     private lazy var holdImpact = UIImpactFeedbackGenerator(style: .medium, view: self)
     private lazy var holdTick = UISelectionFeedbackGenerator(view: self)
-    /// The word found when the hold asked to begin, so `.began` does not look again.
     private var holdStart: WordSelection?
-    /// Each word's line boxes for the current layout, so a finger sliding across the verse
-    /// does not enumerate TextKit rects for every word on every move.
     private var wordBoxes: (words: [Range<Int>], width: CGFloat, layout: Int, boxes: [[CGRect]])?
     private var layoutVersion = 0
-    /// Verse views on screen, so a hold that began in one verse can slide into the next.
     private static let onScreen = NSHashTable<ChineseTextView>.weakObjects()
 
     init() {
@@ -102,8 +84,6 @@ final class ChineseTextView: UIView {
         isOpaque = false
         backgroundColor = .clear
         contentMode = .redraw
-        // Taps stay with the row's SwiftUI gesture; the view takes touches only for the
-        // hold recogniser below.
         holdRecognizer.minimumPressDuration = 0.35
         holdRecognizer.touchDown = { [unowned self] in
             holdTarget?.lookup.holdTouchDown()
@@ -128,7 +108,6 @@ final class ChineseTextView: UIView {
         self.decoration = decoration
         self.pointSize = pointSize
         if relayout {
-            // The text's font from its last character: paragraph text starts with a verse number.
             let font = attributed.length > 0 ? attributed.attribute(.font, at: attributed.length - 1, effectiveRange: nil) as? UIFont : nil
             lines.configure(lineHeight: lineHeight, font: font ?? .systemFont(ofSize: pointSize))
             let text = NSMutableAttributedString(attributedString: attributed)
@@ -170,12 +149,9 @@ final class ChineseTextView: UIView {
         }
     }
 
-    // MARK: Hold
-
     /// A UIKit long press rather than a SwiftUI gesture: it reports the finger's position
     /// on every move and fails by itself once the finger travels 10 pt before 0.35 s, so a
-    /// scroll or a chapter swipe starts as before. It begins only on a word with an entry
-    /// (see `gestureRecognizerShouldBegin`); a hold anywhere else stays an ordinary touch.
+    /// scroll or a chapter swipe starts as before.
     @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
         guard let lookup = holdTarget?.lookup else { return }
         let location = recognizer.location(in: nil)
@@ -185,7 +161,6 @@ final class ChineseTextView: UIView {
             holdStart = nil
             stopEnclosingScrolling()
             holdImpact.impactOccurred(at: recognizer.location(in: self))
-            // Only the entrance is animated; moving and lifting are immediate.
             _ = withAnimation(.easeOut(duration: 0.18)) { lookup.beginHold(on: word, at: location) }
         case .changed:
             let word = heldWord(atWindowPoint: location)
@@ -210,8 +185,6 @@ final class ChineseTextView: UIView {
         return true
     }
 
-    /// The word under a window point, in this verse or whichever verse the finger has
-    /// slid into.
     private func heldWord(atWindowPoint point: CGPoint) -> WordSelection? {
         if let word = word(in: self, atWindowPoint: point) { return word }
         for view in Self.onScreen.allObjects where view !== self && view.window === window {
@@ -220,9 +193,6 @@ final class ChineseTextView: UIView {
         return nil
     }
 
-    /// The outer nil means the point is outside `view`; an inner nil means it is inside on
-    /// no word. A point inside a view ends the search there, so moves within this verse
-    /// never look at the others.
     private func word(in view: ChineseTextView, atWindowPoint point: CGPoint) -> WordSelection?? {
         guard let target = view.holdTarget else { return nil }
         let local = view.convert(point, from: nil)
@@ -230,8 +200,6 @@ final class ChineseTextView: UIView {
         return .some(target.word(view, local))
     }
 
-    /// Resets each enclosing scroll view's pan so the held finger cannot scroll or page.
-    /// A pan that was already off (a scroll view disabled on purpose) is left off.
     private func stopEnclosingScrolling() {
         var ancestor = superview
         while let view = ancestor {
@@ -243,11 +211,6 @@ final class ChineseTextView: UIView {
         }
     }
 
-    // MARK: Hit-testing
-
-    /// The word under `point`, following Flutter's `hitTestTextToken`: a word is hit when the
-    /// point falls within 3 pt of its line boxes; where boxes overlap, the word holding the
-    /// nearest caret position wins. Punctuation outside a word's boxes hits nothing.
     func wordIndex(at point: CGPoint, in words: [Range<Int>]) -> Int? {
         let caret = caretOffset(at: point)
         let boxes = boxes(forWords: words)
@@ -257,15 +220,11 @@ final class ChineseTextView: UIView {
         return candidates.first { words[$0].lowerBound <= caret && caret <= words[$0].upperBound } ?? candidates.first
     }
 
-    /// The UTF-16 offset of the character nearest `point`, wherever it falls, so a tap in
-    /// running text can be given to the verse it is in before any word is matched.
     func nearestCharacterIndex(at point: CGPoint) -> Int? {
         guard storage.length > 0 else { return nil }
         return min(layoutManager.characterIndex(for: point, in: container, fractionOfDistanceBetweenInsertionPoints: nil), storage.length - 1)
     }
 
-    /// The UTF-16 offset of the character whose box holds `point`, for taps that come before
-    /// the verse has been segmented.
     func characterIndex(at point: CGPoint) -> Int? {
         guard storage.length > 0 else { return nil }
         let index = layoutManager.characterIndex(for: point, in: container, fractionOfDistanceBetweenInsertionPoints: nil)
@@ -281,7 +240,6 @@ final class ChineseTextView: UIView {
         return index + (fraction > 0.5 ? 1 : 0)
     }
 
-    /// Every word's boxes, from the cache while the text and the layout width are unchanged.
     private func boxes(forWords words: [Range<Int>]) -> [[CGRect]] {
         let width = container.size.width
         if let cached = wordBoxes, cached.words == words, cached.width == width, cached.layout == layoutVersion {
@@ -292,7 +250,6 @@ final class ChineseTextView: UIView {
         return boxes
     }
 
-    /// One rectangle per line the range covers, each the full height of its line.
     private func boxes(for range: Range<Int>) -> [CGRect] {
         guard range.upperBound <= storage.length, !range.isEmpty else { return [] }
         let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(range), actualCharacterRange: nil)
@@ -302,8 +259,6 @@ final class ChineseTextView: UIView {
         }
         return result
     }
-
-    // MARK: Drawing
 
     override func draw(_ rect: CGRect) {
         guard storage.length > 0 else { return }
@@ -321,8 +276,6 @@ final class ChineseTextView: UIView {
         }
     }
 
-    /// A flat wash behind each search match, the height of the characters, as Flutter's
-    /// span background. It sits under the selected word's mark, so both stay visible.
     private func drawSearchMatches() {
         guard !decoration.searchMatches.isEmpty else { return }
         decoration.searchColor.setFill()
@@ -334,8 +287,6 @@ final class ChineseTextView: UIView {
         }
     }
 
-    /// An accent wash behind the word, reaching up over its pinyin, with a thin accent rule
-    /// under the characters: the reader's selection mark, never a solid pill.
     private func drawHighlight(_ range: Range<Int>, labelHeight: CGFloat) {
         let line = decoration.accent.withAlphaComponent(0.5)
         for box in boxes(for: range) {
@@ -349,8 +300,6 @@ final class ChineseTextView: UIView {
         }
     }
 
-    /// Each reading centred over its character just above the glyphs, squeezed sideways when
-    /// it is wider than the character, as in Flutter's `ChinesePinyinText`.
     private func drawPinyin(font: UIFont, labelHeight: CGFloat) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         for annotation in decoration.pinyin {
@@ -374,9 +323,6 @@ final class ChineseTextView: UIView {
         ToneColors.color(tone: tone, onDarkPage: decoration.darkPage).map(UIColor.init)
     }
 
-    /// The reader font (see `ReaderTypeface` for the PingFang SC fallback). Line height and
-    /// glyph placement come from `ChineseLineLayout`, which centres the glyphs in each line
-    /// like Flutter's `height`.
     static func attributed(_ text: String, pointSize: CGFloat, lineHeight: CGFloat, color: UIColor,
                            typeface: ReaderTypeface = ReaderTypeface(), numbers: [VerseNumberRun] = []) -> NSAttributedString {
         let font = typeface.uiFont(size: pointSize)
@@ -390,8 +336,6 @@ final class ChineseTextView: UIView {
             .paragraphStyle: paragraph,
             .kern: 0.1,
         ])
-        // Flutter's paragraph numbers are 0.55 of the text size; raised so they read as
-        // markers, not as part of the sentence.
         let numberFont = UIFont.monospacedDigitSystemFont(ofSize: pointSize * 0.55, weight: .semibold)
         for number in numbers where number.range.upperBound <= result.length {
             result.addAttributes([.font: numberFont, .foregroundColor: number.color, .baselineOffset: pointSize * 0.3],
@@ -401,7 +345,6 @@ final class ChineseTextView: UIView {
     }
 }
 
-/// The hold recogniser, telling the view when a finger first touches it.
 private final class HoldRecognizer: UILongPressGestureRecognizer {
     var touchDown: (() -> Void)?
 
@@ -411,8 +354,6 @@ private final class HoldRecognizer: UILongPressGestureRecognizer {
     }
 }
 
-/// Fixes every line to `lineHeight` with the glyphs centred vertically, so pinyin can be
-/// placed in the space above them. Layout runs on the main thread with the view.
 final class ChineseLineLayout: NSObject, NSLayoutManagerDelegate {
     private(set) var lineHeight: CGFloat = 0
     private var ascender: CGFloat = 0
@@ -424,10 +365,8 @@ final class ChineseLineLayout: NSObject, NSLayoutManagerDelegate {
         descender = font.descender
     }
 
-    /// Distance from the top of a line to its baseline.
     private var baseline: CGFloat { (lineHeight - (ascender - descender)) / 2 + ascender }
 
-    /// The vertical extent of the glyphs within a line box.
     func glyphBand(in line: CGRect) -> CGRect {
         CGRect(x: line.minX, y: line.minY + baseline - ascender, width: line.width, height: ascender - descender)
     }

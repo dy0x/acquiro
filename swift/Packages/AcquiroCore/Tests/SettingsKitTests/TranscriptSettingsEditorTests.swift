@@ -46,7 +46,6 @@ import Testing
         var expected = before.source
         expected["transcriptShowPinyin"] = .bool(true)
         #expect(after.source == expected)
-        // Existing decoding is unchanged: 40 is kept unclamped and the unknown mode falls back.
         #expect(after.transcriptFontSize == 40 && after.transcriptTranslationMode == .fast)
     }
 
@@ -55,7 +54,6 @@ import Testing
         let editor = TranscriptSettingsEditor(store: store)
         try editor.setShowPinyin(true)
         #expect(try store.load()?.source == ["transcriptShowPinyin": .bool(true)])
-        // An explicit choice equal to the default is still stored when nothing is.
         try editor.setToneColoring(false)
         #expect(try store.load()?.source["transcriptToneColoring"] == .bool(false))
     }

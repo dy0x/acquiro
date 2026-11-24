@@ -3,21 +3,10 @@ import ImageSearchKit
 import LookupKit
 import SwiftUI
 
-/// The Images section: pictures for the selected word in its verse or passage. Apple's
-/// on-device model turns the word and its context into a short English search, which goes to
-/// Bing, then Wikipedia and Wikimedia Commons (`ImageLookup`). Two columns of pictures, each
-/// with the site it is from; a tap opens it larger, with View source. Flutter's
-/// `_ImagesContent`, with the site under each picture instead of the page title over it
-/// (Bing's titles are mostly page headlines), and a line saying what was searched.
-///
-/// Like the AI section, the lookup runs in a task tied to the word, so another word, leaving
-/// the section or closing the sheet cancels it, and a late answer never shows.
 struct ImagesSection: View {
     let selection: WordSelection
     let lookup: LookupModel
     @Environment(\.readerColors) private var colors
-    /// A new value per section shown and per Retry, as `AISection` does. Planned queries and
-    /// search results are kept, so coming back costs nothing.
     @State private var attempt = UUID()
     @State private var viewing: ImageResult?
 
@@ -52,9 +41,6 @@ struct ImagesSection: View {
         }
     }
 
-    // MARK: States
-
-    /// Tiles where the pictures will be, so the section does not jump when they arrive.
     private var loading: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Finding pictures…")
@@ -75,7 +61,6 @@ struct ImagesSection: View {
         .accessibilityLabel("Finding pictures")
     }
 
-    /// What was searched, so a reader can judge the pictures against it.
     private func caption(for query: ImageSearchQuery) -> some View {
         let text = switch query.kind {
         case .planned: "Pictures for “\(query.text)”"
@@ -131,8 +116,6 @@ struct ImagesSection: View {
         }
     }
 
-    /// No pictures: why, and Retry when asking again could help. Laid out as the AI section's
-    /// problem view.
     private func problem(_ outcome: ImageLookupOutcome) -> some View {
         VStack(spacing: 12) {
             Image(systemName: symbol(for: outcome))
@@ -171,8 +154,6 @@ struct ImagesSection: View {
     private var placeholder: Color { colors.border.opacity(0.35) }
 }
 
-/// One picture, large: pinch or double-tap to zoom, the title, where it is from, and View
-/// source, which opens the page it is on in the app's Safari sheet.
 private struct ImageViewer: View {
     let result: ImageResult
     @Environment(\.dismiss) private var dismiss
@@ -184,7 +165,6 @@ private struct ImageViewer: View {
             RemoteImage(url: result.imageURL, maxPixel: 2400) { phase in
                 switch phase {
                 case .loading:
-                    // The thumbnail is usually in memory already; show it while the full picture loads.
                     RemoteImage(url: result.thumbnailURL, maxPixel: 600) { thumbnail in
                         if case .loaded(let image) = thumbnail {
                             ZoomableImage(image: image, label: result.title)
@@ -244,8 +224,6 @@ private struct ImageViewer: View {
     }
 }
 
-/// The full picture could not be loaded from its site: say so, with Retry. View source below
-/// still opens its page.
 private struct FailedPicture: View {
     @Environment(\.readerColors) private var colors
     @Environment(\.retryRemoteImage) private var retry

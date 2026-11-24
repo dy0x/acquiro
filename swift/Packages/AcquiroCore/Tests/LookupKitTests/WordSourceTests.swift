@@ -13,8 +13,6 @@ private func entry(_ term: String) -> DictionaryEntry {
 
 private let sessionID = UUID(uuidString: "6F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9")!
 
-/// One recognized segment that the transcript shows as two passages: the second starts
-/// after the full stop, 65 seconds in.
 private let segment = TranscriptSegment(id: "s1", text: "我们今天讲福音。教会要彼此相爱。", startMs: 65_000, endMs: 70_000, isFinal: true)!
 
 private func verseReference() throws -> VerseReference {

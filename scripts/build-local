@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Build a signed Release build and install it on the iPhone.
-# Installs as com.dyox.acquiro.dev, replacing the Flutter "Acquiro Dev" build on the phone
-# (the owner's choice). The TestFlight app (com.dyox.acquiro) is never touched.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../swift"
 DEVICE="${DEVICE:-00008150-000C09C92693401C}"

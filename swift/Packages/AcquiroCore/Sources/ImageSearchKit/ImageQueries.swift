@@ -1,7 +1,5 @@
 import Foundation
 
-/// Picture searches made from the dictionary meanings, for when the on-device model cannot
-/// plan one. Port of Flutter's `_buildQueries` and `_englishGlossForSearch`.
 public enum ImageQueries {
     /// Up to three cleaned meanings, then the selection itself if it is plain ASCII and no
     /// meaning gave anything. "sheep; goat" gives "sheep"; "to separate" gives "separate".
@@ -23,10 +21,7 @@ public enum ImageQueries {
     }
 
     /// The dictionary search to use when planning failed, or nil when the first meaning is
-    /// qualified, a proper name, a verb or not plain English. Cleaning drops qualifiers, so
-    /// searching "Lot (nephew of Abraham)" would show car parks; Flutter shows nothing rather
-    /// than the wrong sense. Cleaning also drops "to", which turns a verb into another noun:
-    /// "to die" searched "die" and found dice. Cross-references ("see 平安區…") are not meanings.
+    /// qualified, a proper name, a verb or not plain English.
     public static func fallback(glosses: [String], selectedText: String) -> ImageSearchQuery? {
         let first = (glosses.first ?? "")
             .replacing(/(?i)\(CL:[^)]*\)/, with: "")

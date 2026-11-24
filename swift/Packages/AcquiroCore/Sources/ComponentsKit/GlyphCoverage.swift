@@ -1,9 +1,6 @@
 import CoreText
 import Synchronization
 
-/// Whether a font, with its cascade list and then the system's own fallback, can draw a
-/// component. Some radicals and strokes in the source are in blocks few fonts cover; the
-/// sheet shows those as their code point instead of an empty box.
 public enum GlyphCoverage {
     private struct Key: Hashable {
         let scalar: Unicode.Scalar

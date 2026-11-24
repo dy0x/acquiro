@@ -1,23 +1,14 @@
 import Foundation
 
-/// The language whose "External sources" list is wanted. Only Chinese is built; Greek and
-/// Latin add a case and a branch in `ExternalSourceLink.links(for:query:)`, which Flutter
-/// already has (`external_dictionary_links.dart`).
 public enum ExternalSourceLanguage: Sendable, Equatable {
     case chinese
 }
 
-/// One row of the definition panel's "External sources" list: a site or app that can look
-/// the selected word up.
-///
-/// Opening follows Flutter's `_launch`: if `url` can be opened (for Pleco that means the app
-/// is installed and `plecoapi` is in `LSApplicationQueriesSchemes`), open it. If it cannot,
-/// or opening fails, open `fallbackURL` when there is one. Rows without a fallback are plain
-/// web links. Web addresses open in the app's own Safari sheet (`opensInApp`); only Pleco
-/// leaves the app.
+/// Opening: if `url` can be opened (for Pleco that means the app is installed and `plecoapi`
+/// is in `LSApplicationQueriesSchemes`), open it. If it cannot, or opening fails, open
+/// `fallbackURL` when there is one.
 public struct ExternalSourceLink: Equatable, Sendable {
     public let label: String
-    /// Flutter's explicit subtitle. Only Pleco has one ("Open in Pleco").
     public let subtitle: String?
     public let url: URL
     public let fallbackURL: URL?
@@ -34,8 +25,8 @@ public struct ExternalSourceLink: Equatable, Sendable {
     /// installed.
     public static let plecoScheme = "plecoapi"
 
-    /// The rows for `query` in Flutter's order. `query` is the selected text, used as given:
-    /// like Flutter, an empty string still produces links. The sheet uses `links(for:selectedText:)`.
+    /// The rows for `query`, used as given: an empty string still produces links. The sheet uses
+    /// `links(for:selectedText:)`.
     public static func links(for language: ExternalSourceLanguage, query: String) -> [ExternalSourceLink] {
         let q = percentEncodedComponent(query)
         switch language {
@@ -67,9 +58,8 @@ public struct ExternalSourceLink: Equatable, Sendable {
         return !(url.host(percentEncoded: false) ?? "").isEmpty
     }
 
-    /// Flutter's `_launch`: open `url` if it can be opened and the open succeeds; otherwise
-    /// open `fallbackURL`, if there is one. Returns the address it ended on, or nil when
-    /// nothing opened. The two calls are the system's, passed in so the order can be tested.
+    /// Opens `url` if it can be opened and the open succeeds; otherwise opens `fallbackURL`, if
+    /// there is one. Returns the address it ended on, or nil when nothing opened.
     @discardableResult
     public func open(canOpen: (URL) -> Bool, open: (URL) async -> Bool,
                      isolation: isolated (any Actor)? = #isolation) async -> URL? {
@@ -92,10 +82,9 @@ public struct ExternalSourceLink: Equatable, Sendable {
     }
 }
 
-/// Percent-encodes `text` as Dart's `Uri.encodeComponent` does: UTF-8 bytes, with only
-/// `A-Z a-z 0-9 - _ . ! ~ * ' ( )` left as they are and every other byte as `%XX` in capitals.
-/// `addingPercentEncoding` cannot give this: its stock sets leave `/ ? & = : ; , @ + $ #`
-/// readable or differ on `!*'()`, so the allowed set is spelled out here.
+/// Percent-encodes the UTF-8 bytes of `text`, leaving only `A-Z a-z 0-9 - _ . ! ~ * ' ( )`
+/// and writing every other byte as `%XX` in capitals. `addingPercentEncoding` cannot give
+/// this: its stock sets leave `/ ? & = : ; , @ + $ #` readable or differ on `!*'()`.
 func percentEncodedComponent(_ text: String) -> String {
     let hex = Array("0123456789ABCDEF")
     var result = ""

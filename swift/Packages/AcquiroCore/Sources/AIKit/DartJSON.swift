@@ -1,9 +1,5 @@
 import Foundation
 
-/// Flutter's `jsonEncode`, byte for byte: no spaces, keys in insertion order, only `"`, `\`
-/// and control characters escaped, everything else (including U+2028 and `/`) written as is.
-/// Request bodies and the prompt's `Data:` object go through this so they match what the
-/// Flutter app sends. `JSONEncoder` sorts or reorders keys and escapes `/`.
 enum DartJSON: Sendable {
     case string(String)
     case int(Int)

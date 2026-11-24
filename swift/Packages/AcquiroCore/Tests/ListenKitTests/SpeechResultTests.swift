@@ -49,7 +49,6 @@ import Testing
         #expect(first.applying(result("你好。", 0, 900, final: true)) == nil)
         #expect(first.applying(result("您好。", 0, 950, final: true)) == nil)
         #expect(first.applying(result("您好", 0, 950, final: false)) == nil)
-        // A provisional result for later speech sits beside it.
         #expect(first.applying(result("您好", 1000, 1500, final: false))?.segments.map(\.text) == ["你好。", "您好"])
     }
 
@@ -58,7 +57,6 @@ import Testing
         for (text, start, end) in [("甲", 0, 1000), ("乙", 1000, 2000), ("丙", 2000, 3000), ("丁", 5000, 6000)] {
             current = try #require(current.applying(result(text, start, end, final: false)))
         }
-        // 乙 overlaps, 丙 only touches at 2000 (end exclusive), and 甲 starts at 0 where this starts.
         let merged = try #require(current.applying(result("甲乙", 0, 2000, final: true)))
         #expect(merged.segments.map(\.text) == ["甲乙", "丙", "丁"])
     }

@@ -2,16 +2,15 @@ import Foundation
 
 extension BookID {
     /// Chapter count of the shared 66-book canon. Every bundled version has exactly these
-    /// chapters (checked by the integrity test), so stored positions can be validated
-    /// before any Bible has loaded.
+    /// chapters, so stored positions can be validated before any Bible has loaded.
     public var canonicalChapterCount: Int { Self.chapterCounts[Self.allCases.firstIndex(of: self)!] }
 
-    /// Tone-marked pinyin of the CUV name, from CC-CEDICT, as in the Flutter `kBookPinyin`.
+    /// Tone-marked pinyin of the CUV name.
     public var pinyin: String { Self.pinyinTable[Self.allCases.firstIndex(of: self)!] }
 
-    /// The passage picker's book filter, ported from the Flutter `_matches`: any name,
-    /// the abbreviation or the VPL code contains the query, or the toneless pinyin
-    /// contains the toneless query with spaces and apostrophes ignored.
+    /// The passage picker's book filter: any name, the abbreviation or the VPL code contains the
+    /// query, or the toneless pinyin contains the toneless query with spaces and apostrophes
+    /// ignored.
     public func matches(search query: String) -> Bool {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if query.isEmpty { return true }
@@ -101,9 +100,6 @@ extension BookID {
     ]
 }
 
-/// One page of the reader's horizontal pager. Each book opens on a title page before its
-/// first chapter, as in the Flutter reader, so turning past the end of a book lands on
-/// the next book's title page and then its chapter 1.
 public enum ReaderPage: Hashable, Sendable {
     case title(BookID)
     case chapter(ChapterReference)

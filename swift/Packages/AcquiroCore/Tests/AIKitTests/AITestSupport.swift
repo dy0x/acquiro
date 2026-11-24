@@ -5,11 +5,6 @@ import Testing
 @testable import AIKit
 import SettingsKit
 
-// Nothing in these tests touches the network or a real key. The keys are made-up strings, and
-// the transport is a fake the test controls.
-
-/// A one-way latch. `wait` returns once `open` has been called, and throws if the waiting task
-/// is cancelled first, the way `URLSession` does.
 actor Gate {
     private var waiters: [Int: CheckedContinuation<Void, any Error>] = [:]
     private var isOpen = false
@@ -41,7 +36,6 @@ actor Gate {
     private func cancel(_ id: Int) { waiters.removeValue(forKey: id)?.resume(throwing: CancellationError()) }
 }
 
-/// Like `Gate`, but deaf to cancellation: stands for a transport that finishes late.
 actor DeafGate {
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var isOpen = false
@@ -58,14 +52,11 @@ actor DeafGate {
     }
 }
 
-/// Counts events and lets a test wait, for a bounded time, until there have been enough.
 actor Counter {
     private(set) var count = 0
 
     func increment() { count += 1 }
 
-    /// Polls until `count` reaches `target`. Records an issue and returns false after `timeout`,
-    /// so a regression fails the test instead of hanging it.
     @discardableResult
     func wait(for target: Int, timeout: Duration = .seconds(10), sourceLocation: SourceLocation = #_sourceLocation) async -> Bool {
         let deadline = ContinuousClock.now + timeout
@@ -80,7 +71,6 @@ actor Counter {
     }
 }
 
-/// Polls `condition` until it holds. Records an issue and returns false after `timeout`.
 @discardableResult
 func eventually(
     _ what: String, timeout: Duration = .seconds(10), sourceLocation: SourceLocation = #_sourceLocation,
@@ -110,7 +100,6 @@ struct Reply: Sendable {
     }
 }
 
-/// What the fake saw of each request.
 struct SeenRequest: Sendable {
     let url: URL
     let authorization: String?
@@ -129,7 +118,6 @@ final class FakeTransport: AITransport {
 
     init(_ handler: @escaping Handler) { self.handler = handler }
 
-    /// A transport that answers every request with the same reply.
     convenience init(reply: Reply) { self.init { _ in reply } }
 
     var requests: [SeenRequest] { seen.withLock { $0 } }
@@ -163,10 +151,8 @@ func openAIReply(_ text: String) -> Reply {
     Reply("{\"output_text\":\(DartJSON.string(text).encoded)}")
 }
 
-/// Fake key used throughout. It is long and distinctive so a leak is easy to search for.
 let fakeKey = "sk-test-FAKE-0123456789-NOT-A-REAL-KEY"
 
-/// Keys a test can change between requests, or make unreadable.
 final class TestKeys: AIKeyProviding {
     private let state = Mutex<[AIProvider: CredentialReadResult]>([:])
 
@@ -201,13 +187,11 @@ func makeService(
 let openAIConfig = AIConfiguration(provider: .openAi, model: "gpt-5.4-mini")
 let deepSeekConfig = AIConfiguration(provider: .deepSeek, model: "deepseek-flash")
 
-/// 神 in 起初神创造天地。 with its dictionary meanings, as Flutter's tests select it.
 func godSelection(context: String? = "起初神创造天地。", start: Int? = nil, language: TargetLanguage = .chineseCUV) -> AISelection {
     AISelection(selectedText: "神", reading: "shén", glosses: ["God", "spirit"], verseContext: context,
                 verseContextSelectionStart: start, language: language)
 }
 
-/// Runs `body` and returns the `AIError` it throws, failing the test if it throws anything else.
 func thrownAIError(_ body: () async throws -> some Any) async -> AIError? {
     do { _ = try await body() } catch let error as AIError { return error } catch { return nil }
     return nil

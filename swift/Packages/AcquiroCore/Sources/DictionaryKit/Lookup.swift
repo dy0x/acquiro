@@ -1,8 +1,8 @@
 import Foundation
 
-/// One tappable unit of reading text. Offsets are UTF-16, like the Flutter reader's.
+/// One tappable unit of reading text. Offsets are UTF-16.
 public struct LookupToken: Equatable, Sendable {
-    /// The token with any punctuation that follows it, which Dart merges into the word.
+    /// The token with any punctuation that follows it.
     public let range: Range<Int>
     /// The letters and digits only: what a tap must land on and what gets highlighted.
     public let wordRange: Range<Int>
@@ -10,13 +10,11 @@ public struct LookupToken: Equatable, Sendable {
     public let entry: DictionaryEntry?
 }
 
-/// A verse cut into lookup tokens, with the per-character pinyin for each known word.
-/// Built once per verse off the main actor; the reader only reads it.
 public struct SegmentedText: Sendable {
     public let text: String
     public let tokens: [LookupToken]
     /// Han characters of known words, each with the syllable from its word's primary reading.
-    /// Words whose reading cannot be aligned get none, as in Flutter.
+    /// Words whose reading cannot be aligned get none.
     public let pinyin: [PinyinAnnotation]
 
     public init(text: String, tokens: [LookupToken]) {
@@ -47,7 +45,6 @@ extension ChineseDictionary {
     }
 }
 
-/// What the definition sheet shows for a word, in the Flutter panel's order and wording.
 public struct WordDefinition: Equatable, Sendable {
     public struct Alternative: Equatable, Sendable {
         /// "ANOTHER READING · fà", or "ANOTHER DICTIONARY ENTRY" when the reading is the same.
@@ -64,7 +61,7 @@ public struct WordDefinition: Equatable, Sendable {
     public var frequency: String { frequencies.joined(separator: " · ") }
 
     /// `inBible` is true for words tapped in a Bible verse, where 圣经 leads with its
-    /// scriptural sense (ReaderSelection.glosses in Flutter).
+    /// scriptural sense.
     public init(entry: DictionaryEntry, selectedText: String, inBible: Bool) {
         let primary = entry.primary
         reading = primary.reading
@@ -94,13 +91,12 @@ public struct WordDefinition: Equatable, Sendable {
 
 extension DictionaryEntry {
     /// The quiet line under each character when a word has several: "shèng · holy", the
-    /// reading and the first meaning, as Flutter's `CharacterComponentsView`.
+    /// reading and the first meaning.
     public var characterSummary: String {
         [primary.reading, primary.glosses.first ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    /// The reading, every meaning, then each other reading as "fà: hair; …", one per line:
-    /// Flutter's `[entry.reading, ...entry.dictionaryGlosses]` for a component's alert.
+    /// The reading, every meaning, then each other reading as "fà: hair; …", one per line.
     public var standaloneLines: [String] {
         ([primary.reading] + primary.glosses + alternatives.map { "\($0.reading): \($0.glosses.joined(separator: "; "))" })
             .filter { !$0.isEmpty }

@@ -1,7 +1,6 @@
 import Foundation
 import SettingsKit
 
-/// Each store is imported, checkpointed and reported on its own.
 public enum MigrationStep: String, Codable, CaseIterable, Sendable {
     case readerSettings, extendedSettings, savedVerses, studyTabs, searchHistory, credentials, transcripts
 }
@@ -74,11 +73,10 @@ public struct CredentialReport: Codable, Equatable, Sendable {
     public let status: CredentialStatus
 }
 
-/// Transcripts stay in place; the Listen store (Milestone 3) reads them.
 public struct TranscriptInventory: Codable, Equatable, Sendable {
     public var readable = 0
     public var malformed = 0
-    /// Readable sessions with no end time. Flutter's store would have closed them on open.
+    /// Readable sessions with no end time.
     public var unfinished = 0
     /// Files whose name is not `<UUID>.json`.
     public var otherFiles = 0

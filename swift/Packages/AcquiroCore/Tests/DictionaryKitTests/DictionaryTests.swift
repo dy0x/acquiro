@@ -25,7 +25,6 @@ private func dictionary() throws -> ChineseDictionary {
 }
 
 @Test func dartRealDataParity() async throws {
-    // Captured by running DictionaryLoader.buildIndex in Dart against sorted bundled banks.
     let data = try Data(contentsOf: Bundle.module.url(forResource: "dart-ground-truth", withExtension: "json", subdirectory: "Fixtures")!)
     let expected = try JSONDecoder().decode([String: DictionaryEntry?].self, from: data)
     let dict = try dictionary()
@@ -49,7 +48,6 @@ private func dictionary() throws -> ChineseDictionary {
     #expect(try await dict.longestMatch(in: "，", at: 0) == nil)
     #expect(try await dict.longestMatch(in: "🙂你好", at: 1) == nil)
     #expect(try await dict.longestMatch(in: "🙂你好", at: 3)?.entry.term == "你好")
-    // A run of punctuation merges into the preceding token; every tap in it reports the same range.
     for offset in 0..<3 { #expect(try await dict.longestMatch(in: "神，，", at: offset)?.range == 0..<3) }
 }
 
@@ -78,7 +76,6 @@ private func dictionary() throws -> ChineseDictionary {
     _ = try await dict.lookup(query)
     let first = clock.now
     for _ in 0..<1000 { _ = try await dict.lookup(query) }
-    // A long verse (Judges 6:1, 33 characters), segmented with its pinyin as the reader does.
     let verse = "以色列人又行耶和华眼中看为恶的事，耶和华就把他们交在米甸人手里七年。"
     let segmentStart = clock.now
     for _ in 0..<100 { _ = try await dict.segmented(verse) }
@@ -86,8 +83,6 @@ private func dictionary() throws -> ChineseDictionary {
     print("DICTIONARY BENCH open=\(start.duration(to: opened)), first=\(cold.duration(to: first)), 1000 lookups=\(first.duration(to: clock.now))")
 }
 
-// Captured with a throwaway Flutter test running SegmentationService, mergeLookupSegments,
-// the reader's word pattern, ChineseTones and the definition panel's labels on real data.
 private struct DartLookup: Decodable {
     struct Token: Decodable {
         let start: Int, end: Int, wordStart: Int, wordEnd: Int
@@ -115,7 +110,6 @@ private struct DartLookup: Decodable {
         #expect(segmented.tokens.map(\.range) == verse.tokens.map { $0.start..<$0.end }, "\(reference) ranges")
         #expect(segmented.tokens.map(\.wordRange) == verse.tokens.map { $0.wordStart..<$0.wordEnd }, "\(reference) words")
         #expect(segmented.tokens.map(\.entry?.term) == verse.tokens.map(\.term), "\(reference) terms")
-        // Every Han character of a known word carries its word's syllable, in order.
         #expect(segmented.pinyin.map(\.syllable.text) == verse.tokens.flatMap(\.syllables), "\(reference) pinyin")
         #expect(segmented.pinyin.map(\.syllable.tone) == verse.tokens.flatMap(\.tones), "\(reference) tones")
         let annotated = segmented.pinyin.map { segmented.substring($0.range) }
@@ -125,7 +119,6 @@ private struct DartLookup: Decodable {
 
 @Test func tapSelectsTheWordNotItsPunctuation() async throws {
     let segmented = try await dictionary().segmented("起初，神创造天地。")
-    // The highlight and hit target is 起初 (0..<2); the comma only belongs to its token.
     #expect(segmented.tokens.first?.range == 0..<3)
     #expect(segmented.tokens.first.map { segmented.substring($0.wordRange) } == "起初")
     #expect(segmented.tokens.map { segmented.substring($0.wordRange) } == ["起初", "神", "创造", "天地"])
@@ -135,8 +128,6 @@ private struct DartLookup: Decodable {
     #expect(unknown.tokens.map(\.range) == [0..<1, 1..<3])
 }
 
-/// #97: CC-CEDICT has no 失丧, so longest matching (Flutter's too) split Matthew 10:39 as
-/// 将要|失|丧生|命, offering "to die" for a hold on 丧. The override restores the CUV word.
 @Test func matthew10v39KeepsShisangAndShengming() async throws {
     let dict = try dictionary()
     let text = "得着生命的，将要失丧生命；为我失丧生命的，将要得着生命。"
@@ -145,7 +136,6 @@ private struct DartLookup: Decodable {
     #expect(segmented.tokens.map { segmented.substring($0.wordRange) } == [
         "得着", "生命", "的", "将要", "失丧", "生命", "为", "我", "失丧", "生命", "的", "将要", "得着", "生命",
     ])
-    // Tap and hold resolve through the same token: every offset in 失丧 (8..<10, 15..<17) selects it.
     for offset in [8, 9, 15, 16] {
         let match = try #require(try await dict.longestMatch(in: text, at: offset))
         #expect(match.entry.term == "失丧")
@@ -153,7 +143,6 @@ private struct DartLookup: Decodable {
     }
     #expect(try await dict.longestMatch(in: text, at: 10)?.range == 10..<13)
     #expect(try await dict.lookup(#require(ChineseWord("失喪")))?.primary.reading == "shīsàng")
-    // The override adds a word; it does not shadow the characters' own entries.
     #expect(try await dict.lookup(#require(ChineseWord("丧生")))?.primary.glosses.first == "to die")
 }
 

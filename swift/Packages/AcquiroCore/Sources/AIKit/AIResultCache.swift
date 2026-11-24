@@ -1,6 +1,3 @@
-/// What identifies an answer: the provider, model, task and language, and the prompt (which
-/// holds the selection, the passage and the dictionary meanings). The API key is not part of
-/// it, so it never sits in memory twice and a key cannot be recovered from a key.
 struct AIRequestKey: Hashable, Sendable {
     let value: String
 
@@ -9,13 +6,10 @@ struct AIRequestKey: Hashable, Sendable {
     }
 }
 
-/// Flutter's answer cache: a map in insertion order, 128 entries. A hit moves its entry to the
-/// end; an insert that takes the count past the limit drops the entry at the front. Memory only.
 struct AIResultCache: Sendable {
     static let capacity = 128
 
     private var answers: [AIRequestKey: String] = [:]
-    /// Oldest first.
     private var order: [AIRequestKey] = []
 
     var count: Int { answers.count }

@@ -1,8 +1,6 @@
 import AboutKit
 import SwiftUI
 
-/// The texts, dictionary data and fonts the app ships, with their sources and licences.
-/// The entries are data in AboutKit, where a test checks them against the bundled files.
 struct AcknowledgementsView: View {
     @Environment(AppModel.self) private var model
 
@@ -40,7 +38,6 @@ struct AcknowledgementsView: View {
     }
 }
 
-/// The licence: its full text when the app ships it, otherwise its page on the web.
 private struct LicenceRow: View {
     let licence: Licence
 
