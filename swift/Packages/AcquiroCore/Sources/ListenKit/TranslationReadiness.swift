@@ -1,12 +1,5 @@
 import Foundation
 
-/// Whether Chinese–English translation can run offline, as the Transcript settings status row
-/// shows it. Flutter: `_TranslationReadiness` in `transcript_settings_sheet.dart`.
-///
-/// The settings sheet starts at `.checking` and calls `check`; the Download or Retry button moves
-/// it to `.preparing` while `.translationTask` runs Apple's download, then to
-/// `TranslationReadiness(setup:)`. On `.succeeded` it also calls
-/// `TranscriptTranslationQueue.setupSucceeded()` and turns English translation on.
 public enum TranslationReadiness: Equatable, Sendable {
     case checking
     case preparing
@@ -31,7 +24,6 @@ public enum TranslationReadiness: Equatable, Sendable {
         }
     }
 
-    /// Asks the translator what the phone has. A failed check is retryable, not "unavailable".
     public static func check(_ translator: any Translator, source: TranslationSource) async -> TranslationReadiness {
         do { return TranslationReadiness(try await translator.resourceStatus(for: source)) }
         catch { return .failed("Unable to check language resources. Try setup again.") }
@@ -48,7 +40,6 @@ public enum TranslationReadiness: Equatable, Sendable {
         }
     }
 
-    /// The setup button, or nil when there is nothing to do or something is already running.
     public var setupAction: TranslationSetupAction? {
         switch self {
         case .checking, .preparing, .ready: nil
@@ -70,7 +61,6 @@ public enum TranslationSetupAction: Equatable, Sendable {
     }
 }
 
-/// How Apple's download prompt (`TranslationSession.prepareTranslation()`) ended.
 public enum TranslationSetupOutcome: Equatable, Sendable {
     case succeeded
     case cancelled
