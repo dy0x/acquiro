@@ -1,11 +1,9 @@
-/// A licence an acknowledged resource is shared under.
 public enum Licence: String, Sendable, CaseIterable {
     case publicDomain, publicDomainUS, ccBySA4, ofl11, lgpl3Plus
 
     public var name: String {
         switch self {
         case .publicDomain: "Public domain"
-        // The KJV is under Crown rights in the United Kingdom (docs/licenses/kjv-text.md).
         case .publicDomainUS: "Public domain in the United States"
         case .ccBySA4: "CC BY-SA 4.0"
         case .ofl11: "SIL Open Font License 1.1"
@@ -13,7 +11,6 @@ public enum Licence: String, Sendable, CaseIterable {
         }
     }
 
-    /// The licence's own page, for licences the app does not ship as text.
     public var url: String? {
         switch self {
         case .publicDomain, .publicDomainUS: nil
@@ -23,19 +20,15 @@ public enum Licence: String, Sendable, CaseIterable {
         }
     }
 
-    /// The bundled plain-text licence, when the licence asks for its full text to travel
-    /// with each copy.
     public var bundledText: BundledText? {
         switch self {
         case .ofl11: BundledText(name: "ofl-1.1", fileExtension: "txt")
-        // The upstream licence file, shipped as is beside the data it covers.
         case .lgpl3Plus: BundledText(name: "LGPL", fileExtension: nil, subdirectory: "character_components")
         case .publicDomain, .publicDomainUS, .ccBySA4: nil
         }
     }
 }
 
-/// Where a bundled text sits in the app bundle, for `Bundle.url(forResource:withExtension:subdirectory:)`.
 public struct BundledText: Sendable, Equatable {
     public let name: String
     public let fileExtension: String?
@@ -47,13 +40,11 @@ public struct BundledText: Sendable, Equatable {
         self.subdirectory = subdirectory
     }
 
-    /// The path inside the bundle, which is also how the test names a resource.
     public var path: String {
         [subdirectory, fileExtension.map { "\(name).\($0)" } ?? name].compactMap { $0 }.joined(separator: "/")
     }
 }
 
-/// A text, dictionary or font the app ships, with where it comes from and its licence.
 public struct Acknowledgement: Identifiable, Sendable {
     public enum Kind: Sendable { case bible, dictionary, font }
 
@@ -61,15 +52,11 @@ public struct Acknowledgement: Identifiable, Sendable {
     public let detail: String
     public let kind: Kind
     public let licence: Licence?
-    /// The bundle resources it covers, by path inside the bundle (a bare file name for a
-    /// loose file, `folder/file` for a file in a folder reference), so a test can check nothing ships
-    /// without an entry here.
+    /// The bundle resources it covers: a bare file name for a loose file, `folder/file` for a
+    /// file in a folder reference.
     public let files: [String]
     public var id: String { title }
 
-    /// Everything the Swift app bundles, in the Flutter screen's order. The Flutter app
-    /// also lists texts and dictionaries (ASV, DRA, Greek) that
-    /// this app does not ship yet; they join when their resources do.
     public static let all: [Acknowledgement] = [
         Acknowledgement(
             title: "和合本圣经 (CUV 1919)",

@@ -2,13 +2,9 @@ import Foundation
 
 /// Writes the six Listen settings (`transcriptFontSize`, `transcriptEnglishFontSize`,
 /// `transcriptShowPinyin`, `transcriptToneColoring`, `transcriptShowTranslation`,
-/// `transcriptTranslationMode`) and nothing else in the extended settings.
-///
-/// This is the path the Transcript settings sheet saves through, the same one as
-/// `AISettingsEditor`: every write starts from what the store holds now and changes one key,
-/// so the migration's other stored values survive untouched, including ones this app cannot
-/// read. A store that cannot be read is never written. Reading is `ExtendedSettings`, which
-/// keeps decoding stored values as before.
+/// `transcriptTranslationMode`) and nothing else in the extended settings. Every write
+/// starts from what the store holds now and changes one key. A store that cannot be read is
+/// never written.
 @MainActor public struct TranscriptSettingsEditor {
     public enum Failure: Error, Equatable {
         /// The store holds data that does not decode. It was not written.
@@ -27,8 +23,8 @@ import Foundation
 
     public init(store: any CodableStore<ExtendedSettings>) { self.store = store }
 
-    /// Sizes use the reader's 14 to 32 point range, as Flutter's transcript sheet does.
-    /// The stored number is the base size; the Chinese line is not scaled again here.
+    /// Sizes use the reader's 14 to 32 point range. The stored number is the base size; the
+    /// Chinese line is not scaled again here.
     public func setChineseSize(_ size: TextSize) throws(Failure) {
         try write(Self.chineseSizeKey, .number(size.points))
     }
@@ -45,8 +41,6 @@ import Foundation
         try write(Self.translationModeKey, .string(mode.rawValue))
     }
 
-    /// Setting what is already stored writes nothing; an explicit choice that matches the
-    /// default is stored when no value is, as Flutter stores it.
     private func write(_ key: String, _ value: StoredValue) throws(Failure) {
         let settings: ExtendedSettings
         do { settings = try store.load() ?? ExtendedSettings() } catch { throw .unreadable }

@@ -2,9 +2,6 @@ import Foundation
 import Security
 import CredentialsKit
 
-// REHEARSAL ONLY. Remove this file, its tests and the "Advanced" section of the migration
-// status screen once the owner's Dev rehearsal (docs/swift-migration.md) has passed.
-
 /// Compares the Flutter Keychain items against the fake strings the owner enters in Flutter
 /// Dev during the rehearsal. The result is a match flag and an OSStatus per account: the
 /// stored value, its length and any hash never leave CredentialsKit's Bool comparison.
@@ -32,8 +29,6 @@ public struct RehearsalKeyCheck: Equatable, Sendable {
             }
             var result = Result(reader.availability(account))
             if result == .matches, !reader.matches(account, expected: Secret(fakeValues[account] ?? "")) {
-                // A second read: if it failed (the phone locked in between), say so rather
-                // than "does not match".
                 let again = Result(reader.availability(account))
                 result = again == .matches ? .doesNotMatch : again
             }
@@ -43,7 +38,6 @@ public struct RehearsalKeyCheck: Equatable, Sendable {
 }
 
 private extension RehearsalKeyCheck.Result {
-    /// `.matches` here only means the item could be read; the comparison decides.
     init(_ availability: CredentialAvailability) {
         switch availability {
         case .available: self = .matches

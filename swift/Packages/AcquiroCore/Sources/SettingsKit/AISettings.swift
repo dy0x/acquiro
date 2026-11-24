@@ -33,8 +33,6 @@ extension AISettings {
     /// changes the switch. A saved value always wins, and no cloud provider is ever switched
     /// on this way, so nothing can be sent to a service without a key the reader saved.
     ///
-    /// Flutter's default is off. This is the one deliberate difference.
-    ///
     /// - Parameter premiumSaved: the store holds a value for the switch, on or off.
     /// - Parameter onDeviceUsable: Apple's model can run, or will once it finishes preparing.
     public func withOnDeviceDefault(premiumSaved: Bool, onDeviceUsable: Bool) -> AISettings {
@@ -63,7 +61,7 @@ extension ExtendedSettings {
     public enum Failure: Error, Equatable {
         /// The store holds data that does not decode. It was not written.
         case unreadable
-        /// The model name is empty. Flutter lets this through and fails at request time.
+        /// The model name is empty.
         case emptyModel
         /// The on-device model has no model name to set.
         case noModelForProvider
@@ -80,10 +78,8 @@ extension ExtendedSettings {
         }
     }
 
-    /// A model name as the request will use it: trimmed the way Dart's `String.trim` trims,
-    /// which also removes U+FEFF and U+0085. A name that is only those would otherwise pass
-    /// as non-empty here and fail when a request is made. `AIKit` trims with the same rule;
-    /// a test compares the two.
+    /// A model name as the request will use it: trimmed of Unicode White_Space plus U+FEFF,
+    /// the same rule `AIKit` trims with.
     public nonisolated static func trimmedModelName(_ name: String) -> String {
         func isWhitespace(_ unit: UInt16) -> Bool {
             switch unit {
@@ -102,7 +98,7 @@ extension ExtendedSettings {
 
     public init(store: any CodableStore<ExtendedSettings>) { self.store = store }
 
-    /// What is stored now, with Flutter's defaults for anything missing.
+    /// What is stored now, with defaults for anything missing.
     public func current() throws(Failure) -> AISettings { try stored().ai }
 
     /// What is stored now, and whether the AI Powered switch was ever saved, from one read.
@@ -128,8 +124,6 @@ extension ExtendedSettings {
         try write(Self.premiumKey, .bool(enabled))
     }
 
-    /// Writes one key. Setting what is already stored writes nothing; an explicit choice that
-    /// matches the default is stored when no value is, as Flutter stores it.
     private func write(_ key: String, _ value: StoredValue) throws(Failure) {
         let settings = try stored()
         guard settings.source[key] != value else { return }

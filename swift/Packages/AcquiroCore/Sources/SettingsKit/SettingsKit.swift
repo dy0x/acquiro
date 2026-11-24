@@ -20,7 +20,7 @@ public enum ReaderFont: String, CaseIterable, Sendable {
 
 public struct TextSize: Equatable, Sendable {
     public let points: Double
-    /// Dart's reader controls allow 14 through 32 points. Non-finite input uses 20.
+    /// Clamped to 14 through 32 points. Non-finite input uses 20.
     public init(_ points: Double) {
         self.points = points.isFinite ? min(Self.range.upperBound, max(Self.range.lowerBound, points)) : 20
     }
@@ -52,13 +52,11 @@ public struct ReadingPosition: Equatable, Sendable {
 }
 
 extension Bible {
-    /// Where the reader opens: the stored chapter, or Genesis 1 when nothing is stored
-    /// (Genesis 1 is also the Flutter passage picker's fallback).
+    /// Where the reader opens: the stored chapter, or Genesis 1 when nothing is stored.
     public func openingChapter(for position: ReadingPosition?) -> ChapterReference {
         if let position, let reference = chapterReference(book: position.book, number: position.chapter) {
             return reference
         }
-        // A Bible cannot load without Genesis, so this reference always exists.
         return chapterReference(book: .gen, number: 1)!
     }
 }

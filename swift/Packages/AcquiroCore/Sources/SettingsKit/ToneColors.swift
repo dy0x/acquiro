@@ -1,7 +1,3 @@
-/// The five tone colours, after the Flutter reader's `AppColors.toneColor`: deeper shades on
-/// light and sepia pages, lighter ones on dark and black. Tone 5 is the neutral tone.
-/// Tones 2 and 3 on light pages are slightly darker than Flutter's (0x8A6A00, 0x287C3E) so
-/// small pinyin reaches 4.5:1 on sepia.
 public enum ToneColors {
     public static func color(tone: Int, onDarkPage dark: Bool) -> SRGBColor? {
         switch tone {

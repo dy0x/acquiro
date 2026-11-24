@@ -1,13 +1,8 @@
 import Foundation
 
-/// Request building and response reading for the three picture sources, as Flutter's
-/// `WikimediaImageSearchService` does them. No network here; `ImageSearchService` sends.
 enum ImageProviders {
     static let limit = 8
-    /// Larger Bing pages are ignored rather than parsed.
     static let bingByteLimit = 2 * 1024 * 1024
-
-    // MARK: Bing
 
     /// Bing's image results page, with strict SafeSearch. The page is HTML meant for Bing's
     /// own site, not an API, so it can change or refuse; any trouble falls back to Wikimedia.
@@ -43,8 +38,6 @@ enum ImageProviders {
         return results
     }
 
-    /// An address safe to load and to open: `http` or `https`, a host, no user name or
-    /// password, and no spaces, control characters or backslashes.
     static func webURL(_ value: Any?) -> URL? {
         guard let text = value as? String,
               !text.unicodeScalars.contains(where: { $0.value <= 0x20 || $0.value == 0x7F || $0 == "\\" }),
@@ -55,10 +48,6 @@ enum ImageProviders {
         return components.url
     }
 
-    // MARK: Wikipedia
-
-    /// The lead picture of the English Wikipedia article titled by the query, freely
-    /// licensed only, following redirects and flagging disambiguation pages.
     static func wikipediaURL(_ query: String) -> URL {
         url("en.wikipedia.org", "/w/api.php", [
             ("action", "query"), ("titles", query), ("redirects", "1"), ("prop", "pageimages|pageprops"),
@@ -85,11 +74,6 @@ enum ImageProviders {
         }
     }
 
-    // MARK: Commons
-
-    /// A search of Wikimedia Commons files. A planned query searches its keywords and asks
-    /// for file descriptions to match against; a dictionary query is searched as a phrase.
-    /// Nil when the query has no letters or digits.
     static func commonsURL(_ query: ImageSearchQuery) -> URL? {
         let keywords = normalize(query.text)
         guard !keywords.isEmpty else { return nil }
@@ -103,8 +87,6 @@ enum ImageProviders {
         ])
     }
 
-    /// Commons files whose name (and, for a planned query, description) is about the query,
-    /// best first. Search order breaks ties.
     static func commonsResults(_ body: [String: Any], query: ImageSearchQuery) -> [ImageResult] {
         guard let pages = (body["query"] as? [String: Any])?["pages"] as? [String: Any] else { return [] }
         let planned = query.kind == .planned
@@ -134,9 +116,6 @@ enum ImageProviders {
         return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.order < $1.order }.map(\.result)
     }
 
-    // MARK: Topic matching
-
-    /// Lowercase letters and digits in single-spaced words, with tags and entities dropped.
     static func normalize(_ value: String) -> String {
         value.lowercased()
             .replacing(/<[^>]*>/, with: " ")
@@ -149,7 +128,6 @@ enum ImageProviders {
         normalize(value).split(separator: " ", omittingEmptySubsequences: false).map(String.init)
     }
 
-    /// A query's distinct words in first-seen order, as Dart's `toSet()` keeps them.
     private static func tokens(_ query: String) -> [String] {
         var seen: Set<String> = []
         return words(query).filter { seen.insert($0).inserted }
@@ -164,14 +142,11 @@ enum ImageProviders {
         return tokens(query).filter { contains(evidenceWords, $0) }.count
     }
 
-    /// Every word of the query is in the title (a plural counts).
     private static func matchesTopic(_ title: String, _ query: String) -> Bool {
         guard !normalize(query).isEmpty else { return false }
         return matchedTokens(title, query) == tokens(query).count
     }
 
-    /// Planned descriptions usually end in the subject: keep that word and two thirds of the
-    /// rest, allowing a missing visual modifier. Two words or fewer must all match.
     private static func matchesPlannedTopic(_ evidence: String, _ query: String) -> Bool {
         let queryTokens = tokens(query)
         if queryTokens.count <= 2 { return matchesTopic(evidence, query) }
@@ -186,15 +161,11 @@ enum ImageProviders {
             - normalized.split(separator: " ", omittingEmptySubsequences: false).count
     }
 
-    // MARK: Helpers
-
     private static func replacingFirst(_ target: String, in value: String) -> String {
         guard let range = value.range(of: target) else { return value }
         return value.replacingCharacters(in: range, with: "")
     }
 
-    /// Characters left as they are in a query value; everything else is percent-encoded,
-    /// so `&`, `+`, `=` and `|` in a query cannot change the request.
     private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
     private static func url(_ host: String, _ path: String, _ items: [(String, String)]) -> URL {
@@ -209,8 +180,6 @@ enum ImageProviders {
     }
 }
 
-/// Reads the quoted attributes of `<a>` tags from HTML bytes, with entities decoded. Nothing
-/// else in the page is looked at.
 enum HTMLAnchors {
     static func attributes(in bytes: [UInt8]) -> [[String: String]] {
         var anchors: [[String: String]] = []
@@ -219,7 +188,6 @@ enum HTMLAnchors {
         while index + 2 < count {
             guard bytes[index] == UInt8(ascii: "<"), bytes[index + 1] | 0x20 == UInt8(ascii: "a"),
                   isTagNameEnd(bytes[index + 2]) else { index += 1; continue }
-            // Find the closing `>` that is not inside a quoted value.
             var end = index + 2
             var quote: UInt8?
             while end < count {
@@ -282,8 +250,6 @@ enum HTMLAnchors {
         return values
     }
 
-    /// `&quot; &apos; &amp; &lt; &gt;` and numeric references. Anything else, or a number
-    /// that is not a Unicode scalar, is left as written.
     static func decodeEntities(_ value: String) -> String {
         guard value.contains("&") else { return value }
         return value.replacing(/&(?:quot|apos|amp|lt|gt|#\d+|#x[0-9a-fA-F]+);/) { match in

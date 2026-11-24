@@ -1,10 +1,7 @@
 import Foundation
 
-/// Every character the bundled Make Me a Hanzi `dictionary.txt` describes, parsed once.
-///
-/// Immutable, so it is `Sendable` and can be read from anywhere. Parsing all 9,574 lines
-/// costs a few tens of milliseconds (docs/swift-definition-panel.md), so build it off the
-/// main thread, or use ``CharacterComponentsStore``, which does.
+/// Parsing all 9,574 lines costs a few tens of milliseconds, so build it off the main
+/// thread, or use ``CharacterComponentsStore``, which does.
 public struct CharacterComponents: Sendable {
     public struct LoadError: Error, Equatable, Sendable {
         /// 1-based line of the file, or nil when the file could not be read at all.
@@ -15,10 +12,7 @@ public struct CharacterComponents: Sendable {
 
     private struct Record: Sendable {
         let radical: Unicode.Scalar
-        /// Nil when the source has no usable decomposition (`？`, malformed, unsupported).
         let parts: CharacterParts?
-        /// True when the source's decomposition contains a `？`, which is the only case an
-        /// override may replace.
         let hasUnknownMarker: Bool
     }
 
@@ -29,7 +23,7 @@ public struct CharacterComponents: Sendable {
     }
 
     // Keyed by scalar, not String: Swift String equality folds compatibility ideographs
-    // into their unified twins, which would merge records Dart keeps apart.
+    // into their unified twins.
     private let records: [Unicode.Scalar: Record]
 
     /// The characters whose parts come from ``CharacterOverrides``, not the dictionary.
@@ -42,8 +36,8 @@ public struct CharacterComponents: Sendable {
     }
 
     /// Parses the file's newline-delimited JSON. A malformed line, or a character or
-    /// radical that is not exactly one scalar, rejects the whole file, as Flutter's parse
-    /// throws on a bad line. A later record for the same character replaces an earlier one.
+    /// radical that is not exactly one scalar, rejects the whole file. A later record for the
+    /// same character replaces an earlier one.
     public init(parsing source: Data) throws {
         var records: [Unicode.Scalar: Record] = [:]
         records.reserveCapacity(10_000)
@@ -81,8 +75,6 @@ public struct CharacterComponents: Sendable {
         return CharacterComponents(records: records, overridden: overridden)
     }
 
-    /// Dart's `LineSplitter`: breaks at \n, \r and \r\n (one break), keeps blank lines so the
-    /// count matches the file, and adds no empty line after a final break.
     private static func lines(of data: Data) -> [Data.SubSequence] {
         var lines: [Data.SubSequence] = []
         var start = data.startIndex

@@ -55,8 +55,6 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         case pinned(StudyTab.ID), alreadyPinned(StudyTab.ID), full
     }
 
-    /// An undo token captures the exact state before close, close all, or replace.
-    /// Apply only to the current undo notice; a later edit should discard the token.
     struct ClosedTabs: Equatable, Sendable {
         let tabs: [StudyTab]
         let previousActive: StudyTab.ID?
@@ -78,8 +76,6 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return .pinned(tab.id)
     }
 
-    /// Refuses the active tab: the reader stays where it is, so its next scroll would
-    /// overwrite the replacement.
     @discardableResult mutating func replace(_ id: StudyTab.ID, with place: ReaderPlace) -> ClosedTabs? {
         guard id != active, let index = tabs.firstIndex(where: { $0.id == id }) else { return nil }
         let undo = token(indices: [index])
@@ -87,7 +83,6 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return undo
     }
 
-    /// Invalid IDs and selecting the active context do nothing.
     mutating func select(_ id: StudyTab.ID?) {
         guard id != active, id == nil || tabs.contains(where: { $0.id == id }) else { return }
         active = id
@@ -116,9 +111,6 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         return undo
     }
 
-    /// Puts back the closed or replaced tabs in their slots with their places. Places moved
-    /// since (Reading, and tabs the undo did not touch) keep where they are now, and the
-    /// active context goes back only if a closed tab was the active one.
     mutating func restore(_ undo: ClosedTabs) {
         let touched = Set(undo.tabs.map(\.id))
         var restored = undo.previous
@@ -134,7 +126,6 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         self = restored
     }
 
-    /// The tabs between shift to make room; moving past either end does nothing.
     mutating func move(_ id: StudyTab.ID, by distance: Int) {
         guard let index = tabs.firstIndex(where: { $0.id == id }),
               tabs.indices.contains(index + distance) else { return }

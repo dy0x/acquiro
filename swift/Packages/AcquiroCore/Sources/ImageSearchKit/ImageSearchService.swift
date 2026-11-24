@@ -1,9 +1,7 @@
 import Foundation
 
-/// The one place picture search touches the network. Tests give it a fake; the app gives it
-/// `URLSessionImageTransport`. It must honour task cancellation and must not follow redirects:
-/// a 3xx comes back as an ordinary status, so a Bing consent or challenge redirect is a
-/// failed Bing search, as in Flutter.
+/// It must honour task cancellation and must not follow redirects: a 3xx comes back as an
+/// ordinary status, so a Bing consent or challenge redirect is a failed Bing search.
 public protocol ImageSearchTransport: Sendable {
     func get(_ url: URL) async throws -> (Data, HTTPURLResponse)
 }
@@ -12,11 +10,8 @@ public protocol ImageSearchTransport: Sendable {
 /// trouble alone is never one: Wikipedia and Commons are tried next, and this is thrown only
 /// when a fallback fails and the other finds nothing usable.
 public enum ImageSearchError: Error, Sendable, Equatable {
-    /// No connection.
     case offline
-    /// No answer within 10 seconds.
     case timedOut
-    /// A source answered with an error or something unreadable.
     case unavailable
 
     public init(_ error: any Error) {
@@ -45,15 +40,14 @@ public enum ImageSearchError: Error, Sendable, Equatable {
     }
 }
 
-/// Finds up to eight pictures for a query. Port of Flutter's `WikimediaImageSearchService.search`:
-/// Bing first; if Bing fails, refuses, or finds nothing, the Wikipedia article's lead picture
-/// and then matching Wikimedia Commons files. Results are kept in memory by query and kind,
-/// so a planned query never reuses a dictionary query's stricter results. Failures are not kept.
+/// Finds up to eight pictures for a query: Bing first; if Bing fails, refuses, or finds
+/// nothing, the Wikipedia article's lead picture and then matching Wikimedia Commons files.
+/// Results are kept in memory by query and kind, so a planned query never reuses a
+/// dictionary query's stricter results. Failures are not kept.
 ///
 /// Throws `ImageSearchError` when a fallback fails and neither returns pictures, or
 /// `CancellationError` when the calling task is cancelled.
 public actor ImageSearchService {
-    /// Flutter waits 10 seconds for each source.
     public static let timeout: Duration = .seconds(10)
     static let cacheLimit = 128
 
@@ -98,7 +92,6 @@ public actor ImageSearchService {
 
     private enum Source { case wikipedia, commons }
 
-    /// Nil when Bing could not be used: an error, a redirect, a challenge page or a timeout.
     private func searchBing(_ query: String) async throws -> [ImageResult]? {
         do {
             let (data, response) = try await send(ImageProviders.bingURL(query))
@@ -127,7 +120,6 @@ public actor ImageSearchService {
         return body
     }
 
-    /// Flutter's `.timeout(10s)` around each request.
     private func send(_ url: URL) async throws -> (Data, HTTPURLResponse) {
         let transport = transport
         return try await withThrowingTaskGroup(of: (Data, HTTPURLResponse)?.self) { group in
@@ -152,7 +144,7 @@ public actor ImageSearchService {
 
 /// `ImageSearchTransport` over an ephemeral `URLSession`: no cache, no cookies, no stored
 /// credentials, and redirects are never followed. Requests name the app in `User-Agent`, as
-/// Wikimedia asks of API clients and as Flutter does.
+/// Wikimedia asks of API clients.
 public struct URLSessionImageTransport: ImageSearchTransport {
     public static let userAgent = "Acquiro/1.0 (https://github.com/dy0x/Acquiro)"
     private let session: URLSession

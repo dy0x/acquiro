@@ -1,14 +1,10 @@
 import CoreGraphics
 
-/// Where the reader's hold-a-word card goes: Flutter's `WordDefinitionOverlay` placement.
-///
 /// The card is at most 320 by 220 points, never wider than the area minus 12-point side
 /// margins or taller than it minus 8-point top and bottom margins. It is centred on the
 /// touch and clamped inside the area, 16 points above the finger, made shorter to fit down
-/// to `minimumHeight`. Only when not even that fits above does it go 16 points below, where
-/// the thumb covers part of it, shortened the same way. It covers the finger only when
-/// neither side fits `minimumHeight`. Flutter kept 220 points and went below whenever the
-/// full card did not fit above, under the thumb for any word near the top of the page.
+/// to `minimumHeight`. Only when not even that fits above does it go 16 points below,
+/// shortened the same way. It covers the finger only when neither side fits `minimumHeight`.
 public struct PeekCardPlacement: Equatable, Sendable {
     public static let maximumSize = CGSize(width: 320, height: 220)
     public static let sideMargin: CGFloat = 12
@@ -33,8 +29,6 @@ public struct PeekCardPlacement: Equatable, Sendable {
 
         let roomAbove = touch.y - Self.gap - top
         let roomBelow = bottom - (touch.y + Self.gap)
-        // Above whenever a card of `minimumHeight` fits there: the hand comes from below,
-        // so a card under the finger sits under the thumb.
         isAbove = roomAbove >= Self.minimumHeight || roomAbove >= roomBelow
         height = min(height, max(Self.minimumHeight, isAbove ? roomAbove : roomBelow))
 
