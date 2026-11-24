@@ -59,10 +59,8 @@ struct ListenTab: View {
             }
             .navigationDestination(for: ListenRoute.self) { $0.destination }
             .task { await app.listen.load() }
-            // Holding a transcript word: the reader's floating card, over the transcript.
             .overlay { WordPeekLayer(lookup: app.lookup, bottomReserve: 0) }
         }
-        // On the stack, so a saved transcript pushed onto it gets the sheet too.
         .definitionSheet(app.lookup, host: .transcript)
     }
 
@@ -162,35 +160,29 @@ struct LiveTranscriptView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Color.clear.frame(height: 1).id("live-end")
-                        // Room under the text for the definition sheet (45% of the screen), so a
-                        // word in a short transcript can still scroll up clear of it.
                         Color.clear.containerRelativeFrame(.vertical) { height, _ in sheetOpen ? height * 0.5 : 0 }
                     }
                     .padding(20)
                 }
                 .accessibilityIdentifier("listen.transcript")
-                // The reader's own drag stops following. This is not a zero-distance DragGesture on
-                // the scroll view: that took touches from the words' hold recogniser at gate 5.
+                // Not a zero-distance DragGesture on the scroll view: that took touches from the words' hold recogniser at gate 5.
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting { following.stop(finalCount: finalCount, isLive: isLive) }
                 }
                 .onChange(of: session.segments) {
                     if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
                 }
-                // An open definition stops following, so the word stays where it was tapped.
                 .onChange(of: app.lookup.isPresented) {
                     if app.lookup.isPresented, app.lookup.selection?.transcriptPassage != nil {
                         following.stop(finalCount: finalCount, isLive: isLive)
                     }
                 }
-                // A word tapped low on the screen scrolls up clear of the sheet.
                 .onChange(of: app.lookup.passageReveal) {
                     guard let request = app.lookup.passageReveal else { return }
                     withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.passageID, anchor: UnitPoint(x: 0.5, y: 0.15)) }
                 }
                 if let title = following.returnTitle(finalCount: finalCount, isLive: isLive) {
                     Button(title) {
-                        // Returning to live closes the definition, as in Flutter.
                         app.lookup.dismissIfPresented()
                         following.returnToLive()
                         proxy.scrollTo("live-end", anchor: .bottom)

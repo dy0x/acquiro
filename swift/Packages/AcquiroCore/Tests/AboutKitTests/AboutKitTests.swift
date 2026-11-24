@@ -7,8 +7,6 @@ private let swiftRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent()
 private let repoRoot = swiftRoot.deletingLastPathComponent()
 
-/// The paths project.yml copies into the app bundle, keyed by their path inside it: a bare
-/// file name for a loose file, `folder/file` for each file of a folder reference.
 private func bundledResources() throws -> [String: String] {
     let spec = try String(contentsOf: swiftRoot.appendingPathComponent("project.yml"), encoding: .utf8)
     var resources: [String: String] = [:]
@@ -29,7 +27,6 @@ private func bundledResources() throws -> [String: String] {
     return resources
 }
 
-/// Legal texts the About screens show; they are not data that needs acknowledging.
 private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
 
 @Test func everyBundledResourceIsAcknowledged() throws {
@@ -58,8 +55,6 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
             Issue.record("\(licence) does not ship its text")
         }
     }
-    // The data folder ships whole, so a file added to it (graphics.txt has its own licence)
-    // is caught by the acknowledgement test above.
     #expect(resources["privacy_policy.txt"] == "../assets/legal/privacy_policy.txt")
 }
 
@@ -70,7 +65,6 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
     #expect(blocks.dropFirst().first == .note("Effective date: 22 November 2026"))
     #expect(blocks.contains(.heading("About this policy")))
     #expect(blocks.contains { if case .paragraph(let body) = $0 { body.hasPrefix("You do not need an Acquiro account.") } else { false } })
-    // Every heading is followed by body text, so no paragraph was taken for a heading.
     for (block, next) in zip(blocks, blocks.dropFirst()) where block.isHeading {
         #expect(!next.isHeading, "\(block) is followed by another heading")
     }
@@ -92,7 +86,6 @@ private let legalTexts: Set = ["privacy_policy.txt", "ofl-1.1.txt"]
                             "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER"] {
                 #expect(blocks.contains(.heading(heading)), "missing heading \(heading)")
             }
-            // The two copyright notices stay on their own lines.
             #expect(blocks.first == .paragraph("Noto Sans SC: (c) 2014-2021 Adobe, with Reserved Font Name 'Source'.\nNoto Serif SC: (c) 2017-2024 Adobe."))
         }
     }

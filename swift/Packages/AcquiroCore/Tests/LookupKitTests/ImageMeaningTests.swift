@@ -8,10 +8,6 @@ import LookupKit
 import Synchronization
 import Testing
 
-// #96: CC-CEDICT's first sense for 井 is the Jing constellation and for 狮子 the star sign
-// Leo, so the Images section planned and fell back on the namesake instead of a well and a lion.
-
-/// The bundled index's entries, as `swift/scripts/build-dictionary.py` writes them.
 private func entry(_ json: String) -> DictionaryEntry {
     try! JSONDecoder().decode(DictionaryEntry.self, from: Data(json.utf8))
 }
@@ -37,7 +33,6 @@ private func word(_ text: String, in context: String, entry: DictionaryEntry) th
     return WordSelection(verse: try verse(), verseText: context, range: start..<(start + text.utf16.count), text: text, entry: entry)
 }
 
-/// A spoken passage, for the astronomical contexts the Bible does not have.
 private func spoken(_ text: String, in context: String, entry: DictionaryEntry) throws -> WordSelection {
     let segment = try #require(TranscriptSegment(id: "s", text: context, startMs: 0, endMs: 1_000, isFinal: true))
     let passage = try #require(TranscriptChunks.split(segment).first)
@@ -75,10 +70,8 @@ private func images(_ word: WordSelection, _ answers: [Result<String?, AppleOnDe
     let lion = AISelection(imagesOf: try word("狮子", in: daniel6v22, entry: shizi))
     #expect(lion.glosses.prefix(2) == ["lion", "Leo (star sign)"])
     #expect(lion.glosses.count == 4)
-    // A word that is only the constellation keeps it.
     let leo = AISelection(imagesOf: try spoken("狮子座", in: "我是狮子座的。", entry: shizizuo))
     #expect(leo.glosses == ["Leo (constellation and sign of the zodiac)"])
-    // The definition sheet's order, which the AI tools are sent, is unchanged.
     #expect(AISelection(try word("井", in: genesis29v2, entry: jing)).glosses.first == "Jing, one of the 28 constellations of Chinese astronomy")
 }
 
@@ -86,7 +79,6 @@ private func images(_ word: WordSelection, _ answers: [Result<String?, AppleOnDe
     let well = try await images(try word("井", in: genesis29v2, entry: jing), [.success("stone well")])
     #expect(well.searched == [ImageSearchQuery("stone well", kind: .planned)])
     #expect(well.prompts.first?.contains(#""dictionary":["a well","Jing, one of the 28 constellations of Chinese astronomy"#) == true)
-    // Before #96 "lion" named nothing in "Leo (star sign)" and was rejected as ungrounded.
     let lion = try await images(try word("狮子", in: daniel6v22, entry: shizi), [.success("lion")])
     #expect(lion.searched == [ImageSearchQuery("lion", kind: .planned)])
 }

@@ -2,10 +2,6 @@ import AIKit
 import SettingsKit
 import SwiftUI
 
-/// More → AI API: the AI Powered switch, the provider, and for a cloud provider its key and
-/// model, in Flutter's wording. A key typed here goes straight to the Keychain. The screen
-/// only ever shows whether one is saved, and the field is emptied after every save, when the
-/// provider changes, when the app leaves the foreground and when the screen closes.
 struct AISettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -84,8 +80,6 @@ struct AISettingsView: View {
         }
     }
 
-    // MARK: Apple on-device
-
     private func onDeviceSection(_ ai: AISettingsModel) -> some View {
         Section {
             Text("Runs offline without an API key or per-request charges. Language explanations may be less reliable than cloud models.")
@@ -103,8 +97,6 @@ struct AISettingsView: View {
         }
         .listRowBackground(GroupedColors(theme: model.settings.theme)?.row)
     }
-
-    // MARK: Cloud providers
 
     private func keySection(_ ai: AISettingsModel, provider: AIProvider) -> some View {
         let state = ai.keyState(for: provider)
@@ -170,7 +162,6 @@ struct AISettingsView: View {
         provider == .deepSeek ? "api.deepseek.com" : "api.openai.com"
     }
 
-    /// What docs/swift-ai-privacy.md says leaves the device, in plain words. Nothing more.
     private static func privacyNote(for provider: AIProvider) -> String {
         guard provider.credentialAccount != nil else {
             return "The on-device model sends nothing off your iPhone."

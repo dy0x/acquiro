@@ -3,31 +3,24 @@ import LibraryKit
 import SettingsKit
 import SwiftUI
 
-/// One chapter in the paragraph layout: the Chinese verses run together, each with its
-/// number inline, cut into blocks at sentence ends (see `ParagraphLayout`). Chinese only,
-/// as in Flutter; Show English keeps its value for the verse layout.
 struct ParagraphPage: View {
     let chinese: Chapter
     @Environment(AppModel.self) private var model
     @Environment(ReadingContexts.self) private var contexts
     @Environment(\.readerSettings) private var settings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// Each block's frame, keyed by its first verse, for the top block (see `ChapterPage`).
     @State private var frames = VerseFrames()
 
     private var isCurrent: Bool { contexts.page == .chapter(chinese.reference) }
 
     var body: some View {
         let metrics = ReaderMetrics(dynamicTypeSize: dynamicTypeSize)
-        // The same Chinese size and line height as the verse layout.
         let chineseSize = metrics.scaled(settings.textSize.points * 1.1)
         let lineHeight = chineseSize * (settings.showPinyin ? 2.8 : 1.9)
         let blocks = Self.blocks(for: chinese, pointSize: chineseSize, lineHeight: lineHeight)
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: lineHeight * 0.35) {
-                    // Named by their verses, so a block cut differently at another text size
-                    // is a new view with fresh state.
                     ForEach(blocks) { block in
                         LookupParagraphText(block: block, pointSize: chineseSize, lineHeight: lineHeight)
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(VerseFrames.space)) } action: {
@@ -41,7 +34,6 @@ struct ParagraphPage: View {
                 .coordinateSpace(.named(VerseFrames.space))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                // A tap beside the text closes an open definition, as in the verse layout.
                 .onTapGesture { model.lookup.dismissIfPresented() }
             }
             .environment(\.lookupChapter, chinese)
@@ -51,7 +43,6 @@ struct ParagraphPage: View {
                 frames.top = new
                 reportScroll(blocks)
             }
-            // Blocks cut afresh (text size, pinyin) are new rows; drop the old frames.
             .onChange(of: blocks.map(\.id)) { frames.rows = [:] }
             .onChange(of: isCurrent) { _, current in
                 if current { reportScroll(blocks) }
@@ -61,8 +52,6 @@ struct ParagraphPage: View {
                       let id = ParagraphLayout.block(holding: request.verse, in: blocks)?.id else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
-            // A restore puts the block holding the verse at the top; a fraction measures a verse
-            // row, so it does not apply here. Arrival waits as in `ChapterPage`.
             .task(id: contexts.target) {
                 guard let target = contexts.target, target.verse.chapter == chinese.reference, !Task.isCancelled else { return }
                 if let id = ParagraphLayout.block(holding: target.verse, in: blocks)?.id { proxy.scrollTo(id, anchor: .top) }
@@ -79,8 +68,6 @@ struct ParagraphPage: View {
         contexts.reportScroll(topRow: block.verses.map(\.reference), fraction: 0)
     }
 
-    /// Blocks whose text stays under about 4,000 pt tall at this size, so each draws as one
-    /// view, estimated for a 320 pt column, narrower than any iPhone's.
     private static func blocks(for chapter: Chapter, pointSize: CGFloat, lineHeight: CGFloat) -> [ParagraphBlock] {
         let lines = max(1, Int(4000 / lineHeight))
         let perLine = max(1, Int(320 / pointSize))

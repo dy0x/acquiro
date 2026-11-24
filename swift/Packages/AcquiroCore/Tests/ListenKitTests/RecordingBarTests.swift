@@ -1,7 +1,6 @@
 import Testing
 @testable import ListenKit
 
-/// When the recording bar shows outside Listen, and when its Stop works.
 @Suite struct RecordingBarTests {
     func snapshot(_ status: TranscriptionStatus) -> ListenSnapshot {
         ListenSnapshot(sequence: 1, status: status, session: nil, error: nil, progress: nil)

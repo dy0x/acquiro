@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import ListenKit
 
-/// A fresh folder under the temporary directory, removed when the test ends.
 struct TemporaryFolder {
     let url: URL
     init() {
@@ -23,7 +22,6 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
 @Suite struct TranscriptStoreTests {
     let folder = TemporaryFolder()
 
-    // Ported from ios/RunnerTests/RunnerTests.swift: testSavedTranscriptExcludesProvisionalResultsAndRecoversInterruptedSession
     @Test func savedTranscriptExcludesProvisionalResultsAndRecoversInterruptedSession() throws {
         defer { folder.remove() }
         let directory = folder.child("Listen")
@@ -42,9 +40,6 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
         #expect(recovered.segments.map(\.text) == ["你好"])
     }
 
-    // Ported from RunnerTests: testStoreRejectsPathsAndDeletesOnlyRequestedSession. A
-    // session id is a UUID, so "../other" cannot be asked for; what is left to check is that
-    // the id cannot be made, and that nothing outside the folder is reachable.
     @Test func idsAreUUIDsSoNoPathCanBeBuiltAndDeleteTouchesOnlyThatSession() throws {
         defer { folder.remove() }
         #expect(UUID(uuidString: "../other") == nil)
@@ -62,7 +57,7 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
         try store.delete(first.id)
         #expect(try store.read(first.id) == nil)
         #expect(try store.read(second.id) != nil)
-        try store.delete(first.id) // already gone: not an error
+        try store.delete(first.id)
         #expect(FileManager.default.fileExists(atPath: outside.path))
     }
 
@@ -111,7 +106,6 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
 
         let garbage = directory.appendingPathComponent("0B9C4F6E-7A21-4D83-B5E0-92C1D3A8F764.json")
         try Data("not json".utf8).write(to: garbage)
-        // A valid session under another session's name.
         let misnamedID = UUID()
         let misnamed = directory.appendingPathComponent("\(misnamedID.uuidString).json")
         try Data(contentsOf: directory.appendingPathComponent("\(good.id.uuidString).json")).write(to: misnamed)
@@ -120,7 +114,6 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
         #expect(try store.list().map(\.id) == [good.id])
         #expect(throws: TranscriptStoreError.unreadable(misnamedID)) { try store.read(misnamedID) }
         #expect(FileManager.default.fileExists(atPath: garbage.path))
-        // Opening again does not touch or fail on any of them.
         _ = try TranscriptStore(directory: directory)
         #expect(try Data(contentsOf: garbage) == Data("not json".utf8))
     }
@@ -132,8 +125,6 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
         #expect(!FileManager.default.fileExists(atPath: folder.child("Transcripts").path))
     }
 
-    /// Owner decision, 2026-11-21: transcripts are in device backups. The Flutter store set
-    /// the exclusion flag; this one must not, for the folder or any file in it.
     @Test func transcriptsAreIncludedInBackups() throws {
         defer { folder.remove() }
         let directory = folder.child("Listen")

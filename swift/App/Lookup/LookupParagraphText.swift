@@ -4,12 +4,6 @@ import LibraryKit
 import SettingsKit
 import SwiftUI
 
-/// Several verses as running Chinese text, with the verse layout's lookup: tap a word for
-/// the definition sheet, hold one for its card. Each tap or hold is given to the verse it
-/// lands in, so the selection, its context and Save verse are that verse's, as in Flutter's
-/// `ParagraphView`. Verses are segmented once each, off the main actor, and draw plain
-/// until then. Segmented words are kept by verse, never by place in the block, so a block
-/// cut differently at another text size cannot read another verse's words.
 struct LookupParagraphText: View {
     let block: ParagraphBlock
     let pointSize: CGFloat
@@ -19,7 +13,6 @@ struct LookupParagraphText: View {
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
     @Environment(\.readerTypeface) private var typeface
-    /// Each verse's words, by its reference.
     @State private var segmented: [VerseReference: SegmentedText] = [:]
     @State private var probe = ChineseTextProbe()
 
@@ -32,7 +25,6 @@ struct LookupParagraphText: View {
         ChineseVerseText(
             text: block.text, pointSize: pointSize, lineHeight: lineHeight, color: colors.uiText, typeface: typeface,
             numbers: block.verses.indices.map { index in
-                // A saved verse's number takes the accent, as the verse layout's saved mark does.
                 let saved = model.savedVerses.isSaved(LibraryReference(block.verses[index].reference))
                 return VerseNumberRun(range: block.numberRanges[index], color: UIColor(saved ? colors.accent : colors.verseNumber))
             },
@@ -74,9 +66,7 @@ struct LookupParagraphText: View {
             for verse in missing {
                 result[verse.reference] = await lookup.segmented(verse)
             }
-            // A result for a block that has since changed is dropped.
             guard !Task.isCancelled else { return }
-            // One update, so pinyin and tone colours lay the text out once.
             segmented = result
         }
         .accessibilityElement(children: .ignore)
@@ -95,7 +85,6 @@ struct LookupParagraphText: View {
         }
     }
 
-    /// The search match opened here, moved to its place in the block's text.
     private var searchMatches: [Range<Int>] {
         guard let scope = model.searchScope, let index = block.index(of: scope.verse) else { return [] }
         let verse = block.verses[index]

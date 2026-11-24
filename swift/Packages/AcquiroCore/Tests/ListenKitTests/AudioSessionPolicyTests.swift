@@ -1,8 +1,6 @@
 import Testing
 @testable import ListenKit
 
-/// The app has one audio session, shared by recording and word audio. These are the rules that
-/// keep the pronounce button from ending a recording, and a recording from cutting off a word.
 @Suite struct AudioSessionPolicyTests {
     @Test func recordingConfiguresRecordAndPlaybackThenActivates() {
         var policy = AudioSessionPolicy()
@@ -40,7 +38,6 @@ import Testing
         _ = policy.wordStarted()
         #expect(policy.recordingPaused() == [])
         #expect(policy.wordEnded() == [.deactivate])
-        // A word while paused keeps the record category, plays, then turns the session off again.
         #expect(policy.wordStarted() == [.activate])
         #expect(policy.wordEnded() == [.deactivate])
         #expect(policy.recordingResumed() == [.activate])

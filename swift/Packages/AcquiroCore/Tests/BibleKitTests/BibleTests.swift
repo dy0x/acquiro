@@ -8,7 +8,6 @@ private var assets: URL {
     return root.appendingPathComponent("assets/data")
 }
 
-// Captured by running the production Dart BibleParser and BsbParser over bundled files.
 private let expectedIDs = "Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Matt Mark Luke John Acts Rom 1Cor 2Cor Gal Eph Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet 1John 2John 3John Jude Rev".split(separator: " ").map(String.init)
 private let expectedChapters = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22]
 private let cuvCounts = [1532, 1212, 858, 1272, 952, 656, 617, 85, 809, 694, 816, 719, 939, 821, 280, 405, 165, 1067, 2453, 913, 221, 117, 1290, 1361, 154, 1270, 357, 196, 73, 146, 21, 48, 105, 47, 56, 52, 38, 211, 55, 1071, 678, 1148, 877, 1005, 433, 437, 257, 149, 154, 104, 94, 89, 47, 113, 83, 46, 25, 303, 108, 105, 61, 105, 13, 14, 25, 404]

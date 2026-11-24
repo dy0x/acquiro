@@ -4,12 +4,8 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// The verse menu: hold here to save or remove the verse, copy it or share it, as
-    /// Flutter's verse sheet does. The reader puts it on the verse number's column and the
-    /// English line, not the Chinese text, where holding a word shows its definition.
     func verseMenu(_ verse: Verse) -> some View { modifier(VerseActions(verse: ReaderVerse(verse), part: .menu)) }
 
-    /// Save and Copy as VoiceOver custom actions, for the whole verse row.
     func verseAccessibilityActions(_ verse: Verse) -> some View {
         modifier(VerseActions(verse: ReaderVerse(verse), part: .accessibility))
     }
@@ -22,7 +18,6 @@ private struct VerseActions: ViewModifier {
     let part: Part
     @Environment(AppModel.self) private var model
     @Environment(ReadingContexts.self) private var contexts
-    /// Optional so a verse shown outside the reader still works, without confirmations.
     @Environment(ReaderNotice.self) private var notice: ReaderNotice?
     @Environment(\.readerColors) private var colors
 
@@ -52,9 +47,6 @@ private struct VerseActions: ViewModifier {
         }
     }
 
-    /// The reference and the verse in the system font, cut to 120 characters, as the
-    /// title and message of Flutter's sheet. A long verse with its English would not fit
-    /// a lifted snapshot of the row, and the menu needs the reference anyway.
     private var preview: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verse.reference.chineseTitle)
@@ -74,9 +66,6 @@ private struct VerseActions: ViewModifier {
         ReaderPlace(bookAbbr: verse.reference.bookAbbr, chapter: verse.reference.chapter, verse: verse.reference.verse)
     }
 
-    /// Pin as Tab; Go to Pinned Tab when a tab is already in this chapter; at the limit, a
-    /// submenu to replace one of the eight. The active tab cannot be replaced: pinning never
-    /// moves the reader, and replacing the page it shows would.
     @ViewBuilder private var pinItem: some View {
         switch contexts.pinChoices(for: place) {
         case .goTo(let id, let isActive):
@@ -106,7 +95,6 @@ private struct VerseActions: ViewModifier {
     }
 
     private func pin() {
-        // The first pin slides the strip in under the navigation bar.
         let result = withAnimation(.easeOut(duration: 0.25)) { contexts.pin(place) }
         switch result {
         case .pinned: notice?.show("Pinned as a tab")
@@ -129,11 +117,8 @@ private struct VerseActions: ViewModifier {
     }
 }
 
-/// A small bookmark under the verse number for a saved verse. Drawn as an overlay so
-/// saving never moves the text.
 struct SavedVerseMark: View {
     let reference: VerseReference
-    /// The verse number's point size; the mark sits just beneath it.
     let numberSize: CGFloat
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
@@ -150,7 +135,6 @@ struct SavedVerseMark: View {
     }
 }
 
-/// The reader's brief confirmations ("Verse saved"). A new message replaces the one showing.
 @Observable @MainActor final class ReaderNotice {
     struct Message: Equatable {
         let id: Int
@@ -170,10 +154,6 @@ struct SavedVerseMark: View {
     }
 }
 
-/// The confirmation, in a glass capsule above the chapter buttons for two seconds, like
-/// Flutter's floating snackbar. It takes no taps, so it never blocks the reader. A custom
-/// surface because SwiftUI has no stock snackbar; it uses system glass, as the More tab's
-/// undo bar does.
 struct ReaderNoticeBar: View {
     @Environment(ReaderNotice.self) private var notice: ReaderNotice?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -198,7 +178,6 @@ struct ReaderNoticeBar: View {
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: notice?.message)
         .allowsHitTesting(false)
-        // Leaving the reader cancels the timer above; the message must not come back with it.
         .onDisappear { if let message = notice?.message { notice?.expire(message) } }
     }
 }

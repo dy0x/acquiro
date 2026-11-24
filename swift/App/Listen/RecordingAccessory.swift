@@ -1,10 +1,6 @@
 import ListenKit
 import SwiftUI
 
-/// The tab bar's bottom accessory while a transcript records and Listen is not on screen: the
-/// status with "Return to transcript" (opens Listen) and Stop. `RecordingBar` decides when it
-/// shows and whether Stop works. When the tab bar minimizes, the accessory sits inline beside it
-/// and drops the second line.
 struct RecordingAccessory: View {
     let bar: RecordingBar
     @Environment(AppModel.self) private var app

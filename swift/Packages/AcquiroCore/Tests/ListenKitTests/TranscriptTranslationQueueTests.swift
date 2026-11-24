@@ -23,8 +23,8 @@ struct TranscriptTranslationQueueTests {
 
         _ = try await queue.translate("第一句。", locale: simplified, isFinal: true)
         _ = try await queue.translate("第二句。", locale: simplified, isFinal: true)
-        _ = try await queue.translate("第一句。", locale: simplified, isFinal: true) // hit: now most recent
-        _ = try await queue.translate("第三句。", locale: simplified, isFinal: true) // evicts 第二句
+        _ = try await queue.translate("第一句。", locale: simplified, isFinal: true)
+        _ = try await queue.translate("第三句。", locale: simplified, isFinal: true)
         _ = try await queue.translate("第一句。", locale: simplified, isFinal: true)
         _ = try await queue.translate("第二句。", locale: simplified, isFinal: true)
 
@@ -106,7 +106,7 @@ struct TranscriptTranslationQueueTests {
         let superseded = Task { try await queue.translate("神", locale: traditional, isFinal: false) }
         await until { clock.sleeperCount == 1 }
         clock.advance(by: .milliseconds(400))
-        superseded.cancel() // the passage grew: the view's task for "神" ends
+        superseded.cancel()
         let latest = Task { try await queue.translate("神爱", locale: traditional, isFinal: false) }
         await until { clock.sleeperCount == 1 }
         clock.advance(by: .milliseconds(800))
@@ -167,7 +167,6 @@ struct TranscriptTranslationQueueTests {
             try await queue.translate("坏", locale: simplified, isFinal: true)
         }
         #expect(try await queue.translate("好", locale: simplified, isFinal: true) == "EN 好")
-        // A failure is not cached: asking again asks the translator again.
         _ = try? await queue.translate("坏", locale: simplified, isFinal: true)
         #expect(translator.requests == ["坏", "好", "坏"])
     }
@@ -188,8 +187,6 @@ struct TranscriptTranslationQueueTests {
 
 private func yield() async { for _ in 0..<50 { await Task.yield() } }
 
-/// A `Translator` that answers "EN <text>" and records what it was asked, in order. A text in
-/// `failing` throws instead; `gate`, when set, holds the first request until the test opens it.
 final class FakeTranslator: Translator, @unchecked Sendable {
     private let lock = NSLock()
     private var log: [Request] = []
@@ -223,7 +220,6 @@ final class FakeTranslator: Translator, @unchecked Sendable {
     }
 }
 
-/// Lets other tasks run until `condition` holds, or fails the test after a bounded number of turns.
 func until(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
     for _ in 0..<2_000 {
         if condition() { return }

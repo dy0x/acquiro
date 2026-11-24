@@ -5,13 +5,10 @@ import SettingsKit
 import Synchronization
 @testable import AIKit
 
-/// The cache, sharing and cancellation rules, and each way a request can fail.
 @Suite(.timeLimit(.minutes(1))) struct AIServiceBehaviourTests {
     private func selection(_ n: Int) -> AISelection {
         AISelection(selectedText: "字\(n)", reading: "zi", glosses: ["word \(n)"], verseContext: "上下文\(n)")
     }
-
-    // MARK: Cache
 
     @Test func aFinishedAnswerIsServedFromTheCacheUntilTheRequestChanges() async throws {
         let transport = FakeTransport { $0.url.host == "api.deepseek.com" ? deepSeekReply("Result") : openAIReply("Result") }
@@ -19,7 +16,6 @@ import Synchronization
         _ = try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig)
         _ = try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig)
         #expect(transport.callCount == 1)
-        // A different task, model, passage or provider is a different request.
         _ = try await service.run(.explain, for: godSelection(), configuration: AIConfiguration(provider: .deepSeek, model: "deepseek-v4-pro"))
         _ = try await service.run(.explain, for: godSelection(context: "别的上下文"), configuration: deepSeekConfig)
         _ = try await service.run(.explain, for: godSelection(), configuration: openAIConfig)
@@ -33,7 +29,6 @@ import Synchronization
         #expect(await service.cachedKeys.count == AIResultCache.capacity)
         #expect(AIResultCache.capacity == 128)
         #expect(transport.callCount == 129)
-        // Entry 0 was dropped; entry 1 is still held.
         _ = try await service.run(.explain, for: selection(1), configuration: deepSeekConfig)
         #expect(transport.callCount == 129)
         _ = try await service.run(.explain, for: selection(0), configuration: deepSeekConfig)
@@ -44,8 +39,8 @@ import Synchronization
         let transport = FakeTransport(reply: deepSeekReply("Result"))
         let service = makeService(transport: transport)
         for n in 0..<128 { _ = try await service.run(.explain, for: selection(n), configuration: deepSeekConfig) }
-        _ = try await service.run(.explain, for: selection(0), configuration: deepSeekConfig)  // hit: 0 is now newest
-        _ = try await service.run(.explain, for: selection(128), configuration: deepSeekConfig)  // evicts 1, not 0
+        _ = try await service.run(.explain, for: selection(0), configuration: deepSeekConfig)
+        _ = try await service.run(.explain, for: selection(128), configuration: deepSeekConfig)
         let before = transport.callCount
         _ = try await service.run(.explain, for: selection(0), configuration: deepSeekConfig)
         #expect(transport.callCount == before)
@@ -60,7 +55,6 @@ import Synchronization
             #expect(try await service.run(.examples, for: godSelection(), configuration: deepSeekConfig) == "I cannot write examples.")
         }
         #expect(transport.callCount == 2)
-        // The same text for another task is an ordinary answer and is kept.
         for _ in 0..<2 { _ = try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         #expect(transport.callCount == 3)
     }
@@ -71,8 +65,6 @@ import Synchronization
         for _ in 0..<2 { _ = try await service.run(.examples, for: godSelection(), configuration: deepSeekConfig) }
         #expect(transport.callCount == 1)
     }
-
-    // MARK: In-flight sharing and concurrency
 
     @Test func manyCallersAskingTheSameThingShareOneRequestAndOneFailure() async throws {
         let gate = Gate()
@@ -85,13 +77,11 @@ import Synchronization
             Task { await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) } }
         }
         await transport.started.wait(for: 1)
-        // Every caller has joined before the answer arrives.
         await eventually("all 20 callers wait on the request") { await service.waitingCallers == 20 }
         await gate.open()
         for caller in callers { #expect(await caller.value == .unavailable) }
         #expect(transport.callCount == 1)
         #expect(await service.runningRequests == 0)
-        // A failure is not kept, so the next call asks again.
         _ = await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         #expect(transport.callCount == 2)
     }
@@ -120,8 +110,6 @@ import Synchronization
         #expect(await service.cachedKeys.count == 3)
     }
 
-    // MARK: Cancellation
-
     @Test func cancellingOneCallerLeavesTheSharedRequestRunningForTheOthers() async throws {
         let gate = Gate()
         let transport = FakeTransport { _ in
@@ -135,13 +123,11 @@ import Synchronization
         await eventually("both callers wait on the request") { await service.waitingCallers == 2 }
         leaving.cancel()
         await #expect(throws: CancellationError.self) { try await leaving.value }
-        // The request is still going, and was not cancelled.
         #expect(await service.runningRequests == 1)
         #expect(await transport.cancelled.count == 0)
         await gate.open()
         #expect(try await staying.value == "Shared answer")
         #expect(transport.callCount == 1)
-        // And its answer was kept.
         _ = try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig)
         #expect(transport.callCount == 1)
     }
@@ -161,7 +147,6 @@ import Synchronization
         await transport.cancelled.wait(for: 1)
         #expect(await service.runningRequests == 0)
         #expect(await service.cachedKeys.isEmpty)
-        // A retry asks again and gets an answer.
         await gate.open()
         #expect(try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) == "late")
         #expect(transport.callCount == 2)
@@ -173,7 +158,7 @@ import Synchronization
         let attempts = Mutex(0)
         let transport = FakeTransport { _ in
             if attempts.withLock({ $0 += 1; return $0 }) == 1 {
-                await stale.wait()  // ignores cancellation, as a stuck connection might
+                await stale.wait()
                 return deepSeekReply("stale answer")
             }
             try await fresh.wait()
@@ -187,9 +172,7 @@ import Synchronization
         let retry = Task { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         await transport.started.wait(for: 2)
         await stale.open()
-        // The abandoned request reports back, and is ignored.
         await eventually("the abandoned request has reported back") { await service.finishedRequests == 1 }
-        // The late answer did not complete the retry or enter the cache.
         #expect(await service.cachedKeys.isEmpty)
         #expect(await service.runningRequests == 1)
         await fresh.open()
@@ -209,8 +192,6 @@ import Synchronization
         #expect(transport.callCount == 0)
     }
 
-    // MARK: Failures
-
     @Test func aSlowProviderTimesOutAndTheRequestIsCancelled() async throws {
         let gate = Gate()
         let transport = FakeTransport { _ in
@@ -218,7 +199,7 @@ import Synchronization
             return deepSeekReply("never")
         }
         let service = makeService(transport: transport, timeout: .seconds(45), sleep: { duration in
-            #expect(duration == .seconds(45))  // Flutter waits 45 seconds
+            #expect(duration == .seconds(45))
         })
         let error = await thrownAIError { try await service.run(.explain, for: godSelection(), configuration: deepSeekConfig) }
         #expect(error == .timeout)
@@ -245,8 +226,6 @@ import Synchronization
     }
 
     @Test func aCallerWhoNeverCancelledDoesNotSeeACancellationWhenAnotherLeaves() async throws {
-        // The transport is cancelled by the system (not by us) while two callers wait. Neither
-        // asked for it, so both get the connection error.
         let gate = Gate()
         let transport = FakeTransport { _ in
             try await gate.wait()
@@ -287,8 +266,6 @@ import Synchronization
         ]
         for (error, message) in expected { #expect(error.userMessage == message) }
     }
-
-    // MARK: Keys
 
     @Test func aMissingKeyGivesFlutterMessageAndSendsNothing() async throws {
         let transport = FakeTransport(reply: deepSeekReply("x"))
@@ -338,8 +315,6 @@ import Synchronization
         guard case .notFound = keys.readKey(for: .openAi) else { Issue.record("expected none"); return }
         guard case .notFound = keys.readKey(for: .apple) else { Issue.record("apple has no key"); return }
     }
-
-    // MARK: On-device provider
 
     @Test func theOnDeviceProviderUsesTheSeamNeedsNoKeyAndIsCached() async throws {
         let calls = Counter()

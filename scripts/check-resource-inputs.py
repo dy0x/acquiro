@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Fail on missing native resources, dictionary banks or retained licence inputs."""
 from pathlib import Path
 import re
 

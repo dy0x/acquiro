@@ -6,7 +6,6 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 GIB = 1024 ** 3
-# Planning budgets, not promises of peak usage. Release keeps archive/export headroom.
 BUDGETS = {'fast': 2, 'verify': 8, 'local': 8, 'release': 12}
 CACHES = ['swift/Packages/AcquiroCore/.build', 'swift/build/DerivedData',
           'swift/build/VerifyDerivedData']

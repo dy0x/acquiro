@@ -12,30 +12,22 @@ private let cuv = try! Bible(contentsOf: assets.appendingPathComponent("CUVS.txt
 private let bsb = try! Bible(contentsOf: assets.appendingPathComponent("bsb.txt"), version: .bsb, parser: BSBParser())
 private let kjv = try! Bible(contentsOf: assets.appendingPathComponent("kjv.txt"), version: .kjv, parser: KJVParser())
 
-/// The verses the BSB leaves out that the CUV and the KJV have; the BSB follows the critical text.
 private let omittedByBSB = [
     "Matt 17:21", "Matt 18:11", "Matt 23:14", "Mark 7:16", "Mark 9:44", "Mark 9:46", "Mark 11:26",
     "Mark 15:28", "Luke 17:36", "Luke 23:17", "John 5:4", "Acts 8:37", "Acts 15:34", "Acts 24:7",
     "Acts 28:29", "Rom 16:24",
 ]
 
-/// Verses the BSB leaves out whose KJV verse of the same number is other text, because the CUV
-/// divides the text differently (reviewed by hand; see `EnglishBibles.versificationMismatches`).
-/// CUV Mark 9:44 and 9:46 are the second halves of KJV 9:43 and 9:45; CUV Romans 16:24 is the
-/// Erastus greeting, the second half of KJV 16:23. They stay "unavailable" rather than show other text.
 private let notFilled = ["Mark 9:44", "Mark 9:46", "Rom 16:24"]
 
-/// The 13 omitted verses the KJV fills in.
 private let filledByKJV = omittedByBSB.filter { !notFilled.contains($0) }
 
 private func name(_ verse: Verse) -> String { "\(verse.reference.chapter.book.rawValue) \(verse.reference.chapter.number):\(verse.reference.number)" }
 
-/// Every Chinese verse with its English line, in reading order.
 private func rows(_ english: EnglishBibles) -> [(verse: Verse, line: EnglishLine?)] {
     cuv.books.flatMap { $0.chapters.flatMap { english.pairs(for: $0) } }
 }
 
-/// The KJV without some verses, to stand for a text that lacks a verse too.
 private struct KJVWithout: BibleParser {
     let omitted: [(BookID, Int, Int)]
     func parse(_ data: Data) throws -> [ParsedVerse] {
@@ -56,7 +48,6 @@ private struct KJVWithout: BibleParser {
         #expect(line.verse.text == kjv.verse(row.verse.reference)?.text)
         #expect(bsb.verse(row.verse.reference) == nil)
     }
-    // Only the three versification mismatches stay unavailable.
     #expect(rows.filter { $0.line == nil }.map { name($0.verse) } == notFilled)
 }
 
@@ -66,11 +57,9 @@ private struct KJVWithout: BibleParser {
     for reference in notFilled {
         let row = try #require(rows.first { name($0.verse) == reference })
         #expect(row.line == nil, "\(reference) must not show the KJV verse of the same number")
-        // The KJV does have a verse with that number, which is exactly the trap.
         #expect(kjv.verse(row.verse.reference) != nil)
         #expect(bsb.verse(row.verse.reference) == nil)
     }
-    // Pinned to the reviewed text: the KJV verses with those numbers are not what the CUV says.
     func kjvText(_ book: BookID, _ chapter: Int, _ verse: Int) throws -> String {
         let reference = try #require(kjv.verseReference(book: book, chapter: chapter, number: verse))
         return try #require(kjv.verse(reference)).text
@@ -80,9 +69,6 @@ private struct KJVWithout: BibleParser {
     #expect(try kjvText(.rom, 16, 24).hasPrefix("The grace of our Lord Jesus Christ"))
 }
 
-/// A hand-reviewed check that each filled-in verse is the same passage as the Chinese, by a
-/// distinctive word in each. Pairing is by verse number, which cannot prove the text matches, so
-/// a verse added to the fallback set has to be added here after reading both.
 @Test func everyFilledInVerseWasReviewedAgainstItsChineseText() throws {
     let reviewed: [String: (chinese: String, english: String)] = [
         "Matt 17:21": ("禁食", "fasting"), "Matt 18:11": ("人子", "Son of man"),
@@ -116,7 +102,6 @@ private struct KJVWithout: BibleParser {
     }
     #expect(compared == plain.count - omittedByBSB.count)
     #expect(compared == plain.count - filledByKJV.count - notFilled.count)
-    // Without a fallback the BSB's gaps are still gaps.
     #expect(plain.filter { $0.line == nil }.map { name($0.verse) } == omittedByBSB)
 }
 
@@ -125,7 +110,6 @@ private struct KJVWithout: BibleParser {
         let rows = rows(english)
         #expect(rows.allSatisfy { $0.line != nil && $0.line?.isFallback == false && $0.line?.version == .kjv })
     }
-    // A fallback of the chosen version itself adds nothing.
     #expect(EnglishBibles(chosen: bsb, fallback: bsb).fallback == nil)
 }
 
@@ -135,6 +119,5 @@ private struct KJVWithout: BibleParser {
     let rows = rows(EnglishBibles(chosen: bsb, fallback: gappedKJV))
     let missing = rows.filter { $0.line == nil }.map { name($0.verse) }
     #expect(missing == ["Matt 17:21"] + notFilled)
-    // Another omitted verse is still filled in.
     #expect(rows.filter { $0.line?.isFallback == true }.map { name($0.verse) } == filledByKJV.filter { $0 != "Matt 17:21" })
 }

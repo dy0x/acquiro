@@ -181,7 +181,6 @@ private func segments(_ text: String) -> SegmentedText {
         let session = WordLookupSession(cacheLimit: 0, segment: dictionary.segment)
         session.select(token: 0, in: chapter.verses[0], chapter: chapter, segmented: segments(chapter.verses[0].text))
         try await until { session.canSelectNext }
-        // Evict chapter segmentation with another reference; the next step must rebuild it.
         let other = try #require(chapter.verses.last)
         _ = await session.segmented(other)
         dictionary.delayed = true

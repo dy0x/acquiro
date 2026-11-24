@@ -47,7 +47,6 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(tabs.records.first?.reference?.verse == 4)
     tabs.reorder(ids: ["missing"])
     #expect(tabs.records.count == 4)
-    // A small complete canon with one verse per book exercises actual BibleKit resolution.
     struct Parser: BibleParser {
         func parse(_ data: Data) throws -> [ParsedVerse] {
             BookID.allCases.map { .init(book: $0, chapter: 1, number: 1, rawText: "", text: "") }
@@ -63,7 +62,6 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(SearchHistory(raw).entries == ["Jacob’s", "‘光’", "“Grace”", "É", "e", "İ", "i"])
     #expect(SearchHistory((1...25).map(String.init)).entries == (1...20).map(String.init))
     #expect(SearchHistory(["old", "new"]).adding(" NEW ").entries == ["NEW", "old"])
-    // Flutter's search_history_test: remove matches as add does, and clears only that entry.
     #expect(SearchHistory(["c", "Jacob’s", "a"]).removing(" jacob's ").entries == ["c", "a"])
 }
 @Test func enumBoundariesAndFallbacks() {
@@ -181,7 +179,6 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(rows[0].location == .init(book: .gen, chapter: 1, verse: 1))
     #expect(rows[1].location == nil && rows[1].note == "Unknown book")
 
-    // The duplicate John 3:16 goes too, the unreadable entry stays, and order holds.
     let (removed, removal) = try #require(saved.removing(id: "John:3:16"))
     #expect(removed.records.map(\.id) == ["Gen:1:1", "unresolved:0", "Foreign:1:1"])
     #expect(removed.diagnostics.isEmpty)
@@ -189,15 +186,12 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(reloaded.records.map(\.id) == removed.records.map(\.id))
     #expect(saved.removing(id: "Exod:1:1") == nil)
 
-    // Undo puts both copies back in their places and the verse back in its list place.
     let restored = removed.restoring(removal)
     #expect(restored.source == saved.source)
     #expect(restored.records.map(\.id) == saved.records.map(\.id))
 }
 
 @Test func removalNeverDropsUnresolvedEntries() throws {
-    // Text-less twins of John 3:16 load as unresolved (saved verses need their text), so
-    // removing John 3:16 must keep them, along with the unresolved entry before it.
     let json = #"[7,{"bookAbbr":"John","chapter":3,"verse":16},{"bookAbbr":"John","chapter":3,"verse":16,"text":"神爱世人"},{"bookAbbr":"John","chapter":3,"verse":16},{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"}]"#
     var saved = ReferenceCollection(json: json, kind: .savedVerses)
     saved.reorder(ids: ["Gen:1:1", "unresolved:3", "John:3:16", "unresolved:0", "unresolved:1"])
@@ -214,12 +208,10 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     let json = #"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"},{"bookAbbr":"John","chapter":3,"verse":16,"text":"神爱世人"}]"#
     let saved = ReferenceCollection(json: json, kind: .savedVerses)
     let (removed, removal) = try #require(saved.removing(id: "Gen:1:1"))
-    // Another verse is saved before the undo.
     guard case .array(var values) = removed.source else { Issue.record("not an array"); return }
     values.append(.object(["bookAbbr": .string("Ps"), "chapter": .signedInteger(23), "verse": .signedInteger(1), "text": .string("耶和华是我的牧者")]))
     let current = ReferenceCollection(source: .array(values), kind: .savedVerses)
     let restored = current.restoring(removal)
     #expect(restored.records.map(\.id) == ["Gen:1:1", "John:3:16", "Ps:23:1"])
-    // Undo after the verse was saved again changes nothing.
     #expect(saved.restoring(removal) == saved)
 }

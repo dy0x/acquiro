@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# The one repeatable check for the Swift app. Host only: no simulator, no device.
-# Usage: swift/verify          package tests + unsigned iOS device build
-#        swift/verify --fast   resource/command checks + package tests
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-# The production ID belongs to TestFlight. The Swift app must never take it before the
-# migration milestone, or a local install would replace the daily app.
 if grep -qE 'PRODUCT_BUNDLE_IDENTIFIER: com\.dyox\.acquiro$' project.yml; then
   echo "project.yml uses the production bundle ID com.dyox.acquiro" >&2; exit 1
 fi

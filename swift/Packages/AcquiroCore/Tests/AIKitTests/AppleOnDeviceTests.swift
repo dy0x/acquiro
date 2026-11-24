@@ -1,8 +1,6 @@
 import Testing
 @testable import AIKit
 
-/// The rules of Flutter's `AppleAiPlugin` that hold without the model: its text, its token cap,
-/// and one generation at a time. The FoundationModels calls themselves are device checks.
 @Suite(.timeLimit(.minutes(1))) struct AppleOnDeviceTests {
     @Test func availabilityTextIsThePluginsWordForWord() {
         #expect(AppleIntelligenceAvailability.available.displayText == "Available · Runs on this device")

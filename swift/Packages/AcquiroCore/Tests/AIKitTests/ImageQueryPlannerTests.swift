@@ -3,16 +3,12 @@ import Synchronization
 import Testing
 @testable import AIKit
 
-// Ports of Flutter's "on-device image query planning" group in `test/ai_service_test.dart`.
-
-/// Answers with the handler's text and records each prompt.
 private final class FakeGenerator: AIOnDeviceGenerating {
     private let handler: @Sendable (Int, String) async throws -> String
     private let confirms: Bool?
     private let log = Mutex<[(prompt: String, locale: String, maxTokens: Int)]>([])
     let confirmations = Mutex<[String]>([])
 
-    /// `confirms`: the structured yes or no; nil keeps the text-only default (no).
     init(confirms: Bool? = nil, _ handler: @escaping @Sendable (Int, String) async throws -> String) {
         self.handler = handler
         self.confirms = confirms
@@ -110,7 +106,7 @@ private func selection(context: String = "耶和华神在东方的伊甸立了�
     let generator = FakeGenerator { _, _ in answer.withLock { $0 } }
     let planner = ImageQueryPlanner(onDevice: generator)
     await #expect(throws: ImageQueryPlanError.invalidResponse) { try await planner.plan(for: selection()) }
-    #expect(generator.calls == 2) // A malformed phrase is asked for once more.
+    #expect(generator.calls == 2)
     answer.withLock { $0 = #"{"query":"garden"}"# }
     #expect(try await planner.plan(for: selection()) == "garden")
     #expect(generator.calls == 3)
@@ -128,7 +124,6 @@ private func selection(context: String = "耶和华神在东方的伊甸立了�
     #expect(generator.calls == 2)
 }
 
-/// A cancelled plan is not kept, and the next ask starts afresh.
 @Test func cancellingAPlanAllowsAFreshOne() async throws {
     let gate = Gate()
     let generator = FakeGenerator { call, _ in
@@ -145,7 +140,6 @@ private func selection(context: String = "耶和华神在东方的伊甸立了�
     #expect(generator.calls == 2)
 }
 
-/// Two callers asking at once share one generation.
 @Test func identicalPlansShareOneGeneration() async throws {
     let gate = Gate()
     let generator = FakeGenerator { _, _ in
@@ -162,7 +156,6 @@ private func selection(context: String = "耶和华神在东方的伊甸立了�
     #expect(generator.calls == 1)
 }
 
-/// Leaving one section must not fail an identical lookup that is still on screen.
 @Test func cancellingOneSharedPlanKeepsTheOtherCallerAndAReopenedSectionWorking() async throws {
     let gate = Gate()
     let generator = FakeGenerator { _, _ in
@@ -184,8 +177,6 @@ private func selection(context: String = "耶和华神在东方的伊甸立了�
     #expect(generator.calls == 1)
 }
 
-/// Real FoundationModels responses captured on 2026-11-21: a usable plan wrapped in Markdown.
-/// The planner must ask the adapter for structured output, while keeping its strict validator.
 private struct StructuredImageGenerator: AIOnDeviceGenerating {
     let query: String?
 
@@ -207,8 +198,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     #expect(try await ImageQueryPlanner(onDevice: generator).plan(for: god) == query)
 }
 
-/// A phrase that still names nothing from the meaning after one correction is not kept, so a
-/// later look asks again; the correction lists the meaning's own words.
 @Test func anUngroundedPlanIsCorrectedOnceThenRejectedAndNotKept() async throws {
     let generator = FakeGenerator { _, _ in #"{"query":"sheep"}"# }
     let planner = ImageQueryPlanner(onDevice: generator)
@@ -229,8 +218,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     #expect(try ImageQueryPlanner.validate(#"{"query":"empty tomb"}"#) == "empty tomb")
 }
 
-/// Apple's guardrails refused the death and crucifixion verses of Matthew 10:38–39 on the Mac.
-/// The word and its meanings are asked for once more without the passage.
 @Test func aRefusedPassageIsAskedForOnceWithoutIt() async throws {
     let generator = FakeGenerator { call, _ in
         if call == 1 { throw AppleOnDeviceError.refused }
@@ -248,8 +235,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     #expect(refusing.calls == 2)
 }
 
-/// A phrase that names a verb meaning without its action ("life lost" found mortality charts)
-/// is asked for again with the action spelled out, and never sent to the yes-or-no check.
 @Test func aVerbMeaningWithoutItsActionIsCorrectedThenRejected() async throws {
     let lose = AISelection(selectedText: "丧生", glosses: ["to die", "to lose one's life"], verseContext: "将要失丧生命")
     let stubborn = FakeGenerator(confirms: true) { _, _ in #"{"query":"life lost"}"# }
@@ -261,7 +246,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     #expect(try await ImageQueryPlanner(onDevice: corrected).plan(for: lose) == "man dying")
 }
 
-/// A synonym kept after the correction is searched only when the structured yes or no agrees.
 @Test func aSynonymKeptAfterCorrectionNeedsTheModelsYes() async throws {
     let wisdom = AISelection(selectedText: "智慧", glosses: ["wisdom; intelligence"], verseContext: "要使人晓得智慧和训诲")
     let agreeing = FakeGenerator(confirms: true) { _, _ in #"{"query":"wise elder reading"}"# }
@@ -273,7 +257,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     await #expect(throws: ImageQueryPlanError.ungrounded) { try await ImageQueryPlanner(onDevice: declining).plan(for: wisdom) }
 }
 
-/// The checks behind each kind of phrase, from live Mac probes of the real model and search.
 @Test func groundingReadsMeaningsAndActions() {
     typealias Case = (glosses: [String], query: String, expected: ImageQueryGrounding.Check)
     let cases: [Case] = [
@@ -302,7 +285,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     }
 }
 
-/// The model pictured 头 ("head") from a classifier note and "name" from "(name) David".
 @Test func meaningsReachTheModelWithoutClassifiersPinyinOrLabels() {
     #expect(ImageQueryGrounding.cleaned("camel (CL:峰[fēng],匹[pǐ],頭|头[tóu])") == "camel")
     #expect(ImageQueryGrounding.cleaned("CL:頭|头[tóu]") == "")
@@ -313,8 +295,6 @@ func imagePlanningRequestsStructuredOutputAndKeepsStrictValidation(query: String
     #expect(prompt.contains(#""dictionary":["donkey"]"#))
 }
 
-/// A person or place in a verse searches the biblical figure, not lettering or namesakes;
-/// other proper meanings and transcripts keep contextual planning.
 @Test func biblicalNamesAreAnchoredButQualifiedNamesAndTranscriptsAreNot() async throws {
     let anchored: [([String], String)] = [
         (["(name) David"], "biblical David"), (["Peter (name)"], "biblical Peter"), (["Moses"], "biblical Moses"),

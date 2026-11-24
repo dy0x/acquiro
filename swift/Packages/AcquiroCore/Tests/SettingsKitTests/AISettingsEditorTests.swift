@@ -2,12 +2,9 @@ import Foundation
 import Testing
 @testable import SettingsKit
 
-/// The migration counts every stored key as the user's choice, so changing the AI provider,
-/// a model or the AI flag must write that key and no other, from what the store holds now.
 @MainActor @Suite struct AISettingsEditorTests {
     private let name = "AISettingsEditorTests.\(UUID().uuidString)"
 
-    /// A store that counts saves, and can refuse them.
     @MainActor final class CountingStore: CodableStore {
         var value: ExtendedSettings?
         var saves = 0
@@ -21,10 +18,8 @@ import Testing
         }
     }
 
-    // Flutter: 'Apple is the default unless a provider was explicitly saved'
     @Test func appleIsTheDefaultUnlessAProviderWasExplicitlySaved() throws {
         #expect(try AISettingsEditor(store: InMemoryExtendedSettingsStore()).current().provider == .apple)
-        // A stored key for a provider is not a choice of it, and keys are not preferences.
         let withKey = InMemoryExtendedSettingsStore(ExtendedSettings(values: ["openAiApiKey": .string("test")]))
         #expect(try AISettingsEditor(store: withKey).current().provider == .apple)
         #expect(try withKey.load()?.source["openAiApiKey"] == nil)
@@ -40,7 +35,6 @@ import Testing
         #expect(current.model(for: .deepSeek) == "deepseek-flash")
     }
 
-    // Flutter: 'provider selection, separate keys and model choice work'
     @Test func providerModelsAndFlagAreSeparateChoices() throws {
         let store = InMemoryExtendedSettingsStore()
         let editor = AISettingsEditor(store: store)
@@ -54,7 +48,6 @@ import Testing
         try editor.setModel("custom-model", for: .openAi)
         current = try editor.current()
         #expect(current.openAiModel == "custom-model" && current.deepSeekModel == "deepseek-v4-pro")
-        // Only the four keys were written.
         #expect(Set(try #require(try store.load()).source.keys) == ["premiumEnabled", "aiProvider", "deepSeekModel", "openAiModel"])
     }
 
@@ -98,7 +91,6 @@ import Testing
         let store = InMemoryExtendedSettingsStore()
         let editor = AISettingsEditor(store: store)
         try editor.setModel("first", for: .openAi)
-        // Something else changes the store between two calls of the same editor.
         try store.saveMandarinVoiceID("changed-elsewhere")
         try editor.chooseProvider(.openAi)
         let after = try #require(try store.load())
@@ -131,7 +123,6 @@ import Testing
         #expect(store.saves == 0)
         try editor.setModel("\u{FEFF}\u{85} gpt-x \u{3000}", for: .openAi)
         #expect(store.value?.openAiModel == "gpt-x")
-        // Characters Dart keeps stay.
         #expect(AISettingsEditor.trimmedModelName("\u{200B}m\u{200B}") == "\u{200B}m\u{200B}")
     }
 

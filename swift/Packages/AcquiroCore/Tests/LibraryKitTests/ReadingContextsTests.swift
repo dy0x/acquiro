@@ -220,7 +220,6 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     #expect(contexts.target?.verse.number == 3)
     contexts.turnPage(to: .chapter(try #require(bible.chapterReference(book: .john, number: 2))))
     #expect(contexts.target == nil)
-    // A page kept from earlier comes back scrolled; its place is wherever it shows.
     contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 2, number: 4))], fraction: 0.5)
     var expected = john(2, verse: 4)
     expected.verseOffset = 0.5
@@ -283,7 +282,6 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     for place in missing { #expect(contexts.pinChoices(for: place) == nil) }
     for chapter in 1...8 { contexts.pin(john(chapter)) }
     for place in missing where place.chapter != 2 { #expect(contexts.pinChoices(for: place) == nil) }
-    // Its chapter is pinned, so there is somewhere to go.
     #expect(contexts.pinChoices(for: john(2, verse: 99)) == .goTo(contexts.state.tabs[1].id, isActive: false))
 }
 
@@ -353,13 +351,11 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let ids = contexts.state.tabs.map(\.id)
     contexts.perform(.select(ids[0]))
     contexts.perform(.close(ids[0]))
-    // Back in Reading after the close; reading on, then undo.
     try read(1, verse: 4)
     contexts.perform(.undo(try undoNow(contexts)))
     #expect(contexts.state.active == ids[0] && contexts.state.reading == john(1, verse: 4))
     #expect(contexts.state.tabs.map(\.id) == ids)
 
-    // Closing an inactive tab, then moving to another, must not pull the reader back.
     contexts.perform(.close(ids[2]))
     try read(2, verse: 3)
     contexts.perform(.select(ids[1]))

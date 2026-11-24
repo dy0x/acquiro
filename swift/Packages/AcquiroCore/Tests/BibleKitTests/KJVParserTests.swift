@@ -9,7 +9,6 @@ private var assets: URL {
     return root.appendingPathComponent("assets/data")
 }
 
-/// Ground truth written by the Dart `KjvParser`; see Fixtures/README.md.
 private struct DartTruth: Decodable {
     struct Sample: Decodable { let book: String; let chapter: Int; let verse: Int; let text: String }
     let total: Int
@@ -24,8 +23,6 @@ private struct DartTruth: Decodable {
     }
 }
 
-/// The one verse where Swift deliberately differs from Dart. The Dart parser appends the `***`
-/// rule and the New Testament heading to Malachi 4:6; `KJVParser` skips them.
 private let dartMalachiSuffix = " *** The New Testament of the King James Bible"
 
 private func swiftText(forDart text: String, _ book: String, _ chapter: Int, _ verse: Int) -> String {
@@ -53,8 +50,6 @@ private func loadKJV() throws -> Bible {
     #expect(truth.total == 31_102)
     #expect(truth.verseCounts.reduce(0, +) == truth.total)
 
-    // Every one of the 31,102 verses, not only the sample. The digest is of the Dart text, so
-    // Mal 4:6 is hashed with the Dart text, and Swift's differs from it by exactly the suffix.
     let malachi = try #require(truth.sample.first { $0.book == "Mal" && $0.chapter == 4 && $0.verse == 6 })
     var canonical = ""
     for book in bible.books {
@@ -96,25 +91,16 @@ private func loadKJV() throws -> Bible {
     #expect(try text(.gen, 1, 1) == "In the beginning God created the heaven and the earth.")
     #expect(try text(.john, 3, 16) == "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.")
     #expect(try text(.ps, 23, 1) == "The LORD is my shepherd; I shall not want.")
-    // The Project Gutenberg licence after the last verse is not scripture.
     #expect(try text(.rev, 22, 21) == "The grace of our Lord Jesus Christ be with you all. Amen.")
-    // A paragraph break inside a verse is joined with a space.
     #expect(try text(.rev, 22, 20) == "He which testifieth these things saith, Surely I come quickly. Amen. Even so, come, Lord Jesus.")
-    // Verses run together in one wrapped paragraph are split on their own markers.
     #expect(try text(.luke, 3, 25).contains("Amos"))
     #expect(bible.book(.luke).chapters[23].verses.count == 53)
-    // The file has no italics or bracket markup; its only markup is parentheses, kept as written.
     #expect(try text(.gen, 10, 14) == "And Pathrusim, and Casluhim, (out of whom came Philistim,) and Caphtorim.")
     #expect(try text(.esth, 1, 1).hasSuffix("provinces:)"))
-    // The one deliberate difference from Dart: the `***` rule and the New Testament heading after
-    // Malachi are not appended to Malachi 4:6 (Dart's text ends "... with a curse. *** The New
-    // Testament of the King James Bible").
     #expect(try text(.mal, 4, 6) == "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse.")
     #expect(try text(.matt, 1, 1) == "The book of the generation of Jesus Christ, the son of David, the son of Abraham.")
 }
 
-/// Expected values were produced by running the Dart `KjvParser` on this exact input, except the
-/// `***` line and the testament heading, which Dart appends to the verse and `KJVParser` skips.
 @Test func kjvParserFollowsDartOnEdgeCases() throws {
     let input = "\u{FEFF}Table of contents 1:1 ignored before any title\r\n"
         + "The Book of Ruth\r\n\r\n"
@@ -150,9 +136,6 @@ private func loadKJV() throws -> Bible {
     }
 }
 
-/// The reader shows one chapter from one version and looks the same references up in the
-/// others, so the verses one version has and another lacks matter. These are exact, so a
-/// change to any of the three files is noticed.
 @Test func kjvVersificationDifferences() throws {
     let kjv = try loadKJV()
     let cuv = try Bible(contentsOf: assets.appendingPathComponent("CUVS.txt"), version: .cuv, parser: CUVParser())
@@ -172,8 +155,6 @@ private func loadKJV() throws -> Bible {
         return set.sorted { key($0) < key($1) }
     }
     let k = references(kjv), c = references(cuv), b = references(bsb)
-    // The KJV has every verse the CUV and the BSB have, so a reference from either is always
-    // found in the KJV. The reverse is not true: these KJV verses have no counterpart.
     #expect(c.subtracting(k).isEmpty)
     #expect(b.subtracting(k).isEmpty)
     #expect(sorted(k.subtracting(b)) == [

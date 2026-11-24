@@ -4,8 +4,6 @@ import Testing
 
 @MainActor
 @Suite struct ListenSessionTests {
-    // MARK: Starting
-
     @Test func startPreparesSavesAnUnfinishedSessionThenStartsTheEngine() async throws {
         let rig = Rig()
         try await rig.startRecording()
@@ -14,7 +12,6 @@ import Testing
         #expect(snapshot.session?.id == Rig.sessionID && snapshot.session?.title == "Lecture")
         #expect(snapshot.session?.startedAt == Rig.startedAt && snapshot.session?.endedAt == nil)
         #expect(snapshot.error == nil && snapshot.progress == nil)
-        // The file exists before any speech, so a crash leaves a session for the store to close.
         let onDisk = try #require(rig.store.stored(Rig.sessionID))
         #expect(onDisk.endedAt == nil && onDisk.segments.isEmpty)
         #expect(rig.session.isBusy)
@@ -70,7 +67,7 @@ import Testing
         try await rig.session.start(locale: .defaultMandarin)
         let snapshot = rig.session.snapshot
         #expect(snapshot.status == .failed && snapshot.error?.message == "No microphone.")
-        #expect(snapshot.session == nil && rig.store.saved.isEmpty) // recording never began
+        #expect(snapshot.session == nil && rig.store.saved.isEmpty)
         #expect(rig.engine.calls.contains("cancel"))
         #expect(try await rig.session.savedSessions().isEmpty)
     }
@@ -90,8 +87,6 @@ import Testing
         try await rig.session.prepare(locale: .defaultMandarin)
         #expect(rig.session.snapshot.status == .failed && rig.session.snapshot.error?.kind == .engine(.modelNeedsDownload))
     }
-
-    // MARK: One at a time
 
     @Test func aSecondStartWhileRecordingIsRefusedAndTheEngineStartsOnce() async throws {
         let rig = Rig()
@@ -142,18 +137,16 @@ import Testing
         #expect(rig.session.snapshot.session?.segments.isEmpty == true && rig.session.snapshot.error == nil)
     }
 
-    // MARK: Pause and resume
-
     @Test func pauseAndResumeMoveTheStatusAndOnlyFromTheRightState() async throws {
         let rig = Rig()
         await rig.session.pause()
         await rig.session.resume()
         #expect(rig.engine.calls.isEmpty && rig.session.snapshot.status == .idle)
         try await rig.startRecording()
-        await rig.session.resume() // not paused: nothing
+        await rig.session.resume()
         await rig.session.pause()
         #expect(rig.session.snapshot.status == .paused)
-        await rig.session.pause() // already paused: nothing
+        await rig.session.pause()
         await rig.session.resume()
         #expect(rig.session.snapshot.status == .recording)
         #expect(rig.engine.calls == ["prepare", "start", "pause", "resume"])
@@ -189,8 +182,6 @@ import Testing
         #expect(rig.session.snapshot.status == .paused)
     }
 
-    // MARK: Results
-
     @Test func aRevisionReplacesTheProvisionalTextAndNeverDuplicates() async throws {
         let rig = Rig()
         try await rig.startRecording()
@@ -202,12 +193,12 @@ import Testing
         await rig.wait { $0.session?.finalSegments.count == 1 }
         #expect(rig.texts == ["你好。"])
         #expect(rig.session.snapshot.session?.segments.first?.id == "\(Rig.sessionID.uuidString):0")
-        rig.emit("你好。", 0, 1200, final: true) // the same result again changes nothing
-        rig.emit("你好！", 0, 1200, final: false) // a late provisional for finalized speech is dropped
+        rig.emit("你好。", 0, 1200, final: true)
+        rig.emit("你好！", 0, 1200, final: false)
         rig.emit("再见", 1300, 2000, final: true)
         await rig.wait { $0.session?.finalSegments.count == 2 }
         #expect(rig.texts == ["你好。", "再见"])
-        #expect(rig.store.saves.count == 3) // start, and one per distinct final result
+        #expect(rig.store.saves.count == 3)
     }
 
     @Test func aLaterResultReplacesEveryProvisionalSegmentItOverlaps() async throws {
@@ -242,9 +233,8 @@ import Testing
         let published = rig.session.updates(bufferingPolicy: .unbounded)
         rig.emit("你好。", 0, 900, final: true)
         await rig.waitUntil("the write is pending") { gate.waiterCount == 1 }
-        // The write is held: the final text must not be in anything the UI can read.
         #expect(rig.session.snapshot.session?.segments.isEmpty == true)
-        await rig.session.pause() // a publish for another reason, mid-write, still hides it
+        await rig.session.pause()
         #expect(rig.session.snapshot.session?.segments.isEmpty == true)
         #expect(rig.store.stored(Rig.sessionID)?.segments.isEmpty == true)
         gate.open()
@@ -270,8 +260,6 @@ import Testing
         #expect(rig.store.stored(Rig.sessionID)?.segments.isEmpty == true)
         #expect(rig.session.snapshot.session?.segments.isEmpty == true)
     }
-
-    // MARK: Stop
 
     @Test func stopFinalizesTheRestOfTheResultsSavesAndCompletes() async throws {
         let rig = Rig(engine: {
@@ -370,8 +358,6 @@ import Testing
         #expect(rig.store.stored(Rig.sessionID)?.endedAt == Rig.endedAt)
     }
 
-    // MARK: Failure
-
     @Test func aFailureMidRecordingKeepsTheFinalTextAndMarksTheSessionInterrupted() async throws {
         let rig = Rig()
         try await rig.startRecording()
@@ -419,7 +405,7 @@ import Testing
         let error = try #require(rig.session.snapshot.error)
         #expect(error.kind == .engine(.audioGap) && error.saveFailure == "The disk is full.")
         #expect(error.message.hasSuffix("Transcript saving also failed: The disk is full."))
-        #expect(rig.session.snapshot.session?.plainText == "你好。") // still on screen
+        #expect(rig.session.snapshot.session?.plainText == "你好。")
     }
 
     @Test func anEngineStreamThatEndsOnItsOwnIsAFailure() async throws {
@@ -432,8 +418,6 @@ import Testing
         #expect(rig.session.snapshot.error?.kind == .engine(.endedUnexpectedly))
         #expect(rig.session.snapshot.session?.plainText == "你好。")
     }
-
-    // MARK: Interruptions
 
     @Test func anInterruptionEndsTheSessionThroughAFinalizingStop() async throws {
         let rig = Rig(engine: {
@@ -494,7 +478,7 @@ import Testing
         let rig = Rig()
         try await rig.startRecording()
         rig.engine.emit(.routeChanged(.other))
-        rig.emit("你好。", 0, 900, final: true) // a later event proves the earlier one was handled
+        rig.emit("你好。", 0, 900, final: true)
         await rig.wait { $0.session?.finalSegments.count == 1 }
         #expect(rig.session.snapshot.status == .recording && rig.session.snapshot.session?.interrupted == false)
     }
@@ -515,8 +499,6 @@ import Testing
         #expect(rig.session.snapshot.error == nil)
     }
 
-    // MARK: Storage
-
     @Test func aFinalResultThatCannotBeSavedFailsTheSessionButTheTextStaysVisible() async throws {
         let rig = Rig()
         try await rig.startRecording()
@@ -528,9 +510,9 @@ import Testing
         let snapshot = rig.session.snapshot
         #expect(snapshot.error?.kind == .storage("The disk is full."))
         #expect(snapshot.error?.message == "Transcript saving failed: The disk is full.")
-        #expect(snapshot.session?.plainText == "第一句。\n第二句。") // in memory, with the error beside it
+        #expect(snapshot.session?.plainText == "第一句。\n第二句。")
         #expect(snapshot.session?.interrupted == true)
-        #expect(rig.store.stored(Rig.sessionID)?.plainText == "第一句。") // what the disk has
+        #expect(rig.store.stored(Rig.sessionID)?.plainText == "第一句。")
         #expect(rig.engine.calls.contains("cancel"))
     }
 
@@ -539,10 +521,9 @@ import Testing
         try await rig.session.start(locale: .defaultMandarin)
         let snapshot = rig.session.snapshot
         #expect(snapshot.status == .failed && snapshot.error?.kind == .sessionFileUnavailable("The disk is full."))
-        // Not the mid-recording wording: recording never began, so there is nothing "saved when it stopped".
         #expect(snapshot.error?.message == "Could not start a new transcript: The disk is full.")
         #expect(snapshot.session == nil && rig.store.saved.isEmpty && rig.engine.count("start") == 0)
-        try await rig.startRecording() // the disk recovered: the next attempt works
+        try await rig.startRecording()
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -553,7 +534,7 @@ import Testing
         await rig.waitUntil { gate.waiterCount == 1 }
         let stopping = Task { await rig.session.stop() }
         await rig.waitUntil { rig.engine.calls.contains("cancel") }
-        gate.open() // the held save now fails
+        gate.open()
         await stopping.value
         try await start.value
         #expect(rig.session.snapshot.status == .idle && rig.session.snapshot.error == nil && rig.session.snapshot.session == nil)
@@ -570,8 +551,6 @@ import Testing
         #expect(rig.session.snapshot.status == .failed && rig.session.snapshot.error?.kind == .storage("The disk is full."))
         #expect(rig.session.snapshot.session?.plainText == "你好。")
     }
-
-    // MARK: Deleting and listing
 
     @Test func theActiveSessionCannotBeDeletedButOthersCan() async throws {
         let rig = Rig()
@@ -621,8 +600,6 @@ import Testing
         #expect(try await rig.session.savedSession(old.id) == old)
     }
 
-    // MARK: Cancellation
-
     @Test func cancellingTheCallerWhilePreparingReturnsToIdleWithNothingSaved() async throws {
         let gate = Gate()
         let rig = Rig(engine: { $0.prepareGate = gate })
@@ -634,7 +611,7 @@ import Testing
         #expect(rig.store.saved.isEmpty && rig.engine.count("start") == 0 && rig.engine.calls.contains("cancel"))
         #expect(!rig.session.isBusy)
         gate.open()
-        try await rig.startRecording() // and the session is usable again
+        try await rig.startRecording()
     }
 
     @Test func stopWhilePreparingCancelsThePreparation() async throws {
@@ -657,8 +634,6 @@ import Testing
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .completed)
     }
-
-    // MARK: Publishing
 
     @Test func updatesStartWithTheCurrentSnapshotAndNumberEveryPublish() async throws {
         let rig = Rig()
