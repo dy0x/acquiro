@@ -54,7 +54,7 @@ struct ReaderScrollPage<Item, Row: View>: View {
             .environment(\.lookupChapter, chinese)
             .contentMargins(.bottom, model.lookup.isPresented ? 76 + 360 : 76, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
-                model.readerScrolled(by: new - old, offset: new)
+                model.reader?.scrolled(by: new - old, offset: new)
                 frames.top = new
                 reportScroll(keyed)
             }

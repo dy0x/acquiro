@@ -86,7 +86,7 @@ struct LookupParagraphText: View {
     }
 
     private var searchMatches: [Range<Int>] {
-        guard let scope = model.searchScope, let index = block.index(of: scope.verse) else { return [] }
+        guard let scope = model.reader?.searchScope, let index = block.index(of: scope.verse) else { return [] }
         let verse = block.verses[index]
         return scope.ranges(in: verse.text, of: verse.reference).map { block.range($0, inVerse: index) }
     }
