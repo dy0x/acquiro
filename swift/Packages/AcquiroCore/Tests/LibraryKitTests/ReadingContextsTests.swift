@@ -20,6 +20,9 @@ private struct ContextParser: BibleParser {
     }
 }
 private func contextBible() throws -> Bible { try Bible(data: Data(), version: .cuv, parser: ContextParser()) }
+@MainActor private func report(_ contexts: ReadingContexts, _ verses: [VerseReference], fraction: Double) {
+    contexts.reportScroll([ReaderRow(verses: verses, minY: 0, maxY: 100)], top: fraction * 100)
+}
 @MainActor private func undoNow(_ contexts: ReadingContexts) throws -> ReadingContexts.UndoNotice { try #require(contexts.undo) }
 private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(bookAbbr: "John", chapter: chapter, verse: verse) }
 
@@ -27,7 +30,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let bible = try contextBible()
     let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(StudyTabs(reading: john(1))))
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 3))], fraction: 0.4)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 3))], fraction: 0.4)
     contexts.pin(john(2))
     let id = try #require(contexts.state.tabs.first?.id)
     contexts.perform(.select(id))
@@ -47,7 +50,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
         contexts.pin(john(2))
         let id = try #require(contexts.state.tabs.first?.id)
         if let target = contexts.target { contexts.arrived(at: target) }
-        contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 2))], fraction: 0.8)
+        report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 2))], fraction: 0.8)
         contexts.perform(.close(id))
         contexts.perform(.undo(try undoNow(contexts)))
         contexts.layoutChanged()
@@ -116,7 +119,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     contexts.pin(john(2))
     let id = try #require(contexts.state.tabs.first?.id)
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0.3)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0.3)
     for _ in 0..<10 { await Task.yield() }
     contexts.perform(.select(id))
     wait.release(.milliseconds(500)); wait.release(.seconds(2))
@@ -133,15 +136,15 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let store = InMemoryStudyTabsStore(StudyTabs(reading: john(1, verse: 3)))
     let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
     let row = (1...4).map { bible.verseReference(book: .john, chapter: 1, number: $0)! }
-    contexts.reportScroll(topRow: row, fraction: 0.8)
+    report(contexts, row, fraction: 0.8)
     #expect(contexts.currentPlace?.verseOffset == 0)
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: row, fraction: 0.8)
+    report(contexts, row, fraction: 0.8)
     #expect(contexts.currentPlace?.verse == 3)
     for _ in 0..<10 { await Task.yield() }
     wait.release(.milliseconds(500))
     for _ in 0..<10 { await Task.yield() }
-    #expect(ReadingContexts(bible: bible, store: store).currentPlace?.verseOffset == 0.8)
+    #expect(ReadingContexts(bible: bible, store: store).currentPlace?.verseOffset == 0)
     contexts.layoutChanged()
     #expect(contexts.target?.verse.number == 3)
     #expect(contexts.target?.fraction == 0)
@@ -191,7 +194,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
     contexts.arrived(at: try #require(contexts.target))
     for verse in 2...4 {
-        contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: verse))], fraction: 0.2)
+        report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: verse))], fraction: 0.2)
         for _ in 0..<10 { await Task.yield() }
     }
     #expect(ReadingContexts(bible: bible, store: store).currentPlace?.verse == 1)
@@ -207,7 +210,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     #expect(contexts.target?.verse.number == 3)
     contexts.turnPage(to: .chapter(try #require(bible.chapterReference(book: .john, number: 2))))
     #expect(contexts.target == nil)
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 2, number: 4))], fraction: 0.5)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 2, number: 4))], fraction: 0.5)
     var expected = john(2, verse: 4)
     expected.verseOffset = 0.5
     #expect(contexts.currentPlace == expected)
@@ -219,7 +222,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     contexts.open(try #require(bible.chapterReference(book: .john, number: 2)), verse: 99)
     #expect(contexts.currentPlace == john(2))
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 2, number: 3))], fraction: 0)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 2, number: 3))], fraction: 0)
     #expect(contexts.currentPlace == john(2, verse: 3))
 }
 
@@ -246,7 +249,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let store = CountingContextsStore(StudyTabs(reading: john(1, verse: 2)))
     let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 2))], fraction: 0)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 2))], fraction: 0)
     for _ in 0..<10 { await Task.yield() }
     wait.release(.milliseconds(500)); wait.release(.seconds(2))
     for _ in 0..<10 { await Task.yield() }
@@ -258,7 +261,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let store = InMemoryStudyTabsStore(StudyTabs(reading: john(1)))
     let contexts = ReadingContexts(bible: bible, store: store)
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0.6)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0.6)
     contexts.layoutChanged()
     #expect(try store.load()?.reading == john(1, verse: 4))
 }
@@ -278,7 +281,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     let store = InMemoryStudyTabsStore(StudyTabs(reading: john(1)))
     let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
     contexts.arrived(at: try #require(contexts.target))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
     for _ in 0..<10 { await Task.yield() }
     contexts.perform(.select(nil))
     wait.release(.milliseconds(500))
@@ -384,7 +387,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     contexts.replace(id, with: john(2))
     contexts.perform(.select(id))
     contexts.turnPage(to: .chapter(try #require(bible.chapterReference(book: .john, number: 1))))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
     let undo = ReadingContexts.Request.undo(try #require(contexts.undo))
     #expect(contexts.movesReader(undo))
     contexts.perform(undo)
@@ -397,7 +400,7 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     contexts.pin(john(2))
     contexts.arrived(at: try #require(contexts.target))
     contexts.perform(.close(try #require(contexts.state.tabs.first?.id)))
-    contexts.reportScroll(topRow: [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
     #expect(try !contexts.movesReader(.undo(undoNow(contexts))))
 }
 
@@ -437,4 +440,48 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     contexts.move(ids[1], onto: ids[1])
     contexts.move(UUID(), onto: ids[1])
     #expect(contexts.state.tabs.map(\.id) == ids)
+}
+
+@MainActor private func settledContexts(_ bible: Bible) throws -> ReadingContexts {
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(StudyTabs(reading: john(1))))
+    contexts.arrived(at: try #require(contexts.target))
+    return contexts
+}
+
+@Test @MainActor func contextsTopRowIsTheFirstWhoseBottomIsBelowTheTop() throws {
+    let bible = try contextBible()
+    let contexts = try settledContexts(bible)
+    let verses = (1...4).map { bible.verseReference(book: .john, chapter: 1, number: $0)! }
+    let rows = [ReaderRow(verses: [verses[0]], minY: 0, maxY: 100), ReaderRow(verses: [verses[1]], minY: 100, maxY: 300),
+                ReaderRow(verses: [verses[2]], minY: 300, maxY: 320)]
+    contexts.reportScroll(rows, top: 150)
+    #expect(contexts.currentPlace == ReaderPlace(bookAbbr: "John", chapter: 1, verse: 2, verseOffset: 0.25))
+    contexts.reportScroll(rows, top: 99.6)
+    #expect(contexts.currentPlace?.verse == 2 && contexts.currentPlace?.verseOffset == 0)
+    contexts.reportScroll(rows, top: 900)
+    #expect(contexts.currentPlace == ReaderPlace(bookAbbr: "John", chapter: 1, verse: 3, verseOffset: 0.99))
+}
+
+@Test @MainActor func contextsKeepAPlaceDeepInARowTallerThanTheScreen() throws {
+    let bible = try contextBible()
+    let contexts = try settledContexts(bible)
+    let verse = try #require(bible.verseReference(book: .john, chapter: 1, number: 2))
+    contexts.reportScroll([ReaderRow(verses: [verse], minY: 400, maxY: 4400)], top: 3401)
+    #expect(contexts.currentPlace == ReaderPlace(bookAbbr: "John", chapter: 1, verse: 2, verseOffset: 0.75))
+}
+
+@Test @MainActor func contextsRecordNoOffsetInAParagraphBlockAndKeepItsCurrentVerse() throws {
+    let bible = try contextBible()
+    let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(StudyTabs(reading: john(1, verse: 3))))
+    contexts.arrived(at: try #require(contexts.target))
+    let block = (1...4).map { bible.verseReference(book: .john, chapter: 1, number: $0)! }
+    contexts.reportScroll([ReaderRow(verses: block, minY: 0, maxY: 600)], top: 450)
+    #expect(contexts.currentPlace == ReaderPlace(bookAbbr: "John", chapter: 1, verse: 3, verseOffset: 0))
+}
+
+@Test @MainActor func contextsIgnoreAReportWithNoRows() throws {
+    let contexts = try settledContexts(try contextBible())
+    let before = contexts.currentPlace
+    contexts.reportScroll([], top: 200)
+    #expect(contexts.currentPlace == before)
 }

@@ -156,7 +156,22 @@ import SettingsKit
     }
     public func expire(_ notice: UndoNotice) { if undo?.id == notice.id { undo = nil } }
 
-    public func reportScroll(topRow: [VerseReference], fraction: Double) {
+    /// Reports where the reader has scrolled to, from the rows the page has laid out. The top
+    /// row is the first whose bottom is below `top`, or the last row when all are above it. A
+    /// row of one verse also records how far into it `top` is, rounded to hundredths and kept
+    /// below 1; a row of several verses (a paragraph block) records none. Within the top row
+    /// the current verse stays current while it is in it.
+    public func reportScroll(_ rows: [ReaderRow], top: Double) {
+        guard let row = rows.first(where: { $0.maxY > top + 0.5 }) ?? rows.last, !row.verses.isEmpty else { return }
+        var fraction = 0.0
+        if row.verses.count == 1 {
+            let height = max(row.maxY - row.minY, 1)
+            fraction = (min(0.99, max(0, (top - row.minY) / height)) * 100).rounded() / 100
+        }
+        reportScroll(topRow: row.verses, fraction: fraction)
+    }
+
+    private func reportScroll(topRow: [VerseReference], fraction: Double) {
         guard !held, target == nil, let first = topRow.first,
               page == .chapter(first.chapter) else { return }
         let current = currentPlace
@@ -235,5 +250,16 @@ import SettingsKit
     private func notice(_ text: String, _ token: StudyTabs.ClosedTabs) {
         notices += 1
         undo = UndoNotice(id: notices, text: text, token: token)
+    }
+}
+
+/// One laid-out row of a chapter page: a verse, or a paragraph block of several, with its top
+/// and bottom in the page's scroll coordinates.
+public struct ReaderRow: Equatable, Sendable {
+    public let verses: [VerseReference]
+    public let minY: Double
+    public let maxY: Double
+    public init(verses: [VerseReference], minY: Double, maxY: Double) {
+        self.verses = verses; self.minY = minY; self.maxY = maxY
     }
 }
