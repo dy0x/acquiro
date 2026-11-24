@@ -77,6 +77,15 @@ public enum ParagraphLayout {
         return blocks
     }
 
+    /// Blocks sized for the reader's type, so a block stays under about 4,000 points tall and
+    /// about 400 UTF-16 units long, aiming for half that.
+    public static func blocks(for chapter: Chapter, pointSize: Double, lineHeight: Double) -> [ParagraphBlock] {
+        let lines = max(1, Int(4000 / lineHeight))
+        let perLine = max(1, Int(320 / pointSize))
+        let limit = min(400, lines * perLine)
+        return blocks(for: chapter, target: min(150, limit / 2), limit: limit)
+    }
+
     public static func block(holding verse: VerseReference, in blocks: [ParagraphBlock]) -> ParagraphBlock? {
         blocks.first { $0.index(of: verse) != nil }
     }
