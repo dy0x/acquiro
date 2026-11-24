@@ -10,8 +10,6 @@ import SettingsKit
         case legacyKeyUnreadable
         case legacyKeyInvalid
         case legacyKeyMissing
-        case settingsUnreadable
-        case settingsWriteFailed
 
         public var message: String {
             switch self {
@@ -22,8 +20,6 @@ import SettingsKit
             case .legacyKeyUnreadable: "Could not read the key from the old app. Unlock your iPhone and try again."
             case .legacyKeyInvalid: "The old app's saved key could not be used. Enter the key again."
             case .legacyKeyMissing: "The old app no longer has a saved key."
-            case .settingsUnreadable: "Your settings could not be read, so this change was not saved."
-            case .settingsWriteFailed: "Could not save this change. Try again."
             }
         }
     }
@@ -36,28 +32,27 @@ import SettingsKit
         }
     }
 
+    /// What the app acts on, read from the preferences each time.
     public var settings: AISettings {
-        guard !settingsUnreadable else { return stored }
-        return stored.withOnDeviceDefault(premiumSaved: premiumSaved, onDeviceUsable: onDevice.enablesAIByDefault)
+        stored.withOnDeviceDefault(premiumSaved: premiumSaved, onDeviceUsable: onDevice.enablesAIByDefault)
     }
-    public private(set) var stored = ExtendedSettings().ai
-    public private(set) var premiumSaved = false
-    public private(set) var settingsUnreadable = false
+    public var stored: AISettings { AISettings(preferences.choices) }
+    public var premiumSaved: Bool { preferences.choices.premiumEnabled != nil }
     public private(set) var keys: [AIProvider: AIKeyState] = [:]
     public private(set) var legacyKeys: Set<AIProvider> = []
     public private(set) var onDevice: AppleIntelligenceAvailability
     public var notice: Notice?
 
-    @ObservationIgnored private let editor: AISettingsEditor
+    @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let credentials: KeychainCredentialStore
     @ObservationIgnored private let legacy: LegacyCredentialReader
     @ObservationIgnored private let checkOnDevice: @MainActor () -> AppleIntelligenceAvailability
 
-    public init(settings: any CodableStore<ExtendedSettings>,
+    public init(preferences: Preferences,
                 credentials: KeychainCredentialStore = KeychainCredentialStore(),
                 legacy: LegacyCredentialReader = LegacyCredentialReader(),
                 onDeviceStatus: @escaping @MainActor () -> AppleIntelligenceAvailability) {
-        editor = AISettingsEditor(store: settings)
+        self.preferences = preferences
         self.credentials = credentials
         self.legacy = legacy
         checkOnDevice = onDeviceStatus
@@ -65,17 +60,9 @@ import SettingsKit
         reload()
     }
 
-    /// Reads the settings and which keys are saved. Call after the import from the Flutter app,
-    /// and when the screen appears, since the Keychain may have refused a read while locked.
+    /// Reads which keys are saved. Call when the screen appears, since the Keychain may have
+    /// refused a read while locked.
     public func reload() {
-        do {
-            (stored, premiumSaved) = try editor.snapshot()
-            settingsUnreadable = false
-        } catch {
-            stored = ExtendedSettings().ai
-            premiumSaved = false
-            settingsUnreadable = true
-        }
         reloadKeys()
     }
 
@@ -99,38 +86,28 @@ import SettingsKit
         return presets.contains(current) || current.isEmpty ? presets : presets + [current]
     }
 
-    public func setPremiumEnabled(_ enabled: Bool) { write { try $0.setPremiumEnabled(enabled) } }
+    /// A failed save is reported through `Preferences.saveFailure`.
+    public func setPremiumEnabled(_ enabled: Bool) { try? preferences.update { $0.premiumEnabled = enabled } }
 
+    /// Choosing a cloud provider while AI is on only by the on-device default saves the switch as
+    /// on, so the reader's AI stays on with the provider they picked.
     public func chooseProvider(_ provider: AIProvider) {
-        if provider != .apple, !premiumSaved, settings.premiumEnabled, !write({ try $0.setPremiumEnabled(true) }) { return }
-        write { try $0.chooseProvider(provider) }
+        let pinPremium = provider != .apple && !premiumSaved && settings.premiumEnabled
+        try? preferences.update {
+            if pinPremium { $0.premiumEnabled = true }
+            $0.aiProvider = provider
+        }
     }
 
     public func setModel(_ name: String, for provider: AIProvider) {
-        guard !AISettingsEditor.trimmedModelName(name).isEmpty else { return }
-        write { try $0.setModel(name, for: provider) }
-    }
-
-    @discardableResult
-    private func write(_ change: (AISettingsEditor) throws -> Void) -> Bool {
-        guard !settingsUnreadable else { notice = .settingsUnreadable; return false }
-        do {
-            try change(editor)
-            (stored, premiumSaved) = try editor.snapshot()
-            return true
-        } catch AISettingsEditor.Failure.unreadable {
-            reload()
-            notice = .settingsUnreadable
-            return false
-        } catch {
-            notice = .settingsWriteFailed
-            return false
-        }
+        let trimmed = AISettings.trimmedModelName(name)
+        guard !trimmed.isEmpty else { return }
+        try? preferences.update { $0.setModel(trimmed, for: provider) }
     }
 
     public func saveKey(_ entered: String, for provider: AIProvider) {
         guard let account = provider.credentialAccount else { return }
-        let trimmed = AISettingsEditor.trimmedModelName(entered)
+        let trimmed = AISettings.trimmedModelName(entered)
         guard !trimmed.isEmpty else { return }
         let hadKey = keyState(for: provider) != .notSaved
         do {

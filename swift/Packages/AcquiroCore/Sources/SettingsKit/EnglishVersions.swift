@@ -68,51 +68,18 @@ extension EnglishLine {
     public var tag: String { EnglishVersion(version)?.shortName ?? version.rawValue.uppercased() }
 }
 
-extension ExtendedSettings {
+extension PreferenceChoices {
     /// The English the reader and search use: the first selected version this app can show, or
     /// the KJV when there is none.
     public var readerEnglish: EnglishVersion {
-        englishVersions.first { $0.bibleVersion != nil } ?? .kjv
+        (englishVersions ?? []).first { $0.bibleVersion != nil } ?? .kjv
     }
 
-    func choosingEnglish(_ version: EnglishVersion) -> StoredValue {
-        let kept = englishVersions.filter { $0.bibleVersion == nil && $0 != version }
-        return .array(([version] + kept).map { .string($0.rawValue) })
-    }
-}
-
-/// Reads and writes the English version choice, and nothing else in the extended settings.
-/// Every write starts from what the store holds now and changes only `englishBibleVersions`.
-/// A store that cannot be read is never written, so nothing in it is lost.
-@MainActor public struct EnglishVersionEditor {
-    public enum Failure: Error, Equatable {
-        /// The store holds data that does not decode. It was not written.
-        case unreadable
-        /// The version is not one this app ships.
-        case notReadable
-        case writeFailed
-    }
-
-    public static let key = "englishBibleVersions"
-    private let store: any CodableStore<ExtendedSettings>
-
-    public init(store: any CodableStore<ExtendedSettings>) { self.store = store }
-
-    /// The stored choice; KJV when nothing is stored.
-    public func current() throws(Failure) -> EnglishVersion {
-        try stored().readerEnglish
-    }
-
-    /// Saves `version` as the reader's English. Choosing what is already shown writes nothing.
-    public func choose(_ version: EnglishVersion) throws(Failure) {
-        guard version.bibleVersion != nil else { throw .notReadable }
-        let settings = try stored()
-        guard settings.readerEnglish != version else { return }
-        let updated = settings.updating([Self.key: settings.choosingEnglish(version)])
-        do { try store.save(updated) } catch { throw .writeFailed }
-    }
-
-    private func stored() throws(Failure) -> ExtendedSettings {
-        do { return try store.load() ?? ExtendedSettings() } catch { throw .unreadable }
+    /// Makes `version` the reader's English. Listed versions this app does not ship yet stay
+    /// after it, so a later build can offer them. A version this app cannot show is ignored.
+    public mutating func chooseEnglish(_ version: EnglishVersion) {
+        guard version.bibleVersion != nil, version != readerEnglish else { return }
+        let kept = (englishVersions ?? []).filter { $0.bibleVersion == nil && $0 != version }
+        englishVersions = [version] + kept
     }
 }

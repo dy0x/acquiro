@@ -61,7 +61,6 @@ import SettingsKit
     private let legacy = LegacyCredentialReader.service
     private let placeholder = "placeholder-value-for-tests"
     private let defaults: UserDefaults
-    private let settingsKey = "AISettingsModelTests"
     private let keychain = FakeKeychain()
 
     init() {
@@ -70,8 +69,10 @@ import SettingsKit
         defaults.removePersistentDomain(forName: suite)
     }
 
+    private var storage: UserDefaultsPreferencesStorage { UserDefaultsPreferencesStorage(defaults: defaults) }
+
     private func model() -> AISettingsModel {
-        AISettingsModel(settings: UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults),
+        AISettingsModel(preferences: Preferences(storage: storage),
                         credentials: KeychainCredentialStore(client: keychain),
                         legacy: LegacyCredentialReader(client: keychain),
                         onDeviceStatus: { .available })
@@ -269,7 +270,7 @@ import SettingsKit
     @Test func checkingAgainRereadsTheOnDeviceModel() {
         @MainActor final class Device { var availability = AppleIntelligenceAvailability.modelNotReady }
         let device = Device()
-        let screen = AISettingsModel(settings: InMemoryExtendedSettingsStore(), credentials: KeychainCredentialStore(client: keychain),
+        let screen = AISettingsModel(preferences: Preferences(storage: InMemoryPreferencesStorage()), credentials: KeychainCredentialStore(client: keychain),
                                      legacy: LegacyCredentialReader(client: keychain), onDeviceStatus: { device.availability })
         screen.setPremiumEnabled(true)
         #expect(screen.readiness == .unavailable(.modelNotReady))
@@ -278,9 +279,11 @@ import SettingsKit
         #expect(screen.readiness == .ready(AIConfiguration(provider: .apple)))
     }
 
-    @Test func settingsChangesPersistAndChangeOnlyTheirOwnKey() throws {
-        let store = UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults)
-        try store.save(ExtendedSettings(values: ["transcriptFontSize": .number(24), "mandarinVoiceId": .string("kept")]))
+    @Test func settingsChangesPersistAndChangeOnlyTheirOwnField() throws {
+        var kept = PreferenceChoices()
+        kept.transcriptFontSize = TextSize(24)
+        kept.mandarinVoiceID = "kept"
+        try storage.write(JSONEncoder().encode(kept))
         let screen = model()
 
         screen.setPremiumEnabled(true)
@@ -290,11 +293,10 @@ import SettingsKit
 
         let reopened = model()
         #expect(reopened.settings == AISettings(provider: .deepSeek, openAiModel: "gpt-5.4-mini", deepSeekModel: "deepseek-v4-pro", premiumEnabled: true))
-        let source = try #require(try store.load()).source
-        #expect(source["transcriptFontSize"] == .number(24))
-        #expect(source["mandarinVoiceId"] == .string("kept"))
-        #expect(source["openAiModel"] == nil)
-        #expect(screen.notice == nil)
+        let stored = Preferences(storage: storage).choices
+        #expect(stored.transcriptFontSize == TextSize(24))
+        #expect(stored.mandarinVoiceID == "kept")
+        #expect(stored.openAiModel == nil)
     }
 
     @Test func aSavedModelThatIsNotAPresetIsListedAfterThePresets() {
@@ -305,23 +307,13 @@ import SettingsKit
         #expect(screen.modelChoices(for: .deepSeek) == ["deepseek-flash", "deepseek-v4-pro"])
     }
 
-    @Test func reloadPicksUpWhatTheImportBroughtAcross() throws {
-        let store = UserDefaultsExtendedSettingsStore(key: settingsKey, defaults: defaults)
-        try store.save(ExtendedSettings(values: ["premiumEnabled": .bool(false)]))
-        let screen = model()
+    @Test func whatTheImportBringsAcrossShowsWithoutReloading() throws {
+        let preferences = Preferences(storage: InMemoryPreferencesStorage())
+        try preferences.update { $0.premiumEnabled = false }
+        let screen = AISettingsModel(preferences: preferences, credentials: KeychainCredentialStore(client: keychain),
+                                     legacy: LegacyCredentialReader(client: keychain), onDeviceStatus: { .available })
         #expect(screen.readiness == .switchedOff)
-        try store.save(ExtendedSettings(values: ["premiumEnabled": .bool(true), "aiProvider": .string("apple")]))
-        screen.reload()
+        try preferences.update { $0.premiumEnabled = true; $0.aiProvider = .apple }
         #expect(screen.readiness == .ready(AIConfiguration(provider: .apple)))
-    }
-
-    @Test func anUnreadableStoreIsNeverWritten() throws {
-        defaults.set(Data("not json".utf8), forKey: settingsKey)
-        let screen = model()
-        #expect(screen.settingsUnreadable)
-        screen.setPremiumEnabled(true)
-        #expect(screen.notice == .settingsUnreadable)
-        #expect(defaults.data(forKey: settingsKey) == Data("not json".utf8))
-        #expect(!screen.settings.premiumEnabled)
     }
 }

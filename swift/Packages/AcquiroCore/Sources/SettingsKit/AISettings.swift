@@ -43,44 +43,21 @@ extension AISettings {
     }
 }
 
-extension ExtendedSettings {
-    public var ai: AISettings {
-        AISettings(provider: aiProvider, openAiModel: openAiModel, deepSeekModel: deepSeekModel, premiumEnabled: premiumEnabled)
-    }
+extension AISettings {
+    public static let defaultOpenAiModel = "gpt-5.4-mini"
+    public static let defaultDeepSeekModel = "deepseek-flash"
 
-    /// Whether the store holds a value for "AI Powered features", even one that cannot be read
-    /// as on or off.
-    public var premiumIsSaved: Bool { source["premiumEnabled"] != nil }
-}
-
-/// Reads and writes the AI provider, the two model names and the "AI Powered features" flag,
-/// and nothing else in the extended settings. Every write starts from what the store holds now
-/// and changes one key, so the migration's other stored values survive untouched, including
-/// ones this app cannot read. A store that cannot be read is never written.
-@MainActor public struct AISettingsEditor {
-    public enum Failure: Error, Equatable {
-        /// The store holds data that does not decode. It was not written.
-        case unreadable
-        /// The model name is empty.
-        case emptyModel
-        /// The on-device model has no model name to set.
-        case noModelForProvider
-        case writeFailed
-    }
-
-    public static let providerKey = "aiProvider"
-    public static let premiumKey = "premiumEnabled"
-    public static func modelKey(for provider: AIProvider) -> String? {
-        switch provider {
-        case .apple: nil
-        case .openAi: "openAiModel"
-        case .deepSeek: "deepSeekModel"
-        }
+    /// The AI choices, or their defaults where never chosen.
+    public init(_ choices: PreferenceChoices) {
+        self.init(provider: choices.aiProvider ?? .apple,
+                  openAiModel: choices.openAiModel ?? Self.defaultOpenAiModel,
+                  deepSeekModel: choices.deepSeekModel ?? Self.defaultDeepSeekModel,
+                  premiumEnabled: choices.premiumEnabled ?? false)
     }
 
     /// A model name as the request will use it: trimmed of Unicode White_Space plus U+FEFF,
     /// the same rule `AIKit` trims with.
-    public nonisolated static func trimmedModelName(_ name: String) -> String {
+    public static func trimmedModelName(_ name: String) -> String {
         func isWhitespace(_ unit: UInt16) -> Bool {
             switch unit {
             case 0x09...0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF: true
@@ -93,44 +70,16 @@ extension ExtendedSettings {
         while end > start, isWhitespace(units[end - 1]) { end -= 1 }
         return String(decoding: units[start..<end], as: UTF16.self)
     }
+}
 
-    private let store: any CodableStore<ExtendedSettings>
-
-    public init(store: any CodableStore<ExtendedSettings>) { self.store = store }
-
-    /// What is stored now, with defaults for anything missing.
-    public func current() throws(Failure) -> AISettings { try stored().ai }
-
-    /// What is stored now, and whether the AI Powered switch was ever saved, from one read.
-    public func snapshot() throws(Failure) -> (settings: AISettings, premiumSaved: Bool) {
-        let settings = try stored()
-        return (settings.ai, settings.premiumIsSaved)
-    }
-
-    public func chooseProvider(_ provider: AIProvider) throws(Failure) {
-        try write(Self.providerKey, .string(provider.rawValue))
-    }
-
-    /// Saves the model name for a cloud provider, trimmed. Any name is accepted: the list of
-    /// models changes faster than the app does.
-    public func setModel(_ model: String, for provider: AIProvider) throws(Failure) {
-        guard let key = Self.modelKey(for: provider) else { throw .noModelForProvider }
-        let name = Self.trimmedModelName(model)
-        guard !name.isEmpty else { throw .emptyModel }
-        try write(key, .string(name))
-    }
-
-    public func setPremiumEnabled(_ enabled: Bool) throws(Failure) {
-        try write(Self.premiumKey, .bool(enabled))
-    }
-
-    private func write(_ key: String, _ value: StoredValue) throws(Failure) {
-        let settings = try stored()
-        guard settings.source[key] != value else { return }
-        do { try store.save(settings.updating([key: value])) } catch { throw .writeFailed }
-    }
-
-    private func stored() throws(Failure) -> ExtendedSettings {
-        do { return try store.load() ?? ExtendedSettings() } catch { throw .unreadable }
+extension PreferenceChoices {
+    /// Sets the model name for a cloud provider. The on-device model has none, so this does
+    /// nothing for it.
+    public mutating func setModel(_ name: String, for provider: AIProvider) {
+        switch provider {
+        case .apple: break
+        case .openAi: openAiModel = name
+        case .deepSeek: deepSeekModel = name
+        }
     }
 }

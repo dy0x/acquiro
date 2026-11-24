@@ -5,30 +5,34 @@ import Testing
 import SettingsKit
 
 @MainActor @Suite struct AIDefaultTests {
-    @MainActor final class CountingStore: CodableStore {
-        var value: ExtendedSettings?
+    @MainActor final class CountingStore: PreferencesStorage {
+        var data: Data?
         var saves = 0
-        var unreadable = false
-        init(_ value: ExtendedSettings? = nil) { self.value = value }
-        func load() throws -> ExtendedSettings? {
-            if unreadable { throw CocoaError(.coderReadCorrupt) }
-            return value
-        }
-        func save(_ value: ExtendedSettings) throws {
+        init(_ choices: PreferenceChoices? = nil) { data = choices.flatMap { try? JSONEncoder().encode($0) } }
+        var choices: PreferenceChoices? { data.flatMap { try? JSONDecoder().decode(PreferenceChoices.self, from: $0) } }
+        func read() -> Data? { data }
+        func write(_ data: Data) throws {
             saves += 1
-            self.value = value
+            self.data = data
         }
+        func setAside() { data = nil }
     }
 
     private let keychain = AISettingsModelTests.FakeKeychain()
 
     private func model(_ store: CountingStore, onDevice: AppleIntelligenceAvailability = .available) -> AISettingsModel {
-        AISettingsModel(settings: store, credentials: KeychainCredentialStore(client: keychain),
+        AISettingsModel(preferences: Preferences(storage: store), credentials: KeychainCredentialStore(client: keychain),
                         legacy: LegacyCredentialReader(client: keychain), onDeviceStatus: { onDevice })
     }
 
-    private func saved(_ values: [String: StoredValue]) -> CountingStore {
-        CountingStore(ExtendedSettings(values: values))
+    private func choices(_ edit: (inout PreferenceChoices) -> Void) -> PreferenceChoices {
+        var choices = PreferenceChoices()
+        edit(&choices)
+        return choices
+    }
+
+    private func saved(_ edit: (inout PreferenceChoices) -> Void) -> CountingStore {
+        CountingStore(choices(edit))
     }
 
     @Test func aFreshInstallWithAUsableOnDeviceModelHasAIOnWithAppleAndWritesNothing() {
@@ -40,7 +44,7 @@ import SettingsKit
         screen.reload()
         screen.refreshOnDevice()
         #expect(store.saves == 0)
-        #expect(store.value == nil)
+        #expect(store.data == nil)
         #expect(keychain.mutations.isEmpty)
     }
 
@@ -71,18 +75,19 @@ import SettingsKit
 
     @Test func theDefaultIsReadAgainWhenTheModelsAvailabilityChanges() {
         let store = CountingStore()
-        var availability = AppleIntelligenceAvailability.deviceNotEligible
-        let screen = AISettingsModel(settings: store, credentials: KeychainCredentialStore(client: keychain),
-                                     legacy: LegacyCredentialReader(client: keychain), onDeviceStatus: { availability })
+        @MainActor final class Device { var availability = AppleIntelligenceAvailability.deviceNotEligible }
+        let device = Device()
+        let screen = AISettingsModel(preferences: Preferences(storage: store), credentials: KeychainCredentialStore(client: keychain),
+                                     legacy: LegacyCredentialReader(client: keychain), onDeviceStatus: { device.availability })
         #expect(!screen.settings.premiumEnabled)
-        availability = .available
+        device.availability = .available
         screen.refreshOnDevice()
         #expect(screen.settings.premiumEnabled)
         #expect(store.saves == 0)
     }
 
     @Test func aSavedOffStaysOff() {
-        let store = saved(["premiumEnabled": .bool(false)])
+        let store = saved { $0.premiumEnabled = false }
         let screen = model(store)
         #expect(!screen.settings.premiumEnabled)
         #expect(screen.readiness == .switchedOff)
@@ -90,53 +95,34 @@ import SettingsKit
     }
 
     @Test func aSavedOnStaysOnWithoutTheModel() {
-        let screen = model(saved(["premiumEnabled": .bool(true)]), onDevice: .deviceNotEligible)
+        let screen = model(saved { $0.premiumEnabled = true }, onDevice: .deviceNotEligible)
         #expect(screen.settings.premiumEnabled)
     }
 
-    @Test func aSavedValueOfTheWrongTypeIsNotReplacedByTheDefault() {
-        let screen = model(saved(["premiumEnabled": .string("yes")]))
-        #expect(!screen.settings.premiumEnabled)
-    }
-
     @Test func aSavedCloudProviderNeverGetsTheDefault() {
-        for provider in ["openAi", "deepSeek"] {
-            let store = saved(["aiProvider": .string(provider)])
+        for provider in [AIProvider.openAi, .deepSeek] {
+            let store = saved { $0.aiProvider = provider }
             let screen = model(store)
             #expect(!screen.settings.premiumEnabled, "\(provider)")
-            #expect(screen.settings.provider.rawValue == provider)
+            #expect(screen.settings.provider == provider)
             #expect(screen.readiness == .switchedOff)
             #expect(store.saves == 0)
         }
     }
 
     @Test func aSavedCloudProviderWithTheSwitchOnStaysAsSaved() {
-        let screen = model(saved(["aiProvider": .string("openAi"), "premiumEnabled": .bool(true)]))
+        let screen = model(saved { $0.aiProvider = .openAi; $0.premiumEnabled = true })
         #expect(screen.settings.premiumEnabled && screen.settings.provider == .openAi)
         #expect(screen.readiness == .needsKey(.openAi))
     }
 
     @Test func settingsImportedFromFlutterKeepTheirValues() {
-        let off = saved(["premiumEnabled": .bool(false), "aiProvider": .string("apple")])
+        let off = saved { $0.premiumEnabled = false; $0.aiProvider = .apple }
         #expect(!model(off).settings.premiumEnabled)
-        let cloud = saved(["premiumEnabled": .bool(true), "aiProvider": .string("deepSeek"), "deepSeekModel": .string("deepseek-v4-pro")])
+        let cloud = saved { $0.premiumEnabled = true; $0.aiProvider = .deepSeek; $0.deepSeekModel = "deepseek-v4-pro" }
         let screen = model(cloud)
         #expect(screen.settings == AISettings(provider: .deepSeek, openAiModel: "gpt-5.4-mini", deepSeekModel: "deepseek-v4-pro", premiumEnabled: true))
         #expect(cloud.saves == 0)
-    }
-
-    @Test func anUnreadableStoreIsNeverWrittenAndNeverTurnsAIOn() {
-        let store = saved(["premiumEnabled": .bool(false)])
-        store.unreadable = true
-        let screen = model(store)
-        #expect(screen.settingsUnreadable)
-        #expect(!screen.settings.premiumEnabled)
-        screen.setPremiumEnabled(true)
-        screen.chooseProvider(.openAi)
-        screen.setModel("some-model", for: .openAi)
-        #expect(store.saves == 0)
-        #expect(screen.notice == .settingsUnreadable)
-        #expect(!screen.settings.premiumEnabled)
     }
 
     @Test func turningTheDefaultOffSavesOffAndItStaysOffAfterARelaunch() {
@@ -145,7 +131,7 @@ import SettingsKit
         #expect(screen.settings.premiumEnabled)
         screen.setPremiumEnabled(false)
         #expect(store.saves == 1)
-        #expect(store.value?.source == ["premiumEnabled": .bool(false)])
+        #expect(store.choices == choices { $0.premiumEnabled = false })
         #expect(!screen.settings.premiumEnabled)
         let relaunched = model(store)
         #expect(!relaunched.settings.premiumEnabled)
@@ -157,7 +143,7 @@ import SettingsKit
         let store = CountingStore()
         let screen = model(store)
         screen.setPremiumEnabled(true)
-        #expect(store.value?.source == ["premiumEnabled": .bool(true)])
+        #expect(store.choices == choices { $0.premiumEnabled = true })
         #expect(model(store, onDevice: .deviceNotEligible).settings.premiumEnabled)
     }
 
@@ -165,26 +151,27 @@ import SettingsKit
         let store = CountingStore()
         let screen = model(store)
         screen.chooseProvider(.openAi)
-        #expect(store.value?.source == ["premiumEnabled": .bool(true), "aiProvider": .string("openAi")])
+        #expect(store.choices == choices { $0.premiumEnabled = true; $0.aiProvider = .openAi })
+        #expect(store.saves == 1)
         #expect(screen.settings.premiumEnabled && screen.settings.provider == .openAi)
         #expect(screen.readiness == .needsKey(.openAi))
         #expect(keychain.mutations.isEmpty)
     }
 
     @Test func choosingAProviderWithTheSwitchSavedOffWritesOnlyTheProvider() {
-        let store = saved(["premiumEnabled": .bool(false)])
+        let store = saved { $0.premiumEnabled = false }
         let screen = model(store)
         screen.chooseProvider(.deepSeek)
-        #expect(store.value?.source == ["premiumEnabled": .bool(false), "aiProvider": .string("deepSeek")])
+        #expect(store.choices == choices { $0.premiumEnabled = false; $0.aiProvider = .deepSeek })
         #expect(!screen.settings.premiumEnabled)
     }
 
     @Test func unrelatedValuesInTheStoreSurviveTheFirstWrite() {
-        let store = saved(["mandarinVoiceId": .string("voice-1"), "openAiModel": .string("custom")])
+        let store = saved { $0.mandarinVoiceID = "voice-1"; $0.openAiModel = "custom" }
         let screen = model(store)
         screen.setPremiumEnabled(false)
-        #expect(store.value?.source["mandarinVoiceId"] == .string("voice-1"))
-        #expect(store.value?.source["openAiModel"] == .string("custom"))
+        #expect(store.choices?.mandarinVoiceID == "voice-1")
+        #expect(store.choices?.openAiModel == "custom")
         #expect(store.saves == 1)
     }
 

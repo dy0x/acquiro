@@ -68,19 +68,19 @@ private let male = MandarinVoice(id: "male", name: "Male voice", language: "zh-T
 
 @MainActor @Suite struct ChosenVoicePersistsTests {
     @Test func theSavedChoiceIsWhatNextPlays() async throws {
-        let store = InMemoryExtendedSettingsStore()
+        let preferences = Preferences(storage: InMemoryPreferencesStorage())
         let speaker = FakeWordSpeaker(voices: [female, male])
         func play() async throws {
-            let saved = try store.load()?.mandarinVoiceId
+            let saved = preferences.choices.mandarinVoiceID
             try await speaker.speak("你好", voiceID: MandarinVoices.resolve(saved: saved, in: speaker.availableVoices)?.id)
         }
         try await play()
-        try store.saveMandarinVoiceID("male")
+        try preferences.update { $0.mandarinVoiceID = "male" }
         try await play()
         #expect(speaker.spoken.map(\.voice.id) == ["female", "male"])
         speaker.availableVoices = [female]
         try await play()
         #expect(speaker.spoken.last?.voice.id == "female")
-        #expect(try store.load()?.mandarinVoiceId == "male")
+        #expect(preferences.choices.mandarinVoiceID == "male")
     }
 }

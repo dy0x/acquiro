@@ -23,18 +23,6 @@ private func contextBible() throws -> Bible { try Bible(data: Data(), version: .
 @MainActor private func undoNow(_ contexts: ReadingContexts) throws -> ReadingContexts.UndoNotice { try #require(contexts.undo) }
 private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(bookAbbr: "John", chapter: chapter, verse: verse) }
 
-@Test @MainActor func contextsSeedOnlyFillsMissingReading() throws {
-    let store = InMemoryStudyTabsStore()
-    let contexts = ReadingContexts(bible: try contextBible(), store: store,
-                                   readingPosition: ReadingPosition(bookAbbr: "John", chapter: 2))
-    #expect(contexts.currentPlace == john(2))
-    #expect(contexts.target?.verse.number == 1)
-    contexts.open(try #require(try contextBible().chapterReference(book: .john, number: 3)), verse: 3)
-    let relaunched = ReadingContexts(bible: try contextBible(), store: store,
-                                     readingPosition: ReadingPosition(bookAbbr: "John", chapter: 1))
-    #expect(relaunched.currentPlace == john(3, verse: 3))
-}
-
 @Test @MainActor func contextsSwitchCommitsLiveAndExternalJumpKeepsTab() throws {
     let bible = try contextBible()
     let contexts = ReadingContexts(bible: bible, store: InMemoryStudyTabsStore(StudyTabs(reading: john(1))))
@@ -168,10 +156,9 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     func load() throws -> StudyTabs? { throw Failure.unreadable }
     func save(_ value: StudyTabs) throws { writes += 1 }
 }
-@Test @MainActor func contextsUnreadableStoreIgnoresSeedAndNeverWrites() throws {
+@Test @MainActor func contextsUnreadableStoreNeverWrites() throws {
     let store = UnreadableContextsStore()
-    let contexts = ReadingContexts(bible: try contextBible(), store: store,
-                                   readingPosition: ReadingPosition(bookAbbr: "John", chapter: 1))
+    let contexts = ReadingContexts(bible: try contextBible(), store: store)
     #expect(contexts.page == nil)
     contexts.pin(john(2))
     contexts.perform(.select(contexts.state.tabs[0].id))

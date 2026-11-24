@@ -16,8 +16,8 @@ A checkpoint or archive whose `version` is newer than this build's is not used o
 
 ## Conflict rules
 
-- Reader settings: a field counts as set by Swift when its unprefixed key exists. Swift's value wins; a differing Flutter value becomes a collision. Fields Swift has not set take the Flutter value, or Flutter's default when the key is missing or malformed, so a missing `fontStyle` gives sans, not system. The reading position is never set from Flutter data.
-- Extended settings: Swift's stored keys win over the Flutter keys. `ExtendedSettings` defaults equal Flutter's.
+- Reader settings: a field counts as set by Swift once the reader has chosen it in `Preferences`. Swift's value wins; a differing Flutter value becomes a collision. Fields Swift has not set take the Flutter value, or Flutter's default when the key is missing or malformed, so a missing `fontStyle` gives sans, not system. All nine are then chosen. The reading position is never set from Flutter data.
+- Extended settings: Swift's choices win over the Flutter keys. `LegacyExtendedValues` decodes the Flutter keys; a valid value fills a field the reader never chose, and a missing or invalid one leaves it unchosen. Both steps write through `Preferences.fillNeverChosen(from:)`.
 - Saved verses and study tabs: Swift records stay first and in their order. Flutter records are appended unless a record with the same reference exists (or, for a record with no reference, the same raw value). Records that would not be kept (over the four-tab limit, or a duplicate) are not added to the Swift source; the archive keeps them. A saved verse with the same reference but different text is a collision. Unresolved records stay in the store and count as quarantined.
 - Search history: Swift entries stay first, and Flutter entries follow, deduplicated by Flutter's folding. A folded match with different spelling is a collision.
 - Credentials: status per account only, never copied or adopted. `locked` is retried at every launch with no limit, and the state is `pendingRetry`. `entitlementOrAccessError` and `other` are retried on the next three launches (`credentialAttempts` in the state counts them). After that the step is `needsAttention`, is no longer retried, and the state is `partial` until `resolve(.credentials)`. No status ever becomes `notFound`, and the legacy item is never deleted or re-created.
@@ -35,9 +35,9 @@ Because `notNeeded` is checked at every launch, any file in Application Support/
 
 ## In the app
 
-`AppModel.loadIfNeeded` runs in this order: parse the Bibles, run `MigrationRunner.live(bible:)` with the Chinese Bible, read the reader settings, then show the reader. At init the model reads the settings only when `mayStillImportReaderSettings()` is false, to theme the loading screen; otherwise it starts from defaults. Nothing writes reader settings before the run, because the settings button appears only once the reader is ready. A failed run does not hold the reader back; its status shows in settings.
+`AppModel.loadIfNeeded` runs in this order: parse the Bibles, run `MigrationRunner.live(bible:preferences:)` with the Chinese Bible and the app's `Preferences`, then show the reader. Everything reads `Preferences`, so what the import fills shows at once, with no reloads. Nothing writes preferences before the run, because the settings button appears only once the reader is ready. A failed run does not hold the reader back; its status shows in settings.
 
-The app writes only what the user changes: `save` writes only the keys whose stored value differs. Nothing writes the reading position; `readingPosition` from earlier builds only seeds Reading's place in `library.studyTabs.v2`. Only the migration's reader destination writes all nine keys (`saveEveryField`), so imported fields count as set. Earlier Swift builds saved every reader key on each chapter change, so a Dev container that ran one sees Flutter's reader settings as collisions. The rehearsal starts by uninstalling Acquiro Dev for that reason.
+The app records a choice only for what the user changes. The migration's reader step chooses all nine reader fields, so imported fields count as set. A Dev container that has `preferences.v1` from a Swift build sees Flutter's values for the fields it chose as collisions. The rehearsal starts by uninstalling Acquiro Dev for that reason.
 
 ## Status screen
 

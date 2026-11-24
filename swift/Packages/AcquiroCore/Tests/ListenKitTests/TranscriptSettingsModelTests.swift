@@ -5,13 +5,14 @@ import SettingsKit
 
 @Suite("Transcript settings model")
 @MainActor struct TranscriptSettingsModelTests {
-    let store = MemorySettingsStore()
+    let storage = InMemoryPreferencesStorage()
+    var preferences: Preferences { Preferences(storage: storage) }
     let zhCN = TranscriptLocale(identifier: "zh-CN")!
 
     @Test func successfulSetupTurnsEnglishTranslationOnAndKeepsIt() async throws {
         let translator = FakeTranslator()
         translator.setResourceStatus(.supported)
-        let model = TranscriptSettingsModel(store: store, translator: translator, clock: TestClock())
+        let model = TranscriptSettingsModel(preferences: preferences, translator: translator, clock: TestClock())
         await model.checkReadiness(for: zhCN)
         #expect(model.readiness == .downloadRequired)
 
@@ -20,13 +21,13 @@ import SettingsKit
 
         #expect(model.readiness == .ready)
         #expect(model.settings.transcriptShowTranslation)
-        #expect(try store.load()?.transcriptShowTranslation == true)
+        #expect(preferences.choices.transcriptShowTranslation == true)
     }
 
     @Test func cancelledSetupLeavesTranslationOffAndOffersRetry() async {
         let translator = FakeTranslator()
         translator.setResourceStatus(.supported)
-        let model = TranscriptSettingsModel(store: store, translator: translator, clock: TestClock())
+        let model = TranscriptSettingsModel(preferences: preferences, translator: translator, clock: TestClock())
         await model.checkReadiness(for: zhCN)
 
         #expect(model.beginSetup())
@@ -35,12 +36,12 @@ import SettingsKit
 
         #expect(model.readiness.setupAction == .retry)
         #expect(model.settings.transcriptShowTranslation == false)
-        #expect(store.value == nil)
+        #expect(storage.data == nil)
     }
 
     @Test func successfulSetupMakesEnglishAgainForPassagesThatNeededTheDownload() async throws {
         let translator = FakeTranslator()
-        let model = TranscriptSettingsModel(store: store, translator: translator, clock: TestClock())
+        let model = TranscriptSettingsModel(preferences: preferences, translator: translator, clock: TestClock())
         _ = try await model.queue.translate("神爱世人。", locale: zhCN, isFinal: true)
         let revision = model.translationRevision
 
@@ -57,7 +58,7 @@ import SettingsKit
 
     @Test func changingQualityTranslatesTheLinesAgainInTheNewQuality() async throws {
         let translator = FakeTranslator()
-        let model = TranscriptSettingsModel(store: store, translator: translator, clock: TestClock())
+        let model = TranscriptSettingsModel(preferences: preferences, translator: translator, clock: TestClock())
         _ = try await model.queue.translate("神爱世人。", locale: zhCN, isFinal: true)
         let revision = model.translationRevision
 
@@ -66,27 +67,31 @@ import SettingsKit
 
         #expect(model.translationRevision != revision)
         #expect(translator.detailedRequests.map(\.mode) == [.fast, .fluent])
-        #expect(try store.load()?.transcriptTranslationMode == .fluent)
+        #expect(preferences.choices.transcriptTranslationMode == .fluent)
     }
 
-    @Test func aChangeThatCannotBeSavedStillAppliesAndSaysSo() {
-        store.unreadable = true
-        let model = TranscriptSettingsModel(store: store, translator: FakeTranslator(), clock: TestClock())
+    @Test func aChangeThatCannotBeSavedIsNotShownAndIsReported() {
+        let preferences = preferences
+        let model = TranscriptSettingsModel(preferences: preferences, translator: FakeTranslator(), clock: TestClock())
+        storage.failWrites = true
 
         model.setChineseSize(26)
 
-        #expect(model.settings.transcriptFontSize == 26)
-        #expect(model.notice == .settingsUnreadable)
-        #expect(store.value == nil)
+        #expect(model.settings.transcriptFontSize == 20)
+        #expect(preferences.saveFailure != nil)
     }
-}
 
-@MainActor final class MemorySettingsStore: CodableStore {
-    var value: ExtendedSettings?
-    var unreadable = false
-    func load() throws -> ExtendedSettings? {
-        if unreadable { throw CocoaError(.coderReadCorrupt) }
-        return value
+    @Test func theQueueFollowsAModeTheImportStored() async throws {
+        let translator = FakeTranslator()
+        let preferences = preferences
+        let model = TranscriptSettingsModel(preferences: preferences, translator: translator, clock: TestClock())
+        let revision = model.translationRevision
+        var imported = PreferenceChoices()
+        imported.transcriptTranslationMode = .fluent
+        try preferences.fillNeverChosen(from: imported)
+
+        while model.translationRevision == revision { await Task.yield() }
+        _ = try await model.queue.translate("神爱世人。", locale: zhCN, isFinal: true)
+        #expect(translator.detailedRequests.map(\.mode) == [.fluent])
     }
-    func save(_ value: ExtendedSettings) throws { self.value = value }
 }
