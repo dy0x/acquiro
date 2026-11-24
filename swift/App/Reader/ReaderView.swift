@@ -1,5 +1,6 @@
 import BibleKit
 import LibraryKit
+import ReaderKit
 import SearchKit
 import SettingsKit
 import SwiftUI
@@ -13,6 +14,8 @@ struct ReaderView: View {
     @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
     @State private var picker: PassagePickerRequest?
     @State private var notice = ReaderNotice()
+
+    private var toolbarVisible: Bool { model.reader?.toolbarVisible ?? true }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -33,7 +36,7 @@ struct ReaderView: View {
             .opacity(model.readerFaded ? 0 : 1)
         }
         .readerBackground(colors)
-        .overlay { WordPeekLayer(lookup: model.lookup, bottomReserve: model.chromeVisible ? 56 : 0) }
+        .overlay { WordPeekLayer(lookup: model.lookup, bottomReserve: toolbarVisible ? 56 : 0) }
         .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
         .overlay(alignment: .bottom) {
             Group {
@@ -75,18 +78,12 @@ struct ReaderView: View {
             }
         case .chapter(let reference):
             let chinese = library.chinese.chapter(reference)!
-            if model.settings.readingMode == .paragraph && !searchMatchesOnlyEnglish(in: chinese) {
+            if model.reader?.layout(for: chinese, preferred: model.settings.readingMode) == .paragraph {
                 ParagraphPage(chinese: chinese)
             } else {
-                ChapterPage(chinese: chinese, english: model.englishBibles)
+                ChapterPage(chinese: chinese, english: model.reader?.englishBibles)
             }
         }
-    }
-
-    private func searchMatchesOnlyEnglish(in chapter: Chapter) -> Bool {
-        guard let scope = model.searchScope, scope.verse.chapter == chapter.reference,
-              let verse = chapter.verses.first(where: { $0.reference == scope.verse }) else { return false }
-        return scope.ranges(in: verse.text, of: verse.reference).isEmpty
     }
 
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
@@ -157,6 +154,8 @@ private struct ChapterButtons: View {
     @Environment(ReadingContexts.self) private var contexts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var toolbarVisible: Bool { model.reader?.toolbarVisible ?? true }
+
     var body: some View {
         let previous = contexts.page.flatMap(sequence.page(before:))
         let next = contexts.page.flatMap(sequence.page(after:))
@@ -167,10 +166,10 @@ private struct ChapterButtons: View {
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 12)
-        .opacity(model.chromeVisible ? 1 : 0)
-        .offset(y: model.chromeVisible || reduceMotion ? 0 : 96)
-        .allowsHitTesting(model.chromeVisible)
-        .animation(.easeOut(duration: 0.22), value: model.chromeVisible)
+        .opacity(toolbarVisible ? 1 : 0)
+        .offset(y: toolbarVisible || reduceMotion ? 0 : 96)
+        .allowsHitTesting(toolbarVisible)
+        .animation(.easeOut(duration: 0.22), value: toolbarVisible)
     }
 
     private func button(_ symbol: String, _ label: String, to page: ReaderPage?) -> some View {

@@ -36,7 +36,7 @@ struct LookupVerseText: View {
                 highlight: highlight,
                 accent: UIColor(colors.accent),
                 accentWash: colors.uiAccentWash,
-                searchMatches: model.searchScope?.ranges(in: verse.text, of: verse.reference) ?? [],
+                searchMatches: model.reader?.searchScope?.ranges(in: verse.text, of: verse.reference) ?? [],
                 searchColor: UIColor(colors.searchHighlight)),
             probe: probe,
             hold: WordHoldTarget(lookup: lookup) { [segmented = segmented, verse = verse] view, point in

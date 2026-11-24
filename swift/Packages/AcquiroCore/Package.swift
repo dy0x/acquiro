@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "AIKit", targets: ["AIKit"]),
         .library(name: "ListenKit", targets: ["ListenKit"]),
         .library(name: "ImageSearchKit", targets: ["ImageSearchKit"]),
+        .library(name: "ReaderKit", targets: ["ReaderKit"]),
     ],
     targets: [
         .target(name: "LookupKit", dependencies: ["BibleKit", "DictionaryKit", "ListenKit", "AIKit"]),
@@ -34,6 +35,8 @@ let package = Package(
         .target(name: "LibraryKit", dependencies: ["BibleKit", "SettingsKit"]),
         .target(name: "MigrationKit", dependencies: ["BibleKit", "SettingsKit", "LibraryKit", "CredentialsKit"]),
         .target(name: "SearchKit", dependencies: ["BibleKit", "LibraryKit", "SettingsKit"]),
+        .target(name: "ReaderKit", dependencies: ["BibleKit", "LibraryKit", "SearchKit", "SettingsKit"]),
+        .testTarget(name: "ReaderKitTests", dependencies: ["ReaderKit", "BibleKit", "LibraryKit", "SearchKit", "SettingsKit"]),
         .testTarget(name: "SearchKitTests", dependencies: ["SearchKit", "BibleKit", "LibraryKit", "SettingsKit"], resources: [.copy("Fixtures")]),
         .testTarget(name: "MigrationKitTests", dependencies: ["MigrationKit", "BibleKit", "SettingsKit", "LibraryKit", "CredentialsKit"]),
         .testTarget(name: "LibraryKitTests", dependencies: ["LibraryKit", "SettingsKit", "BibleKit"]),

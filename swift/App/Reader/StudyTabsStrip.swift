@@ -1,5 +1,6 @@
 import BibleKit
 import LibraryKit
+import ReaderKit
 import SettingsKit
 import SwiftUI
 import UniformTypeIdentifiers
