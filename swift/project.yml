@@ -86,6 +86,8 @@ targets:
         product: ListenKit
       - package: AcquiroCore
         product: ImageSearchKit
+      - package: AcquiroCore
+        product: ReaderKit
     info:
       path: App/Info.plist
       properties:

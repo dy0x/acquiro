@@ -1,3 +1,4 @@
+import ReaderKit
 import SettingsKit
 import SwiftUI
 
@@ -63,13 +64,14 @@ struct BibleTab: View {
                     } actions: {
                         Button("Try Again") { Task { await model.loadIfNeeded() } }
                     }
-                case .ready(let library, let contexts):
+                case .ready(let reader):
+                    let library = reader.library
                     BookListView()
                         .navigationDestination(for: BibleRoute.self) { route in
                             switch route {
                             case .book(let book): ChapterGridView(book: book, library: library)
                             case .verses(let chapter): VerseGridView(chapter: chapter, library: library)
-                            case .reader: ReaderView(library: library).environment(contexts)
+                            case .reader: ReaderView(library: library).environment(reader.contexts)
                             }
                         }
                 }

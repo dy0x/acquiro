@@ -1,4 +1,5 @@
 import BibleKit
+import ReaderKit
 import SwiftUI
 
 struct ChapterGridView: View {
