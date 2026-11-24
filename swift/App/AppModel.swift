@@ -4,46 +4,12 @@ import Foundation
 import ImageSearchKit
 import LibraryKit
 import ListenKit
+import ReaderKit
 import MigrationKit
 import Observation
 import SearchKit
 import SettingsKit
 import WordAudioKit
-
-struct Library: Sendable {
-    let chinese: Bible
-    let sequence: ReadingSequence
-
-    enum LoadError: Error { case missingResource(String) }
-
-    static func loadBundled() async throws -> Library {
-        let cuv = try await Task.detached(priority: .userInitiated) { try parse("CUVS", version: .cuv, parser: CUVParser()) }.value
-        return Library(chinese: cuv, sequence: ReadingSequence(cuv))
-    }
-
-    static func loadEnglish(_ version: EnglishVersion) async throws -> Bible {
-        try await Task.detached(priority: .userInitiated) {
-            switch version {
-            case .kjv: try parse("kjv", version: .kjv, parser: KJVParser())
-            case .bsb: try parse("bsb", version: .bsb, parser: BSBParser())
-            case .asv, .douayRheims: throw LoadError.missingResource(version.rawValue)
-            }
-        }.value
-    }
-
-    static func loadFallback(for version: EnglishVersion, reusing loaded: [Bible]) async -> Bible? {
-        guard let fallback = version.fallback, let text = fallback.bibleVersion else { return nil }
-        if let have = loaded.first(where: { $0.version == text }) { return have }
-        return try? await loadEnglish(fallback)
-    }
-
-    private static func parse(_ name: String, version: BibleVersion, parser: some BibleParser) throws -> Bible {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "txt") else {
-            throw LoadError.missingResource(name)
-        }
-        return try Bible(contentsOf: url, version: version, parser: parser)
-    }
-}
 
 enum BibleRoute: Hashable {
     case book(BookID)
@@ -55,33 +21,28 @@ enum BibleRoute: Hashable {
     enum Phase {
         case loading
         case failed
-        case ready(Library, ReadingContexts)
+        case ready(Reader)
     }
 
     private(set) var phase = Phase.loading
     let preferences: Preferences
     var settings: ReaderSettings { preferences.choices.reader }
-    private(set) var englishVersion = EnglishVersion.kjv
-    private(set) var english: Bible?
-    private(set) var englishFallback: Bible?
-    var englishBibles: EnglishBibles? { english.map { EnglishBibles(chosen: $0, fallback: englishFallback) } }
     var tab = AppTab.bible {
         didSet { if tab != .bible { lookup.dismissIfPresented() } }
     }
     var path: [BibleRoute] = [] {
         didSet {
             guard !path.contains(.reader) else { return }
-            searchScope = nil
+            reader?.leftReader()
             lookup.dismissIfPresented()
         }
     }
-    var contexts: ReadingContexts? {
-        guard case .ready(_, let contexts) = phase else { return nil }
-        return contexts
+    var reader: Reader? {
+        guard case .ready(let reader) = phase else { return nil }
+        return reader
     }
+    var contexts: ReadingContexts? { reader?.contexts }
     var readerFaded = false
-    private(set) var searchScope: SearchMatchScope?
-    var chromeVisible = true
     var morePath: [MoreRoute] = []
     let lookup: LookupModel
     let savedVerses: SavedVersesModel
@@ -96,15 +57,16 @@ enum BibleRoute: Hashable {
 
     private let makeMigration: @MainActor (Bible, Preferences) -> MigrationRunner
     private let makeStudyTabsStore: @MainActor (Bible) -> any CodableStore<StudyTabs>
-    @ObservationIgnored private var shownPage: ReaderPage?
     private var migrationRunner: MigrationRunner?
-    private var englishLoad: Task<Void, Never>?
     private var isLoading = false
     private var migrationStatusSeen = false
 
     var showsMigrationBadge: Bool { migration.needsAttention && !migrationStatusSeen }
 
+    private let texts: any BibleTexts
+
     init(preferences: PreferencesStorage = UserDefaultsPreferencesStorage(),
+         texts: any BibleTexts = BundleBibleTexts(),
          savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
          searchHistory: any CodableStore<SearchHistory> = UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory),
          speaker: any WordSpeaker = AVSpeechWordSpeaker(),
@@ -112,6 +74,7 @@ enum BibleRoute: Hashable {
          migration: @escaping @MainActor (Bible, Preferences) -> MigrationRunner = MigrationRunner.live(bible:preferences:)) {
         let preferences = Preferences(storage: preferences)
         self.preferences = preferences
+        self.texts = texts
         self.migration = MigrationStatusSummary(report: nil, preferences: preferences.choices,
                                            preferencesSetAside: preferences.setAsideUnreadable)
         makeStudyTabsStore = studyTabs
@@ -135,19 +98,17 @@ enum BibleRoute: Hashable {
         lookup.openDictionary()
         phase = .loading
         do {
-            let library = try await Library.loadBundled()
+            let library = try await Library.load(from: texts)
             let runner = makeMigration(library.chinese, preferences)
             migrationRunner = runner
             showMigration(runner.run())
-            englishVersion = preferences.choices.readerEnglish
             savedVerses.load(checkingAgainst: library.chinese)
             search.loadHistory()
-            let contexts = ReadingContexts(bible: library.chinese, store: makeStudyTabsStore(library.chinese),
-                                           didMove: { [weak self] in self?.readerMoved($0) })
-            shownPage = contexts.page
-            phase = .ready(library, contexts)
-            loadEnglish(englishVersion, chinese: library.chinese)
-            if contexts.page != nil { path = [.reader] }
+            let reader = Reader(library: library, texts: texts, preferences: preferences, search: search,
+                                        studyTabs: makeStudyTabsStore(library.chinese),
+                                        didChangePage: { [weak self] in self?.lookup.clear() })
+            phase = .ready(reader)
+            if reader.contexts.page != nil { path = [.reader] }
         } catch {
             phase = .failed
         }
@@ -174,44 +135,8 @@ enum BibleRoute: Hashable {
     func retryMigration() {
         guard let migrationRunner else { return }
         showMigration(migrationRunner.run())
-        if case .ready(let library, _) = phase {
-            savedVerses.load(checkingAgainst: library.chinese)
-            let version = preferences.choices.readerEnglish
-            if version != englishVersion {
-                englishVersion = version
-                loadEnglish(version, chinese: library.chinese)
-            }
-        }
+        if let reader { savedVerses.load(checkingAgainst: reader.library.chinese) }
         search.loadHistory()
-    }
-
-    func chooseEnglish(_ version: EnglishVersion) {
-        guard version != englishVersion, version.bibleVersion != nil, case .ready(let library, _) = phase else { return }
-        guard (try? preferences.update({ $0.chooseEnglish(version) })) != nil else { return }
-        englishVersion = version
-        loadEnglish(version, chinese: library.chinese)
-    }
-
-    private func loadEnglish(_ version: EnglishVersion, chinese: Bible) {
-        englishLoad?.cancel()
-        let reusable = [english, englishFallback].compactMap { $0 }
-        englishLoad = Task { [weak self] in
-            async let chosen = try? Library.loadEnglish(version)
-            async let fallback = Library.loadFallback(for: version, reusing: reusable)
-            let (loaded, filler) = await (chosen, fallback)
-            guard !Task.isCancelled, let self else { return }
-            guard let bible = loaded else {
-                if let shown = english.flatMap({ EnglishVersion($0.version) }) {
-                    englishVersion = shown
-                } else {
-                    await search.prepare { SearchIndex(reading: chinese, english: nil) }
-                }
-                return
-            }
-            english = bible
-            englishFallback = filler
-            await search.prepare { SearchIndex(reading: chinese, english: bible) }
-        }
     }
 
     func resolveMigration(_ step: MigrationStep) {
@@ -231,32 +156,20 @@ enum BibleRoute: Hashable {
     }
 
     func read(_ chapter: ChapterReference, verse: Int) {
-        contexts?.open(chapter, verse: verse)
+        guard reader?.open(.chapter(chapter, verse: verse)) == true else { return }
         path.append(.reader)
     }
 
     func show(_ location: SavedVerseRow.Location) {
-        guard case .ready(let library, let contexts) = phase,
-              let chapter = library.chinese.chapterReference(book: location.book, number: location.chapter) else { return }
-        contexts.open(chapter, verse: location.verse, inReading: true)
+        guard reader?.open(.savedVerse(location)) == true else { return }
         path = [.reader]
         tab = .bible
     }
 
     func show(_ result: SearchResult, query: String) {
-        guard case .ready(let library, let contexts) = phase,
-              let chapter = library.chinese.chapterReference(book: result.reference.chapter.book, number: result.reference.chapter.number)
-        else { return }
-        search.resultOpened()
-        contexts.open(chapter, verse: result.reference.number, inReading: true)
+        guard reader?.open(.searchResult(result.reference, query: query)) == true else { return }
         path = [.reader]
-        searchScope = SearchMatchScope(query: query, verse: result.reference)
         tab = .bible
-    }
-
-    func readerScrolled(by delta: CGFloat, offset: CGFloat) {
-        let visible = offset <= 0 || delta < -4 ? true : delta > 4 ? false : chromeVisible
-        if visible != chromeVisible { chromeVisible = visible }
     }
 
     func updateSettings(_ change: (inout ReaderSettings) -> Void) {
@@ -265,13 +178,5 @@ enum BibleRoute: Hashable {
         guard edited != settings else { return }
         if edited.readingMode != settings.readingMode { contexts?.layoutChanged() }
         try? preferences.update { $0.reader = edited }
-    }
-
-    private func readerMoved(_ move: ReadingContexts.Move) {
-        if move != .pageTurn { searchScope = nil }
-        guard let page = contexts?.page, page != shownPage else { return }
-        shownPage = page
-        chromeVisible = true
-        lookup.clear()
     }
 }

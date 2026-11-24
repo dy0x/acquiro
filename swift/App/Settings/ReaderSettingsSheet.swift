@@ -88,7 +88,7 @@ struct ReaderSettingsSheet: View {
                 .listRowBackground(grouped?.row)
 
                 Section {
-                    Picker("English version", selection: Binding { model.englishVersion } set: { model.chooseEnglish($0) }) {
+                    Picker("English version", selection: Binding { model.reader?.englishVersion ?? .kjv } set: { model.reader?.chooseEnglish($0) }) {
                         ForEach(EnglishVersion.readable, id: \.self) { version in
                             LabeledContent(version.displayName, value: version.shortName).tag(version)
                         }
