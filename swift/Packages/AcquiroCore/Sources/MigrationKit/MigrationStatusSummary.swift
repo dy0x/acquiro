@@ -40,9 +40,14 @@ public struct MigrationStatusSummary: Equatable, Sendable {
     /// a retry or on the owner. It never blocks reading.
     public let needsAttention: Bool
 
-    /// `extended` is the stored extended settings, used to name a reading language or
-    /// English versions this app cannot show yet. Pass nil when it could not be read.
-    public init(report: MigrationReport?, extended: ExtendedSettings?) {
+    /// Set when the stored preferences could not be read at launch and were reset.
+    public let preferencesNote: String?
+
+    /// `preferences` names a reading language or English versions this app cannot show yet.
+    /// `preferencesSetAside` is whether the stored preferences were unreadable and set aside.
+    public init(report: MigrationReport?, preferences: PreferenceChoices, preferencesSetAside: Bool = false) {
+        preferencesNote = preferencesSetAside
+            ? "Your preferences could not be read, so they were reset. A copy of the unreadable data was kept." : nil
         let state = report?.state
         (headline, detail, tone) = Self.overall(state)
         lastRun = report?.lastRunAt
@@ -57,7 +62,7 @@ public struct MigrationStatusSummary: Equatable, Sendable {
             return
         }
         stores = report.steps.map(Self.store)
-        keptForLater = Self.keptForLater(report, extended: report.step(.extendedSettings).status.isDone ? extended : nil)
+        keptForLater = Self.keptForLater(report, preferences: report.step(.extendedSettings).status.isDone ? preferences : nil)
         let credentialsStep = report.step(.credentials).status
         credentials = report.credentials.map { Line(title: Self.accountTitle($0.account), value: Self.credentialText($0.status, step: credentialsStep)) }
         let obsolete = report.obsoletePlaintextCredentialKeys.count
@@ -157,20 +162,19 @@ public struct MigrationStatusSummary: Equatable, Sendable {
         }
     }
 
-    private static func keptForLater(_ report: MigrationReport, extended: ExtendedSettings?) -> [Line] {
+    private static func keptForLater(_ report: MigrationReport, preferences: PreferenceChoices?) -> [Line] {
         var lines: [Line] = []
         for step in [MigrationStep.savedVerses, .studyTabs] {
             let count = report.step(step).reasons[UnresolvedReason.unavailableCoordinate.rawValue] ?? 0
             guard count > 0 else { continue }
             lines.append(Line(title: title(of: step), value: "\(count) not in this app's Chinese Bible"))
         }
-        guard let extended else { return lines }
-        if extended.source["targetLang"] != nil, extended.language != .chineseCUV {
-            lines.append(Line(title: "Reading language", value: languageTitle(extended.language)))
+        guard let preferences else { return lines }
+        if let language = preferences.language, language != .chineseCUV {
+            lines.append(Line(title: "Reading language", value: languageTitle(language)))
         }
-        let hasVersions = extended.source["englishBibleVersions"] != nil || extended.source["englishBibleVersion"] != nil
-        let waiting = extended.englishVersions.filter { $0.bibleVersion == nil }
-        if hasVersions, extended.englishVersions != [.kjv], !waiting.isEmpty {
+        if let versions = preferences.englishVersions, versions != [.kjv],
+           case let waiting = versions.filter({ $0.bibleVersion == nil }), !waiting.isEmpty {
             lines.append(Line(title: "English versions", value: waiting.map(versionTitle).joined(separator: ", ")))
         }
         return lines

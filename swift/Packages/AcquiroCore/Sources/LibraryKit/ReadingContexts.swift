@@ -46,7 +46,7 @@ import SettingsKit
     @ObservationIgnored private var reports = 0
     private var notices = 0
 
-    public init(bible: Bible, store: any CodableStore<StudyTabs>, readingPosition: ReadingPosition? = nil,
+    public init(bible: Bible, store: any CodableStore<StudyTabs>,
                 wait: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
                 didMove: @escaping @MainActor (Move) -> Void = { _ in }) {
         self.bible = bible
@@ -55,13 +55,6 @@ import SettingsKit
         self.didMove = didMove
         do { state = try store.load() ?? StudyTabs() } catch { unreadable = true }
         guard !unreadable else { return }
-        if state.reading == nil, let readingPosition {
-            let active = state.active
-            state.select(nil)
-            state.updateActivePlace(ReaderPlace(bookAbbr: readingPosition.bookAbbr, chapter: readingPosition.chapter))
-            state.select(active)
-            save()
-        }
         if state.activePlace != nil { showActive() }
     }
 
@@ -219,7 +212,7 @@ import SettingsKit
                 Target(verse: $0, fraction: verse == nil ? 0 : place.verseOffset, id: generation)
             }
         } else {
-            let chapter = bible.openingChapter(for: nil)
+            let chapter = bible.chapterReference(book: .gen, number: 1)!
             page = .chapter(chapter)
             held = true
             target = bible.verseReference(book: chapter.book, chapter: chapter.number, number: 1).map { Target(verse: $0, fraction: 0, id: generation) }

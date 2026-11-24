@@ -33,10 +33,10 @@ import CredentialsKit
     }
 
     /// The app's own domain, Application Support/Migration and Application Support/Transcripts.
-    public static func live(bible: Bible?) -> MigrationRunner {
+    public static func live(bible: Bible?, preferences: Preferences) -> MigrationRunner {
         let support = URL.applicationSupportDirectory
         return MigrationRunner(
-            source: UserDefaultsLegacyPreferencesSource(), destinations: .userDefaults(),
+            source: UserDefaultsLegacyPreferencesSource(), destinations: .userDefaults(preferences: preferences),
             state: UserDefaultsMigrationStateStore(key: stateKey),
             archive: FileMigrationArchiveStore(directory: support.appendingPathComponent("Migration", isDirectory: true)),
             credentials: LegacyCredentialReader(),
@@ -44,22 +44,6 @@ import CredentialsKit
     }
 
     public func currentReport() -> MigrationReport? { (try? state.load()) ?? nil }
-
-    /// Whether `run()` could still write the reader settings. While it could, the app must not
-    /// read or save them, or it would show defaults the import is about to replace. Cheap: it
-    /// reads the checkpoint and, before the first import, the legacy domain.
-    public func mayStillImportReaderSettings() -> Bool {
-        let report: MigrationReport?
-        do { report = try state.load() } catch { return false }
-        if let report {
-            guard report.version <= MigrationReport.currentVersion else { return false }
-            let status = report.step(.readerSettings).status
-            return !status.isDone && status != .needsAttention
-        }
-        do { if try archive.load() != nil { return true } } catch { return false }
-        guard let snapshot = try? source.snapshot() else { return false }
-        return !snapshot.isEmpty || TranscriptInventory.hasFiles(in: transcriptsDirectory)
-    }
 
     @discardableResult public func run() -> MigrationReport {
         var report: MigrationReport
@@ -165,7 +149,7 @@ import CredentialsKit
     }
 
     private enum Write {
-        case reader(ReaderSettings), extended(ExtendedSettings), history(SearchHistory)
+        case preferences(PreferenceChoices), history(SearchHistory)
         case references(ReferenceCollection.Kind, ReferenceCollection)
     }
 
@@ -200,8 +184,8 @@ import CredentialsKit
 
     private func stage(_ step: MigrationStep, values: [String: StoredValue]) throws -> Staged {
         switch step {
-        case .readerSettings: try stageReader(values)
-        case .extendedSettings: try stageExtended(values)
+        case .readerSettings: stageReader(values)
+        case .extendedSettings: stageExtended(values)
         case .savedVerses: try stageReferences(.savedVerses, kind: .savedVerses, key: "savedVerses", store: destinations.savedVerses, values: values)
         case .studyTabs: try stageReferences(.studyTabs, kind: .studyTabs, key: "readerBookmarks", store: destinations.studyTabs, values: values)
         case .searchHistory: try stageHistory(values)
@@ -214,45 +198,45 @@ import CredentialsKit
         do { return try store.load() } catch { throw .destinationUnreadable }
     }
 
-    private func stageReader(_ values: [String: StoredValue]) throws -> Staged {
-        let (legacy, diagnostics) = LegacyReaderValues.decode(values)
-        let current: ReaderSettings, initialized: Set<ReaderField>
-        do { (current, initialized) = try destinations.reader.load() } catch { throw MigrationFailureReason.destinationUnreadable }
-        var staged = Staged(step: .readerSettings), target = current
+    private func stageReader(_ values: [String: StoredValue]) -> Staged {
+        let (settings, diagnostics) = LegacyReaderValues.decode(values)
+        let legacy = PreferenceChoices(choosingAll: settings)
+        let current = destinations.preferences.choices
+        var staged = Staged(step: .readerSettings), unchosen = false
         for diagnostic in diagnostics { staged.issue(diagnostic.field, diagnostic.reason, diagnostic.raw) }
-        for field in ReaderField.allCases {
-            let raw = values[field.rawValue]
-            let malformed = diagnostics.contains { $0.field == field.rawValue && $0.reason != .clamped }
-            if initialized.contains(field) {
+        for (key, field) in LegacyReaderValues.fields {
+            let raw = values[key]
+            let malformed = diagnostics.contains { $0.field == key && $0.reason != .clamped }
+            if field.isChosen(in: current) {
                 guard let raw else { continue }
                 if malformed { staged.counts.quarantined += 1 }
                 else if field.matches(current, legacy) { staged.counts.imported += 1 }
-                else { staged.collision(field.rawValue, raw) }
+                else { staged.collision(key, raw) }
             } else {
-                field.copy(from: legacy, to: &target)
+                unchosen = true
                 if raw == nil { staged.counts.defaulted += 1 }
                 else if malformed { staged.counts.quarantined += 1 }
                 else { staged.counts.imported += 1 }
             }
         }
-        if initialized.count < ReaderField.allCases.count { staged.write = .reader(target) }
+        if unchosen { staged.write = .preferences(legacy) }
         return staged
     }
 
-    private func stageExtended(_ values: [String: StoredValue]) throws -> Staged {
-        let legacy = ExtendedSettings(values: values)
-        let existing = try load(destinations.extendedSettings)
-        let swift = existing?.source ?? [:]
+    private func stageExtended(_ values: [String: StoredValue]) -> Staged {
+        let (legacy, diagnostics) = LegacyExtendedValues.decode(values)
+        let current = destinations.preferences.choices
         var staged = Staged(step: .extendedSettings)
-        for diagnostic in legacy.diagnostics { staged.issue(diagnostic.field, diagnostic.reason, diagnostic.raw) }
-        let problems = Set(legacy.diagnostics.map(\.field))
-        for (key, raw) in legacy.source.sorted(by: { $0.key < $1.key }) {
-            if let value = swift[key], value != raw { staged.collision(key, raw) }
+        for diagnostic in diagnostics { staged.issue(diagnostic.field, diagnostic.reason, diagnostic.raw) }
+        let problems = Set(diagnostics.map(\.field))
+        for (key, field) in LegacyExtendedValues.fields.sorted(by: { $0.key < $1.key }) {
+            guard let raw = values[key] else { continue }
+            if field.isChosen(in: current), !field.matches(current, legacy) { staged.collision(key, raw) }
             else if problems.contains(key) { staged.counts.quarantined += 1 }
             else { staged.counts.imported += 1 }
         }
-        let merged = ExtendedSettings(values: legacy.source.merging(swift) { _, swift in swift })
-        if merged != existing { staged.write = .extended(merged) }
+        var merged = current
+        if !merged.fillNeverChosen(from: legacy).isEmpty { staged.write = .preferences(legacy) }
         return staged
     }
 
@@ -389,12 +373,9 @@ import CredentialsKit
         }
         let matches: Bool
         switch write {
-        case .reader(let settings):
-            try attempt { try destinations.reader.save(settings) }
-            matches = (try? destinations.reader.load())?.settings == settings
-        case .extended(let settings):
-            try attempt { try destinations.extendedSettings.save(settings) }
-            matches = (try? destinations.extendedSettings.load()) == settings
+        case .preferences(let imported):
+            try attempt { try destinations.preferences.fillNeverChosen(from: imported) }
+            matches = true
         case .history(let history):
             try attempt { try destinations.searchHistory.save(history) }
             matches = (try? destinations.searchHistory.load()) == history

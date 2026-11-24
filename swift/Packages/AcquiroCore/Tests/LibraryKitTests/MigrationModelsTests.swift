@@ -22,10 +22,6 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(tabs.records.map(\.id) == ["John:3:16", "Gen:1:1"])
     guard case .array(let history) = values["searchHistory"] else { Issue.record("missing history"); return }
     #expect(SearchHistory(history.compactMap(\.string)).entries == ["光", "grace"])
-    let reader = LegacyReaderValues.decode(values)
-    #expect(reader.settings.theme == .sepia && reader.settings.font == .serif)
-    #expect(reader.settings.textSize.points == 24 && reader.settings.showPinyin)
-    #expect(reader.diagnostics.isEmpty)
 }
 @Test func mixedRecordsAndFirstText() throws {
     let json = #"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"中文 👨‍👩‍👧 é"},{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"replacement"},null,{"bookAbbr":"Foreign","chapter":2,"verse":3,"text":""},{"bookAbbr":"John","chapter":3.5,"verse":16,"text":"x"},{"bookAbbr":"Gen","chapter":0,"verse":1,"text":""}]"#
@@ -64,23 +60,6 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     #expect(SearchHistory(["old", "new"]).adding(" NEW ").entries == ["NEW", "old"])
     #expect(SearchHistory(["c", "Jacob’s", "a"]).removing(" jacob's ").entries == ["c", "a"])
 }
-@Test func enumBoundariesAndFallbacks() {
-    let themes: [ReadingTheme] = [.system, .light, .sepia, .dark, .black]
-    for i in -1...5 {
-        let reader = LegacyReaderValues.decode(["themeMode": .number(Double(i))])
-        #expect(reader.settings.theme == (themes.indices.contains(i) ? themes[i] : .system))
-        let settings = ExtendedSettings(values: ["targetLang": .number(Double(i)), "englishBibleVersion": .number(Double(i))])
-        #expect(settings.language == (TargetLanguage.allCases.indices.contains(i) ? TargetLanguage.allCases[i] : .chineseCUV))
-        #expect(settings.englishVersions == [i == 1 ? .asv : i == 2 ? .douayRheims : i == 4 ? .bsb : .kjv])
-    }
-    let settings = ExtendedSettings(values: ["englishBibleVersions": .array([.string("unknown")]), "englishBibleVersion": .number(4), "englishBibleVersionOrder": .array([.string("bsb"), .string("bsb")]), "aiProvider": .string("future"), "transcriptFontSize": .number(90), "openAiModel": .string("  model  "), "premiumEnabled": .bool(true)])
-    #expect(settings.englishVersions == [.kjv])
-    #expect(settings.englishVersionOrder == [.bsb, .kjv, .asv, .douayRheims])
-    #expect(settings.aiProvider == .apple && settings.diagnostics.count == 2)
-    #expect(settings.transcriptFontSize == 90 && settings.openAiModel == "  model  " && settings.premiumEnabled)
-    #expect(LegacyReaderValues.decode(["themeMode": .bool(true)]).diagnostics.count == 1)
-    #expect(LegacyReaderValues.decode(["fontSize": .number(100)]).settings.textSize.points == 32)
-}
 @Test @MainActor func persistenceAndIsolation() throws {
     let name = "acquiro13.\(UUID())", otherName = "acquiro13.\(UUID())"
     let defaults = try #require(UserDefaults(suiteName: name)), other = try #require(UserDefaults(suiteName: otherName))
@@ -93,36 +72,15 @@ private func fixture(_ suffix: String) throws -> [String: StoredValue] {
     let memory = InMemorySearchHistoryStore()
     try memory.save(SearchHistory(["光", "Grace"]))
     #expect(try memory.load()?.entries == ["光", "Grace"])
-    let extended = UserDefaultsExtendedSettingsStore(key: "settings.extended.v1", defaults: defaults)
-    let settings = ExtendedSettings(values: ["targetLang": .number(2), "aiProvider": .string("unknown")])
-    try extended.save(settings)
-    #expect(try extended.load() == settings)
     defaults.set(Data("bad".utf8), forKey: "library.savedVerses.v1")
     #expect(throws: (any Error).self) { try store.load() }
     #expect(defaults.data(forKey: "library.savedVerses.v1") == Data("bad".utf8))
 }
 
-@Test func wrongPrimitiveTypesAndEnumEdges() throws {
+@Test func wrongPrimitiveTypesAndRecordEdges() throws {
     let bool = try StoredValue(NSNumber(value: true))
     let number = try StoredValue(NSNumber(value: 1))
     #expect(bool == .bool(true) && number == .signedInteger(1))
-    for i in [-1.0, 0, 1, 2, 1.5] {
-        let decoded = LegacyReaderValues.decode(["fontStyle": .number(i), "readingMode": .number(i)])
-        #expect(decoded.settings.font == (i == 1 ? .serif : .sans))
-        #expect(decoded.settings.readingMode == (i == 1 ? .paragraph : .verse))
-        #expect(decoded.diagnostics.count == (i == 0 || i == 1 ? 0 : 2))
-    }
-    for mode in ["off", "red", "blue", "unknown"] {
-        let settings = ExtendedSettings(values: ["wordsOfJesusMode": .string(mode)])
-        #expect(settings.wordsOfJesus.rawValue == (mode == "unknown" ? "off" : mode))
-        #expect(settings.diagnostics.count == (mode == "unknown" ? 1 : 0))
-    }
-    for provider in ["apple", "openAi", "deepSeek", "unknown"] {
-        #expect(ExtendedSettings(values: ["aiProvider": .string(provider)]).aiProvider.rawValue == (provider == "unknown" ? "apple" : provider))
-    }
-    let settings = ExtendedSettings(values: ["transcriptTranslationMode": .string("fluent"), "premiumEnabled": .number(1), "openAiApiKey": .string("synthetic-obsolete")])
-    #expect(settings.transcriptTranslationMode == .fluent && !settings.premiumEnabled)
-    #expect(settings.source["openAiApiKey"] == nil)
     let saved = ReferenceCollection(json: #"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":""},{"bookAbbr":"Gen","chapter":true,"verse":2,"text":"x"}]"#, kind: .savedVerses)
     #expect(saved.records[0].originalText == "" && saved.records[1].reason == .wrongType)
     let persisted = try JSONDecoder().decode(ReferenceCollection.self, from: JSONEncoder().encode(saved))

@@ -132,7 +132,7 @@ let requestTruth: RequestTruth = {
     for value in UInt16.min...UInt16.max {
         guard let scalar = Unicode.Scalar(value) else { continue }
         let padded = String(Character(scalar)) + "m" + String(Character(scalar))
-        let fromSettings = AISettingsEditor.trimmedModelName(padded)
+        let fromSettings = AISettings.trimmedModelName(padded)
         let fromDart = String(units: Dart.trim(Units(padded)))
         #expect(Array(fromSettings.utf16) == Array(fromDart.utf16), "U+\(String(value, radix: 16))")
     }

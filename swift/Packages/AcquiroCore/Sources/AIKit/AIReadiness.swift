@@ -37,7 +37,7 @@ public enum AIReadiness: Sendable, Equatable {
         case .notSaved: self = .needsKey(provider)
         case .unreadable: self = .keyUnreadable
         case .saved:
-            self = AISettingsEditor.trimmedModelName(settings.model(for: provider)).isEmpty
+            self = AISettings.trimmedModelName(settings.model(for: provider)).isEmpty
                 ? .needsModel(provider)
                 : .ready(AIConfiguration(settings))
         }
