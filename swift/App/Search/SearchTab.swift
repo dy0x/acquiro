@@ -73,8 +73,12 @@ private struct SearchResultsList: View {
             }
             if count > 0 || results.goTo == nil {
                 VStack(spacing: 2) {
-                    Text(results.isCapped ? "First \(count) results" : "\(count) result\(count == 1 ? "" : "s")")
-                    if results.isCapped { Text("Add more words to narrow the search.") }
+                    if results.isCapped {
+                        Text("First \(count) results")
+                        Text("Try a longer search to narrow the results.")
+                    } else {
+                        Text("^[\(count) result](inflect: true)")
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(colors.muted)
