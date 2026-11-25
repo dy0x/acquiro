@@ -53,13 +53,19 @@ func aPlaceTheBibleLacksGivesNoGoTo(query: String) {
 func textThatIsNotAReferenceSearchesExactlyAsBefore(query: String) {
     let results = Search.run(query, in: bundledIndex)
     #expect(results.goTo == nil)
-    #expect(results.isEmpty == results.results.isEmpty)
+}
+
+@Test(arguments: BookID.allCases)
+func everyBookIsReachedByItsChineseAndEnglishNames(book: BookID) {
+    let metadata = book.metadata
+    for name in [metadata.chineseShortName, metadata.chineseName, metadata.englishName, book.rawValue] {
+        #expect(Search.run("\(name) 1", in: bundledIndex).goTo == .chapter(bundledIndex.readingBible.chapterReference(book: book, number: 1)!),
+                "\(name)")
+    }
 }
 
 @Test func aChapterOnlyReferenceTargetsTheTopOfTheChapter() {
     let john3 = bundledIndex.readingBible.chapterReference(book: .john, number: 3)!
     let target = Search.run("约3", in: bundledIndex).goTo
     #expect(target == .chapter(john3))
-    #expect(target?.verse == nil)
-    #expect(Search.run("约3:16", in: bundledIndex).goTo?.verse == 16)
 }

@@ -144,20 +144,12 @@ enum BibleRoute: Hashable {
         path.append(.reader)
     }
 
-    func show(_ location: SavedVerseRow.Location) {
-        guard reader?.open(.savedVerse(location)) == true else { return }
-        path = [.reader]
-        tab = .bible
-    }
+    func show(_ location: SavedVerseRow.Location) { showInReading(.savedVerse(location)) }
+    func show(_ result: SearchResult, query: String) { showInReading(.searchResult(result.reference, query: query)) }
+    func show(_ target: PassageTarget) { showInReading(.passage(target)) }
 
-    func show(_ result: SearchResult, query: String) {
-        guard reader?.open(.searchResult(result.reference, query: query)) == true else { return }
-        path = [.reader]
-        tab = .bible
-    }
-
-    func show(_ target: PassageTarget) {
-        guard reader?.open(.passage(target)) == true else { return }
+    private func showInReading(_ destination: Reader.Destination) {
+        guard reader?.open(destination) == true else { return }
         path = [.reader]
         tab = .bible
     }

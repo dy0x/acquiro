@@ -106,7 +106,7 @@ private struct GoToRow: View {
                 Text(target.title)
                     .font(typeface.font(size: size).weight(.semibold))
                     .foregroundStyle(colors.text)
-                Text(target.verse == nil ? "Go to chapter" : "Go to verse")
+                Text(Self.action(target))
                     .font(.subheadline)
                     .foregroundStyle(colors.muted)
             }
@@ -117,6 +117,13 @@ private struct GoToRow: View {
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    private static func action(_ target: PassageTarget) -> String {
+        switch target {
+        case .chapter: "Go to chapter"
+        case .verse: "Go to verse"
+        }
     }
 }
 

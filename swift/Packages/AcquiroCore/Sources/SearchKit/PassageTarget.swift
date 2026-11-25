@@ -28,10 +28,11 @@ public enum PassageTarget: Sendable, Hashable {
     /// abbreviation, Chinese or English, then a chapter and optionally `:` or `：` and a verse.
     /// Case and spaces do not matter. Ranges, and places `bible` lacks, give nil.
     static func recognise(_ query: String, in bible: Bible) -> PassageTarget? {
-        let folded = query.precomposedStringWithCompatibilityMapping.lowercased()
-        guard let match = folded.wholeMatch(of: pattern) else { return nil }
-        let name = match.output.1.filter { !$0.isWhitespace && $0 != "." }
-        guard let book = bookNames[String(name)], let chapterNumber = Int(match.output.2) else { return nil }
+        // Compatibility mapping turns `：` and full-width digits into ASCII.
+        let pattern = /\s*(.+?)\s*([0-9]+)(?:\s*:\s*([0-9]+))?\s*/
+        guard let match = query.precomposedStringWithCompatibilityMapping.wholeMatch(of: pattern),
+              let book = bookNames[fold(match.output.1)],
+              let chapterNumber = Int(match.output.2) else { return nil }
         guard let verseText = match.output.3 else {
             return bible.chapterReference(book: book, number: chapterNumber).map(Self.chapter)
         }
@@ -40,11 +41,12 @@ public enum PassageTarget: Sendable, Hashable {
             .map(Self.verse)
     }
 
-    // Compatibility mapping has already turned `：` and full-width digits into ASCII.
-    nonisolated(unsafe) private static let pattern = /\s*(.+?)\s*([0-9]+)(?:\s*:\s*([0-9]+))?\s*/
+    /// A book name as it is looked up: lowercased, without spaces or full stops.
+    private static func fold(_ name: some StringProtocol) -> String {
+        String(name.precomposedStringWithCompatibilityMapping.lowercased().filter { !$0.isWhitespace && $0 != "." })
+    }
 
-    /// Every name a book is recognised by, folded as a query is: lowercased, without spaces or
-    /// full stops.
+    /// Every name a book is recognised by, folded.
     private static let bookNames: [String: BookID] = {
         var names: [String: BookID] = [:]
         for book in BookID.allCases {
@@ -52,7 +54,7 @@ public enum PassageTarget: Sendable, Hashable {
             let all = [metadata.chineseShortName, metadata.chineseName, metadata.englishName, book.rawValue]
                 + (englishAbbreviations[book] ?? [])
             for name in all {
-                let key = name.lowercased().filter { !$0.isWhitespace && $0 != "." }
+                let key = fold(name)
                 assert(names[key] == nil || names[key] == book, "\(name) names two books")
                 names[key] = book
             }
