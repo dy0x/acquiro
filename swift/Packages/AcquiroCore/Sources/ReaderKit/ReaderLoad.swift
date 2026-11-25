@@ -2,9 +2,9 @@ import Observation
 
 /// Loading the Bible into a `Reader`, and trying again after a failure.
 ///
-/// A failed load leaves every store as it was: the reader, and with it the reading contexts
-/// that read the stored places, is only made once the Bible has loaded. Trying again runs the
-/// whole load again, so a later success opens at the places that were stored.
+/// `makeReader` runs only once the Bible has loaded, so a failed load makes no reader and its
+/// reading contexts never read or write the stored places. Trying again runs the whole load
+/// again, and a later success opens at the places that were stored.
 @Observable @MainActor public final class ReaderLoad {
     public enum Phase {
         case loading

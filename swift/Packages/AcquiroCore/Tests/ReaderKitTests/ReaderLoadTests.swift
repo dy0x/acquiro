@@ -24,11 +24,9 @@ private final class FlakyTexts: BibleTexts, @unchecked Sendable {
 
     func url(named name: String) -> URL? {
         lock.withLock {
-            if name == "CUVS" { loads += 1 }
-            guard failures == 0 else {
-                if name == "CUVS" { failures -= 1 }
-                return nil
-            }
+            guard name == "CUVS" else { return texts.url(named: name) }
+            loads += 1
+            guard failures == 0 else { failures -= 1; return nil }
             return texts.url(named: name)
         }
     }
@@ -81,6 +79,7 @@ private final class FlakyTexts: BibleTexts, @unchecked Sendable {
         }
         #expect(await harness.tryLoading() == nil, "a loaded Bible is not loaded again")
         #expect(reader.contexts.currentPlace == ReaderPlace(bookAbbr: "JHN", chapter: 3, verse: 16))
+        #expect(try harness.studyTabs.load() == stored)
         #expect(flaky.loads == 2)
     }
 

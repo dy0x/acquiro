@@ -18,8 +18,8 @@ enum BibleRoute: Hashable {
 }
 
 @Observable @MainActor final class AppModel {
-    private let load: ReaderLoad
-    var phase: ReaderLoad.Phase { load.phase }
+    private let readerLoad: ReaderLoad
+    var phase: ReaderLoad.Phase { readerLoad.phase }
     let preferences: Preferences
     var settings: ReaderSettings { preferences.choices.reader }
     var tab = AppTab.bible {
@@ -32,7 +32,7 @@ enum BibleRoute: Hashable {
             lookup.dismissIfPresented()
         }
     }
-    var reader: Reader? { load.reader }
+    var reader: Reader? { readerLoad.reader }
     var contexts: ReadingContexts? { reader?.contexts }
     var readerFaded = false
     var morePath: [MoreRoute] = []
@@ -78,14 +78,12 @@ enum BibleRoute: Hashable {
         lookup = LookupModel(ai: ai, answers: AIAnswerLoader(service: service), images: ImageLookupLoader(lookup: images))
         makeMigration = migration
         self.texts = texts
-        load = ReaderLoad(texts: texts)
+        readerLoad = ReaderLoad(texts: texts)
     }
 
-    /// Loads the Bible, or after a failure tries again. Stored places and data are only read
-    /// once the Bible has loaded, so a failed attempt changes nothing.
     func loadIfNeeded() async {
         lookup.openDictionary()
-        let opened = await load.loadIfNeeded(openReader)
+        let opened = await readerLoad.loadIfNeeded(openReader)
         if opened?.contexts.page != nil { path = [.reader] }
     }
 
