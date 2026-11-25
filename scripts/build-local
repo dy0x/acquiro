@@ -1,15 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../swift"
-DEVICE="${DEVICE:-00008150-000C09C92693401C}"
 DERIVED="${DERIVED:-build/DerivedData}"
 
 case "${1:-}" in
- --help|-h) echo "Usage: scripts/build-local [--build-only]; override DEVICE and DERIVED as needed"; exit 0 ;;
+ --help|-h) echo "Usage: scripts/build-local [--build-only]; DEVICE defaults to the one paired iPhone; override DEVICE and DERIVED as needed"; exit 0 ;;
  --build-only) BUILD_ONLY=1 ;;
  "") BUILD_ONLY=0 ;;
  *) echo "Unknown argument: $1" >&2; exit 2 ;;
 esac
+if [[ -z "${DEVICE:-}" ]]; then
+  LIST="$(mktemp)"
+  xcrun devicectl list devices --quiet --json-output "$LIST" >/dev/null
+  DEVICE="$(python3 - "$LIST" <<'PY'
+import json, sys
+devices = json.load(open(sys.argv[1]))['result']['devices']
+phones = [d['hardwareProperties']['udid'] for d in devices
+          if d['hardwareProperties'].get('reality') == 'physical'
+          and d['hardwareProperties'].get('deviceType') == 'iPhone'
+          and d['connectionProperties'].get('pairingState') == 'paired']
+if len(phones) != 1:
+    sys.exit(f'Found {len(phones)} paired iPhones; set DEVICE to the one to use')
+print(phones[0])
+PY
+)"
+  rm -f "$LIST"
+fi
 python3 ../scripts/build-storage.py local --output "$DERIVED"
 python3 scripts/build-dictionary.py
 xcodegen generate --quiet

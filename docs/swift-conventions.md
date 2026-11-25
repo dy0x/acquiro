@@ -2,7 +2,7 @@
 
 Develop on feature branches from `master`, with PRs targeting `master`.
 
-These apply to everything under `swift/`. The Flutter app's conventions in [agent-conventions.md](agent-conventions.md) do not.
+These apply to everything under `swift/`.
 
 ## Layout
 
@@ -24,7 +24,7 @@ These apply to everything under `swift/`. The Flutter app's conventions in [agen
 
 - `swift/verify` runs the package tests on the Mac and compiles the app for iOS unsigned. `swift/verify --fast` runs only the tests. Run it before every PR.
 - Tests are for consequential failures: Bible text integrity and references, dictionary results, persistence, migration. Compare with the Flutter app's output where possible. Do not add tests that restate the implementation.
-- `scripts/build-local` (`swift/build-device` compatibility wrapper) builds a signed Release build and installs it on the owner's iPhone as `com.dyox.acquiro.dev`, replacing the Flutter "Acquiro Dev" build there. It never touches the TestFlight app. Use it only at a gate or when told to.
+- `scripts/build-local` builds a signed Release build and installs it on the owner's iPhone as `com.dyox.acquiro.dev`, replacing the Flutter "Acquiro Dev" build there. It never touches the TestFlight app. Use it only at a gate or when told to.
 - Never boot simulators. Anything that depends on how the app looks or feels on the phone stays a device check, listed at the gate.
 
 ## Identity

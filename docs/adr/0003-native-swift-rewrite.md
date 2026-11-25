@@ -19,7 +19,7 @@ Liquid Glass, sheets, menus, alerts and navigation use stock SwiftUI components,
 
 ## Consequences
 
-Two codebases live in the repository until cutover. Flutter feature work stops except for bugs that affect reference behaviour. Every Swift feature has a Flutter behaviour to check against, which is the main protection against drift. The Flutter-specific guidance in `docs/agent-conventions.md` and the Liquid Glass plan applies only to the Flutter app.
+Two codebases live in the repository until cutover. Flutter feature work stops except for bugs that affect reference behaviour. Every Swift feature has a Flutter behaviour to check against, which is the main protection against drift. The Flutter-specific guidance in `docs/agent-conventions.md` and the Liquid Glass plan (both now on `archive/flutter-build`) applies only to the Flutter app.
 
 ## Development branch transition (2026-11-21)
 

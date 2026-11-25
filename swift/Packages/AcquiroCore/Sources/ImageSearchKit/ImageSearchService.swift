@@ -146,7 +146,7 @@ public actor ImageSearchService {
 /// credentials, and redirects are never followed. Requests name the app in `User-Agent`, as
 /// Wikimedia asks of API clients.
 public struct URLSessionImageTransport: ImageSearchTransport {
-    public static let userAgent = "Acquiro/1.0 (https://github.com/dy0x/Acquiro)"
+    public static let userAgent = "Acquiro/1.0 (https://github.com/dy0x/acquiro)"
     private let session: URLSession
 
     public init(session: URLSession = URLSessionImageTransport.makeSession()) {
