@@ -17,5 +17,5 @@ Acquiro's code is licensed under the GNU GPL, version 3 or later, with a short `
 ## Consequences
 
 - The permission must be in place before the first outside contribution. Adding it later would need every contributor's agreement.
-- The licence covers Acquiro's code only. Bundled data keeps its own terms, listed in [docs/licenses](../licenses/README.md).
+- The licence covers Acquiro's code only. Bundled data keeps its own terms, listed in [docs/data-sources](../data-sources/README.md).
 - The permission sits in a separate file, so GitHub still recognises `LICENSE` as GPL-3.0.

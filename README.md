@@ -35,7 +35,7 @@ To build and install the development app on your iPhone, run `scripts/build-loca
 
 Acquiro is free software under the [GNU General Public License, version 3 or later](LICENSE). [COPYING.iOS](COPYING.iOS) permits distribution through the App Store. See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
 
-The Bible texts, dictionaries and fonts come from other projects and keep their own licences. See [data sources and licences](docs/licenses/README.md).
+The Bible texts, dictionaries and fonts come from other projects and keep their own licences. See [data sources and licences](docs/data-sources/README.md).
 
 ## AI disclosure
 

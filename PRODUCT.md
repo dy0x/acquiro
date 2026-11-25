@@ -31,7 +31,7 @@ Readers browse scripture by verse or paragraph, consult English translations, an
 
 ## Evidence on hand
 
-The application and bundled data are in `swift/` and `assets/`. See `README.md` for setup and [docs/licenses](docs/licenses/README.md) for data sources.
+The application and bundled data are in `swift/` and `assets/`. See `README.md` for setup and [docs/data-sources](docs/data-sources/README.md) for data sources.
 
 ## Product principles
 

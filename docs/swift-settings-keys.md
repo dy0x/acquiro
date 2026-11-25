@@ -33,7 +33,7 @@ version shown is the first listed one this app ships (KJV or BSB); listed versio
 ship yet (ASV, Douay-Rheims) stay after the chosen one. Flutter offers only sans and serif,
 mapped to NotoSansSC and NotoSerifSC; System is the Swift default. The app bundles the Noto
 files and loads them by PostScript name (`ReaderFont.postScriptName(bold:)`); see
-[licenses/noto-fonts.md](licenses/noto-fonts.md).
+[licenses/noto-fonts.md](data-sources/noto-fonts.md).
 
 A field that does not decode, such as an accent from a newer build, reads as never chosen and
 is dropped at the next save. A record that does not decode at all is moved to
