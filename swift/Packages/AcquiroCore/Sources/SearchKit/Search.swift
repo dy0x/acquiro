@@ -29,17 +29,18 @@ public struct SearchResults: Sendable, Equatable {
     public let query: String
     /// Reading-Bible matches in canonical order, then English-only matches in canonical order.
     public let results: [SearchResult]
-    /// How many verses matched in each Bible before merging. Each stops at
-    /// `SearchIndex.matchLimit`, so a count at the limit means there may be more.
+    /// How many verses matched in each Bible before merging, each at most `SearchIndex.matchLimit`.
     public let readingMatchCount: Int
     public let englishMatchCount: Int
     /// The passage the query names, shown above the text matches as Go to.
     public let goTo: PassageTarget?
+    /// Either Bible had more matches than the limit, so `results` is not every match.
+    public let isCapped: Bool
 
     /// No text matches and no Go to.
     public var isEmpty: Bool { results.isEmpty && goTo == nil }
     public static func empty(query: String) -> Self {
-        Self(query: query, results: [], readingMatchCount: 0, englishMatchCount: 0, goTo: nil)
+        Self(query: query, results: [], readingMatchCount: 0, englishMatchCount: 0, goTo: nil, isCapped: false)
     }
 }
 
@@ -49,8 +50,10 @@ public enum Search {
         let needle = FoldedText(query).units
         guard !needle.isEmpty else { return .empty(query: query) }
         let limit = SearchIndex.matchLimit
-        let readingHits = index.reading.matches(needle, limit: limit)
-        let englishHits = index.english?.matches(needle, limit: limit) ?? []
+        let readingFound = index.reading.matches(needle, limit: limit + 1)
+        let englishFound = index.english?.matches(needle, limit: limit + 1) ?? []
+        let readingHits = readingFound.prefix(limit)
+        let englishHits = englishFound.prefix(limit)
 
         var order: [VerseReference] = []
         var merged: [VerseReference: (reading: SearchHit?, english: SearchHit?)] = [:]
@@ -73,7 +76,8 @@ public enum Search {
             results: order.map { SearchResult(reference: $0, reading: merged[$0]?.reading, english: merged[$0]?.english) },
             readingMatchCount: readingHits.count,
             englishMatchCount: englishHits.count,
-            goTo: PassageTarget.recognise(query, in: index.readingBible))
+            goTo: PassageTarget.recognise(query, in: index.readingBible),
+            isCapped: readingFound.count > limit || englishFound.count > limit)
     }
 
     /// Where `query` occurs in `text`, as UTF-16 ranges of `text`, for text that is not in an

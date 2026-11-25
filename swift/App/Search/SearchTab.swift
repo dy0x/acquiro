@@ -72,13 +72,18 @@ private struct SearchResultsList: View {
                     .accessibilityHint("Opens the verse in the Bible tab")
             }
             if count > 0 || results.goTo == nil {
-                Text("\(count) result\(count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(colors.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                VStack(spacing: 2) {
+                    Text(results.isCapped ? "First \(count) results" : "\(count) result\(count == 1 ? "" : "s")")
+                    if results.isCapped { Text("Add more words to narrow the search.") }
+                }
+                .font(.caption)
+                .foregroundStyle(colors.muted)
+                .multilineTextAlignment(.center)
+                .accessibilityElement(children: .combine)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)
