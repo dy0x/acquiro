@@ -17,6 +17,9 @@ import SettingsKit
         case savedVerse(SavedVerseRow.Location)
         /// A search result, in Reading, with the match highlighted until the reader moves on.
         case searchResult(VerseReference, query: String)
+        /// The Go to result of a search for a passage reference, in Reading, at the verse or
+        /// the top of the chapter.
+        case passage(PassageTarget)
     }
 
     public let library: Library
@@ -86,6 +89,9 @@ import SettingsKit
             search.resultOpened()
             contexts.open(chapter, verse: verse.number, inReading: true)
             searchScope = SearchMatchScope(query: query, verse: verse)
+        case .passage(let target):
+            search.resultOpened()
+            contexts.open(target.chapter, verse: target.verse, inReading: true)
         }
         return true
     }

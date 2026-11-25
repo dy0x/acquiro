@@ -156,6 +156,12 @@ enum BibleRoute: Hashable {
         tab = .bible
     }
 
+    func show(_ target: PassageTarget) {
+        guard reader?.open(.passage(target)) == true else { return }
+        path = [.reader]
+        tab = .bible
+    }
+
     func updateSettings(_ change: (inout ReaderSettings) -> Void) {
         var edited = settings
         change(&edited)
