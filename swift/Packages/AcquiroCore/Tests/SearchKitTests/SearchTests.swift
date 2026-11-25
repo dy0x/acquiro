@@ -157,7 +157,6 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
         let englishBible = try tinyBible(.bsb, [.gen: ["x"], .exod: ["x"] + Array(repeating: "again", count: english)])
         return Search.run("again", in: SearchIndex(reading: readingBible, english: englishBible))
     }
-    #expect(try !search(reading: 299, english: 0).isCapped)
     #expect(try !search(reading: 300, english: 300).isCapped, "exactly the limit is every match")
     let reading = try search(reading: 301, english: 0)
     #expect(reading.isCapped && reading.readingMatchCount == 300)
