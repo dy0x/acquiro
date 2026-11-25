@@ -85,6 +85,28 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
         #expect(reader.layout(for: john3, preferred: .verse) == .verse)
     }
 
+    @Test func goToOpensReadingAtTheVerseOrChapterTopAndRecordsTheQuery() async throws {
+        let harness = Harness()
+        let reader = harness.reader!
+        await harness.search.prepare { SearchIndex(reading: library.chinese) }
+        harness.search.search("Jn 3:16")
+        await eventually { harness.search.results?.query == "Jn 3:16" }
+        let target = try #require(harness.search.results?.goTo)
+        harness.search.clearHistory()
+
+        #expect(reader.open(.passage(target)))
+        #expect(harness.search.history == ["Jn 3:16"])
+        #expect(reader.contexts.page == .chapter(target.chapter))
+        #expect(reader.contexts.currentPlace?.verse == 16)
+        #expect(reader.searchScope == nil)
+
+        let genesis2 = try harness.chapter(.gen, 2).reference
+        reader.open(.passage(.chapter(genesis2)))
+        #expect(reader.contexts.page == .chapter(genesis2))
+        #expect(reader.contexts.currentPlace?.verse == 1)
+        #expect(reader.contexts.currentPlace?.verseOffset == 0)
+    }
+
     @Test func aSavedVerseTheBibleLacksDoesNotOpen() {
         let reader = Harness().reader!
         #expect(!reader.open(.savedVerse(SavedVerseRow.Location(book: .john, chapter: 99, verse: 1))))

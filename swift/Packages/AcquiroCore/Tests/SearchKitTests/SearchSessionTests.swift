@@ -223,3 +223,20 @@ private func until(sourceLocation: SourceLocation = #_sourceLocation, _ conditio
     await until { await MainActor.run { session.results != nil } }
     #expect(session.results?.results.contains { $0.english?.version == .kjv } == true)
 }
+
+@MainActor @Test func aReferenceWithNoTextMatchesShowsResultsAndIsRecordedWhenOpened() async {
+    let (session, _) = await readySession()
+    session.edit("Jn 3:16")
+    session.submit()
+    await session.work?.value
+    guard case .results(let results) = session.phase else {
+        Issue.record("Expected results, got \(session.phase)")
+        return
+    }
+    #expect(results.results.isEmpty)
+    #expect(results.goTo?.title == "约翰福音 3:16")
+
+    session.clearHistory()
+    session.resultOpened()
+    #expect(session.history == ["Jn 3:16"])
+}

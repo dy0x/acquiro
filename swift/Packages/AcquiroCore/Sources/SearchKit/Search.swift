@@ -33,10 +33,13 @@ public struct SearchResults: Sendable, Equatable {
     /// `SearchIndex.matchLimit`, so a count at the limit means there may be more.
     public let readingMatchCount: Int
     public let englishMatchCount: Int
+    /// The passage the query names, shown above the text matches as Go to.
+    public let goTo: PassageTarget?
 
-    public var isEmpty: Bool { results.isEmpty }
+    /// No text matches and no Go to.
+    public var isEmpty: Bool { results.isEmpty && goTo == nil }
     public static func empty(query: String) -> Self {
-        Self(query: query, results: [], readingMatchCount: 0, englishMatchCount: 0)
+        Self(query: query, results: [], readingMatchCount: 0, englishMatchCount: 0, goTo: nil)
     }
 }
 
@@ -69,7 +72,8 @@ public enum Search {
             query: query,
             results: order.map { SearchResult(reference: $0, reading: merged[$0]?.reading, english: merged[$0]?.english) },
             readingMatchCount: readingHits.count,
-            englishMatchCount: englishHits.count)
+            englishMatchCount: englishHits.count,
+            goTo: PassageTarget.recognise(query, in: index.readingBible))
     }
 
     /// Where `query` occurs in `text`, as UTF-16 ranges of `text`, for text that is not in an
