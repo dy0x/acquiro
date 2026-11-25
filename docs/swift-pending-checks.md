@@ -155,7 +155,7 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 - [ ] One request per word and tool: with Apple on-device there is no error to provoke, so this only matters with a cloud key. Skip it unless you add a key.
 - [ ] Cancelling while it generates: close the sheet or step to the next word mid-answer; the old answer never shows under the new word.
 - [ ] Download a Mandarin voice in Settings, return to the app without relaunching: More → Audio lists it and the sheet's button plays it.
-- [ ] The tone glitch on 圣 reported in `TODO.md` (2026-11-11): listen with two or three voices and note which one, if any.
+- [ ] The tone glitch on 圣 reported in `TODO.md` (on `archive/flutter-build`) (2026-11-11): listen with two or three voices and note which one, if any.
 - [ ] More: Saved Verses list (open, swipe to remove, Undo), Reader settings, Data from the old app, Acknowledgements and the font licence, Privacy Policy.
 
 ### Waived or not possible for now

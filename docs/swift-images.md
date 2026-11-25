@@ -21,7 +21,7 @@ Current limitation: provider fallback responds to search failure or no search re
 
 ## What leaves the phone
 
-For the Privacy Policy rewrite. Planning sends nothing: the model runs on the phone. The search sends the planned or dictionary English query (one to three words, or the cleaned first meaning) to `www.bing.com`, then, if needed, `en.wikipedia.org` and `commons.wikimedia.org`, with the phone's IP address and `User-Agent: Acquiro/1.0 (https://github.com/dy0x/Acquiro)`. Loading the pictures contacts each picture's own host (for Bing results, any website). No Chinese text, verse, reference, account or identifier is sent. No cookies are kept and nothing is cached on disk.
+For the Privacy Policy rewrite. Planning sends nothing: the model runs on the phone. The search sends the planned or dictionary English query (one to three words, or the cleaned first meaning) to `www.bing.com`, then, if needed, `en.wikipedia.org` and `commons.wikimedia.org`, with the phone's IP address and `User-Agent: Acquiro/1.0 (https://github.com/dy0x/acquiro)`. Loading the pictures contacts each picture's own host (for Bing results, any website). No Chinese text, verse, reference, account or identifier is sent. No cookies are kept and nothing is cached on disk.
 
 ## Provider check, 2026-11-21 (from a Mac, not the phone)
 

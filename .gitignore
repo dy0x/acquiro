@@ -10,16 +10,23 @@
 .DS_Store
 .idea/
 .metadata
-.claude/settings.local.json
-.claude/worktrees/
-.impeccable/config.local.json
 .env
 .env.*
 !.env.example
 
-# Locally installed Impeccable engines
-.agents/skills/impeccable/scripts/bin/
-.claude/skills/impeccable/scripts/bin/
+# Agent tooling is installed globally, not per project
+.agents/
+.claude/
+.codex/
+.impeccable/
+
+# Personal /teach workspaces
+/MISSION.md
+/NOTES.md
+/RESOURCES.md
+/lessons/
+/reference/
+/learning-records/
 
 assets/data/*_vpl.sql
 assets/data/*_vpl.xml

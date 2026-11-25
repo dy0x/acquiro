@@ -1,6 +1,6 @@
 # Image search provider research
 
-Research date: 2026-11-12. Scope: item #25 in `TODO.md`, optional online images for Chinese Bible lookup.
+Research date: 2026-11-12. Scope: item #25 in `TODO.md` (on `archive/flutter-build`), optional online images for Chinese Bible lookup.
 
 ## Decision
 
