@@ -83,8 +83,8 @@ struct PassageRevealRequest: Equatable {
     var isReady: Bool { status == .ready }
 
     func openDictionary() {
-        guard dictionary == nil, status == .opening else { return }
-        Task {
+        guard dictionary == nil, status == .opening, opening == nil else { return }
+        opening = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<ChineseDictionary, OpenError> in
                 guard let url = Bundle.main.url(forResource: "dictionary", withExtension: "sqlite") else {
                     return .failure(.missing)
@@ -103,6 +103,7 @@ struct PassageRevealRequest: Equatable {
         }
     }
 
+    @ObservationIgnored private var opening: Task<Void, Never>?
     private enum OpenError: Error { case missing, invalid }
 
     func loadComponentsIfNeeded() {
