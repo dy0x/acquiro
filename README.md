@@ -1,55 +1,42 @@
 # Acquiro
 
-[![Swift verification](https://github.com/dy0x/Acquiro/actions/workflows/swift.yml/badge.svg)](https://github.com/dy0x/Acquiro/actions/workflows/swift.yml)
+[![Swift verification](https://github.com/dy0x/acquiro/actions/workflows/swift.yml/badge.svg)](https://github.com/dy0x/acquiro/actions/workflows/swift.yml)
+![TestFlight coming soon](https://img.shields.io/badge/TestFlight-coming_soon-0D96F6?logo=apple&logoColor=white)
 
-An iPhone Bible reader for language learners.
+Acquiro is an iPhone Bible reader for language learners. You read the Chinese Union Version with an English translation beside it and tap any word for its definition. Reading and dictionary lookup work offline.
 
-Acquiro helps you read scripture in Chinese with English translations and word definitions close at hand. Bible texts and bundled dictionaries work offline.
+## Features
 
-## What you can do
-
-- Read the Chinese Union Version with an English translation and look up words as you read.
-- Search for verses, save passages and adjust the reading layout, fonts and colours.
+- Read the Chinese Union Version alongside the KJV or the Berean Standard Bible.
+- Tap a word to see its pinyin, definitions, frequency and character parts.
+- Search verses, save passages, and change the layout, fonts and colours.
 - Listen to spoken Chinese, transcribe it and look up words in the transcript.
-- Use optional AI tools, image search and links to external dictionaries for further study.
+- Use optional AI explanations, image search and external dictionary links. These need a network connection.
 
-AI services, image search and external dictionary links may require a network connection.
+## Status
 
-## Project status
-
-Acquiro is a native Swift app for iOS 26.4 and later. Chinese reading on iPhone is the current focus. Greek and Latin are deferred. The retired Flutter app and its history are preserved in `archive/flutter-build`.
-
-The owner accepted Swift parity on 22 November 2026. Production signing and export remain a release gate; outstanding checks and follow-ups are in the [parity audit](docs/swift-parity-audit.md).
+Acquiro is a native SwiftUI app for iOS 26.4 and later. Chinese is the current focus, and a Latin beta is planned. A public TestFlight beta will open once production signing is set up. The retired Flutter app is preserved on the `archive/flutter-build` branch.
 
 ## Development
 
-Install Xcode, XcodeGen and Python 3 on a Mac, then run:
+You need a Mac with Xcode, XcodeGen and Python 3. Run the checks with:
 
 ```sh
 swift/verify
 ```
 
-This builds the offline dictionary, runs resource and command checks and Swift package tests on macOS, and compiles an unsigned iOS build. Use `swift/verify --fast` to skip the iOS build. See the [Swift conventions](docs/swift-conventions.md) for the project structure and development workflow.
+This builds the offline dictionary, runs the resource checks and Swift package tests on macOS, and compiles an unsigned iOS build. `swift/verify --fast` skips the iOS build.
 
-To build and install the Swift development app on a connected iPhone, use `scripts/build-local`. Set `DEVICE` to your device identifier if needed. `scripts/build-local --build-only` skips installation. The development bundle ID shares the existing Flutter Acquiro Dev data container. Signing requires an Apple development team configured for your device. The production TestFlight app uses a separate bundle ID.
+To build and install the development app on your iPhone, run `scripts/build-local`. It uses your one paired iPhone, or the device in `DEVICE` if you set it. `--build-only` builds without installing. Signing needs an Apple development team set up for your device.
 
-`build-testflight` creates a native production archive and IPA without installing or uploading it. See [iOS testing](docs/ios-testing.md) for device builds and distribution.
+`scripts/build-testflight` creates a production archive and IPA without uploading it. See [iOS testing](docs/ios-testing.md) for details, and the [Swift conventions](docs/swift-conventions.md) for the project layout and workflow.
 
-## Data sources and licences
+## Licence
 
-Acquiro includes Bible texts, dictionaries and fonts from other projects. Each source has its own terms.
+Acquiro is free software under the [GNU General Public License, version 3 or later](LICENSE). [COPYING.iOS](COPYING.iOS) permits distribution through the App Store. See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
 
-| Source | Licence or notes |
-| --- | --- |
-| Chinese Union Version 1919 | Public domain |
-| King James Version | Public domain in the United States; see [text provenance](docs/licenses/kjv-text.md) |
-| Latin Vulgate from LukeSmithxyz/vul | Public domain |
-| CC-CEDICT | CC BY-SA 4.0, MDBG |
-| wty Latin Yomitan dictionary | See the source licence |
-| Noto Sans SC and Noto Serif SC | SIL Open Font Licence 1.1 |
-
-See [Greek dictionary licences](docs/licenses/greek-dictionaries.md) and [KJV speech annotations](docs/licenses/kjv-speech.md) for their sources and terms. Check the asset metadata and licence files for other bundled sources.
+The Bible texts, dictionaries and fonts come from other projects and keep their own licences. See [data sources and licences](docs/data-sources/README.md).
 
 ## AI disclosure
 
-AI coding tools have assisted with Acquiro's development, including code and documentation.
+Acquiro is written with help from AI coding agents, including its code and documentation.

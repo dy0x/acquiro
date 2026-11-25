@@ -3,7 +3,7 @@
 Investigated and implemented 2026-11-14. The user explicitly accepted GPL-marked
 CrossWire data. The earlier permissive-license scope question is not used as a
 basis for this import: annotations retain the GPL declaration. See
-[distribution and regeneration](../licenses/kjv-speech.md).
+[distribution and regeneration](../data-sources/kjv-speech.md).
 
 ## Source examined
 

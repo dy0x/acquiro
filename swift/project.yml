@@ -47,7 +47,7 @@ targets:
       - path: ../assets/legal/privacy_policy.txt
         group: Resources
         buildPhase: resources
-      - path: ../docs/licenses/ofl-1.1.txt
+      - path: ../docs/data-sources/ofl-1.1.txt
         group: Resources
         buildPhase: resources
       # Make Me a Hanzi (LGPL-3.0-or-later), unmodified, with its notices. One folder reference
