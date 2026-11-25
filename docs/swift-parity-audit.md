@@ -61,7 +61,7 @@ Follow-up slices are #96 for 井 and 狮子 dictionary senses, #97 for Matthew 1
 
 1. Record explicit whole-app owner acceptance, build and accepted deferrals. Complete or explicitly defer device gates. Closed feature issues do not imply acceptance.
 2. Preserve `archive/flutter-build`, which exists locally and on origin at this audit base, and Git history.
-3. Use a separate reviewed cleanup slice to remove `lib/`, `test/`, `ios/`, Flutter-only platform folders, pubspec/lock files and Flutter-only build/test tools after checking tracked consumers. Preserve `assets/`, `docs/licenses/`, legal text and every Swift resource/build input.
+3. Use a separate reviewed cleanup slice to remove `lib/`, `test/`, `ios/`, Flutter-only platform folders, pubspec/lock files and Flutter-only build/test tools after checking tracked consumers. Preserve `assets/`, `docs/data-sources/`, legal text and every Swift resource/build input.
 4. Update CI, README and agent guidance for Swift. Retain historical ADRs and archive references. Keep root wrappers forwarding to `scripts/`.
 5. Run full `swift/verify`, release command tests and resource/licence checks. Archive/export with unused version/build, inspect signing and IPA contents and obtain release approval before distribution. Do not install production during ordinary testing.
 

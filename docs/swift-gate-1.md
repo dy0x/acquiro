@@ -53,4 +53,4 @@ Appearance
 
 ## Still open
 
-- The full OFL licence text for the Noto fonts still needs shipping from an acknowledgements screen before any release ([docs/licenses/noto-fonts.md](licenses/noto-fonts.md)).
+- The full OFL licence text for the Noto fonts still needs shipping from an acknowledgements screen before any release ([docs/data-sources/noto-fonts.md](data-sources/noto-fonts.md)).

@@ -117,7 +117,7 @@ Nobody has seen the card or tried the gesture; the gesture choices below are rea
 - [ ] Scroll quickly through a chapter and swipe between chapters, starting on Chinese text: both work as before and never show a card.
 
 ### Characters: missing parts (slice 45, branch `swift-rewrite/45-missing-parts`)
-From the owner's screenshot of 要有: 有 showed a bare "?" beside the 月 chip and "Some components are unknown." The dictionary has `？` where 𠂇 (U+20087) belongs. 60 Bible characters now carry a hand-checked decomposition (list in `docs/licenses/character-component-overrides.md`); the rest that stay unknown are drawn as a muted chip. Logic is tested; nothing here has been seen on a screen.
+From the owner's screenshot of 要有: 有 showed a bare "?" beside the 月 chip and "Some components are unknown." The dictionary has `？` where 𠂇 (U+20087) belongs. 60 Bible characters now carry a hand-checked decomposition (list in `docs/data-sources/character-component-overrides.md`); the rest that stay unknown are drawn as a muted chip. Logic is tested; nothing here has been seen on a screen.
 - [ ] 要有, tap 有 in the Characters tab: its row shows 𠂇 and 月 · radical as two chips, with no "?" and no note. 𠂇 is drawn as a glyph, never "U+20087" or an empty box.
 - [ ] 友 and 右 (and 左, 布, 灰): each shows 𠂇 beside its other part as chips. 每, 族 and 伤 show 𠂉. 门, 力, 万 and 刀 show their strokes as chips.
 - [ ] A character that stays unknown (水, 不 or 以): the unknown part is a rounded chip showing ？ in the muted colour, the same size and shape as the other chips, so the row looks even. Under the chips the note reads "Some parts are not in the dictionary's data." (水 also says "Dictionary radical: 水" first).
