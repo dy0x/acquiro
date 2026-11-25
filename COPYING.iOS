@@ -1,0 +1,17 @@
+The Acquiro developers are aware that the terms of service that apply to
+apps distributed via Apple's App Store services may conflict with rights
+granted under the Acquiro licence, the GNU General Public License,
+version 3 or (at your option) any later version. The copyright holders
+of Acquiro do not wish this conflict to prevent the otherwise-compliant
+distribution of Acquiro or apps derived from it via the App Store.
+Therefore, we have committed not to pursue any licence violation that
+results solely from the conflict between the GNU GPLv3 or any later
+version and the Apple App Store terms of service. In other words, as
+long as you comply with the GPL in all other respects, including its
+requirements to provide users with source code and the text of the
+licence, we will not object to your distribution of Acquiro through the
+App Store.
+
+Contributions to Acquiro are accepted under these same terms.
+
+This wording follows the COPYING.iOS file of the Nextcloud iOS app.

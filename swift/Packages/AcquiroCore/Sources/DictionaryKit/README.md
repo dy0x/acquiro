@@ -34,7 +34,7 @@ with its standard sqlite3 module, available on this development Mac. No pip pack
 The script reads sorted Yomitan banks and frequency banks and the literal Dart
 Bible overrides. Unsupported override syntax fails the build. Source assets are
 never modified. The output and content-hash stamp live under ignored `swift/build`.
-`swift/verify` and `swift/build-device` generate before XcodeGen (so the resource
+`swift/verify` and `scripts/build-local` generate before XcodeGen (so the resource
 exists when the project is created); the Xcode pre-build phase refreshes it too.
 
 SQLite v1 uses `user_version=1` and a `WITHOUT ROWID` table keyed by term, with a

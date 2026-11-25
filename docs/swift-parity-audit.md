@@ -61,7 +61,7 @@ Follow-up slices are #96 for 井 and 狮子 dictionary senses, #97 for Matthew 1
 
 1. Record explicit whole-app owner acceptance, build and accepted deferrals. Complete or explicitly defer device gates. Closed feature issues do not imply acceptance.
 2. Preserve `archive/flutter-build`, which exists locally and on origin at this audit base, and Git history.
-3. Use a separate reviewed cleanup slice to remove `lib/`, `test/`, `ios/`, Flutter-only platform folders, pubspec/lock files and Flutter-only build/test tools after checking tracked consumers. Preserve `assets/`, `docs/licenses/`, legal text and every Swift resource/build input.
+3. Use a separate reviewed cleanup slice to remove `lib/`, `test/`, `ios/`, Flutter-only platform folders, pubspec/lock files and Flutter-only build/test tools after checking tracked consumers. Preserve `assets/`, `docs/data-sources/`, legal text and every Swift resource/build input.
 4. Update CI, README and agent guidance for Swift. Retain historical ADRs and archive references. Keep root wrappers forwarding to `scripts/`.
 5. Run full `swift/verify`, release command tests and resource/licence checks. Archive/export with unused version/build, inspect signing and IPA contents and obtain release approval before distribution. Do not install production during ordinary testing.
 
@@ -77,6 +77,6 @@ The only Swift consumer of Dart was the dictionary generator's override file. It
 
 `scripts/check-resource-inputs.py` validates all declared native resource paths, dictionary banks/indexes, override data and retained source/licence notices. It fails on missing or empty files. Remaining Flutter/Dart mentions in Swift are migration keys, compatibility models, reference test provenance or historical documentation. Active scripts have no Flutter/Dart command or source dependency. Historical documents point to the archive.
 
-Production export remains blocked by the previously observed missing Xcode account and distribution certificate/private key. [#100](https://github.com/dy0x/Acquiro/issues/100) carries that work forward. No new archive or IPA was produced in this cleanup. The existing signed archive is historical evidence only.
+Production export remains blocked by the previously observed missing Xcode account and distribution certificate/private key. [#100](https://github.com/dy0x/acquiro/issues/100) carries that work forward. No new archive or IPA was produced in this cleanup. The existing signed archive is historical evidence only.
 
 Cleanup validation passed: full `swift/verify` (all host package targets and a new unsigned iOS device compile), `python3 scripts/test-build-testflight.py`, `python3 scripts/check-resource-inputs.py`, shell syntax and `git diff --check`. Logs are `/tmp/acquiro-retirement/verify.log`, `release-tests.log`, `dictionary-before.log` and `dictionary-after.log`. No new device evidence is claimed. The unsigned build emitted Xcode's generic-device operating-system-version warning and completed with `OK`.

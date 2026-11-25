@@ -37,7 +37,7 @@ if pathlib.Path(sys.argv[0]).name == 'python3' and args[0] == '-':
         path.write_text(path.read_text().replace('#!/usr/bin/env python3', '#!' + os.sys.executable, 1))
         path.chmod(0o755)
     env = dict(os.environ, PATH=str(tools) + ':' + os.environ['PATH'], CALLS=str(log), OUTPUT=str(folder / 'signed'), BUILD_NUMBER='20261122.2', VERSION='1.2.3')
-    subprocess.run([str(root / 'build-testflight')], env=env, check=True)
+    subprocess.run([str(root / 'scripts' / 'build-testflight')], env=env, check=True)
     calls = log.read_text()
     assert 'com.dyox.acquiro.dev' not in calls
     assert '-exportArchive' in calls and 'CURRENT_PROJECT_VERSION=20261122.2' in calls
@@ -46,20 +46,20 @@ if pathlib.Path(sys.argv[0]).name == 'python3' and args[0] == '-':
     assert options['destination'] == 'export' and options['manageAppVersionAndBuildNumber'] is False
     log.write_text('')
     env['OUTPUT'] = str(folder / 'unsigned')
-    subprocess.run([str(root / 'build-testflight'), '--unsigned'], env=env, check=True)
+    subprocess.run([str(root / 'scripts' / 'build-testflight'), '--unsigned'], env=env, check=True)
     assert 'CODE_SIGNING_ALLOWED=NO' in log.read_text() and '-exportArchive' not in log.read_text()
     env['OUTPUT'] = str(folder / 'wrong-identity')
     env['FAKE_BUNDLE_ID'] = 'com.dyox.acquiro.dev'
-    assert subprocess.run([str(root / 'build-testflight'), '--unsigned'], env=env).returncode != 0
+    assert subprocess.run([str(root / 'scripts' / 'build-testflight'), '--unsigned'], env=env).returncode != 0
     del env['FAKE_BUNDLE_ID']
     # App Store Connect rejects these archives, so the command must fail first.
     for key, value in [('FAKE_ICON', 'AppIconDev'), ('FAKE_MISSING', 'Assets.car'),
                        ('FAKE_MISSING', 'AppIcon60x60@2x.png'), ('FAKE_MISSING', 'AppIcon76x76@2x~ipad.png')]:
         env['OUTPUT'] = str(folder / f'bad-icon-{value}')
-        result = subprocess.run([str(root / 'build-testflight'), '--unsigned'], env=dict(env, **{key: value}), stderr=subprocess.PIPE, text=True)
+        result = subprocess.run([str(root / 'scripts' / 'build-testflight'), '--unsigned'], env=dict(env, **{key: value}), stderr=subprocess.PIPE, text=True)
         assert result.returncode != 0 and result.stderr.startswith('Archive '), result.stderr
     log.write_text('')
     env['BUILD_NUMBER'] = 'invalid'
-    assert subprocess.run([str(root / 'build-testflight')], env=env).returncode == 2
+    assert subprocess.run([str(root / 'scripts' / 'build-testflight')], env=env).returncode == 2
     assert not log.read_text()
 print('Release command tests passed')
