@@ -64,8 +64,13 @@ extension EnglishVersion {
     }
 }
 
+extension BibleVersion {
+    /// The version's short name ("KJV").
+    public var tag: String { EnglishVersion(self)?.shortName ?? rawValue.uppercased() }
+}
+
 extension EnglishLine {
-    public var tag: String { EnglishVersion(version)?.shortName ?? version.rawValue.uppercased() }
+    public var tag: String { version.tag }
 }
 
 extension PreferenceChoices {

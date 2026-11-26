@@ -12,6 +12,11 @@ extension LibraryReference {
     public var chineseTitle: String {
         "\(BookID(rawValue: bookAbbr)?.metadata.chineseName ?? bookAbbr) \(chapter):\(verse)"
     }
+
+    /// The reference with the English book name ("Genesis 1:1").
+    public var englishTitle: String {
+        "\(BookID(rawValue: bookAbbr)?.metadata.englishName ?? bookAbbr) \(chapter):\(verse)"
+    }
 }
 
 /// Saving and copying use `text` exactly.
@@ -24,6 +29,17 @@ public struct ReaderVerse: Equatable, Sendable {
 
     /// What Copy verse puts on the clipboard: the reference, a newline, then the text.
     public var clipboardText: String { "\(reference.chineseTitle)\n\(text)" }
+
+    /// What Copy with English and Share with English send: `clipboardText`, a blank line, the verse from
+    /// `english`, then its English reference and version ("Genesis 1:1 (KJV)"). Nil when `english`
+    /// has no text for the verse, so another version's text is never labelled as this one.
+    public func bilingualText(english: Bible) -> String? {
+        guard let book = BookID(rawValue: reference.bookAbbr),
+              let found = english.verseReference(book: book, chapter: reference.chapter, number: reference.verse),
+              let line = english.verse(found)?.text.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty
+        else { return nil }
+        return "\(clipboardText)\n\n\(line)\n\(reference.englishTitle) (\(english.version.tag))"
+    }
 
     /// Over 120 characters, the first 119 and an ellipsis, counting grapheme clusters.
     public var preview: String { text.count > 120 ? "\(text.prefix(119))…" : text }
