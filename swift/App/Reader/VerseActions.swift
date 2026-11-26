@@ -29,7 +29,7 @@ private struct VerseActions: ViewModifier {
                 let bilingual = bilingualText
                 Button("Copy Verse", systemImage: "doc.on.doc", action: copy)
                 if let bilingual {
-                    Button("Copy with English", systemImage: "doc.on.doc") { copy(bilingual) }
+                    Button("Copy with English", systemImage: "doc.on.doc") { copyWithEnglish(bilingual) }
                 }
                 ShareLink(item: verse.clipboardText) { Label("Share…", systemImage: "square.and.arrow.up") }
                 if let bilingual {
@@ -49,7 +49,7 @@ private struct VerseActions: ViewModifier {
             content.accessibilityActions {
                 Button(isSaved ? "Remove from saved verses" : "Save verse", action: toggleSaved)
                 Button("Copy verse", action: copy)
-                if let bilingual = bilingualText { Button("Copy verse with English") { copy(bilingual) } }
+                if let bilingual = bilingualText { Button("Copy verse with English") { copyWithEnglish(bilingual) } }
                 if contexts.pinChoices(for: place) == .pin { Button("Pin as tab", action: pin) }
             }
         }
@@ -118,7 +118,7 @@ private struct VerseActions: ViewModifier {
         notice?.show("Verse copied")
     }
 
-    private func copy(_ bilingual: String) {
+    private func copyWithEnglish(_ bilingual: String) {
         UIPasteboard.general.string = bilingual
         notice?.show("Verse copied with English")
     }
