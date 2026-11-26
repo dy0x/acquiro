@@ -126,9 +126,11 @@ private final class FlakyTexts: BibleTexts, @unchecked Sendable {
         #expect(harness.search.phase == .preparing, "no index while the Bible could not be read")
 
         try #require(await harness.tryLoading())
-        for _ in 0..<3000 where !harness.search.isReady { try? await Task.sleep(for: .milliseconds(10)) }
-        #expect(harness.search.isReady)
         #expect(harness.search.history == ["光"])
         #expect(harness.history.saves == 0, "recovering never wrote the search history")
+        for _ in 0..<3000 where harness.search.results?.query != "神爱世人" { try? await Task.sleep(for: .milliseconds(10)) }
+        guard case .results(let results) = harness.search.phase, results.query == "神爱世人" else {
+            Issue.record("expected results for the typed query, got \(harness.search.phase)"); return
+        }
     }
 }
