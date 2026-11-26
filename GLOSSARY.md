@@ -65,3 +65,15 @@ _Avoid_: Settings on its own (too many settings types), config
 **Place**:
 Where a reading context is: a book's title page, or a chapter with its top verse and how far that verse is scrolled.
 _Avoid_: Position, anchor, location
+
+**Saved word**:
+A vocabulary entry for a word and pronunciation, with its definition and the passages where the reader saved it. A saved word can have multiple passages and is distinct from a saved verse.
+_Avoid_: Saved verse, flashcard (that means a review card exported to Anki)
+
+**Regular width**:
+A window wide enough for the iPad layout: the iPad full screen, and Split View or Slide Over when the app's share is wide. Narrower windows, and the iPhone, are compact width. Layout follows width, never the device.
+_Avoid_: iPad mode, tablet layout
+
+**Side-by-side verses**:
+At regular width with Show English on and the Verse layout, each verse shows its Chinese on the leading side and its English on the trailing side, in one scroll. At compact width the English sits under the Chinese.
+_Avoid_: Split view, parallel panes, two-pane reader
