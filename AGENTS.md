@@ -2,7 +2,7 @@
 
 Acquiro is a native Swift iOS Bible reader for language learners. Bible reading and bundled dictionary lookup work offline. Optional AI and external dictionary features use the network.
 
-- For development, read [Swift conventions](docs/swift-conventions.md), [ADR 0003](docs/adr/0003-native-swift-rewrite.md) and [the rewrite plan](docs/swift-rewrite-plan.md). Run `swift/verify` before a PR. Use a `swift-rewrite/NN-name` branch targeting `master`. UI work uses Claude Opus 5.5 at medium effort.
+- For development, read [Swift conventions](docs/swift-conventions.md), [ADR 0003](docs/adr/0003-native-swift-rewrite.md) and [the rewrite plan](docs/swift-rewrite-plan.md). Run `swift/verify` before a PR. Use a `feature/<name>` branch (`fix/<name>` for a bug fix) targeting `master`. UI work uses Claude Opus 5.5 at medium effort.
 - For product scope, read [PRODUCT.md](PRODUCT.md).
 - For verification or Bible text changes, read [verification](docs/agent-verification.md). For device builds and release commands, read [iOS testing](docs/ios-testing.md). Never boot simulators.
 - For migration, read [the migration runner](docs/swift-migration-runner.md). Preserve legacy import fixtures and source data.
