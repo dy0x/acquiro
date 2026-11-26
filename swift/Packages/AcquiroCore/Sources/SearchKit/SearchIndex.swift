@@ -4,7 +4,8 @@ import LibraryKit
 
 /// A literal, case-insensitive substring match of the query against verse text, once in the
 /// reading Bible and once in the English Bible. Straight quotes in the query match curly
-/// quotes in the text. There is no book-name, reference or pinyin matching.
+/// quotes in the text. A query that is a passage reference also gets a Go to target in the
+/// reading Bible (see `PassageTarget`); there is no pinyin matching.
 ///
 /// Build it once, off the main thread; it is immutable afterwards:
 ///
@@ -13,10 +14,12 @@ import LibraryKit
 public struct SearchIndex: Sendable {
     public static let matchLimit = 300
 
+    let readingBible: Bible
     let reading: Corpus
     let english: Corpus?
 
     public init(reading: Bible, english: Bible? = nil) {
+        self.readingBible = reading
         self.reading = Corpus(reading)
         self.english = english.map(Corpus.init)
     }

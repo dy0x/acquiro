@@ -152,7 +152,5 @@ import SettingsKit
 
 extension SearchResult {
     /// The reference with the Chinese book name ("创世记 1:1").
-    public var title: String {
-        "\(reference.chapter.book.metadata.chineseName) \(reference.chapter.number):\(reference.number)"
-    }
+    public var title: String { PassageTarget.verse(reference).title }
 }
