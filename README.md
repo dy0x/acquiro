@@ -11,9 +11,10 @@ Acquiro is an iPhone Bible reader for language learners. You read the Chinese Un
 
 - Read the Chinese Union Version alongside the KJV or the Berean Standard Bible.
 - Tap a word to see its pinyin, definitions, frequency and character parts.
-- Search verses, save passages, and change the layout, fonts and colours.
+- Search verses, save passages and words, and change the layout, fonts and colours.
 - Listen to spoken Chinese, transcribe it and look up words in the transcript.
-- Use optional AI explanations, image search and external dictionary links. These need a network connection.
+- Get AI explanations of a word from Apple's on-device model on supported iPhones. It runs locally, works offline and sends nothing off your iPhone.
+- Optionally use OpenAI or DeepSeek with your own key, image search and external dictionary links. These need a network connection.
 
 ## Status
 

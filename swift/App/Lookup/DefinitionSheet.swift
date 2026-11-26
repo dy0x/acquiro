@@ -118,12 +118,12 @@ struct DefinitionSheet: View {
             if let definition {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {
-                        readingLine(definition.reading, for: selection.text)
+                        readingLine(definition, for: selection)
                         Spacer(minLength: 12)
                         frequency(definition.frequency)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        readingLine(definition.reading, for: selection.text)
+                        readingLine(definition, for: selection)
                         frequency(definition.frequency)
                     }
                 }
@@ -165,10 +165,14 @@ struct DefinitionSheet: View {
         .accessibilityLabel(label)
     }
 
-    private func readingLine(_ reading: String, for word: String) -> some View {
+    private func readingLine(_ definition: WordDefinition, for selection: WordSelection) -> some View {
         HStack(spacing: 2) {
-            self.reading(reading, for: word)
-            PronounceButton(word: word)
+            reading(definition.reading, for: selection.text)
+            PronounceButton(word: selection.text)
+            if let verse = selection.verse {
+                SaveWordButton(entry: SavedWordEntry(word: selection.text, pinyin: definition.reading, definition: definition.glosses),
+                               context: SavedWordContext(reference: LibraryReference(verse), text: selection.context))
+            }
         }
     }
 
@@ -390,6 +394,52 @@ private struct SaveVerseButton: View {
         .accessibilityHint(isSaved ? "Removes the verse from Saved Verses" : "Adds the verse to Saved Verses")
         .alert("Saved verses could not be changed", isPresented: $failed) {
             Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+/// Saves the word with this verse. A filled star means the word is saved; tapping it again from
+/// a new verse adds that verse, and from a verse already there changes nothing.
+private struct SaveWordButton: View {
+    let entry: SavedWordEntry
+    let context: SavedWordContext
+    @Environment(AppModel.self) private var model
+    @Environment(\.readerColors) private var colors
+    @State private var failure: SavedWordsModel.SaveOutcome?
+    @State private var added = 0
+
+    var body: some View {
+        let saved = model.savedWords.word(for: entry)
+        let here = saved?.contains(context) == true
+        Button {
+            switch model.savedWords.save(entry, from: context) {
+            case .saved: added += 1
+            case .alreadySaved: break
+            case let outcome: failure = outcome
+            }
+        } label: {
+            Image(systemName: saved == nil ? "star" : "star.fill")
+                .font(.body)
+                .foregroundStyle(saved == nil ? colors.muted : colors.accent)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: added)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .sensoryFeedback(.success, trigger: added)
+        .accessibilityIdentifier("lookup.saveWord")
+        .accessibilityLabel(saved == nil ? "Save word" : "Saved word")
+        .accessibilityValue(here ? "Saved from this verse" : saved == nil ? "" : "Not yet saved from this verse")
+        .accessibilityHint(saved == nil ? "Adds the word and this verse to Saved Words"
+                           : here ? "" : "Adds this verse to the saved word")
+        .alert("Word not saved", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
+               presenting: failure) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { outcome in
+            Text(outcome == .failed(unreadable: true)
+                 ? "Saved words could not be read, so nothing was changed. They are still stored on this iPhone."
+                 : "Saved words could not be written. Try again.")
         }
     }
 }
