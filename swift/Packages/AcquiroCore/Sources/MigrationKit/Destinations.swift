@@ -5,6 +5,7 @@ import BibleKit
 
 public enum SwiftStoreKeys {
     public static let savedVerses = "library.savedVerses.v1"
+    public static let savedWords = "library.savedWords.v1"
     public static let studyTabs = "library.studyTabs.v1"
     public static let studyTabsV2 = "library.studyTabs.v2"
     public static let searchHistory = "library.searchHistory.v1"
