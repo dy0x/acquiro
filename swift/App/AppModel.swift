@@ -18,13 +18,8 @@ enum BibleRoute: Hashable {
 }
 
 @Observable @MainActor final class AppModel {
-    enum Phase {
-        case loading
-        case failed
-        case ready(Reader)
-    }
-
-    private(set) var phase = Phase.loading
+    private let readerLoad: ReaderLoad
+    var phase: ReaderLoad.Phase { readerLoad.phase }
     let preferences: Preferences
     var settings: ReaderSettings { preferences.choices.reader }
     var tab = AppTab.bible {
@@ -37,10 +32,7 @@ enum BibleRoute: Hashable {
             lookup.dismissIfPresented()
         }
     }
-    var reader: Reader? {
-        guard case .ready(let reader) = phase else { return nil }
-        return reader
-    }
+    var reader: Reader? { readerLoad.reader }
     var contexts: ReadingContexts? { reader?.contexts }
     var readerFaded = false
     var morePath: [MoreRoute] = []
@@ -58,12 +50,10 @@ enum BibleRoute: Hashable {
     private let makeMigration: @MainActor (Bible, Preferences) -> MigrationRunner
     private let makeStudyTabsStore: @MainActor (Bible) -> any CodableStore<StudyTabs>
     private var migrationRunner: MigrationRunner?
-    private var isLoading = false
     private var migrationStatusSeen = false
+    private let texts: any BibleTexts
 
     var showsMigrationBadge: Bool { migration.needsAttention && !migrationStatusSeen }
-
-    private let texts: any BibleTexts
 
     init(preferences: PreferencesStorage = UserDefaultsPreferencesStorage(),
          texts: any BibleTexts = BundleBibleTexts(),
@@ -74,7 +64,6 @@ enum BibleRoute: Hashable {
          migration: @escaping @MainActor (Bible, Preferences) -> MigrationRunner = MigrationRunner.live(bible:preferences:)) {
         let preferences = Preferences(storage: preferences)
         self.preferences = preferences
-        self.texts = texts
         self.migration = MigrationStatusSummary(report: nil, preferences: preferences.choices,
                                            preferencesSetAside: preferences.setAsideUnreadable)
         makeStudyTabsStore = studyTabs
@@ -88,30 +77,25 @@ enum BibleRoute: Hashable {
         let images = ImageLookup(planner: ImageQueryPlanner(onDevice: onDevice), service: ImageSearchService())
         lookup = LookupModel(ai: ai, answers: AIAnswerLoader(service: service), images: ImageLookupLoader(lookup: images))
         makeMigration = migration
+        self.texts = texts
+        readerLoad = ReaderLoad(texts: texts)
     }
 
     func loadIfNeeded() async {
-        if case .ready = phase { return }
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
         lookup.openDictionary()
-        phase = .loading
-        do {
-            let library = try await Library.load(from: texts)
-            let runner = makeMigration(library.chinese, preferences)
-            migrationRunner = runner
-            showMigration(runner.run())
-            savedVerses.load(checkingAgainst: library.chinese)
-            search.loadHistory()
-            let reader = Reader(library: library, texts: texts, preferences: preferences, search: search,
-                                        studyTabs: makeStudyTabsStore(library.chinese),
-                                        didChangePage: { [weak self] in self?.lookup.clear() })
-            phase = .ready(reader)
-            if reader.contexts.page != nil { path = [.reader] }
-        } catch {
-            phase = .failed
-        }
+        let opened = await readerLoad.loadIfNeeded(openReader)
+        if opened?.contexts.page != nil { path = [.reader] }
+    }
+
+    private func openReader(_ library: Library) -> Reader {
+        let runner = makeMigration(library.chinese, preferences)
+        migrationRunner = runner
+        showMigration(runner.run())
+        savedVerses.load(checkingAgainst: library.chinese)
+        search.loadHistory()
+        return Reader(library: library, texts: texts, preferences: preferences, search: search,
+                      studyTabs: makeStudyTabsStore(library.chinese),
+                      didChangePage: { [weak self] in self?.lookup.clear() })
     }
 
     func sceneLeftForeground() {
