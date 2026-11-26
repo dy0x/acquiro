@@ -13,6 +13,9 @@ struct SavedVersesView: View {
                     Label("Saved verses could not be read", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text("They are still stored on this iPhone and nothing was deleted.")
+                } actions: {
+                    Button("Try Again") { withAnimation { saved.reload() } }
+                        .accessibilityIdentifier("savedVerses.tryAgain")
                 }
             } else if saved.rows.isEmpty {
                 ContentUnavailableView {
