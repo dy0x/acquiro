@@ -56,6 +56,14 @@ private struct SearchResultsList: View {
     var body: some View {
         let count = results.results.count
         List {
+            if let target = results.goTo {
+                Button { model.show(target) } label: { GoToRow(target: target) }
+                    .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20))
+                    .listRowBackground(colors.accentWash)
+                    .listRowSeparator(.hidden)
+                    .accessibilityLabel("Go to \(target.title)")
+                    .accessibilityHint("Opens the passage in the Bible tab")
+            }
             ForEach(results.results) { result in
                 Button { model.show(result, query: results.query) } label: { SearchResultRow(result: result) }
                     .listRowInsets(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20))
@@ -63,18 +71,59 @@ private struct SearchResultsList: View {
                     .listRowSeparatorTint(colors.divider)
                     .accessibilityHint("Opens the verse in the Bible tab")
             }
-            Text("\(count) result\(count == 1 ? "" : "s")")
-                .font(.caption)
-                .foregroundStyle(colors.muted)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+            if count > 0 || results.goTo == nil {
+                Text("\(count) result\(count == 1 ? "" : "s")")
+                    .font(.caption)
+                    .foregroundStyle(colors.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .id(results.query)
+    }
+}
+
+/// The passage a reference query names, above the text matches.
+private struct GoToRow: View {
+    let target: PassageTarget
+    @Environment(\.readerColors) private var colors
+    @Environment(\.readerTypeface) private var typeface
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let size = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(20)
+        HStack(spacing: 14) {
+            Image(systemName: "arrow.forward.circle.fill")
+                .font(.title2)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(colors.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(target.title)
+                    .font(typeface.font(size: size).weight(.semibold))
+                    .foregroundStyle(colors.text)
+                Text(Self.action(target))
+                    .font(.subheadline)
+                    .foregroundStyle(colors.muted)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(colors.muted)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private static func action(_ target: PassageTarget) -> String {
+        switch target {
+        case .chapter: "Go to chapter"
+        case .verse: "Go to verse"
+        }
     }
 }
 
