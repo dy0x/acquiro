@@ -93,6 +93,36 @@ private func saved(_ json: String) -> ReferenceCollection { ReferenceCollection(
     #expect(ReaderVerse(reference: john316, text: long).preview == String(repeating: "👨‍👩‍👧", count: 119) + "…")
 }
 
+private func englishBible(_ version: BibleVersion, genesis11: String) throws -> Bible {
+    struct Parser: BibleParser {
+        let text: String
+        func parse(_ data: Data) throws -> [ParsedVerse] {
+            BookID.allCases.map { .init(book: $0, chapter: 1, number: 1, rawText: $0 == .gen ? text : "x", text: $0 == .gen ? text : "x") }
+        }
+    }
+    return try Bible(data: Data(), version: version, parser: Parser(text: genesis11))
+}
+
+private let genesis11 = LibraryReference(bookAbbr: "Gen", chapter: 1, verse: 1)
+
+@Test func copyWithEnglishHasTheReferenceBothTextsAndTheVersion() throws {
+    let verse = ReaderVerse(reference: genesis11, text: "起初，神创造天地。")
+    let kjv = try englishBible(.kjv, genesis11: "In the beginning God created the heaven and the earth.")
+    #expect(verse.bilingualText(english: kjv) == "创世记 1:1\n起初，神创造天地。\n\nIn the beginning God created the heaven and the earth.\nGenesis 1:1 (KJV)")
+    let bsb = try englishBible(.bsb, genesis11: "In the beginning God created the heavens and the earth.")
+    #expect(verse.bilingualText(english: bsb) == "创世记 1:1\n起初，神创造天地。\n\nIn the beginning God created the heavens and the earth.\nGenesis 1:1 (BSB)")
+    #expect(verse.clipboardText == "创世记 1:1\n起初，神创造天地。")
+}
+
+@Test func aVerseTheEnglishLacksHasNoCopyWithEnglish() throws {
+    let kjv = try englishBible(.kjv, genesis11: "In the beginning")
+    #expect(ReaderVerse(reference: LibraryReference(bookAbbr: "Gen", chapter: 1, verse: 2), text: "地是空虚混沌").bilingualText(english: kjv) == nil)
+    #expect(ReaderVerse(reference: LibraryReference(bookAbbr: "Gen", chapter: 2, verse: 1), text: "天地万物").bilingualText(english: kjv) == nil)
+    #expect(ReaderVerse(reference: LibraryReference(bookAbbr: "Foreign", chapter: 1, verse: 1), text: "x").bilingualText(english: kjv) == nil)
+    let blank = try englishBible(.kjv, genesis11: " ")
+    #expect(ReaderVerse(reference: genesis11, text: "起初").bilingualText(english: blank) == nil)
+}
+
 @MainActor private final class FlakyStore: CodableStore {
     var value: ReferenceCollection?
     var readFails = false
