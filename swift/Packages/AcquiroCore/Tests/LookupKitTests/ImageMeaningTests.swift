@@ -37,7 +37,7 @@ private func spoken(_ text: String, in context: String, entry: DictionaryEntry) 
     let segment = try #require(TranscriptSegment(id: "s", text: context, startMs: 0, endMs: 1_000, isFinal: true))
     let passage = try #require(TranscriptChunks.split(segment).first)
     let start = try #require(context.range(of: text)).lowerBound.utf16Offset(in: context)
-    return WordSelection(passage: passage, session: UUID(), range: start..<(start + text.utf16.count), entry: entry)
+    return WordSelection(passage: passage, session: UUID(), sessionTitle: "", range: start..<(start + text.utf16.count), entry: entry)
 }
 
 private final class ReplayGenerator: AIOnDeviceGenerating, Sendable {

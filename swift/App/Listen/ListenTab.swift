@@ -150,7 +150,7 @@ struct LiveTranscriptView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(TranscriptFormatting.timestamp(milliseconds: passage.startMs))
                                     .font(.caption).foregroundStyle(.secondary)
-                                LookupPassageText(passage: passage, session: session.id, pointSize: pointSize,
+                                LookupPassageText(passage: passage, session: session.id, sessionTitle: session.title, pointSize: pointSize,
                                                   showPinyin: settings.transcriptShowPinyin,
                                                   toneColoring: settings.transcriptToneColoring)
                                 if settings.transcriptShowTranslation, TranscriptEnglishLine.translates(passage.text) {

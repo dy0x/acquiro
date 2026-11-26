@@ -11,12 +11,18 @@ public struct TranscriptPassageSource: Hashable, Sendable {
     /// The passage's id from `TranscriptChunks`, stable while its segment is revised.
     public let passageID: String
     public let startMs: Int
+    /// The session's title, such as "Listening · 23 Nov 2026 at 10:02".
+    public let sessionTitle: String
 
-    public init(session: UUID, passageID: String, startMs: Int) {
+    public init(session: UUID, passageID: String, startMs: Int, sessionTitle: String) {
         self.session = session
         self.passageID = passageID
         self.startMs = startMs
+        self.sessionTitle = sessionTitle
     }
+
+    /// Where a word saved from this passage says it came from: the session and when it was spoken.
+    public var label: String { "\(sessionTitle) · \(TranscriptFormatting.timestamp(milliseconds: startMs))" }
 }
 
 public enum WordSource: Hashable, Sendable {
@@ -47,10 +53,11 @@ public struct WordSelection: Equatable, Sendable {
     }
 
     /// A word in one transcript passage; the text is read from the passage at `range`.
-    public init(passage: TranscriptSegment, session: UUID, range: Range<Int>, entry: DictionaryEntry?) {
+    public init(passage: TranscriptSegment, session: UUID, sessionTitle: String, range: Range<Int>, entry: DictionaryEntry?) {
         let utf16 = Array(passage.text.utf16)
         let bounded = min(range.lowerBound, utf16.count)..<min(range.upperBound, utf16.count)
-        self.init(source: .transcript(TranscriptPassageSource(session: session, passageID: passage.id, startMs: passage.startMs)),
+        self.init(source: .transcript(TranscriptPassageSource(session: session, passageID: passage.id, startMs: passage.startMs,
+                                                                           sessionTitle: sessionTitle)),
                   context: passage.text, range: bounded,
                   text: String(decoding: utf16[bounded], as: UTF16.self), entry: entry)
     }
