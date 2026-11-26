@@ -76,6 +76,8 @@ import SettingsKit
         } catch .unreadable {
             showUnreadable()
             return
+        } catch .writeFailed {
+            return
         } catch {}
         self.undo = nil
     }
