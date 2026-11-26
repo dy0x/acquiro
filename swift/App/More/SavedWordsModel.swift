@@ -5,7 +5,7 @@ import SettingsKit
 @Observable @MainActor final class SavedWordsModel {
     enum SaveOutcome: Equatable {
         case saved
-        /// The word was already saved from this verse; nothing changed.
+        /// The word was already saved from this passage; nothing changed.
         case alreadySaved
         /// Nothing was saved. `unreadable` when the store could not be read.
         case failed(unreadable: Bool)

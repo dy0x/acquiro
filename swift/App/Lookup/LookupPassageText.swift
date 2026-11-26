@@ -6,6 +6,7 @@ import SwiftUI
 struct LookupPassageText: View {
     let passage: TranscriptSegment
     let session: UUID
+    let sessionTitle: String
     let pointSize: CGFloat
     let showPinyin: Bool
     let toneColoring: Bool
@@ -36,13 +37,13 @@ struct LookupPassageText: View {
                 accent: UIColor(colors.accent),
                 accentWash: colors.uiAccentWash),
             probe: probe,
-            hold: WordHoldTarget(lookup: lookup) { [segmented, passage, session] view, point in
-                lookup.heldWord(at: point, in: view, passage: passage, session: session, segmented: segmented)
+            hold: WordHoldTarget(lookup: lookup) { [segmented, passage, session, sessionTitle] view, point in
+                lookup.heldWord(at: point, in: view, passage: passage, session: session, sessionTitle: sessionTitle, segmented: segmented)
             })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
             guard !lookup.holdConsumesTap else { return }
-            _ = lookup.tap(tap.location, in: probe.view, passage: passage, session: session, segmented: segmented)
+            _ = lookup.tap(tap.location, in: probe.view, passage: passage, session: session, sessionTitle: sessionTitle, segmented: segmented)
         })
         .task(id: TaskKey(text: passage.text, ready: lookup.isReady)) {
             guard lookup.isReady else { return }
@@ -54,7 +55,7 @@ struct LookupPassageText: View {
             if let segmented {
                 ForEach(segmented.tokens.indices.filter { segmented.tokens[$0].entry != nil }, id: \.self) { index in
                     Button("Look up \(segmented.substring(segmented.tokens[index].wordRange))") {
-                        lookup.lookUp(token: index, in: passage, session: session, segmented: segmented)
+                        lookup.lookUp(token: index, in: passage, session: session, sessionTitle: sessionTitle, segmented: segmented)
                     }
                 }
             }

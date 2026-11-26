@@ -134,7 +134,7 @@ private func segments(_ text: String) -> SegmentedText {
         try await until { session.canSelectNext }
 
         let passage = TranscriptSegment(id: "s1", text: "天地", startMs: 0, endMs: 1000, isFinal: true)!
-        session.select(WordSelection(passage: passage, session: UUID(), range: 0..<1, entry: nil))
+        session.select(WordSelection(passage: passage, session: UUID(), sessionTitle: "", range: 0..<1, entry: nil))
         #expect(!session.canSelectPrevious)
         #expect(!session.canSelectNext)
         #expect(await session.step(by: 1).value == nil)
@@ -150,7 +150,7 @@ private func segments(_ text: String) -> SegmentedText {
         let dictionary = DelayedDictionary()
         let session = WordLookupSession(segment: dictionary.segment)
         let make: @MainActor (SegmentedText, Int) -> WordSelection? = { segmented, index in
-            WordSelection(passage: passage, session: UUID(), range: segmented.tokens[index].wordRange, entry: segmented.tokens[index].entry)
+            WordSelection(passage: passage, session: UUID(), sessionTitle: "", range: segmented.tokens[index].wordRange, entry: segmented.tokens[index].entry)
         }
         let stale = session.lookUp(text: passage.text, tokenAt: { _ in 1 }, selection: make)
         try await until { dictionary.waiting[passage.text] != nil }

@@ -209,14 +209,14 @@ struct PassageRevealRequest: Equatable {
         await session.segmented(text: text)
     }
 
-    func tap(_ point: CGPoint, in view: ChineseTextView?, passage: TranscriptSegment, session id: UUID,
+    func tap(_ point: CGPoint, in view: ChineseTextView?, passage: TranscriptSegment, session id: UUID, sessionTitle: String,
              segmented: SegmentedText?) -> Bool {
         guard !suspended else { return false }
         guard let view else { return dismissIfPresented() }
         if let segmented {
             guard let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return dismissIfPresented() }
             let token = segmented.tokens[index]
-            session.select(WordSelection(passage: passage, session: id, range: token.wordRange, entry: token.entry))
+            session.select(WordSelection(passage: passage, session: id, sessionTitle: sessionTitle, range: token.wordRange, entry: token.entry))
             requestReveal(passage.id, for: view, at: point)
             return true
         }
@@ -227,29 +227,29 @@ struct PassageRevealRequest: Equatable {
             session.lookUp(text: passage.text, tokenAt: { [weak view] segmented in
                 view?.wordIndex(at: point, in: segmented.tokens.map(\.wordRange))
             }, selection: { segmented, index in
-                WordSelection(passage: passage, session: id, range: segmented.tokens[index].wordRange,
+                WordSelection(passage: passage, session: id, sessionTitle: sessionTitle, range: segmented.tokens[index].wordRange,
                               entry: segmented.tokens[index].entry)
             })
         } else {
-            session.select(WordSelection(passage: passage, session: id, range: character.range, entry: nil))
+            session.select(WordSelection(passage: passage, session: id, sessionTitle: sessionTitle, range: character.range, entry: nil))
         }
         requestReveal(passage.id, for: view, at: point)
         return true
     }
 
-    func heldWord(at point: CGPoint, in view: ChineseTextView, passage: TranscriptSegment, session id: UUID,
+    func heldWord(at point: CGPoint, in view: ChineseTextView, passage: TranscriptSegment, session id: UUID, sessionTitle: String,
                   segmented: SegmentedText?) -> WordSelection? {
         guard !suspended, let segmented,
               let index = view.wordIndex(at: point, in: segmented.tokens.map(\.wordRange)) else { return nil }
         let token = segmented.tokens[index]
         guard token.entry != nil else { return nil }
-        return WordSelection(passage: passage, session: id, range: token.wordRange, entry: token.entry)
+        return WordSelection(passage: passage, session: id, sessionTitle: sessionTitle, range: token.wordRange, entry: token.entry)
     }
 
-    func lookUp(token index: Int, in passage: TranscriptSegment, session id: UUID, segmented: SegmentedText) {
+    func lookUp(token index: Int, in passage: TranscriptSegment, session id: UUID, sessionTitle: String, segmented: SegmentedText) {
         guard segmented.tokens.indices.contains(index) else { return }
         let token = segmented.tokens[index]
-        session.select(WordSelection(passage: passage, session: id, range: token.wordRange, entry: token.entry))
+        session.select(WordSelection(passage: passage, session: id, sessionTitle: sessionTitle, range: token.wordRange, entry: token.entry))
     }
 
     private func requestReveal(_ passageID: String, for view: UIView, at point: CGPoint) {

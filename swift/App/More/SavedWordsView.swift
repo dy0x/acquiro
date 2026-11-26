@@ -22,7 +22,7 @@ struct SavedWordsView: View {
                 ContentUnavailableView {
                     Label("No saved words yet", systemImage: "star")
                 } description: {
-                    Text("Look up a word in the Bible, then tap the star beside its pinyin.")
+                    Text("Look up a word in the Bible or a Listen transcript, then tap the star beside its pinyin.")
                 }
             } else {
                 List {
@@ -73,7 +73,7 @@ private struct SavedWordCell: View {
                 }
                 Spacer(minLength: 8)
                 if word.contexts.count > 1 {
-                    Text("\(word.contexts.count) verses")
+                    Text(word.contextCount)
                         .font(.footnote)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -110,8 +110,8 @@ struct SavedWordDetailView: View {
                         Section("Definition") { definition(word.definition) }
                             .listRowBackground(grouped?.row)
                     }
-                    Section(word.contexts.count == 1 ? "Saved from 1 verse" : "Saved from \(word.contexts.count) verses") {
-                        ForEach(word.contexts, id: \.reference) { context in
+                    Section("Saved from \(word.contextCount)") {
+                        ForEach(word.contexts, id: \.source) { context in
                             ContextRow(word: word.word, context: context)
                         }
                     }
@@ -174,9 +174,11 @@ private struct ContextRow: View {
     @Environment(\.readerTypeface) private var typeface
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Where the verse opens in Reading. A transcript passage has none.
     private var location: SavedVerseRow.Location? {
-        BookID(rawValue: context.reference.bookAbbr).map {
-            SavedVerseRow.Location(book: $0, chapter: context.reference.chapter, verse: context.reference.verse)
+        guard let reference = context.reference else { return nil }
+        return BookID(rawValue: reference.bookAbbr).map {
+            SavedVerseRow.Location(book: $0, chapter: reference.chapter, verse: reference.verse)
         }
     }
 
@@ -192,7 +194,7 @@ private struct ContextRow: View {
 
     private var cell: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(context.reference.chineseTitle)
+            source
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             Text(highlighted)
@@ -204,6 +206,16 @@ private struct ContextRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// The verse's reference, or the transcript's label after a waveform so it reads as Listen.
+    @ViewBuilder private var source: some View {
+        if let reference = context.reference {
+            Text(reference.chineseTitle)
+        } else if let label = context.transcriptLabel {
+            Label(label, systemImage: "waveform")
+                .accessibilityLabel("Transcript, \(label)")
+        }
     }
 
     /// The verse with each occurrence of the word in bold and the reader's accent.

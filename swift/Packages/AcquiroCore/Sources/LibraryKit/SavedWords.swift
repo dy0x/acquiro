@@ -1,11 +1,69 @@
+import Foundation
 import SettingsKit
 
-/// A passage a word was saved from: the verse text as the reader showed it, and its reference.
+/// A passage a word was saved from, with its text as it was shown: a verse with its reference,
+/// or a Listen transcript passage with the label it was shown under.
 public struct SavedWordContext: Codable, Hashable, Sendable {
-    public let reference: LibraryReference
+    public enum Source: Hashable, Sendable {
+        case verse(LibraryReference)
+        /// A transcript passage, by session and passage id. The label is how it was shown
+        /// when saved, such as "Listening · 23 Nov 2026 at 10:02 · 1:05".
+        case transcript(session: UUID, passageID: String, label: String)
+    }
+
+    public let source: Source
     public let text: String
 
-    public init(reference: LibraryReference, text: String) { self.reference = reference; self.text = text }
+    public init(reference: LibraryReference, text: String) { source = .verse(reference); self.text = text }
+
+    public init(transcriptSession session: UUID, passageID: String, label: String, text: String) {
+        source = .transcript(session: session, passageID: passageID, label: label)
+        self.text = text
+    }
+
+    /// The verse, which Reading can open. Nil for a transcript passage.
+    public var reference: LibraryReference? {
+        if case .verse(let reference) = source { reference } else { nil }
+    }
+
+    /// The label a transcript passage was saved with. Nil for a verse.
+    public var transcriptLabel: String? {
+        if case .transcript(_, _, let label) = source { label } else { nil }
+    }
+
+    /// Whether both are the same verse, or the same transcript passage, whatever the text or
+    /// label was when each was saved.
+    func isSamePassage(as other: Self) -> Bool {
+        switch (source, other.source) {
+        case let (.verse(lhs), .verse(rhs)): lhs == rhs
+        case let (.transcript(lhsSession, lhsPassage, _), .transcript(rhsSession, rhsPassage, _)):
+            lhsSession == rhsSession && lhsPassage == rhsPassage
+        default: false
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case reference, transcript, text }
+    private struct Transcript: Codable { let session: UUID; let passageID: String; let label: String }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        text = try container.decode(String.self, forKey: .text)
+        if let transcript = try container.decodeIfPresent(Transcript.self, forKey: .transcript) {
+            source = .transcript(session: transcript.session, passageID: transcript.passageID, label: transcript.label)
+        } else {
+            source = .verse(try container.decode(LibraryReference.self, forKey: .reference))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(text, forKey: .text)
+        switch source {
+        case .verse(let reference): try container.encode(reference, forKey: .reference)
+        case let .transcript(session, passageID, label):
+            try container.encode(Transcript(session: session, passageID: passageID, label: label), forKey: .transcript)
+        }
+    }
 }
 
 /// What lookup shows for a word when it is saved: the word, its pinyin and its meanings.
@@ -32,9 +90,16 @@ public struct SavedWord: Codable, Equatable, Sendable, Identifiable {
 
     public var id: String { SavedWordEntry(word: word, pinyin: pinyin, definition: definition).id }
 
-    /// Whether this word was already saved from the verse, whatever its text was then.
+    /// How many passages it was saved from: "2 verses" when all are verses, otherwise
+    /// "2 passages", since a transcript passage is not a verse.
+    public var contextCount: String {
+        let noun = contexts.allSatisfy { $0.reference != nil } ? "verse" : "passage"
+        return "\(contexts.count) \(noun)\(contexts.count == 1 ? "" : "s")"
+    }
+
+    /// Whether this word was already saved from the passage, whatever its text was then.
     public func contains(_ context: SavedWordContext) -> Bool {
-        contexts.contains { $0.reference == context.reference }
+        contexts.contains { $0.isSamePassage(as: context) }
     }
 }
 
@@ -47,7 +112,7 @@ public struct SavedWords: Codable, Equatable, Sendable {
     public func word(for entry: SavedWordEntry) -> SavedWord? { words.first { $0.id == entry.id } }
 
     /// A new word is appended; a saved word gains the passage after its others. Nil when the
-    /// word was already saved from this verse.
+    /// word was already saved from this passage.
     public func saving(_ entry: SavedWordEntry, from context: SavedWordContext) -> Self? {
         var result = self
         if let index = words.firstIndex(where: { $0.id == entry.id }) {
