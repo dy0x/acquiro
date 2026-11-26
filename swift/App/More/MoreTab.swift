@@ -1,9 +1,12 @@
 import AboutKit
 import AIKit
+import LibraryKit
 import SwiftUI
 
 enum MoreRoute: Hashable {
     case savedVerses
+    case savedWords
+    case savedWord(SavedWord.ID)
     case aiAPI
     case audio
     case migration
@@ -30,6 +33,13 @@ struct MoreTab: View {
                             LabeledContent("Saved Verses", value: savedVersesSummary)
                         } icon: {
                             Image(systemName: "bookmark.fill")
+                        }
+                    }
+                    NavigationLink(value: MoreRoute.savedWords) {
+                        Label {
+                            LabeledContent("Saved Words", value: savedWordsSummary)
+                        } icon: {
+                            Image(systemName: "star.fill")
                         }
                     }
                 }
@@ -98,6 +108,8 @@ struct MoreTab: View {
             .navigationDestination(for: MoreRoute.self) { route in
                 switch route {
                 case .savedVerses: SavedVersesView()
+                case .savedWords: SavedWordsView()
+                case .savedWord(let id): SavedWordDetailView(id: id)
                 case .aiAPI: AISettingsView()
                 case .audio: AudioSettingsView()
                 case .migration: MigrationStatusView()
@@ -118,6 +130,12 @@ struct MoreTab: View {
         let saved = model.savedVerses
         if saved.isUnreadable { return "Could not be read" }
         return saved.rows.isEmpty ? "None saved yet" : "\(saved.rows.count) saved"
+    }
+
+    private var savedWordsSummary: String {
+        let saved = model.savedWords
+        if saved.isUnreadable { return "Could not be read" }
+        return saved.words.isEmpty ? "None saved yet" : "\(saved.words.count) saved"
     }
 }
 

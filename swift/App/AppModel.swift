@@ -38,6 +38,7 @@ enum BibleRoute: Hashable {
     var morePath: [MoreRoute] = []
     let lookup: LookupModel
     let savedVerses: SavedVersesModel
+    let savedWords: SavedWordsModel
     let search: SearchSession
     let wordAudio: WordAudioPlayer
     let listen = ListenModel()
@@ -58,6 +59,7 @@ enum BibleRoute: Hashable {
     init(preferences: PreferencesStorage = UserDefaultsPreferencesStorage(),
          texts: any BibleTexts = BundleBibleTexts(),
          savedVerses: any CodableStore<ReferenceCollection> = UserDefaultsReferenceStore(key: SwiftStoreKeys.savedVerses),
+         savedWords: any CodableStore<SavedWords> = UserDefaultsSavedWordsStore(key: SwiftStoreKeys.savedWords),
          searchHistory: any CodableStore<SearchHistory> = UserDefaultsSearchHistoryStore(key: SwiftStoreKeys.searchHistory),
          speaker: any WordSpeaker = AVSpeechWordSpeaker(),
          studyTabs: @escaping @MainActor (Bible) -> any CodableStore<StudyTabs> = { SeededStudyTabsStore.userDefaults(bible: $0) },
@@ -68,6 +70,7 @@ enum BibleRoute: Hashable {
                                            preferencesSetAside: preferences.setAsideUnreadable)
         makeStudyTabsStore = studyTabs
         self.savedVerses = SavedVersesModel(store: savedVerses)
+        self.savedWords = SavedWordsModel(store: savedWords)
         search = SearchSession(history: searchHistory)
         wordAudio = WordAudioPlayer(speaker: speaker, preferences: preferences)
         transcript = TranscriptSettingsModel(preferences: preferences, translator: AppleTranslator())
