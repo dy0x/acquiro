@@ -2,7 +2,7 @@
 
 Decision: [ADR 0003](adr/0003-native-swift-rewrite.md). Conventions: [swift-conventions.md](swift-conventions.md).
 
-The Swift app replaces the Flutter app at 1:1 functionality, with a similar look built from native components. This is a personal iPhone tool. Android and web are out of scope. iPad works through adaptive layouts first; dedicated iPad features wait until the iPhone version is satisfactory.
+The Swift app replaces the Flutter app at 1:1 functionality, with a similar look built from native components. This is a personal iPhone tool. Android and web are out of scope. iPad is in scope before 1.0 as adaptive layouts driven by size class; iPad-only features such as keyboard shortcuts and a Mac app come after 1.0.
 
 ## Process
 
@@ -148,7 +148,7 @@ The privacy policy now describes Swift persistence, Keychain credentials, Listen
 
 3. **The rest of Milestone 3.** The groups after group A, each with its own iPhone gate.
 4. **Parity and release readiness.** Feature parity, offline behaviour, accessibility, migration and release checks before proposing to retire the Flutter app.
-5. **iPad.** Dedicated iPad features after the iPhone experience is satisfactory.
+5. **iPad.** Before App Store 1.0 and after the iPhone device checks: adaptive shell, readable width, definition side panel and side-by-side verses, by size class. Keyboard shortcuts, Pencil, multi-window and a Mac app wait until after 1.0. See the iPad section of [personal-release-scope.md](personal-release-scope.md).
 
 ## Slice 63: Flutter retirement
 
