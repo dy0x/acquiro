@@ -26,8 +26,15 @@ private struct VerseActions: ViewModifier {
         switch part {
         case .menu:
             content.contextMenu {
+                let bilingual = bilingualText
                 Button("Copy Verse", systemImage: "doc.on.doc", action: copy)
+                if let bilingual {
+                    Button("Copy with English", systemImage: "doc.on.doc") { copy(bilingual) }
+                }
                 ShareLink(item: verse.clipboardText) { Label("Share…", systemImage: "square.and.arrow.up") }
+                if let bilingual {
+                    ShareLink(item: bilingual) { Label("Share with English…", systemImage: "square.and.arrow.up") }
+                }
                 Divider()
                 if isSaved {
                     Button("Remove from Saved Verses", systemImage: "bookmark.slash", role: .destructive, action: toggleSaved)
@@ -42,6 +49,7 @@ private struct VerseActions: ViewModifier {
             content.accessibilityActions {
                 Button(isSaved ? "Remove from saved verses" : "Save verse", action: toggleSaved)
                 Button("Copy verse", action: copy)
+                if let bilingual = bilingualText { Button("Copy verse with English") { copy(bilingual) } }
                 if contexts.pinChoices(for: place) == .pin { Button("Pin as tab", action: pin) }
             }
         }
@@ -103,9 +111,16 @@ private struct VerseActions: ViewModifier {
         }
     }
 
+    private var bilingualText: String? { model.reader?.english.flatMap(verse.bilingualText(english:)) }
+
     private func copy() {
         UIPasteboard.general.string = verse.clipboardText
         notice?.show("Verse copied")
+    }
+
+    private func copy(_ bilingual: String) {
+        UIPasteboard.general.string = bilingual
+        notice?.show("Verse copied with English")
     }
 
     private func toggleSaved() {
