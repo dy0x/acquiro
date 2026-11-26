@@ -187,3 +187,19 @@ private let genesis11 = LibraryReference(bookAbbr: "Gen", chapter: 1, verse: 1)
     #expect(change == .removed)
     #expect(after.records.isEmpty)
 }
+
+@MainActor @Test func anUnreadableStoreIsReadAgainOnTryAgainAndNeverWritten() throws {
+    let stored = saved(#"[{"bookAbbr":"Gen","chapter":1,"verse":1,"text":"起初"}]"#)
+    let store = FlakyStore(stored)
+    store.readFails = true
+    let editor = SavedVersesEditor(store: store)
+    #expect(throws: SavedVersesEditor.Failure.unreadable) { try editor.current(bible: nil) }
+    #expect(throws: SavedVersesEditor.Failure.unreadable) { try editor.current(bible: nil) }
+    #expect(store.writes == 0)
+
+    store.readFails = false
+    let recovered = try #require(try editor.current(bible: nil))
+    #expect(recovered == stored)
+    #expect(recovered.savedVerseRows.map(\.id) == ["Gen:1:1"])
+    #expect(store.writes == 0)
+}

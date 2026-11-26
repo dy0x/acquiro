@@ -41,23 +41,37 @@ private final class FlakyTexts: BibleTexts, @unchecked Sendable {
     func save(_ value: StudyTabs) throws { saves += 1; self.value = value }
 }
 
+/// Counts writes to the search history.
+@MainActor private final class CountingSearchHistoryStore: CodableStore {
+    private var value: SearchHistory?
+    private(set) var saves = 0
+    init(_ value: SearchHistory?) { self.value = value }
+    func load() throws -> SearchHistory? { value }
+    func save(_ value: SearchHistory) throws { saves += 1; self.value = value }
+}
+
 /// A load of `texts` whose reader reads its places from `studyTabs`.
 @MainActor private struct Harness {
     let load: ReaderLoad
     let texts: FlakyTexts
     let studyTabs: CountingStudyTabsStore
     let preferences = Preferences(storage: InMemoryPreferencesStorage(PreferenceChoices()))
-    let search = SearchSession(history: InMemorySearchHistoryStore())
+    let history: CountingSearchHistoryStore
+    let search: SearchSession
 
-    init(texts: FlakyTexts, studyTabs: CountingStudyTabsStore = CountingStudyTabsStore(nil)) {
+    init(texts: FlakyTexts, studyTabs: CountingStudyTabsStore = CountingStudyTabsStore(nil),
+         history: CountingSearchHistoryStore = CountingSearchHistoryStore(nil)) {
         self.texts = texts
         self.studyTabs = studyTabs
+        self.history = history
+        search = SearchSession(history: history)
         load = ReaderLoad(texts: texts)
     }
 
     @discardableResult func tryLoading() async -> Reader? {
-        await load.loadIfNeeded { library in
-            Reader(library: library, texts: texts, preferences: preferences, search: search,
+        await load.loadIfNeeded { [search] library in
+            search.loadHistory()
+            return Reader(library: library, texts: texts, preferences: preferences, search: search,
                    studyTabs: studyTabs, didChangePage: {})
         }
     }
@@ -100,5 +114,21 @@ private final class FlakyTexts: BibleTexts, @unchecked Sendable {
         await harness.tryLoading()
         guard case .failed = harness.load.phase else { Issue.record("expected failed, got \(harness.load.phase)"); return }
         #expect(flaky.loads == 2)
+    }
+
+    @Test func searchIsUnavailableUntilTryAgainLoadsTheBibleThenSearchesWithTheSameHistory() async throws {
+        let flaky = FlakyTexts(failures: 1)
+        let harness = Harness(texts: flaky, history: CountingSearchHistoryStore(SearchHistory(["光"])))
+
+        await harness.tryLoading()
+        guard case .failed = harness.load.phase else { Issue.record("expected failed, got \(harness.load.phase)"); return }
+        harness.search.edit("神爱世人")
+        #expect(harness.search.phase == .preparing, "no index while the Bible could not be read")
+
+        try #require(await harness.tryLoading())
+        for _ in 0..<3000 where !harness.search.isReady { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(harness.search.isReady)
+        #expect(harness.search.history == ["光"])
+        #expect(harness.history.saves == 0, "recovering never wrote the search history")
     }
 }

@@ -15,6 +15,9 @@ struct SearchTab: View {
                         Label("Search is unavailable", systemImage: "book.closed")
                     } description: {
                         Text("The Bible text bundled with the app could not be read.")
+                    } actions: {
+                        Button("Try Again") { Task { await model.loadIfNeeded() } }
+                            .accessibilityIdentifier("search.tryAgain")
                     }
                 } else {
                     phaseContent(search.phase)
