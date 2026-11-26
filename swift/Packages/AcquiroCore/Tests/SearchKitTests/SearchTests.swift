@@ -151,6 +151,19 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     #expect(results.results.last.map { label($0.reference) } == "Gen.1:300")
 }
 
+@Test func resultsAreCappedOnlyWhenEitherBibleHasMoreMatchesThanItShows() throws {
+    func search(reading: Int, english: Int) throws -> SearchResults {
+        let readingBible = try tinyBible(.cuv, [.gen: Array(repeating: "again", count: reading)])
+        let englishBible = try tinyBible(.bsb, [.gen: ["x"], .exod: ["x"] + Array(repeating: "again", count: english)])
+        return Search.run("again", in: SearchIndex(reading: readingBible, english: englishBible))
+    }
+    #expect(try !search(reading: 300, english: 300).isCapped, "exactly the limit is every match")
+    let reading = try search(reading: 301, english: 0)
+    #expect(reading.isCapped && reading.readingMatchCount == 300)
+    let english = try search(reading: 1, english: 301)
+    #expect(english.isCapped && english.englishMatchCount == 300 && english.results.count == 301)
+}
+
 @Test func emptyQueryAndNoEnglishBible() throws {
     let bible = try tinyBible(.cuv, [.gen: ["神"]])
     let index = SearchIndex(reading: bible)
