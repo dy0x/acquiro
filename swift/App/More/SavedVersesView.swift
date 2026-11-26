@@ -48,7 +48,10 @@ struct SavedVersesView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { grouped?.background.ignoresSafeArea() }
         .safeAreaInset(edge: .bottom) {
-            if let undo = saved.undo { UndoBar(token: undo) }
+            if let undo = saved.undo {
+                UndoBar(message: "Verse removed", tokenID: undo.id,
+                        undo: { saved.undoRemoval() }, expire: { saved.expire(undo) })
+            }
         }
         .animation(.default, value: saved.undo)
         .navigationTitle("Saved Verses")
@@ -85,15 +88,18 @@ private struct SavedVerseCell: View {
     }
 }
 
-private struct UndoBar: View {
-    let token: SavedVersesModel.UndoToken
-    @Environment(AppModel.self) private var model
+/// The bar after a swipe removal, with Undo for six seconds.
+struct UndoBar: View {
+    let message: String
+    let tokenID: Int
+    let undo: () -> Void
+    let expire: () -> Void
 
     var body: some View {
         HStack {
-            Text("Verse removed")
+            Text(message)
             Spacer(minLength: 16)
-            Button("Undo") { withAnimation { model.savedVerses.undoRemoval() } }
+            Button("Undo") { withAnimation { undo() } }
                 .fontWeight(.semibold)
                 .frame(minHeight: 44)
         }
@@ -103,10 +109,10 @@ private struct UndoBar: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .transition(.move(edge: .bottom).combined(with: .opacity))
-        .task(id: token.id) {
-            AccessibilityNotification.Announcement("Verse removed").post()
+        .task(id: tokenID) {
+            AccessibilityNotification.Announcement(message).post()
             do { try await Task.sleep(for: .seconds(6)) } catch { return }
-            withAnimation { model.savedVerses.expire(token) }
+            withAnimation { expire() }
         }
     }
 }
