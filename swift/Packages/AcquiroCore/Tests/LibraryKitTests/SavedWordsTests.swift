@@ -116,7 +116,6 @@ private let world = SavedWordEntry(word: "世人", pinyin: "shì rén", definiti
     #expect(relaunched.words.first?.contexts == [john316, rom323])
 }
 
-
 private let sermonSession = UUID(uuidString: "6F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9")!
 private let sermon = SavedWordContext(transcriptSession: sermonSession, passageID: "s1/8",
                                       label: "Listening · 23 Nov 2026 at 10:02 · 1:05", text: "世人都需要福音。")

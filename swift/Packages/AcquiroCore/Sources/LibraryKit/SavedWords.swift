@@ -1,6 +1,5 @@
-import SettingsKit
-
 import Foundation
+import SettingsKit
 
 /// A passage a word was saved from, with its text as it was shown: a verse with its reference,
 /// or a Listen transcript passage with the label it was shown under.
