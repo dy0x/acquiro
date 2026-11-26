@@ -34,6 +34,12 @@ import SettingsKit
         }
     }
 
+    /// Try Again for an unreadable store: reads it again and never writes it.
+    func reload() {
+        guard let bible else { return }
+        load(checkingAgainst: bible)
+    }
+
     func isSaved(_ reference: LibraryReference) -> Bool { savedIDs.contains(reference.id) }
 
     func toggle(_ verse: ReaderVerse) -> SavedVerseChange? {
