@@ -5,6 +5,8 @@
 
 Acquiro is an iPhone Bible reader for language learners. You read the Chinese Union Version with an English translation beside it and tap any word for its definition. Reading and dictionary lookup work offline.
 
+![Acquiro reading John 3 with the KJV beside the Chinese, the hold-a-word popup for 来, and the definition sheet for 法利赛人](docs/screenshots/readme-hero.jpg)
+
 ## Features
 
 - Read the Chinese Union Version alongside the KJV or the Berean Standard Bible.
@@ -15,7 +17,7 @@ Acquiro is an iPhone Bible reader for language learners. You read the Chinese Un
 
 ## Status
 
-Acquiro is a native SwiftUI app for iOS 26.4 and later. Chinese is the current focus, and a Latin beta is planned. A public TestFlight beta will open once production signing is set up. The retired Flutter app is preserved on the `archive/flutter-build` branch.
+Acquiro is a native SwiftUI app for iOS 26.4 and later. The supported Bible catalogue is Chinese CUV with English KJV and BSB; Latin is deferred. The release plan is a public TestFlight beta followed by an App Store release after daily-use verification. See the [confirmed release scope](docs/personal-release-scope.md) for planned refinements. The retired Flutter app is preserved on the `archive/flutter-build` branch.
 
 ## Development
 

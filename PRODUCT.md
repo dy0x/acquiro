@@ -33,6 +33,10 @@ Readers browse scripture by verse or paragraph, consult English translations, an
 
 The application and bundled data are in `swift/` and `assets/`. See `README.md` for setup and [docs/data-sources](docs/data-sources/README.md) for data sources.
 
+## Planned release scope
+
+The [confirmed personal release scope](docs/personal-release-scope.md) defines the next beta. It adds passage-reference search, recovery refinements, bilingual sharing, saved words with context, and Anki CSV export. These are planned capabilities, not claims about the current build. Keep Listen and optional AI in their current places. Release through TestFlight before an App Store 1.0; Latin remains deferred.
+
 ## Product principles
 
 - Keep scripture reading central to language learning.
