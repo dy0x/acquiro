@@ -169,9 +169,9 @@ struct DefinitionSheet: View {
         HStack(spacing: 2) {
             reading(definition.reading, for: selection.text)
             PronounceButton(word: selection.text)
-            if let verse = selection.verse {
+            if let context = SavedWordContext(selection) {
                 SaveWordButton(entry: SavedWordEntry(word: selection.text, pinyin: definition.reading, definition: definition.glosses),
-                               context: SavedWordContext(reference: LibraryReference(verse), text: selection.context))
+                               context: context)
             }
         }
     }
@@ -398,8 +398,22 @@ private struct SaveVerseButton: View {
     }
 }
 
-/// Saves the word with this verse. A filled star means the word is saved; tapping it again from
-/// a new verse adds that verse, and from a verse already there changes nothing.
+private extension SavedWordContext {
+    /// The verse, or the transcript passage under its session title and time, the word was read in.
+    init?(_ selection: WordSelection) {
+        if let verse = selection.verse {
+            self.init(reference: LibraryReference(verse), text: selection.context)
+        } else if let passage = selection.transcriptPassage {
+            self.init(transcriptSession: passage.session, passageID: passage.passageID, label: passage.label,
+                      text: selection.context)
+        } else {
+            return nil
+        }
+    }
+}
+
+/// Saves the word with this verse or transcript passage. A filled star means the word is saved;
+/// tapping it again from a new passage adds that passage, and from one already there changes nothing.
 private struct SaveWordButton: View {
     let entry: SavedWordEntry
     let context: SavedWordContext
@@ -407,6 +421,7 @@ private struct SaveWordButton: View {
     @Environment(\.readerColors) private var colors
     @State private var failure: SavedWordsModel.SaveOutcome?
     @State private var added = 0
+    private var passage: String { context.reference == nil ? "passage" : "verse" }
 
     var body: some View {
         let saved = model.savedWords.word(for: entry)
@@ -430,9 +445,9 @@ private struct SaveWordButton: View {
         .sensoryFeedback(.success, trigger: added)
         .accessibilityIdentifier("lookup.saveWord")
         .accessibilityLabel(saved == nil ? "Save word" : "Saved word")
-        .accessibilityValue(here ? "Saved from this verse" : saved == nil ? "" : "Not yet saved from this verse")
-        .accessibilityHint(saved == nil ? "Adds the word and this verse to Saved Words"
-                           : here ? "" : "Adds this verse to the saved word")
+        .accessibilityValue(here ? "Saved from this \(passage)" : saved == nil ? "" : "Not yet saved from this \(passage)")
+        .accessibilityHint(saved == nil ? "Adds the word and this \(passage) to Saved Words"
+                           : here ? "" : "Adds this \(passage) to the saved word")
         .alert("Word not saved", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
                presenting: failure) { _ in
             Button("OK", role: .cancel) {}

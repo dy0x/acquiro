@@ -40,7 +40,7 @@ private let world = SavedWordEntry(word: "世人", pinyin: "shì rén", definiti
     let store = InMemorySavedWordsStore()
     let editor = SavedWordsEditor(store: store)
     let first = try editor.save(world, from: john316)
-    let sameVerse = SavedWordContext(reference: john316.reference, text: "a different text for the same verse")
+    let sameVerse = SavedWordContext(reference: try #require(john316.reference), text: "a different text for the same verse")
     #expect(throws: SavedWordsEditor.Failure.unchanged) { try editor.save(world, from: sameVerse) }
     #expect(try store.load() == first)
 }
@@ -116,3 +116,56 @@ private let world = SavedWordEntry(word: "世人", pinyin: "shì rén", definiti
     #expect(relaunched.words.first?.contexts == [john316, rom323])
 }
 
+
+private let sermonSession = UUID(uuidString: "6F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9")!
+private let sermon = SavedWordContext(transcriptSession: sermonSession, passageID: "s1/8",
+                                      label: "Listening · 23 Nov 2026 at 10:02 · 1:05", text: "世人都需要福音。")
+
+@MainActor @Test func aTranscriptPassageIsAddedToTheEntryForThatWordAndPinyin() throws {
+    let editor = SavedWordsEditor(store: InMemorySavedWordsStore())
+    _ = try editor.save(world, from: john316)
+    let saved = try editor.save(world, from: sermon)
+    #expect(saved.words.count == 1)
+    #expect(saved.words[0].contexts == [john316, sermon])
+    #expect(saved.words[0].contexts[1].reference == nil)
+    #expect(saved.words[0].contexts[1].transcriptLabel == "Listening · 23 Nov 2026 at 10:02 · 1:05")
+    #expect(saved.word(for: world)?.contains(sermon) == true)
+}
+
+@MainActor @Test func savingTheSameTranscriptPassageAgainChangesNothing() throws {
+    let store = InMemorySavedWordsStore()
+    let editor = SavedWordsEditor(store: store)
+    let first = try editor.save(world, from: sermon)
+    let revised = SavedWordContext(transcriptSession: sermonSession, passageID: "s1/8",
+                                   label: "Renamed · 1:05", text: "世人都需要福音")
+    #expect(throws: SavedWordsEditor.Failure.unchanged) { try editor.save(world, from: revised) }
+    #expect(try store.load() == first)
+    let otherPassage = SavedWordContext(transcriptSession: sermonSession, passageID: "s2/0",
+                                        label: "Listening · 23 Nov 2026 at 10:02 · 2:10", text: "世人")
+    #expect(try editor.save(world, from: otherPassage).words[0].contexts == [sermon, otherPassage])
+}
+
+@MainActor @Test func transcriptAndVerseContextsSurviveARelaunch() throws {
+    let defaults = try #require(UserDefaults(suiteName: "SavedWordsTests.transcript"))
+    defaults.removePersistentDomain(forName: "SavedWordsTests.transcript")
+    defer { defaults.removePersistentDomain(forName: "SavedWordsTests.transcript") }
+    _ = try SavedWordsEditor(store: UserDefaultsSavedWordsStore(key: "words", defaults: defaults)).save(world, from: sermon)
+    _ = try SavedWordsEditor(store: UserDefaultsSavedWordsStore(key: "words", defaults: defaults)).save(world, from: john316)
+    let relaunched = try SavedWordsEditor(store: UserDefaultsSavedWordsStore(key: "words", defaults: defaults)).current()
+    #expect(relaunched.words.first?.contexts == [sermon, john316])
+}
+
+@MainActor @Test func wordsSavedBeforeTranscriptContextsStillDecode() throws {
+    let stored = #"{"words":[{"word":"世人","pinyin":"shì rén","definition":["mankind"],"contexts":[{"reference":{"bookAbbr":"John","chapter":3,"verse":16},"text":"神爱世人"}]}]}"#
+    let words = try JSONDecoder().decode(SavedWords.self, from: Data(stored.utf8))
+    #expect(words.words.first?.contexts.first?.reference == LibraryReference(bookAbbr: "John", chapter: 3, verse: 16))
+}
+
+@MainActor @Test func theContextCountSaysPassagesOnceATranscriptIsAmongThem() throws {
+    let editor = SavedWordsEditor(store: InMemorySavedWordsStore())
+    #expect(try editor.save(world, from: john316).words[0].contextCount == "1 verse")
+    #expect(try editor.save(world, from: rom323).words[0].contextCount == "2 verses")
+    #expect(try editor.save(world, from: sermon).words[0].contextCount == "3 passages")
+    let grace = SavedWordEntry(word: "恩典", pinyin: "ēn diǎn", definition: ["grace"])
+    #expect(try editor.save(grace, from: sermon).word(for: grace)?.contextCount == "1 passage")
+}

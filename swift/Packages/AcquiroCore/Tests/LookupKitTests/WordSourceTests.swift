@@ -28,17 +28,18 @@ private func verseReference() throws -> VerseReference {
     @Test func transcriptWordCarriesOnlyItsPassageAsContext() throws {
         let passages = TranscriptChunks.split(segment)
         let second = try #require(passages.last)
-        let word = WordSelection(passage: second, session: sessionID, range: 0..<2, entry: entry("教会"))
+        let word = WordSelection(passage: second, session: sessionID, sessionTitle: "Sunday sermon", range: 0..<2, entry: entry("教会"))
 
         #expect(word.text == "教会")
         #expect(word.context == "教会要彼此相爱。")
-        #expect(word.source == .transcript(TranscriptPassageSource(session: sessionID, passageID: "s1/8", startMs: 65_000)))
+        #expect(word.source == .transcript(TranscriptPassageSource(session: sessionID, passageID: "s1/8", startMs: 65_000, sessionTitle: "Sunday sermon")))
         #expect(word.contextHeading == "TRANSCRIPT · 1:05")
+        #expect(word.transcriptPassage?.label == "Sunday sermon · 1:05")
     }
 
     @Test func transcriptWordOffersNoSaveVerseAndNoBibleSense() throws {
         let passage = try #require(TranscriptChunks.split(segment).last)
-        let word = WordSelection(passage: passage, session: sessionID, range: 0..<2, entry: entry("教会"))
+        let word = WordSelection(passage: passage, session: sessionID, sessionTitle: "Sunday sermon", range: 0..<2, entry: entry("教会"))
 
         #expect(word.verse == nil)
         #expect(!word.inBible)
@@ -46,7 +47,7 @@ private func verseReference() throws -> VerseReference {
 
     @Test func transcriptWordAsksAIAboutSpokenMandarinInItsPassage() throws {
         let passage = try #require(TranscriptChunks.split(segment).last)
-        let word = WordSelection(passage: passage, session: sessionID, range: 0..<2, entry: entry("教会"))
+        let word = WordSelection(passage: passage, session: sessionID, sessionTitle: "Sunday sermon", range: 0..<2, entry: entry("教会"))
         let ai = AISelection(word)
 
         #expect(ai.isTranscript)
