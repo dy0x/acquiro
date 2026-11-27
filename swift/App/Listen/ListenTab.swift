@@ -116,7 +116,10 @@ struct LiveTranscriptView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var following = TranscriptFollowing()
-    @State private var userScrolling = false
+    @State private var phase: ScrollPhase = .idle
+    @State private var spot = ScrollSpot(offset: 0, atBottom: true)
+    @State private var gestureStart: CGFloat = 0
+    private var userScrolling: Bool { phase == .interacting || phase == .decelerating }
     /// Room under the newest text for Return to live, so it never has to cover the last words.
     private static let returnButtonRoom: CGFloat = 72
     /// How far above the end still counts as the bottom. Following parks the newest text about 20pt above the end
@@ -166,25 +169,37 @@ struct LiveTranscriptView: View {
             .accessibilityIdentifier("listen.transcript")
             .contentMargins(.bottom, isLive ? Self.returnButtonRoom : 0, for: .scrollContent)
             // Not a zero-distance DragGesture on the scroll view: that took touches from the words' hold recogniser at gate 5.
-            .onScrollPhaseChange { _, phase in
-                userScrolling = phase == .interacting || phase == .decelerating
+            // Only the reader's own scroll stops or resumes following. A drag up off the bottom stops it at once. After
+            // the finger lifts, a fling's bounce moves up too, and new text can land mid-bounce, so a scroll that
+            // coasted is judged when it comes to rest: above where the gesture began stops following.
+            .onScrollPhaseChange { old, new in
+                phase = new
+                if new == .interacting, old != .decelerating { gestureStart = spot.offset }
+                guard new == .idle, old == .interacting || old == .decelerating else { return }
+                if spot.atBottom {
+                    if !sheetOpen { following.reachedBottom(isLive: isLive) }
+                    // Lines that arrived during the scroll were held back; catch up to them.
+                    if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
+                } else if spot.offset < gestureStart {
+                    following.stop(finalCount: finalCount, isLive: isLive)
+                }
             }
-            // Only the reader's own scroll stops or resumes following. Following stops when that scroll moves up away
-            // from the bottom: new text, the word sheet's spacer and a resting finger move the bottom but not the offset.
             .onScrollGeometryChange(for: ScrollSpot.self) { geometry in
                 ScrollSpot(offset: geometry.contentOffset.y,
                            atBottom: geometry.visibleRect.maxY - geometry.contentInsets.bottom
                                >= geometry.contentSize.height - Self.bottomTolerance)
             } action: { old, new in
+                spot = new
                 guard userScrolling else { return }
                 if new.atBottom {
                     if !sheetOpen { following.reachedBottom(isLive: isLive) }
-                } else if new.offset < old.offset {
+                } else if phase == .interacting, new.offset < old.offset {
                     following.stop(finalCount: finalCount, isLive: isLive)
                 }
             }
             .onChange(of: session.segments) {
-                if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
+                // Not while the reader scrolls: following waits, then catches up when the scroll rests.
+                if isLive && following.isFollowing && !userScrolling { proxy.scrollTo("live-end", anchor: .bottom) }
             }
             .onChange(of: app.lookup.isPresented) {
                 if sheetOpen { following.stop(finalCount: finalCount, isLive: isLive) }

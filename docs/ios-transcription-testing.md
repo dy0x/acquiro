@@ -51,12 +51,14 @@ cd swift
 xcodegen generate --quiet
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
   -destination 'id=00008150-000C09C92693401C' -configuration Debug \
-  -derivedDataPath build/DeviceTests -allowProvisioningUpdates \
+  -derivedDataPath build/DerivedData -allowProvisioningUpdates \
   -resultBundlePath /tmp/acquiro-listen-device.xcresult \
   -only-testing:AcquiroUITests/ListenUITests/testRealMicrophonePauseResumeStop test
 ```
 
 `ListenUITests/testRecordingBarAndBackground` (issue 70) records, checks the recording bar on Bible, sends the app to the Home Screen for 20 seconds, then uses Return to transcript and Stop from the bar.
+
+`ListenUITests/testReturnToLiveFollowsStopsAndResumes` (#143) needs no speech. It launches with `-ListenScriptedSpeech`, which in Debug builds swaps the microphone for `ScriptedSpeechEngine` (a Chinese line every 0.6 s, saved to a scratch folder, so Saved Transcripts is untouched). It checks that a scroll up stops following and shows Return to live with a count, that the button jumps back and hides, that a fling at the bottom keeps following, and that scrolling back to the bottom resumes it. Use the same switch for any test that needs a live transcript to scroll.
 
 Use a fresh result-bundle path for each run. This installs and launches `com.dyox.acquiro.dev`, handles the first microphone prompt, waits for real model preparation, records for ten seconds, pauses, resumes, changes tabs and stops. It saves screenshots as test attachments and leaves any transcript it creates intact. It does not revoke permissions, reset the container, delete existing transcripts or touch production. Speak Mandarin during the capture window to inspect actual recognition; the test asserts control transitions, not recognized wording. A missing model may require a network connection. A denied microphone needs Settings; the test fails with the app's accessibility description if preparation never reaches recording.
 
