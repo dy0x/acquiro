@@ -18,10 +18,12 @@ public actor TranscriptStoreHandle: TranscriptStoring {
     }
 
     /// Call it once, at launch. A second store opened on the same folder during a recording
-    /// would close the live session.
+    /// would close the live session, or delete it while it has no finished text yet.
     public static func open(directory: URL, now: Date = Date()) async throws -> TranscriptStoreHandle {
         let store = try await Task.detached(priority: .userInitiated) {
-            try TranscriptStore(directory: directory, now: now)
+            let store = try TranscriptStore(directory: directory, now: now)
+            _ = try? store.deleteEmptySessions()
+            return store
         }.value
         return TranscriptStoreHandle(store: store)
     }

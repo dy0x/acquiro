@@ -34,6 +34,29 @@ import Testing
         #expect(try await handle.list().isEmpty)
     }
 
+    @Test func stoppingWithNothingTranscribedLeavesNoFile() async throws {
+        defer { folder.remove() }
+        let handle = try await TranscriptStoreHandle.open(directory: folder.child("Listen"))
+        let session = ListenSession(engine: FakeSpeechEngine(), store: handle, clock: TestClock(), makeID: { Fixed.sessionID })
+        try await session.start(locale: .defaultMandarin)
+        #expect(try await handle.read(Fixed.sessionID) != nil)
+        await session.stop()
+        #expect(session.snapshot.status == .idle && session.snapshot.error?.kind == .nothingTranscribed)
+        #expect(try await handle.read(Fixed.sessionID) == nil)
+    }
+
+    @Test func aFailureWithNothingTranscribedLeavesNoFile() async throws {
+        defer { folder.remove() }
+        let handle = try await TranscriptStoreHandle.open(directory: folder.child("Listen"))
+        let engine = FakeSpeechEngine()
+        let session = ListenSession(engine: engine, store: handle, clock: TestClock(), makeID: { Fixed.sessionID })
+        try await session.start(locale: .defaultMandarin)
+        engine.emit(.failed(.audioGap))
+        for _ in 0..<2000 where session.snapshot.status != .failed { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(session.snapshot.status == .failed)
+        #expect(try await handle.read(Fixed.sessionID) == nil)
+    }
+
     @Test func aSessionThatWasRecordingWhenTheAppDiedIsClosedAsInterruptedAtNextOpen() async throws {
         defer { folder.remove() }
         let directory = folder.child("Listen")

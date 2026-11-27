@@ -15,6 +15,8 @@ public struct ListenError: Equatable, Sendable {
         case finalizeTimedOut
         case storage(String)
         case sessionFileUnavailable(String)
+        /// Not a failure: the recording ended with no finished text, so it was not kept.
+        case nothingTranscribed
     }
 
     public let kind: Kind
@@ -28,6 +30,7 @@ public struct ListenError: Equatable, Sendable {
         case .finalizeTimedOut: base = "Transcription finalization timed out. Previously finalized text has been saved."
         case .storage(let detail): base = "Transcript saving failed: \(detail)"
         case .sessionFileUnavailable(let detail): base = "Could not start a new transcript: \(detail)"
+        case .nothingTranscribed: base = "Nothing was transcribed, so no transcript was saved."
         }
         guard let saveFailure else {
             if case .storage = kind { return "\(base) The transcript was saved when the recording stopped." }
@@ -493,6 +496,17 @@ public final class ListenSession {
         }
         await draining?.value
         guard current(gen, .stopping), let session = working else { return }
+        if session.finalSegments.isEmpty {
+            try? await discard(session.id)
+            guard current(gen, .stopping) else { return }
+            working = nil
+            visible = nil
+            progress = nil
+            error = ListenError(kind: .nothingTranscribed, saveFailure: nil)
+            phase = .idle
+            publish()
+            return
+        }
         let closed = session.keepingOnlyFinalSegments().ending(at: now())
         do {
             try await persist(closed)
@@ -519,6 +533,9 @@ public final class ListenSession {
         if discardingSession {
             if let id = working?.id { try? await store.delete(id) }
             working = nil
+        } else if let session = working, session.finalSegments.isEmpty {
+            try? await discard(session.id)
+            working = nil
         } else if let session = working {
             let closed = session.keepingOnlyFinalSegments().ending(at: now(), interrupted: true)
             working = closed
@@ -531,10 +548,19 @@ public final class ListenSession {
     }
 
     private func persist(_ session: TranscriptSession) async throws {
+        try await afterPendingSaves { [store] in try await store.save(session) }
+    }
+
+    /// Waits for earlier saves, so a save still in flight cannot bring the file back.
+    private func discard(_ id: UUID) async throws {
+        try await afterPendingSaves { [store] in try await store.delete(id) }
+    }
+
+    private func afterPendingSaves(_ operation: @escaping @Sendable () async throws -> Void) async throws {
         let previous = saveChain
-        let task = Task { [store] in
+        let task = Task {
             _ = await previous?.result
-            try await store.save(session)
+            try await operation()
         }
         saveChain = task
         try await task.value

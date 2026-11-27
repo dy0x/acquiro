@@ -337,6 +337,19 @@ struct Rig {
         #expect(session.snapshot.status == .recording)
     }
 
+    /// Records one finished line, so stopping keeps the transcript.
+    func startRecordingWithSpeech() async throws {
+        try await startRecording()
+        await speak()
+    }
+
+    func speak(_ text: String = "你好。") async {
+        let before = session.snapshot.session?.finalSegments.count ?? 0
+        let start = before * 1000
+        emit(text, start, start + 900, final: true)
+        await wait("for the finished line") { ($0.session?.finalSegments.count ?? 0) > before }
+    }
+
     func emit(_ text: String, _ start: Int, _ end: Int, final isFinal: Bool) {
         engine.emit(.result(SpeechResult(text: text, startMs: start, endMs: end, isFinal: isFinal)!))
     }
