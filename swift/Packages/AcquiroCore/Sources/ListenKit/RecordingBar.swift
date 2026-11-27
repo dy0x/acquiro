@@ -10,7 +10,7 @@ public struct RecordingBar: Equatable, Sendable {
     public let offer: Offer
     public let canStop: Bool
 
-    public init?(snapshot: ListenSnapshot?, onListenTab: Bool, commandInFlight: Bool = false) {
+    init?(snapshot: ListenSnapshot?, onListenTab: Bool, commandInFlight: Bool = false) {
         guard let status = snapshot?.status, status.isActive else { return nil }
         label = status.label
         isListening = status == .recording

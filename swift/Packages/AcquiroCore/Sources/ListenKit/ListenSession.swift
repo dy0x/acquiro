@@ -6,6 +6,9 @@ public struct ListenSnapshot: Equatable, Sendable {
     public let session: TranscriptSession?
     public let error: ListenError?
     public let progress: Double?
+    /// The session the recording writes to, from the moment its file is created until it is
+    /// completed, failed or dropped. It is hidden from the saved transcripts and cannot be deleted.
+    public let activeSessionID: UUID?
 }
 
 public struct ListenError: Equatable, Sendable {
@@ -54,10 +57,11 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 }
 
 @MainActor
-public final class ListenSession {
+final class ListenSession {
     public private(set) var snapshot: ListenSnapshot
 
     public var isBusy: Bool { isFailing || phase.isActive }
+    private var activeSessionID: UUID? { isBusy ? working?.id : nil }
 
     private let engine: any SpeechEngine
     private let store: any TranscriptStoring
@@ -102,7 +106,7 @@ public final class ListenSession {
         self.now = now
         self.makeID = makeID
         self.makeTitle = makeTitle
-        snapshot = ListenSnapshot(sequence: 0, status: .idle, session: nil, error: nil, progress: nil)
+        snapshot = ListenSnapshot(sequence: 0, status: .idle, session: nil, error: nil, progress: nil, activeSessionID: nil)
     }
 
     public nonisolated static func defaultTitle(_ date: Date) -> String {
@@ -124,7 +128,8 @@ public final class ListenSession {
 
     private func publish() {
         sequence += 1
-        snapshot = ListenSnapshot(sequence: sequence, status: phase, session: visible, error: error, progress: progress)
+        snapshot = ListenSnapshot(sequence: sequence, status: phase, session: visible, error: error, progress: progress,
+                                  activeSessionID: activeSessionID)
         for continuation in subscribers.values { continuation.yield(snapshot) }
         if !isBusy {
             let waiting = settleWaiters
@@ -176,7 +181,7 @@ public final class ListenSession {
     }
 
     public func deleteSession(_ id: UUID) async throws {
-        if isBusy, working?.id == id { throw ListenSessionError.cannotDeleteActiveSession }
+        if activeSessionID == id { throw ListenSessionError.cannotDeleteActiveSession }
         try await store.delete(id)
         if !isBusy, working?.id == id {
             working = nil
@@ -189,7 +194,7 @@ public final class ListenSession {
 
     public func savedSessions() async throws -> [TranscriptSession] {
         let all = try await store.list()
-        guard isBusy, let active = working?.id else { return all }
+        guard let active = activeSessionID else { return all }
         return all.filter { $0.id != active }
     }
 
@@ -268,6 +273,7 @@ public final class ListenSession {
         let startedAt = now()
         let session = TranscriptSession(id: makeID(), title: makeTitle(startedAt), locale: locale, startedAt: startedAt)
         working = session
+        publish()
         do {
             try await persist(session)
         } catch {

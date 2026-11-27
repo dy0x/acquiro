@@ -66,6 +66,10 @@ _Avoid_: Settings on its own (too many settings types), config
 Where a reading context is: a book's title page, or a chapter with its top verse and how far that verse is scrolled.
 _Avoid_: Position, anchor, location
 
+**Active recording**:
+The Listen session the microphone is writing to, from when its file is created until it is completed, failed or dropped. It is left out of saved transcripts and cannot be deleted.
+_Avoid_: Current session, live session
+
 **Saved word**:
 A vocabulary entry for a word and pronunciation, with its definition and the passages where the reader saved it. A saved word can have multiple passages and is distinct from a saved verse.
 _Avoid_: Saved verse, flashcard (that means a review card exported to Anki)
