@@ -237,4 +237,36 @@ private enum LookupTapError: Error { case notLookingUp }
         #expect(dictionary.calls == 2)
         #expect(session.selection == nil)
     }
+    /// Unpunctuated speech grows one long line whose text keeps changing; the final text's
+    /// segmentation must survive a slower request for an earlier provisional text.
+    @Test func growingLineKeepsItsNewestSegmentation() async throws {
+        let dictionary = DelayedDictionary()
+        let session = WordLookupSession(segment: dictionary.segment)
+        let id = UUID()
+        func passage(_ text: String, isFinal: Bool = false) -> LookupText {
+            .passage(TranscriptSegment(id: "s1", text: text, startMs: 0, endMs: 1000, isFinal: isFinal)!, session: id, sessionTitle: "")
+        }
+        let line = LineSegmentation()
+        let first = Task { await line.update(passage("天地"), segment: session.segmented) }
+        try await until { dictionary.waiting["天地"] != nil }
+        dictionary.finish("天地")
+        await first.value
+        #expect(line.segmented(for: "天地")?.tokens.count == 2)
+
+        let provisional = Task { await line.update(passage("天地人"), segment: session.segmented) }
+        try await until { dictionary.waiting["天地人"] != nil }
+        let final = Task { await line.update(passage("天地人神", isFinal: true), segment: session.segmented) }
+        try await until { dictionary.waiting["天地人神"] != nil }
+        dictionary.finish("天地人神")
+        await final.value
+        dictionary.finish("天地人")
+        await provisional.value
+        #expect(line.segmented(for: "天地人神")?.tokens.count == 4)
+        #expect(line.segmented(for: "天地人") == nil)
+
+        let scrolledBack = LineSegmentation()
+        await scrolledBack.update(passage("天地人神", isFinal: true), segment: session.segmented)
+        #expect(scrolledBack.segmented(for: "天地人神")?.tokens.count == 4)
+        #expect(dictionary.calls == 3)
+    }
 }

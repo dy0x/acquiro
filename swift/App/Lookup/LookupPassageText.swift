@@ -15,12 +15,12 @@ struct LookupPassageText: View {
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
     @Environment(\.colorScheme) private var colorScheme
-    @State private var segmented: SegmentedText?
+    @State private var line = LineSegmentation()
     @State private var probe = ChineseTextProbe()
 
     var body: some View {
         let lookup = model.lookup
-        let segmented = segmented?.text == passage.text ? segmented : nil
+        let segmented = line.segmented(for: passage.text)
         let text = LookupText.passage(passage, session: session, sessionTitle: sessionTitle)
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { word in
@@ -49,7 +49,7 @@ struct LookupPassageText: View {
         })
         .task(id: TaskKey(text: passage.text, ready: lookup.isReady)) {
             guard lookup.isReady else { return }
-            self.segmented = await lookup.segmented(text)
+            await line.update(text) { await lookup.segmented($0) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(passage.text)
