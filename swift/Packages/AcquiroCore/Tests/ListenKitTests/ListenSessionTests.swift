@@ -351,7 +351,7 @@ import Testing
         await stopping.value
         let snapshot = rig.session.snapshot
         #expect(snapshot.status == .failed && snapshot.error?.kind == .finalizeTimedOut)
-        #expect(snapshot.error?.message == "Transcription finalization timed out. Previously finalized text has been saved.")
+        #expect(snapshot.error?.message == "Transcription finalization timed out. Any finished text has been saved.")
         #expect(snapshot.session?.plainText == "已经保存。" && snapshot.session?.segments.count == 1)
         let onDisk = try #require(rig.store.stored(Rig.sessionID))
         #expect(onDisk.plainText == "已经保存。" && onDisk.interrupted && onDisk.endedAt == Rig.endedAt)

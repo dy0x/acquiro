@@ -27,7 +27,7 @@ public struct ListenError: Equatable, Sendable {
         switch kind {
         case .engine(let error): base = error.errorDescription ?? "Transcription failed."
         case .interrupted: base = "Audio was interrupted. Start a new session to resume listening."
-        case .finalizeTimedOut: base = "Transcription finalization timed out. Previously finalized text has been saved."
+        case .finalizeTimedOut: base = "Transcription finalization timed out. Any finished text has been saved."
         case .storage(let detail): base = "Transcript saving failed: \(detail)"
         case .sessionFileUnavailable(let detail): base = "Could not start a new transcript: \(detail)"
         case .nothingTranscribed: base = "Nothing was transcribed, so no transcript was saved."
