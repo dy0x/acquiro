@@ -84,7 +84,8 @@ struct ListenTab: View {
                 Button { Task { await app.listen.start() } } label: {
                     Label(title, systemImage: "mic").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
                 .disabled(!enabled)
                 .accessibilityIdentifier("listen.start")
                 Text("Transcription stays on your iPhone. Audio is not saved.")
@@ -94,7 +95,9 @@ struct ListenTab: View {
                 if let progress, progress > 0 { ProgressView(value: progress) } else { ProgressView() }
                 Text("The Chinese model may need to download before your first session.")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Cancel") { Task { await app.listen.stop() } }.disabled(!canCancel)
+                Button("Cancel") { Task { await app.listen.stop() } }
+                    .buttonStyle(.glass)
+                    .disabled(!canCancel)
             case .saving:
                 ProgressView(panel.statusLabel)
             case .recording:
@@ -103,7 +106,6 @@ struct ListenTab: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .top) { Divider() }
     }
 }
 
