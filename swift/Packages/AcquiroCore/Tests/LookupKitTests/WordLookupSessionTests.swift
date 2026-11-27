@@ -18,46 +18,10 @@ private func chapter() throws -> Chapter {
     return try #require(Bible(data: Data(), version: .cuv, parser: Parser()).books.first?.chapters.first)
 }
 
-private func segments(_ text: String) -> SegmentedText {
-    var offset = 0
-    let tokens = text.map { character -> LookupToken in
-        let value = String(character)
-        let range = offset..<(offset + value.utf16.count)
-        offset = range.upperBound
-        let entry: DictionaryEntry? = ["，", "龘"].contains(value) ? nil : try! JSONDecoder().decode(
-            DictionaryEntry.self,
-            from: Data("{\"term\":\"\(value)\",\"senses\":[{\"reading\":\"\",\"glosses\":[\"fixture\"]}],\"frequencies\":[]}".utf8))
-        return LookupToken(range: range, wordRange: value == "，" ? range.lowerBound..<range.lowerBound : range, entry: entry)
-    }
-    return SegmentedText(text: text, tokens: tokens)
-}
-
-@MainActor private final class DelayedDictionary {
-    var waiting: [String: CheckedContinuation<SegmentedText?, Never>] = [:]
-    var calls = 0
-    var delayed = true
-    func segment(_ text: String) async -> SegmentedText? {
-        calls += 1
-        if !delayed { return segments(text) }
-        return await withCheckedContinuation { waiting[text] = $0 }
-    }
-    func finish(_ text: String, failing: Bool = false) {
-        waiting.removeValue(forKey: text)?.resume(returning: failing ? nil : segments(text))
-    }
-}
-
 /// A point over view index `index`, measured the way the text view measures it.
 @MainActor private func at(_ index: Int, windowY: Double = 100) -> LookupPoint {
     LookupPoint(window: (y: windowY, height: 1000), characterIndex: { index },
                 wordIndex: { ranges in ranges.firstIndex { $0.contains(index) } })
-}
-
-@MainActor private func until(_ condition: () -> Bool) async throws {
-    for _ in 0..<10000 {
-        if condition() { return }
-        await Task.yield()
-    }
-    try #require(condition(), "Expected lookup work did not reach its checkpoint")
 }
 
 private func lookingUp(_ tap: LookupTap) throws -> Task<Void, Never> {
@@ -90,7 +54,7 @@ private enum LookupTapError: Error { case notLookingUp }
 
     @Test func dismissalBeforeLookupTaskStartsStillWins() async throws {
         let verse = try chapter().verses[0]
-        let session = WordLookupSession(segment: { segments($0) })
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
         let work = try lookingUp(session.tap(.verse(verse, in: nil), at: at(0), segmented: nil, dictionaryReady: true))
         session.dismiss()
         await work.value
@@ -118,7 +82,7 @@ private enum LookupTapError: Error { case notLookingUp }
         let session = WordLookupSession(segment: dictionary.segment)
         let first = try lookingUp(session.tap(.verse(verse, in: nil), at: at(0), segmented: nil, dictionaryReady: true))
         try await until { dictionary.waiting[verse.text] != nil }
-        session.lookUp(token: 2, in: .verse(verse, in: nil), segmented: segments(verse.text))
+        session.lookUp(token: 2, in: .verse(verse, in: nil), segmented: fixtureSegments(verse.text))
         dictionary.finish(verse.text)
         await first.value
         #expect(session.selection?.text == "爱")
@@ -127,8 +91,8 @@ private enum LookupTapError: Error { case notLookingUp }
     @Test func navigationCrossesVersesAndSkipsUnknownWordsAfterEviction() async throws {
         let chapter = try chapter()
         var calls = 0
-        let session = WordLookupSession(cacheLimit: 0, segment: { calls += 1; return segments($0) })
-        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: segments(chapter.verses[0].text))
+        let session = WordLookupSession(cacheLimit: 0, segment: { calls += 1; return fixtureSegments($0) })
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
         try await until { session.canSelectNext && calls == 2 }
         #expect(!session.canSelectPrevious)
         #expect(await session.step(by: 1).value?.text == "爱")
@@ -142,8 +106,8 @@ private enum LookupTapError: Error { case notLookingUp }
 
     @Test func steppingIntoAnotherVerseRevealsIt() async throws {
         let chapter = try chapter()
-        let session = WordLookupSession(segment: { segments($0) })
-        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: segments(chapter.verses[0].text))
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
         try await until { session.canSelectNext }
         #expect(await session.step(by: 1).value?.text == "爱")
         #expect(session.reveal == nil)
@@ -153,18 +117,18 @@ private enum LookupTapError: Error { case notLookingUp }
 
     @Test func transcriptWordDoesNotStepThroughTheReadersChapterAndLeavesItIntact() async throws {
         let chapter = try chapter()
-        let session = WordLookupSession(segment: { segments($0) })
-        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: segments(chapter.verses[0].text))
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
         try await until { session.canSelectNext }
 
         let passage = TranscriptSegment(id: "s1", text: "天地", startMs: 0, endMs: 1000, isFinal: true)!
-        session.lookUp(token: 0, in: .passage(passage, session: UUID(), sessionTitle: ""), segmented: segments(passage.text))
+        session.lookUp(token: 0, in: .passage(passage, session: UUID(), sessionTitle: ""), segmented: fixtureSegments(passage.text))
         #expect(!session.canSelectPrevious)
         #expect(!session.canSelectNext)
         #expect(await session.step(by: 1).value == nil)
         #expect(session.selection?.text == "天")
 
-        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: segments(chapter.verses[0].text))
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
         #expect(session.canSelectNext)
         #expect(await session.step(by: 1).value?.text == "爱")
     }
@@ -189,7 +153,7 @@ private enum LookupTapError: Error { case notLookingUp }
 
     @Test func passagesShareSegmentationByText() async throws {
         var calls = 0
-        let session = WordLookupSession(segment: { calls += 1; return segments($0) })
+        let session = WordLookupSession(segment: { calls += 1; return fixtureSegments($0) })
         let id = UUID()
         func passage(_ text: String) -> LookupText {
             .passage(TranscriptSegment(id: "s1", text: text, startMs: 0, endMs: 1000, isFinal: false)!, session: id, sessionTitle: "")
@@ -205,7 +169,7 @@ private enum LookupTapError: Error { case notLookingUp }
         let dictionary = DelayedDictionary()
         dictionary.delayed = false
         let session = WordLookupSession(cacheLimit: 0, segment: dictionary.segment)
-        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: segments(chapter.verses[0].text))
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
         try await until { session.canSelectNext }
         let other = try #require(chapter.verses.last)
         _ = await session.segmented(.verse(other, in: chapter))
@@ -236,37 +200,5 @@ private enum LookupTapError: Error { case notLookingUp }
         await retry.value
         #expect(dictionary.calls == 2)
         #expect(session.selection == nil)
-    }
-
-    /// Unpunctuated speech grows one long line whose text keeps changing. When the final text
-    /// revises it back to an earlier, cached text, the request still running for the longer
-    /// provisional text must not replace it once it finishes.
-    @Test func revisedLineKeepsItsNewestSegmentation() async throws {
-        let dictionary = DelayedDictionary()
-        let session = WordLookupSession(segment: dictionary.segment)
-        let id = UUID()
-        func passage(_ text: String, isFinal: Bool = false) -> LookupText {
-            .passage(TranscriptSegment(id: "s1", text: text, startMs: 0, endMs: 1000, isFinal: isFinal)!, session: id, sessionTitle: "")
-        }
-        let line = LineSegmentation()
-        let first = Task { await line.update(passage("天地"), segment: session.segmented) }
-        try await until { dictionary.waiting["天地"] != nil }
-        dictionary.finish("天地")
-        await first.value
-        #expect(line.segmented(for: passage("天地"))?.tokens.count == 2)
-
-        let provisional = Task { await line.update(passage("天地人"), segment: session.segmented) }
-        try await until { dictionary.waiting["天地人"] != nil }
-        let final = passage("天地", isFinal: true)
-        await line.update(final, segment: session.segmented)
-        #expect(line.segmented(for: final)?.tokens.count == 2)
-        dictionary.finish("天地人")
-        await provisional.value
-        #expect(line.segmented(for: final)?.tokens.count == 2)
-
-        let scrolledBack = LineSegmentation()
-        await scrolledBack.update(final, segment: session.segmented)
-        #expect(scrolledBack.segmented(for: final)?.tokens.count == 2)
-        #expect(dictionary.calls == 2)
     }
 }

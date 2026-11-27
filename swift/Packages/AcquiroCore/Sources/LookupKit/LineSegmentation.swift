@@ -14,10 +14,13 @@ import Observation
         shown?.text == text.context ? shown : nil
     }
 
-    /// Segments the line's current text. A failed segmentation leaves what is shown.
+    /// Segments the line's current text, trying once more if it fails, since a final line's text
+    /// never changes to start another attempt. A segmentation that fails twice leaves what is shown.
     public func update(_ text: LookupText, segment: (LookupText) async -> SegmentedText?) async {
         latest = text.context
-        guard let result = await segment(text), latest == text.context else { return }
+        var result = await segment(text)
+        if result == nil, latest == text.context { result = await segment(text) }
+        guard let result, latest == text.context else { return }
         shown = result
     }
 }
