@@ -116,17 +116,12 @@ struct LiveTranscriptView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var following = TranscriptFollowing()
-    @State private var phase: ScrollPhase = .idle
-    @State private var spot = ScrollSpot(offset: 0, atBottom: true)
-    @State private var gestureStart: CGFloat = 0
-    private var userScrolling: Bool { phase == .interacting || phase == .decelerating }
     /// Room under the newest text for Return to live, so it never has to cover the last words.
     private static let returnButtonRoom: CGFloat = 72
-    /// How far above the end still counts as the bottom. Following parks the newest text about 20pt above the end
-    /// (the list's padding), so this leaves roughly a 24pt nudge before following stops.
-    private static let bottomTolerance: CGFloat = 44
-    private var finalCount: Int { session.segments.filter(\.isFinal).count }
     private var sheetOpen: Bool { app.lookup.isPresented && app.lookup.selection?.transcriptPassage != nil }
+    private var context: TranscriptFollowing.Context {
+        .init(finalCount: session.segments.filter(\.isFinal).count, isLive: isLive, lookupOpen: sheetOpen)
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -169,61 +164,40 @@ struct LiveTranscriptView: View {
             .accessibilityIdentifier("listen.transcript")
             .contentMargins(.bottom, isLive ? Self.returnButtonRoom : 0, for: .scrollContent)
             // Not a zero-distance DragGesture on the scroll view: that took touches from the words' hold recogniser at gate 5.
-            // Only the reader's own scroll stops or resumes following. A drag up off the bottom stops it at once. After
-            // the finger lifts, a fling's bounce moves up too, and new text can land mid-bounce, so a scroll that
-            // coasted is judged when it comes to rest: above where the gesture began stops following.
-            .onScrollPhaseChange { old, new in
-                phase = new
-                if new == .interacting, old != .decelerating { gestureStart = spot.offset }
-                guard new == .idle, old == .interacting || old == .decelerating else { return }
-                if spot.atBottom {
-                    if !sheetOpen { following.reachedBottom(isLive: isLive) }
-                    // Lines that arrived during the scroll were held back; catch up to them.
-                    if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
-                } else if spot.offset < gestureStart {
-                    following.stop(finalCount: finalCount, isLive: isLive)
-                }
-            }
-            .onScrollGeometryChange(for: ScrollSpot.self) { geometry in
-                ScrollSpot(offset: geometry.contentOffset.y,
-                           atBottom: geometry.visibleRect.maxY - geometry.contentInsets.bottom
-                               >= geometry.contentSize.height - Self.bottomTolerance)
-            } action: { old, new in
-                spot = new
-                guard userScrolling else { return }
-                if new.atBottom {
-                    if !sheetOpen { following.reachedBottom(isLive: isLive) }
-                } else if phase == .interacting, new.offset < old.offset {
-                    following.stop(finalCount: finalCount, isLive: isLive)
-                }
-            }
-            .onChange(of: session.segments) {
-                // Not while the reader scrolls: following waits, then catches up when the scroll rests.
-                if isLive && following.isFollowing && !userScrolling { proxy.scrollTo("live-end", anchor: .bottom) }
-            }
-            .onChange(of: app.lookup.isPresented) {
-                if sheetOpen { following.stop(finalCount: finalCount, isLive: isLive) }
-            }
+            .onScrollPhaseChange { _, phase in send(.scrollPhaseChanged(.init(phase)), proxy) }
+            .onScrollGeometryChange(for: TranscriptFollowing.Spot.self) { geometry in
+                TranscriptFollowing.Spot(offset: geometry.contentOffset.y,
+                                         visibleBottom: geometry.visibleRect.maxY - geometry.contentInsets.bottom,
+                                         contentHeight: geometry.contentSize.height)
+            } action: { _, spot in send(.scrolled(spot), proxy) }
+            .onChange(of: session.segments) { send(.segmentsChanged, proxy) }
+            .onChange(of: app.lookup.isPresented) { send(.lookupPresentedChanged, proxy) }
             .onChange(of: app.lookup.passageReveal) {
                 guard let request = app.lookup.passageReveal else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.passageID, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             .overlay(alignment: .bottomTrailing) {
                 ZStack {
-                    if let button = following.returnButton(finalCount: finalCount, isLive: isLive) {
-                        returnToLive(button) {
-                            app.lookup.dismissIfPresented()
-                            following.returnToLive()
-                            var jump = Transaction()
-                            jump.disablesAnimations = true
-                            withTransaction(jump) { proxy.scrollTo("live-end", anchor: .bottom) }
-                        }
+                    if let button = following.returnButton(in: context) {
+                        returnToLive(button) { send(.returnToLiveTapped, proxy) }
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.85, anchor: .bottomTrailing).combined(with: .opacity))
                     }
                 }
                 .padding(16)
                 .animation(.snappy(duration: 0.2), value: following.isFollowing)
             }
+        }
+    }
+
+    private func send(_ event: TranscriptFollowing.Event, _ proxy: ScrollViewProxy) {
+        switch following.handle(event, in: context) {
+        case nil: break
+        case .scrollToEnd: proxy.scrollTo("live-end", anchor: .bottom)
+        case .dismissLookupAndJumpToEnd:
+            app.lookup.dismissIfPresented()
+            var jump = Transaction()
+            jump.disablesAnimations = true
+            withTransaction(jump) { proxy.scrollTo("live-end", anchor: .bottom) }
         }
     }
 
@@ -243,7 +217,14 @@ struct LiveTranscriptView: View {
     }
 }
 
-private struct ScrollSpot: Equatable {
-    let offset: CGFloat
-    let atBottom: Bool
+private extension TranscriptFollowing.ScrollPhase {
+    init(_ phase: ScrollPhase) {
+        switch phase {
+        case .idle: self = .idle
+        case .interacting: self = .dragging
+        case .decelerating: self = .coasting
+        case .tracking, .animating: self = .other
+        @unknown default: self = .other
+        }
+    }
 }
