@@ -107,7 +107,7 @@ import Testing
 
     @Test func whileRecordingTheActiveSessionIsHiddenAndCannotBeDeleted() async throws {
         let rig = Rig()
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         let snapshot = rig.session.snapshot
         let rows = SavedTranscripts.rows(try await rig.session.savedSessions(), snapshot: snapshot, timeZone: .current)
         #expect(rows.isEmpty)

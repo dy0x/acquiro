@@ -117,6 +117,7 @@ import Testing
         await #expect(throws: ListenSessionError.alreadyActive) { try await rig.session.start(locale: .defaultMandarin) }
         gate.open()
         try await first.value
+        await rig.speak()
 
         let hold = Gate()
         rig.engine.stopGate = hold
@@ -130,7 +131,7 @@ import Testing
 
     @Test func aFinishedOrFailedSessionAllowsANewOne() async throws {
         let rig = Rig()
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .completed && !rig.session.isBusy)
         try await rig.startRecording()
@@ -257,8 +258,41 @@ import Testing
         #expect(rig.store.saves.count == 1)
         #expect(rig.store.stored(Rig.sessionID)?.segments.isEmpty == true)
         await rig.session.stop()
-        #expect(rig.store.stored(Rig.sessionID)?.segments.isEmpty == true)
-        #expect(rig.session.snapshot.session?.segments.isEmpty == true)
+        #expect(rig.store.stored(Rig.sessionID) == nil, "provisional-only text counts as nothing transcribed")
+        #expect(rig.session.snapshot.status == .idle && rig.session.snapshot.session == nil)
+    }
+
+    @Test func stoppingWithNothingTranscribedDiscardsTheSessionAndSaysSo() async throws {
+        let rig = Rig()
+        try await rig.startRecording()
+        #expect(rig.store.stored(Rig.sessionID) != nil)
+        await rig.session.stop()
+        let snapshot = rig.session.snapshot
+        #expect(snapshot.status == .idle && snapshot.session == nil && !rig.session.isBusy)
+        #expect(snapshot.error?.kind == .nothingTranscribed)
+        #expect(snapshot.error?.message == "Nothing was transcribed, so no transcript was saved.")
+        #expect(rig.store.stored(Rig.sessionID) == nil)
+        #expect(try await rig.session.savedSessions().isEmpty)
+        try await rig.startRecording()
+        #expect(rig.session.snapshot.error == nil)
+    }
+
+    @Test func anInterruptionWithNothingTranscribedDiscardsTheSession() async throws {
+        let rig = Rig()
+        try await rig.startRecording()
+        rig.engine.emit(.interruptionBegan)
+        await rig.waitFor(.idle)
+        #expect(rig.store.stored(Rig.sessionID) == nil && rig.session.snapshot.error?.kind == .nothingTranscribed)
+    }
+
+    @Test func aFailureWithNothingTranscribedDiscardsTheSessionButKeepsTheError() async throws {
+        let rig = Rig()
+        try await rig.startRecording()
+        rig.engine.emit(.failed(.audioGap))
+        await rig.waitFor(.failed)
+        let snapshot = rig.session.snapshot
+        #expect(rig.store.stored(Rig.sessionID) == nil && snapshot.session == nil)
+        #expect(snapshot.error?.kind == .engine(.audioGap) && snapshot.error?.saveFailure == nil)
     }
 
     @Test func stopFinalizesTheRestOfTheResultsSavesAndCompletes() async throws {
@@ -282,7 +316,7 @@ import Testing
 
     @Test func stopWhilePausedFinalizesToo() async throws {
         let rig = Rig()
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.pause()
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .completed && rig.engine.count("stop") == 1)
@@ -292,7 +326,7 @@ import Testing
         let rig = Rig()
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .idle && rig.engine.calls.isEmpty)
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.stop()
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .completed && rig.engine.count("stop") == 1)
@@ -327,7 +361,7 @@ import Testing
 
     @Test func aStopThatFinishesInTimeCancelsItsTimer() async throws {
         let rig = Rig()
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.stop()
         await rig.waitUntil("the timer is gone") { rig.clock.sleeperCount == 0 }
         rig.clock.advance(by: .seconds(60))
@@ -441,7 +475,7 @@ import Testing
     @Test func theEndOfAnInterruptionNeverRestartsTheMicrophone() async throws {
         let hold = Gate()
         let rig = Rig(engine: { $0.stopGate = hold })
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         rig.engine.emit(.interruptionBegan)
         await rig.waitFor(.stopping)
         #expect(rig.session.snapshot.session?.interrupted == true)
@@ -468,7 +502,7 @@ import Testing
         SpeechRouteChangeReason.oldDeviceUnavailable, .newDeviceAvailable, .noSuitableRouteForCategory, .routeConfigurationChange,
     ]) func theFourRouteChangesThatMatterEndTheSession(reason: SpeechRouteChangeReason) async throws {
         let rig = Rig()
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         rig.engine.emit(.routeChanged(reason))
         await rig.waitFor(.completed)
         #expect(rig.session.snapshot.session?.interrupted == true && rig.session.snapshot.error?.kind == .interrupted)
@@ -485,7 +519,7 @@ import Testing
 
     @Test func aMediaServicesResetEndsTheSession() async throws {
         let rig = Rig()
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         rig.engine.emit(.mediaServicesReset)
         await rig.waitFor(.completed)
         #expect(rig.session.snapshot.session?.interrupted == true)
@@ -493,7 +527,7 @@ import Testing
 
     @Test func anInterruptionWhileAlreadyStoppingChangesNothing() async throws {
         let rig = Rig(engine: { $0.eventsOnStop = [.interruptionBegan, .routeChanged(.oldDeviceUnavailable)] })
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .completed && rig.session.snapshot.session?.interrupted == false)
         #expect(rig.session.snapshot.error == nil)
@@ -593,7 +627,7 @@ import Testing
         let old = makeSession("Old", startedAt: Rig.startedAt.addingTimeInterval(-86_400), endedAt: Rig.startedAt)
         rig.store.put(old)
         #expect(try await rig.session.savedSessions().map(\.id) == [old.id])
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         #expect(try await rig.session.savedSessions().map(\.id) == [old.id])
         await rig.session.stop()
         #expect(try await rig.session.savedSessions().count == 2)
@@ -631,6 +665,7 @@ import Testing
         start.cancel()
         try await start.value
         #expect(rig.session.snapshot.status == .recording)
+        await rig.speak()
         await rig.session.stop()
         #expect(rig.session.snapshot.status == .completed)
     }
@@ -638,7 +673,7 @@ import Testing
     @Test func updatesStartWithTheCurrentSnapshotAndNumberEveryPublish() async throws {
         let rig = Rig()
         let updates = rig.session.updates(bufferingPolicy: .unbounded)
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.stop()
         var seen: [ListenSnapshot] = []
         for await snapshot in updates { seen.append(snapshot); if snapshot.status == .completed { break } }

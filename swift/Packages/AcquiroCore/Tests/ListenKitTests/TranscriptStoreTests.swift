@@ -137,6 +137,62 @@ func makeSession(_ title: String, startedAt: Date = Date(), id: UUID = UUID(), e
         }
     }
 
+    @Test func cleanupRemovesOnlyEmptySessionsAndSkipsTheActiveOneAndUnreadableFiles() throws {
+        defer { folder.remove() }
+        let directory = folder.child("Listen")
+        let store = try TranscriptStore(directory: directory)
+        let t = Date(timeIntervalSince1970: 1_790_000_000)
+        let kept = makeSession("Kept", startedAt: t, endedAt: t, segments: [makeSegment("a", "你好", 0, final: true)])
+        let empty = makeSession("Empty", startedAt: t, endedAt: t)
+        let active = makeSession("Active", startedAt: t)
+        for session in [kept, empty, active] { try store.save(session) }
+        let garbage = directory.appendingPathComponent("\(UUID().uuidString).json")
+        try Data("not json".utf8).write(to: garbage)
+
+        #expect(try store.deleteEmptySessions(except: active.id) == 1)
+        #expect(try store.read(kept.id) == kept)
+        #expect(try store.read(empty.id) == nil)
+        #expect(try store.read(active.id) != nil)
+        #expect(try Data(contentsOf: garbage) == Data("not json".utf8))
+    }
+
+    @Test func aSessionWithOnlyProvisionalTextCountsAsEmpty() throws {
+        defer { folder.remove() }
+        let directory = folder.child("Listen")
+        let store = try TranscriptStore(directory: directory)
+        let session = makeSession("Provisional", endedAt: Date(), segments: [makeSegment("live", "今天", 0, final: false)])
+        // Saves drop provisional text, so write the file as an older build might have.
+        try JSONEncoder().encode(session).write(to: store.url(for: session.id))
+        #expect(try store.deleteEmptySessions() == 1)
+        #expect(try store.read(session.id) == nil)
+    }
+
+    @Test func openingTheStoreAtLaunchCleansUpEmptySessions() async throws {
+        defer { folder.remove() }
+        let directory = folder.child("Listen")
+        let store = try TranscriptStore(directory: directory)
+        let t = Date(timeIntervalSince1970: 1_790_000_000)
+        let kept = makeSession("Kept", startedAt: t, endedAt: t, segments: [makeSegment("a", "你好", 0, final: true)])
+        let empty = makeSession("Empty", startedAt: t.addingTimeInterval(60), endedAt: t)
+        for session in [kept, empty] { try store.save(session) }
+        let handle = try await TranscriptStoreHandle.open(directory: directory)
+        #expect(try await handle.list().map(\.id) == [kept.id])
+    }
+
+    @Test func aCleanedUpLegacyTranscriptIsNotCopiedAgain() throws {
+        defer { folder.remove() }
+        let legacy = folder.child("Transcripts")
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
+        let empty = makeSession("Flutter", endedAt: Date(timeIntervalSince1970: 1_790_000_000))
+        try JSONEncoder().encode(empty).write(to: legacy.appendingPathComponent("\(empty.id.uuidString).json"))
+        let store = try TranscriptStore(directory: folder.child("Listen"))
+        #expect(try store.importLegacySessions(from: legacy).copied == 1)
+        #expect(try store.deleteEmptySessions() == 1)
+        let again = try store.importLegacySessions(from: legacy)
+        #expect(again.copied == 0 && again.skipped(.previouslyImported) == 1)
+        #expect(try store.read(empty.id) == nil)
+    }
+
     /// File protection cannot be read back on the Mac the tests run on, so what is pinned is
     /// what the store asks for.
     @Test func writesAreAtomicAndProtectedUntilFirstUnlock() {

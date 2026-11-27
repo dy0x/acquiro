@@ -59,7 +59,7 @@ final class Flag: @unchecked Sendable {
     @Test(.timeLimit(.minutes(1)))
     func aStopCalledWhileTheTimeoutIsFailingTheSessionWaitsForTheFailure() async throws {
         let rig = Rig(engine: { $0.stopGate = Gate() })
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         let first = Task { await rig.session.stop() }
         await rig.waitFor(.stopping)
         await rig.waitUntil { rig.clock.sleeperCount == 1 }
@@ -80,7 +80,7 @@ final class Flag: @unchecked Sendable {
     func aStopDuringAPauseWaitsForThePauseAndTheSessionEndsCompleted() async throws {
         let hold = Gate()
         let rig = Rig(engine: { $0.pauseGate = hold })
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         let pausing = Task { await rig.session.pause() }
         await rig.waitUntil { hold.waiterCount == 1 }
         let stopping = Task { await rig.session.stop() }
@@ -98,7 +98,7 @@ final class Flag: @unchecked Sendable {
     func anInterruptionDuringAResumeWaitsForTheResumeSoTheMicrophoneEndsOff() async throws {
         let hold = Gate()
         let rig = Rig(engine: { $0.resumeGate = hold })
-        try await rig.startRecording()
+        try await rig.startRecordingWithSpeech()
         await rig.session.pause()
         let resuming = Task { await rig.session.resume() }
         await rig.waitUntil { hold.waiterCount == 1 }
@@ -259,7 +259,9 @@ final class Flag: @unchecked Sendable {
     }
 
     @Test func aRouteChangeTheEngineQueuedBeforeStartReturnedEndsTheSessionSoEnginesMustNotSendOne() async throws {
-        let rig = Rig(engine: { $0.eventsOnStart = [.routeChanged(.newDeviceAvailable)] })
+        let rig = Rig(engine: { $0.eventsOnStart = [
+            .result(SpeechResult(text: "你好。", startMs: 0, endMs: 900, isFinal: true)!), .routeChanged(.newDeviceAvailable),
+        ] })
         try await rig.session.start(locale: .defaultMandarin)
         await rig.waitFor(.completed)
         #expect(rig.session.snapshot.session?.interrupted == true)

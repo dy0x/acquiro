@@ -52,6 +52,17 @@ public struct TranscriptStore: Sendable {
         }
     }
 
+    /// Removes sessions with no finished text, except `active`. Files that cannot be read are left alone.
+    @discardableResult
+    public func deleteEmptySessions(except active: UUID? = nil) throws -> Int {
+        var removed = 0
+        for session in try list() where session.id != active && session.finalSegments.isEmpty {
+            try delete(session.id)
+            removed += 1
+        }
+        return removed
+    }
+
     static let legacyFolderName = "Transcripts"
 
     func url(for id: UUID) -> URL {
