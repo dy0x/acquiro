@@ -3,7 +3,8 @@ import ListenKit
 import Observation
 
 @Observable @MainActor final class ListenModel {
-    private let engine = AppleSpeechEngine()
+    private let engine: any SpeechEngine
+    private let directory: URL
     private var session: ListenSession?
     private var observer: Task<Void, Never>?
     private var opening = false
@@ -12,6 +13,18 @@ import Observation
     private(set) var openingError: String?
     private(set) var commandInFlight = false
     var chosenLocale: TranscriptLocale?
+
+    init() {
+        #if DEBUG
+        if ScriptedSpeechEngine.isRequested {
+            engine = ScriptedSpeechEngine()
+            directory = URL.temporaryDirectory.appendingPathComponent("ListenScripted-\(UUID().uuidString)", isDirectory: true)
+            return
+        }
+        #endif
+        engine = AppleSpeechEngine()
+        directory = URL.applicationSupportDirectory.appendingPathComponent("Listen", isDirectory: true)
+    }
 
     var panel: ListenPanel? {
         guard let snapshot else { return nil }
@@ -30,7 +43,6 @@ import Observation
         capabilities = await engine.capabilities()
         guard session == nil else { return }
         do {
-            let directory = URL.applicationSupportDirectory.appendingPathComponent("Listen", isDirectory: true)
             let store = try await TranscriptStoreHandle.open(directory: directory)
             let session = ListenSession(engine: engine, store: store)
             self.session = session

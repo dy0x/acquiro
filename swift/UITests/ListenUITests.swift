@@ -75,6 +75,49 @@ final class ListenUITests: XCTestCase {
         capture("Stopped from the bar")
     }
 
+    /// Uses the debug scripted engine, so no speech or microphone is needed and nothing is saved to Saved Transcripts.
+    @MainActor func testReturnToLiveFollowsStopsAndResumes() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments.append("-ListenScriptedSpeech")
+        app.launch()
+        addTeardownBlock { @MainActor in
+            if app.buttons["recording.stop"].exists { app.buttons["recording.stop"].tap() }
+            app.tabBars.buttons["Bible"].tap()
+        }
+        app.tabBars.buttons["Listen"].tap()
+        let start = app.buttons["listen.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        start.tap()
+        XCTAssertTrue(app.buttons["recording.pauseResume"].waitForExistence(timeout: 10))
+        wait(seconds: 12)
+
+        let transcript = app.scrollViews["listen.transcript"]
+        let returnToLive = app.buttons["listen.returnToLive"]
+        XCTAssertFalse(returnToLive.exists, "Following must not offer Return to live")
+
+        transcript.swipeDown()
+        XCTAssertTrue(returnToLive.waitForExistence(timeout: 3), "Scrolling up must stop following")
+        wait(seconds: 2)
+        XCTAssertTrue(returnToLive.label.contains("new line"), returnToLive.label)
+        capture("Return to live with new lines")
+
+        returnToLive.tap()
+        XCTAssertTrue(waitForDisappearance(of: returnToLive, timeout: 3), "Return to live must hide after the jump")
+        wait(seconds: 3)
+        XCTAssertFalse(returnToLive.exists, "Following must carry on after the jump")
+
+        transcript.swipeUp(velocity: .fast)
+        wait(seconds: 3)
+        XCTAssertFalse(returnToLive.exists, "A fling at the bottom while text arrives must keep following")
+
+        transcript.swipeDown()
+        XCTAssertTrue(returnToLive.waitForExistence(timeout: 3))
+        for _ in 0..<4 { transcript.swipeUp(velocity: .fast) }
+        XCTAssertTrue(waitForDisappearance(of: returnToLive, timeout: 5), "Scrolling back to the bottom must resume following")
+        capture("Following resumed at the bottom")
+    }
+
     @MainActor private func launchAndStartRecording() throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
