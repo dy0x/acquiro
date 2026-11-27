@@ -87,7 +87,7 @@ import Observation
 
     /// The saved transcripts, newest first, without the active recording.
     public func savedTranscripts() async throws -> [SavedTranscriptRow] {
-        SavedTranscripts.rows(try await openedSession().savedSessions(), snapshot: snapshot)
+        SavedTranscripts.rows(try await openedSession().savedSessions())
     }
 
     public func savedTranscript(_ id: UUID) async throws -> TranscriptSession? {
@@ -95,7 +95,7 @@ import Observation
     }
 
     public func canDelete(_ id: UUID) -> Bool {
-        SavedTranscripts.canDelete(id, snapshot: snapshot)
+        snapshot?.activeSessionID != id
     }
 
     public func delete(_ id: UUID) async throws {

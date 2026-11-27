@@ -154,6 +154,7 @@ struct ListenRig {
         #expect(rig.listen.canDelete(id))
         #expect(try await rig.listen.savedTranscripts().map(\.id) == [id])
         try await rig.listen.delete(id)
+        await rig.wait { rig.listen.status == .idle }
         #expect(try await rig.listen.savedTranscripts().isEmpty && rig.listen.panel?.transcript == nil)
     }
 
@@ -166,9 +167,7 @@ struct ListenRig {
         let id = try #require(rig.recordingID)
         #expect(rig.listen.status == .preparing)
         await #expect(throws: ListenSessionError.cannotDeleteActiveSession) { try await rig.listen.delete(id) }
-        withKnownIssue("Delete is offered for a preparing recording, then refused") {
-            #expect(!rig.listen.canDelete(id))
-        }
+        #expect(!rig.listen.canDelete(id))
         gate.open()
         await starting.value
         await rig.wait { rig.listen.status == .recording }

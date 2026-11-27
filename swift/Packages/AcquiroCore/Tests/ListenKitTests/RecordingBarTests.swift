@@ -3,7 +3,7 @@ import Testing
 
 @Suite struct RecordingBarTests {
     func snapshot(_ status: TranscriptionStatus) -> ListenSnapshot {
-        ListenSnapshot(sequence: 1, status: status, session: nil, error: nil, progress: nil)
+        ListenSnapshot(sequence: 1, status: status, session: nil, error: nil, progress: nil, activeSessionID: nil)
     }
 
     @Test func showsForEveryActiveStatusOnEveryTab() {

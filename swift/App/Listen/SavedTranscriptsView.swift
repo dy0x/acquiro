@@ -189,7 +189,7 @@ struct SavedTranscriptScreen: View {
                     .disabled(session.finalSegments.isEmpty)
                     .accessibilityIdentifier("listen.saved.copy")
                     Button {
-                        pendingDelete = SavedTranscripts.rows([session], snapshot: nil).first
+                        pendingDelete = SavedTranscripts.rows([session]).first
                     } label: {
                         Label("Delete Transcript", systemImage: "trash")
                     }

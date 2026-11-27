@@ -17,22 +17,18 @@ import Testing
                           interrupted: interrupted)
     }
 
-    func snapshot(_ status: TranscriptionStatus, _ session: TranscriptSession?) -> ListenSnapshot {
-        ListenSnapshot(sequence: 1, status: status, session: session, error: nil, progress: nil)
-    }
-
     @Test func rowsAreNewestFirstWhateverOrderTheyArriveIn() {
         let old = session("Old", at: monday)
         let new = session("New", at: monday.addingTimeInterval(86_400))
         let middle = session("Middle", at: monday.addingTimeInterval(3_600))
-        let rows = SavedTranscripts.rows([old, new, middle], snapshot: nil, timeZone: utc)
+        let rows = SavedTranscripts.rows([old, new, middle], timeZone: utc)
         #expect(rows.map(\.title) == ["New", "Middle", "Old"])
     }
 
     @Test func aRowSaysWhenHowLongAndHowManyPassages() {
         let lecture = session("Lecture", at: monday.addingTimeInterval(14 * 3600 + 5 * 60), minutes: 75,
                               texts: ["一。", "二。"])
-        let row = SavedTranscripts.rows([lecture], snapshot: nil, timeZone: utc)[0]
+        let row = SavedTranscripts.rows([lecture], timeZone: utc)[0]
         #expect(row.detail == "24/11/2025 14:05 · 1 hr 15 min · 2 passages")
         #expect(row.status == nil)
     }
@@ -40,40 +36,16 @@ import Testing
     @Test func shortSessionsAndSinglePassagesReadNaturally() {
         let brief = session("Brief", at: monday, minutes: 0.5)
         let ten = session("Ten", at: monday, minutes: 10, texts: [])
-        let rows = SavedTranscripts.rows([brief, ten], snapshot: nil, timeZone: utc)
+        let rows = SavedTranscripts.rows([brief, ten], timeZone: utc)
         #expect(rows.map(\.detail).sorted() == ["24/11/2025 00:00 · 10 min · 0 passages",
                                                 "24/11/2025 00:00 · Under 1 min · 1 passage"])
     }
 
     @Test func anInterruptedSessionIsListedAndLabelledInterrupted() {
         let cut = session("Cut off", at: monday, minutes: 12, interrupted: true)
-        let row = SavedTranscripts.rows([cut], snapshot: nil, timeZone: utc)[0]
+        let row = SavedTranscripts.rows([cut], timeZone: utc)[0]
         #expect(row.title == "Cut off")
         #expect(row.status == "Interrupted")
-    }
-
-    @Test func theSessionBeingRecordedIsNotListedButAFinishedOneIs() {
-        let old = session("Old", at: monday)
-        let live = session("Live", at: monday.addingTimeInterval(60), minutes: nil)
-        for status in [TranscriptionStatus.preparing, .recording, .paused, .interrupted, .stopping] {
-            #expect(SavedTranscripts.rows([live, old], snapshot: snapshot(status, live), timeZone: utc).map(\.title) == ["Old"])
-        }
-        for status in [TranscriptionStatus.completed, .failed, .idle] {
-            #expect(SavedTranscripts.rows([live, old], snapshot: snapshot(status, live), timeZone: utc).map(\.title) == ["Live", "Old"])
-        }
-    }
-
-    @Test func deleteIsOfferedForEverySessionExceptTheActiveOne() {
-        let live = session("Live", at: monday, minutes: nil)
-        let other = session("Other", at: monday)
-        #expect(SavedTranscripts.canDelete(other.id, snapshot: snapshot(.recording, live)))
-        #expect(SavedTranscripts.canDelete(live.id, snapshot: nil))
-        for status in [TranscriptionStatus.preparing, .recording, .paused, .interrupted, .stopping] {
-            #expect(!SavedTranscripts.canDelete(live.id, snapshot: snapshot(status, live)))
-        }
-        for status in [TranscriptionStatus.completed, .failed, .idle] {
-            #expect(SavedTranscripts.canDelete(live.id, snapshot: snapshot(status, live)))
-        }
     }
 
     @Test func copyIsTheFinalTextOnePassagePerLine() throws {

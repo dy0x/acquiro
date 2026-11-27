@@ -15,7 +15,7 @@ import Testing
 
     func snapshot(_ status: TranscriptionStatus, session: TranscriptSession? = nil,
                   error: ListenError? = nil, progress: Double? = nil) -> ListenSnapshot {
-        ListenSnapshot(sequence: 1, status: status, session: session, error: error, progress: progress)
+        ListenSnapshot(sequence: 1, status: status, session: session, error: error, progress: progress, activeSessionID: nil)
     }
 
     var session: TranscriptSession {
