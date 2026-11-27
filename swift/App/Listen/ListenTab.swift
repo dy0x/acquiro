@@ -119,8 +119,9 @@ struct LiveTranscriptView: View {
     @State private var userScrolling = false
     /// Room under the newest text for Return to live, so it never has to cover the last words.
     private static let returnButtonRoom: CGFloat = 72
-    /// How far above the end still counts as the bottom, so a nudge doesn't stop following.
-    private static let bottomTolerance: CGFloat = 24
+    /// How far above the end still counts as the bottom. Following parks the newest text about 20pt above the end
+    /// (the list's padding), so this leaves roughly a 24pt nudge before following stops.
+    private static let bottomTolerance: CGFloat = 44
     private var finalCount: Int { session.segments.filter(\.isFinal).count }
     private var sheetOpen: Bool { app.lookup.isPresented && app.lookup.selection?.transcriptPassage != nil }
 
@@ -168,15 +169,18 @@ struct LiveTranscriptView: View {
             .onScrollPhaseChange { _, phase in
                 userScrolling = phase == .interacting || phase == .decelerating
             }
-            // Only the reader's own scroll stops or resumes following; new text and the word sheet's spacer move the bottom too.
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.visibleRect.maxY - geometry.contentInsets.bottom >= geometry.contentSize.height - Self.bottomTolerance
-            } action: { _, atBottom in
+            // Only the reader's own scroll stops or resumes following. Following stops when that scroll moves up away
+            // from the bottom: new text, the word sheet's spacer and a resting finger move the bottom but not the offset.
+            .onScrollGeometryChange(for: ScrollSpot.self) { geometry in
+                ScrollSpot(offset: geometry.contentOffset.y,
+                           atBottom: geometry.visibleRect.maxY - geometry.contentInsets.bottom
+                               >= geometry.contentSize.height - Self.bottomTolerance)
+            } action: { old, new in
                 guard userScrolling else { return }
-                if !atBottom {
+                if new.atBottom {
+                    if !sheetOpen { following.reachedBottom(isLive: isLive) }
+                } else if new.offset < old.offset {
                     following.stop(finalCount: finalCount, isLive: isLive)
-                } else if !sheetOpen {
-                    following.reachedBottom(isLive: isLive)
                 }
             }
             .onChange(of: session.segments) {
@@ -222,4 +226,9 @@ struct LiveTranscriptView: View {
         .accessibilityLabel(button.accessibilityLabel)
         .accessibilityIdentifier("listen.returnToLive")
     }
+}
+
+private struct ScrollSpot: Equatable {
+    let offset: CGFloat
+    let atBottom: Bool
 }

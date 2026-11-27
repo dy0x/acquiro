@@ -84,6 +84,21 @@ Have ready: some Chinese speech (you speaking, a video on another device, or a s
 - [ ] Dark mode, and one reader theme (Sepia or Black): the Listen screen, the word mark, pinyin and tone colours, the recording bar, Saved Transcripts (including the Interrupted label) and Transcript Settings are all readable.
 - [ ] Largest text size (Settings → Accessibility → Larger Text, maximum): Listen, saved transcript rows, the Transcript Settings rows and the readiness text wrap instead of being cut off.
 
+### 10. Listen controls update (#142, #143)
+
+Added after this gate's build. Check on a build with #142 and #143.
+
+- [ ] Start listening. The tab bar stays full size on Listen. The bar above it shows a pulsing red microphone, "Listening", Pause and Stop. There is no "Listen" title and no buttons under the transcript.
+- [ ] Tap Pause in the bar. The microphone shows crossed out and the bar says "Paused · microphone off". The button becomes Resume. Tap it: listening carries on.
+- [ ] Go to the Bible and scroll. The tab bar still shrinks there, and the bar offers Return to transcript instead of Pause.
+- [ ] Back on Listen, scroll up a little while speech arrives. Following stops, and a glass button with a down arrow and "N new" shows at the bottom right, above the bar. It does not cover a word you are about to tap.
+- [ ] Tap it. You jump straight to the newest text, with no scrolling animation.
+- [ ] Scroll up, then scroll back to the bottom yourself. Following resumes and the button goes away.
+- [ ] Fling to the bottom while speech is arriving, and rest a finger at the bottom while speech arrives. Following keeps going both times.
+- [ ] Tap Stop in the bar. The transcript saves, the bar goes away, and the button under it says "Start listening" (not "New session"). There is no line above the Start panel.
+- [ ] While preparing, Cancel is a glass button that is easy to hit.
+- [ ] Check all of the above in light and dark mode.
+
 ## Owner acceptance
 
 Fill this in yourself. It is kept apart from anything automation checked.
