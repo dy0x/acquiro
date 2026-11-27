@@ -1,13 +1,20 @@
 import BibleKit
+import CoreTransferable
 import LibraryKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SavedWordsView: View {
     @Environment(AppModel.self) private var model
+    @State private var editMode: EditMode = .inactive
+    @State private var selection = Set<SavedWord.ID>()
+
+    private var isSelecting: Bool { editMode.isEditing }
 
     var body: some View {
         let saved = model.savedWords
         let grouped = GroupedColors(theme: model.settings.theme)
+        let selected = saved.words.filter { selection.contains($0.id) }
         Group {
             if saved.isUnreadable {
                 ContentUnavailableView {
@@ -25,7 +32,7 @@ struct SavedWordsView: View {
                     Text("Look up a word in the Bible or a Listen transcript, then tap the star beside its pinyin.")
                 }
             } else {
-                List {
+                List(selection: $selection) {
                     ForEach(saved.words) { word in
                         NavigationLink(value: MoreRoute.savedWord(word.id)) { SavedWordCell(word: word) }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -35,6 +42,7 @@ struct SavedWordsView: View {
                                     Label("Remove", systemImage: "trash")
                                 }
                             }
+                            .contextMenu { AnkiExportLink(words: [word]) }
                     }
                     .listRowBackground(grouped?.row)
                 }
@@ -42,18 +50,92 @@ struct SavedWordsView: View {
                 .scrollContentBackground(grouped == nil ? .automatic : .hidden)
             }
         }
+        .environment(\.editMode, $editMode)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { grouped?.background.ignoresSafeArea() }
         .safeAreaInset(edge: .bottom) {
-            if let undo = saved.undo {
+            if let undo = saved.undo, !isSelecting {
                 UndoBar(message: "Word removed", tokenID: undo.id,
                         undo: { saved.undoRemoval() }, expire: { saved.expire(undo) })
             }
         }
         .animation(.default, value: saved.undo)
-        .navigationTitle("Saved Words")
+        .navigationTitle(isSelecting ? selectionTitle(selected.count) : "Saved Words")
         .toolbarTitleDisplayMode(.inline)
-        .onDisappear { if let undo = saved.undo { saved.expire(undo) } }
+        .navigationBarBackButtonHidden(isSelecting)
+        .toolbar(isSelecting ? .hidden : .automatic, for: .tabBar)
+        .toolbar {
+            if isSelecting {
+                ToolbarItem(placement: .topBarLeading) {
+                    let allSelected = selected.count == saved.words.count
+                    Button(allSelected ? "Deselect All" : "Select All") {
+                        selection = allSelected ? [] : Set(saved.words.map(\.id))
+                    }
+                    .accessibilityIdentifier("savedWords.selectAll")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done", role: .confirm) { endSelecting() }
+                        .accessibilityIdentifier("savedWords.done")
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    AnkiExportLink(words: selected)
+                        .labelStyle(.titleAndIcon)
+                        .disabled(selected.isEmpty)
+                        .accessibilityIdentifier("savedWords.exportAnki")
+                }
+            } else if !saved.isUnreadable, !saved.words.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Select") { withAnimation { editMode = .active } }
+                        .accessibilityIdentifier("savedWords.select")
+                }
+            }
+        }
+        .onChange(of: saved.words.isEmpty) { _, isEmpty in if isEmpty { endSelecting() } }
+        .onDisappear {
+            if let undo = saved.undo { saved.expire(undo) }
+            endSelecting()
+        }
+    }
+
+    private func selectionTitle(_ count: Int) -> String {
+        count == 0 ? "Select Words" : count == 1 ? "1 Selected" : "\(count) Selected"
+    }
+
+    private func endSelecting() {
+        withAnimation {
+            editMode = .inactive
+            selection = []
+        }
+    }
+}
+
+/// Shares the words as an Anki CSV for importing into desktop Anki, where each column can go to
+/// any field of any note type.
+struct AnkiExportLink: View {
+    let words: [SavedWord]
+
+    var body: some View {
+        ShareLink(item: AnkiCSVFile(words: words), preview: SharePreview(title)) {
+            Label("Export for Anki", systemImage: "square.and.arrow.up")
+        }
+    }
+
+    private var title: String {
+        words.count == 1 ? "Anki card for \(words[0].word)" : "Anki cards for \(words.count) saved words"
+    }
+}
+
+/// The Anki CSV as a file for the share sheet, so Save to Files and AirDrop receive a .csv.
+/// It is built and written to the temporary folder only when a destination asks for it.
+private struct AnkiCSVFile: Transferable {
+    let words: [SavedWord]
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { file in
+            let url = URL.temporaryDirectory.appending(path: "Acquiro Saved Words.csv")
+            try Data((AnkiExport.csv(file.words) ?? "").utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
     }
 }
 
@@ -128,6 +210,14 @@ struct SavedWordDetailView: View {
         .background { grouped?.background.ignoresSafeArea() }
         .navigationTitle(model.savedWords.word(id: id)?.word ?? "Saved Word")
         .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            if let word = model.savedWords.word(id: id) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AnkiExportLink(words: [word])
+                        .accessibilityIdentifier("savedWord.exportAnki")
+                }
+            }
+        }
     }
 
     private func header(_ word: SavedWord) -> some View {
