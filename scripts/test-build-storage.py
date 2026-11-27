@@ -23,6 +23,32 @@ class StorageTests(unittest.TestCase):
                 self.run_mode('verify')
             self.assertEqual(error.exception.code, 1)
 
+    def test_existing_derived_data_needs_only_the_incremental_budget(self):
+        three = type('Usage', (), {'free': 3 * storage.GIB})()
+        with tempfile.TemporaryDirectory() as folder, patch.object(storage, 'ROOT', Path(folder).resolve()), \
+                patch.object(storage.shutil, 'disk_usage', return_value=three):
+            with self.assertRaises(SystemExit):
+                self.run_mode('verify')
+            (Path(folder) / storage.INCREMENTAL_CACHES['verify'] / 'Build').mkdir(parents=True)
+            self.run_mode('verify')
+
+    def test_local_reuses_the_output_derived_data(self):
+        three = type('Usage', (), {'free': 3 * storage.GIB})()
+        with tempfile.TemporaryDirectory() as folder, patch.object(storage.shutil, 'disk_usage', return_value=three):
+            derived = Path(folder) / 'Derived'
+            with self.assertRaises(SystemExit):
+                self.run_mode('local', '--output', str(derived))
+            (derived / 'Build').mkdir(parents=True)
+            self.run_mode('local', '--output', str(derived))
+
+    def test_release_keeps_its_full_budget(self):
+        three = type('Usage', (), {'free': 3 * storage.GIB})()
+        with tempfile.TemporaryDirectory() as folder, patch.object(storage.shutil, 'disk_usage', return_value=three):
+            output = Path(folder) / 'out'
+            (output / 'Build').mkdir(parents=True)
+            with self.assertRaises(SystemExit):
+                self.run_mode('release', '--output', str(output))
+
     def test_custom_output_volume_is_checked(self):
         with tempfile.TemporaryDirectory() as folder:
             with patch.object(storage.shutil, 'disk_usage', side_effect=[type('Usage', (), {'free': 20 * storage.GIB})(), type('Usage', (), {'free': storage.GIB})()]):

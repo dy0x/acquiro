@@ -18,7 +18,15 @@ python3 ../scripts/test-build-testflight.py
 python3 ../scripts/test-build-storage.py
 
 echo "==> Package tests (macOS host)"
-(cd Packages/AcquiroCore && swift test)
+# The full log runs to thousands of lines; show the summary, or the failures and the log's path.
+mkdir -p build
+TEST_LOG="$PWD/build/package-tests.log"
+if ! (cd Packages/AcquiroCore && swift test) > "$TEST_LOG" 2>&1; then
+  if [[ -n "${CI:-}" ]]; then cat "$TEST_LOG"; else grep -E "^✘|: error: |^error:|Fatal error" "$TEST_LOG" | head -60 || tail -40 "$TEST_LOG"; fi
+  echo "Package tests failed. Full log: $TEST_LOG" >&2
+  exit 1
+fi
+grep -E "Executed [0-9]+ tests?|Test run with [0-9]+ tests?" "$TEST_LOG" | tail -2 || tail -3 "$TEST_LOG"
 
 [[ "${1:-}" == "--fast" ]] && exit 0
 
@@ -27,8 +35,8 @@ python3 ../scripts/build-storage.py verify
 echo "==> Generate Xcode project"
 xcodegen generate --quiet
 
-echo "==> Build for iOS device (unsigned compile check)"
+echo "==> Build app and UI tests for iOS device (unsigned compile check)"
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro \
   -destination 'generic/platform=iOS' -configuration Debug \
-  -derivedDataPath build/VerifyDerivedData CODE_SIGNING_ALLOWED=NO build -quiet
+  -derivedDataPath build/VerifyDerivedData CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
 echo "OK"
