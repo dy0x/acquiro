@@ -1,4 +1,5 @@
 import ListenKit
+import LookupKit
 import SettingsKit
 import SwiftUI
 
@@ -172,9 +173,9 @@ struct LiveTranscriptView: View {
             } action: { _, spot in send(.scrolled(spot), proxy) }
             .onChange(of: session.segments) { send(.segmentsChanged, proxy) }
             .onChange(of: app.lookup.isPresented) { send(.lookupPresentedChanged, proxy) }
-            .onChange(of: app.lookup.passageReveal) {
-                guard let request = app.lookup.passageReveal else { return }
-                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(request.passageID, anchor: UnitPoint(x: 0.5, y: 0.15)) }
+            .onChange(of: app.lookup.reveal) { _, request in
+                guard case .transcript(let passage)? = request?.source else { return }
+                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(passage.passageID, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             .overlay(alignment: .bottomTrailing) {
                 ZStack {

@@ -22,8 +22,8 @@ let package = Package(
         .library(name: "ReaderKit", targets: ["ReaderKit"]),
     ],
     targets: [
-        .target(name: "LookupKit", dependencies: ["BibleKit", "DictionaryKit", "ListenKit", "AIKit"]),
-        .testTarget(name: "LookupKitTests", dependencies: ["LookupKit", "BibleKit", "DictionaryKit", "ListenKit", "AIKit", "ImageSearchKit"]),
+        .target(name: "LookupKit", dependencies: ["BibleKit", "DictionaryKit", "LibraryKit", "ListenKit", "AIKit"]),
+        .testTarget(name: "LookupKitTests", dependencies: ["LookupKit", "BibleKit", "DictionaryKit", "LibraryKit", "ListenKit", "AIKit", "ImageSearchKit"]),
         .target(name: "ComponentsKit"),
         .testTarget(name: "ComponentsKitTests", dependencies: ["ComponentsKit"], resources: [.copy("Fixtures")]),
         .target(name: "CredentialsKit"),

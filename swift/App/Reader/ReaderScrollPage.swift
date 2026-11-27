@@ -1,5 +1,6 @@
 import BibleKit
 import LibraryKit
+import LookupKit
 import SwiftUI
 
 /// The scrolling page both reading layouts share. Each row is a verse or a paragraph block;
@@ -63,8 +64,8 @@ struct ReaderScrollPage<Item, Row: View>: View {
                 if current { reportScroll(keyed) }
             }
             .onChange(of: model.lookup.reveal) { _, request in
-                guard let request, request.verse.chapter == chinese.reference,
-                      let id = row(holding: request.verse, in: keyed) else { return }
+                guard case .verse(let verse)? = request?.source, verse.chapter == chinese.reference,
+                      let id = row(holding: verse, in: keyed) else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             .task(id: contexts.target) {

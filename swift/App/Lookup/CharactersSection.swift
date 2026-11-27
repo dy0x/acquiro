@@ -53,8 +53,7 @@ struct CharactersSection: View {
 
     private func breakdownList(_ breakdowns: [CharacterBreakdown], showsSummaries: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let entry = selection.entry,
-               let first = WordDefinition(entry: entry, selectedText: selection.text, inBible: selection.inBible).glosses.first {
+            if let first = selection.definition?.glosses.first {
                 muted(first).lineLimit(2)
             }
             ForEach(Array(breakdowns.enumerated()), id: \.offset) { index, breakdown in

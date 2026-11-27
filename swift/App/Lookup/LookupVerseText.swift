@@ -1,5 +1,6 @@
 import BibleKit
 import DictionaryKit
+import LookupKit
 import SearchKit
 import SettingsKit
 import SwiftUI
@@ -25,6 +26,7 @@ struct LookupVerseText: View {
         let lookup = model.lookup
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { $0.verse == verse.reference ? $0.range : nil }
+        let text = LookupText.verse(verse, in: chapter)
         ChineseVerseText(
             text: verse.text, pointSize: pointSize, lineHeight: lineHeight, color: colors.uiText, typeface: typeface,
             decoration: ChineseTextDecoration(
@@ -39,25 +41,25 @@ struct LookupVerseText: View {
                 searchMatches: model.reader?.searchScope?.ranges(in: verse.text, of: verse.reference) ?? [],
                 searchColor: UIColor(colors.searchHighlight)),
             probe: probe,
-            hold: WordHoldTarget(lookup: lookup) { [segmented = segmented, verse = verse] view, point in
-                lookup.heldWord(at: point, in: view, verse: verse, segmented: segmented)
+            hold: WordHoldTarget(lookup: lookup) { [segmented = segmented] view, point in
+                lookup.heldWord(at: point, in: view, text: text, segmented: segmented)
             })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
             guard !lookup.holdConsumesTap else { return }
-            if !lookup.tap(tap.location, in: probe.view, verse: verse, chapter: chapter, segmented: segmented) {
+            if !lookup.tap(tap.location, in: probe.view, text: text, segmented: segmented) {
                 plainTap()
             }
         })
         .task(id: lookup.isReady) {
             guard segmented == nil, lookup.isReady else { return }
-            segmented = await lookup.segmented(verse)
+            segmented = await lookup.segmented(.verse(verse, in: chapter))
         }
         .accessibilityActions {
             if let segmented {
                 ForEach(segmented.tokens.indices.filter { segmented.tokens[$0].entry != nil }, id: \.self) { index in
                     Button("Look up \(segmented.substring(segmented.tokens[index].wordRange))") {
-                        lookup.lookUp(token: index, in: verse, chapter: chapter, segmented: segmented)
+                        lookup.lookUp(token: index, in: text, segmented: segmented)
                     }
                 }
             }

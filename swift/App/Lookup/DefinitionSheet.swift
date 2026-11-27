@@ -94,7 +94,7 @@ struct DefinitionSheet: View {
     }
 
     private func header(_ selection: WordSelection) -> some View {
-        let definition = selection.entry.map { WordDefinition(entry: $0, selectedText: selection.text, inBible: selection.inBible) }
+        let definition = selection.definition
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 glyphs(selection.text)
@@ -169,9 +169,8 @@ struct DefinitionSheet: View {
         HStack(spacing: 2) {
             reading(definition.reading, for: selection.text)
             PronounceButton(word: selection.text)
-            if let context = SavedWordContext(selection) {
-                SaveWordButton(entry: SavedWordEntry(word: selection.text, pinyin: definition.reading, definition: definition.glosses),
-                               context: context)
+            if let entry = selection.savedEntry {
+                SaveWordButton(entry: entry, context: selection.savedContext)
             }
         }
     }
@@ -226,8 +225,7 @@ struct DefinitionSheet: View {
 
     private func meaning(_ selection: WordSelection) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let entry = selection.entry {
-                let definition = WordDefinition(entry: entry, selectedText: selection.text, inBible: selection.inBible)
+            if let definition = selection.definition {
                 senses(definition.glosses)
                 ForEach(Array(definition.alternatives.enumerated()), id: \.offset) { _, alternative in
                     heading(alternative.heading)
@@ -394,20 +392,6 @@ private struct SaveVerseButton: View {
         .accessibilityHint(isSaved ? "Removes the verse from Saved Verses" : "Adds the verse to Saved Verses")
         .alert("Saved verses could not be changed", isPresented: $failed) {
             Button("OK", role: .cancel) {}
-        }
-    }
-}
-
-private extension SavedWordContext {
-    /// The verse, or the transcript passage under its session title and time, the word was read in.
-    init?(_ selection: WordSelection) {
-        if let verse = selection.verse {
-            self.init(reference: LibraryReference(verse), text: selection.context)
-        } else if let passage = selection.transcriptPassage {
-            self.init(transcriptSession: passage.session, passageID: passage.passageID, label: passage.label,
-                      text: selection.context)
-        } else {
-            return nil
         }
     }
 }

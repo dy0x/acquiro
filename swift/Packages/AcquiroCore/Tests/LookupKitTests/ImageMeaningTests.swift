@@ -19,25 +19,26 @@ private let shizizuo = entry(#"{"term":"狮子座","senses":[{"reading":"shīziz
 private let genesis29v2 = "看见田间有一口井，有三群羊卧在井旁；因为人饮羊群都是用那井里的水。井口上的石头是大的。"
 private let daniel6v22 = "我的神差遣使者，封住狮子的口，叫狮子不伤我；因我在神面前无辜，我在王面前也没有行过亏损的事。"
 
-private func verse() throws -> VerseReference {
+private func verse(_ text: String) throws -> Verse {
     struct Parser: BibleParser {
+        let text: String
         func parse(_ data: Data) throws -> [ParsedVerse] {
-            BookID.allCases.map { ParsedVerse(book: $0, chapter: 1, number: 1, rawText: "神", text: "神") }
+            BookID.allCases.map { ParsedVerse(book: $0, chapter: 1, number: 1, rawText: text, text: text) }
         }
     }
-    return try #require(Bible(data: Data(), version: .cuv, parser: Parser()).books.first?.chapters.first?.verses.first).reference
+    return try #require(Bible(data: Data(), version: .cuv, parser: Parser(text: text)).books.first?.chapters.first?.verses.first)
 }
 
 private func word(_ text: String, in context: String, entry: DictionaryEntry) throws -> WordSelection {
     let start = try #require(context.range(of: text)).lowerBound.utf16Offset(in: context)
-    return WordSelection(verse: try verse(), verseText: context, range: start..<(start + text.utf16.count), text: text, entry: entry)
+    return WordSelection(.verse(try verse(context), in: nil), range: start..<(start + text.utf16.count), entry: entry)
 }
 
 private func spoken(_ text: String, in context: String, entry: DictionaryEntry) throws -> WordSelection {
     let segment = try #require(TranscriptSegment(id: "s", text: context, startMs: 0, endMs: 1_000, isFinal: true))
     let passage = try #require(TranscriptChunks.split(segment).first)
     let start = try #require(context.range(of: text)).lowerBound.utf16Offset(in: context)
-    return WordSelection(passage: passage, session: UUID(), sessionTitle: "", range: start..<(start + text.utf16.count), entry: entry)
+    return WordSelection(.passage(passage, session: UUID(), sessionTitle: ""), range: start..<(start + text.utf16.count), entry: entry)
 }
 
 private final class ReplayGenerator: AIOnDeviceGenerating, Sendable {
