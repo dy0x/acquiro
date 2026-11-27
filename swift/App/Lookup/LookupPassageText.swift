@@ -1,5 +1,6 @@
 import DictionaryKit
 import ListenKit
+import LookupKit
 import SettingsKit
 import SwiftUI
 
@@ -20,6 +21,7 @@ struct LookupPassageText: View {
     var body: some View {
         let lookup = model.lookup
         let segmented = segmented?.text == passage.text ? segmented : nil
+        let text = LookupText.passage(passage, session: session, sessionTitle: sessionTitle)
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { word in
             word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
@@ -37,17 +39,17 @@ struct LookupPassageText: View {
                 accent: UIColor(colors.accent),
                 accentWash: colors.uiAccentWash),
             probe: probe,
-            hold: WordHoldTarget(lookup: lookup) { [segmented, passage, session, sessionTitle] view, point in
-                lookup.heldWord(at: point, in: view, passage: passage, session: session, sessionTitle: sessionTitle, segmented: segmented)
+            hold: WordHoldTarget(lookup: lookup) { [segmented] view, point in
+                lookup.heldWord(at: point, in: view, text: text, segmented: segmented)
             })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
             guard !lookup.holdConsumesTap else { return }
-            _ = lookup.tap(tap.location, in: probe.view, passage: passage, session: session, sessionTitle: sessionTitle, segmented: segmented)
+            _ = lookup.tap(tap.location, in: probe.view, text: text, segmented: segmented)
         })
         .task(id: TaskKey(text: passage.text, ready: lookup.isReady)) {
             guard lookup.isReady else { return }
-            self.segmented = await lookup.segmented(passage: passage.text)
+            self.segmented = await lookup.segmented(text)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(passage.text)
@@ -55,7 +57,7 @@ struct LookupPassageText: View {
             if let segmented {
                 ForEach(segmented.tokens.indices.filter { segmented.tokens[$0].entry != nil }, id: \.self) { index in
                     Button("Look up \(segmented.substring(segmented.tokens[index].wordRange))") {
-                        lookup.lookUp(token: index, in: passage, session: session, sessionTitle: sessionTitle, segmented: segmented)
+                        lookup.lookUp(token: index, in: text, segmented: segmented)
                     }
                 }
             }

@@ -1,6 +1,7 @@
 import BibleKit
 import DictionaryKit
 import LibraryKit
+import LookupKit
 import SettingsKit
 import SwiftUI
 
@@ -42,11 +43,10 @@ struct LookupParagraphText: View {
                 searchMatches: searchMatches,
                 searchColor: UIColor(colors.searchHighlight)),
             probe: probe,
-            hold: WordHoldTarget(lookup: lookup) { [segmented, block] view, point in
+            hold: WordHoldTarget(lookup: lookup) { [segmented, block, chapter] view, point in
                 guard let index = view.nearestCharacterIndex(at: point).flatMap(block.verseIndex(at:)) else { return nil }
-                return lookup.heldWord(at: point, in: view, verse: block.verses[index],
-                                       segmented: segmented[block.verses[index].reference],
-                                       offset: block.textOffsets[index])
+                return lookup.heldWord(at: point, in: view, text: block.lookupText(index, in: chapter),
+                                       segmented: segmented[block.verses[index].reference])
             })
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { tap in
@@ -56,15 +56,15 @@ struct LookupParagraphText: View {
                 lookup.dismissIfPresented()
                 return
             }
-            _ = lookup.tap(tap.location, in: view, verse: block.verses[index], chapter: chapter,
-                           segmented: segmented[block.verses[index].reference], offset: block.textOffsets[index])
+            _ = lookup.tap(tap.location, in: view, text: block.lookupText(index, in: chapter),
+                           segmented: segmented[block.verses[index].reference])
         })
         .task(id: SegmentationKey(ready: lookup.isReady, block: block.id)) {
             let missing = block.verses.filter { segmented[$0.reference] == nil }
             guard lookup.isReady, !missing.isEmpty else { return }
             var result = segmented
             for verse in missing {
-                result[verse.reference] = await lookup.segmented(verse)
+                result[verse.reference] = await lookup.segmented(.verse(verse, in: chapter))
             }
             guard !Task.isCancelled else { return }
             segmented = result
@@ -77,7 +77,7 @@ struct LookupParagraphText: View {
                 if let words = segmented[block.verses[verseIndex].reference] {
                     ForEach(words.tokens.indices.filter { words.tokens[$0].entry != nil }, id: \.self) { token in
                         Button("Look up \(words.substring(words.tokens[token].wordRange))") {
-                            lookup.lookUp(token: token, in: block.verses[verseIndex], chapter: chapter, segmented: words)
+                            lookup.lookUp(token: token, in: block.lookupText(verseIndex, in: chapter), segmented: words)
                         }
                     }
                 }
@@ -100,5 +100,12 @@ struct LookupParagraphText: View {
         let first = block.verses.first?.reference.number ?? 0
         let last = block.verses.last?.reference.number ?? 0
         return first == last ? "Verse \(first)" : "Verses \(first) to \(last)"
+    }
+}
+
+private extension ParagraphBlock {
+    /// The verse at `index`, placed where the paragraph draws it.
+    func lookupText(_ index: Int, in chapter: Chapter?) -> LookupText {
+        .verse(verses[index], in: chapter, offset: textOffsets[index])
     }
 }
