@@ -13,7 +13,6 @@ struct ReaderView: View {
     @Environment(\.readerTypeface) private var typeface
     @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
     @State private var picker: PassagePickerRequest?
-    @State private var notice = ReaderNotice()
 
     private var toolbarVisible: Bool { model.reader?.toolbarVisible ?? true }
 
@@ -52,7 +51,7 @@ struct ReaderView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: contexts.showsStrip)
-        .environment(notice)
+        .environment(model.readerNotice)
         .toolbarTitleDisplayMode(.inline)
         .toolbar { passageToolbar }
         .readerSettingsButton()

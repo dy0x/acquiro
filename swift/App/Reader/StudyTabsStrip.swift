@@ -5,20 +5,6 @@ import SettingsKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension AppModel {
-    func perform(_ request: ReadingContexts.Request) {
-        guard let contexts else { return }
-        guard contexts.movesReader(request) else { return contexts.perform(request) }
-        lookup.dismiss { [weak self] in
-            guard let self else { return }
-            withAnimation(.easeOut(duration: 0.1)) { readerFaded = true } completion: { [weak self] in
-                contexts.perform(request)
-                withAnimation(.easeIn(duration: 0.1).delay(0.08)) { self?.readerFaded = false }
-            }
-        }
-    }
-}
-
 struct StudyTabsStrip: View {
     let library: Library
     @Environment(AppModel.self) private var model
@@ -27,7 +13,6 @@ struct StudyTabsStrip: View {
     @Environment(\.readerTypeface) private var typeface
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(ReaderNotice.self) private var notice
     @Namespace private var glass
     @ScaledMetric(relativeTo: .subheadline) private var labelSize = 15.0
     @ScaledMetric(relativeTo: .subheadline) private var chipHeight = 36.0
@@ -129,17 +114,11 @@ struct StudyTabsStrip: View {
                     .disabled(isActive)
             case .replace(let replacements):
                 Menu("Replace Tab", systemImage: "pin") {
-                    ForEach(replacements, id: \.tab.id) { replacement in
-                        Button(replacement.tab.place.chineseTitle) {
-                            withAnimation { contexts.replace(replacement.tab.id, with: place) }
-                        }
-                        .disabled(!replacement.available)
-                    }
+                    ReplaceTabButtons(replacements: replacements, place: place)
                 }
             case .pin:
                 Button("Pin Current Chapter", systemImage: "pin") {
-                    let result = withAnimation { contexts.pin(place) }
-                    if case .pinned = result { notice.show("Pinned as a tab") }
+                    withAnimation { model.perform(.pin(place)) }
                 }
             }
         }
@@ -170,15 +149,15 @@ struct StudyTabsStrip: View {
                 .clipShape(.capsule)
         }
         .frame(height: rowHeight)
-        .onDrop(of: [.plainText], delegate: TabReorderDropDelegate(contexts: contexts, target: tab.id))
+        .onDrop(of: [.plainText], delegate: TabReorderDropDelegate(model: model, target: tab.id))
         .contentShape(.contextMenuPreview, Capsule())
         .contextMenu {
             Button("Close Tab", systemImage: "xmark", role: .destructive) {
                 withAnimation { model.perform(.close(tab.id)) }
             }
         }
-        .accessibilityAction(named: "Move Left") { contexts.move(tab.id, by: -1) }
-        .accessibilityAction(named: "Move Right") { contexts.move(tab.id, by: 1) }
+        .accessibilityAction(named: "Move Left") { model.perform(.move(tab.id, by: -1)) }
+        .accessibilityAction(named: "Move Right") { model.perform(.move(tab.id, by: 1)) }
         .accessibilityAction(named: "Close Tab") { withAnimation { model.perform(.close(tab.id)) } }
         .accessibilityHint("Hold for tab options, or hold and drag to reorder")
         .accessibilityLabel("\(tab.place.englishTitle), tab")
@@ -224,9 +203,9 @@ struct StudyTabsStrip: View {
                 Divider()
                 Button("Close Tab", systemImage: "xmark", role: .destructive) { withAnimation { model.perform(.close(active)) } }
                 if let index = state.tabs.firstIndex(where: { $0.id == active }) {
-                    Button("Move Left", systemImage: "arrow.left") { contexts.move(active, by: -1) }
+                    Button("Move Left", systemImage: "arrow.left") { model.perform(.move(active, by: -1)) }
                         .disabled(index == 0)
-                    Button("Move Right", systemImage: "arrow.right") { contexts.move(active, by: 1) }
+                    Button("Move Right", systemImage: "arrow.right") { model.perform(.move(active, by: 1)) }
                         .disabled(index == state.tabs.count - 1)
                 }
             }
@@ -254,9 +233,25 @@ struct StudyTabsStrip: View {
     }
 }
 
+/// The tabs a pin at the limit can replace, for the verse menu and Reading's hold menu.
+struct ReplaceTabButtons: View {
+    let replacements: [ReadingContexts.Replacement]
+    let place: ReaderPlace
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ForEach(replacements, id: \.tab.id) { replacement in
+            Button(replacement.tab.place.chineseTitle) {
+                withAnimation { model.perform(.replace(replacement.tab.id, with: place)) }
+            }
+            .disabled(!replacement.available)
+        }
+    }
+}
+
 /// A reorder is a move, never the default copy operation (the green + badge).
 private struct TabReorderDropDelegate: DropDelegate {
-    let contexts: ReadingContexts
+    let model: AppModel
     let target: StudyTab.ID
 
     func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
@@ -264,13 +259,13 @@ private struct TabReorderDropDelegate: DropDelegate {
     func performDrop(info: DropInfo) -> Bool {
         let providers = info.itemProviders(for: [.plainText])
         guard providers.count == 1 else { return false }
-        let contexts = contexts
+        let model = model
         let target = target
         _ = providers[0].loadObject(ofClass: NSString.self) { object, _ in
             guard let value = object as? String, let source = UUID(uuidString: value) else { return }
             Task { @MainActor in
                 guard source != target else { return }
-                withAnimation { contexts.move(source, onto: target) }
+                withAnimation { model.perform(.moveOnto(source, target: target)) }
             }
         }
         return true
@@ -289,7 +284,6 @@ private extension View {
 struct StudyTabsUndoBar: View {
     let notice: ReadingContexts.UndoNotice
     @Environment(AppModel.self) private var model
-    @Environment(ReadingContexts.self) private var contexts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -311,8 +305,8 @@ struct StudyTabsUndoBar: View {
         .task(id: notice.id) {
             AccessibilityNotification.Announcement(notice.text).post()
             do { try await Task.sleep(for: .seconds(5)) } catch { return }
-            withAnimation(.easeOut(duration: 0.25)) { contexts.expire(notice) }
+            withAnimation(.easeOut(duration: 0.25)) { model.perform(.expire(notice)) }
         }
-        .onDisappear { contexts.expire(notice) }
+        .onDisappear { model.perform(.expire(notice)) }
     }
 }

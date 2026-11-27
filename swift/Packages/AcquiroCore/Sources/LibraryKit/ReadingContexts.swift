@@ -10,7 +10,25 @@ import SettingsKit
         fileprivate let id: Int
     }
     public enum Move: Equatable, Sendable { case pageTurn, contextChange, openedPassage }
-    public enum Request: Equatable, Sendable { case select(StudyTab.ID?), close(StudyTab.ID), closeAll, undo(UndoNotice) }
+    /// Every change to the study tabs. Pinning a chapter a tab already has goes to that tab.
+    public enum Request: Equatable, Sendable {
+        case select(StudyTab.ID?)
+        case pin(ReaderPlace)
+        case replace(StudyTab.ID, with: ReaderPlace)
+        case close(StudyTab.ID)
+        case closeAll
+        case undo(UndoNotice)
+        case expire(UndoNotice)
+        case move(StudyTab.ID, by: Int)
+        /// The tab takes the target's slot and the tabs between shift.
+        case moveOnto(StudyTab.ID, target: StudyTab.ID)
+    }
+    /// What a request did that the app shows: whether the reader moved to another context or
+    /// place, and a passing notice. Undo notices show through `undo`.
+    public struct Outcome: Equatable, Sendable {
+        public let movedReader: Bool
+        public let notice: String?
+    }
     public struct UndoNotice: Equatable, Sendable {
         public let id: Int
         public let text: String
@@ -58,10 +76,12 @@ import SettingsKit
         if state.activePlace != nil { showActive() }
     }
 
-    /// Re-evaluated by perform: an animation may delay the actual request.
+    /// Whether `perform` would move the reader now. The app asks before a request, to fade
+    /// the reader around it.
     public func movesReader(_ request: Request) -> Bool {
         switch request {
         case .select(let id): return id != state.active && (id == nil || state.tabs.contains { $0.id == id })
+        case .pin(let place): return state.tabs.first { $0.place.sameChapter(as: place) }.map { $0.id != state.active } ?? false
         case .close(let id): return state.active == id
         case .closeAll: return state.active != nil
         case .undo(let notice):
@@ -71,30 +91,53 @@ import SettingsKit
             var restored = now
             restored.restore(notice.token)
             return restored.active != now.active || restored.activePlace != now.activePlace
+        case .replace, .expire, .move, .moveOnto: return false
         }
     }
 
-    public func perform(_ request: Request) {
+    @discardableResult public func perform(_ request: Request) -> Outcome {
         flushLive()
-        let moves = movesReader(request)
+        let before = state
+        var shown: String?
         switch request {
         case .select(let id):
-            guard moves else { return }
             state.select(id)
+        case .pin(let place):
+            switch state.pin(place) {
+            case .pinned: undo = nil; shown = "Pinned as a tab"
+            case .alreadyPinned(let id): state.select(id)
+            case .full: shown = "Eight tabs are pinned"
+            }
+        case .replace(let id, let place):
+            if let old = state.tabs.first(where: { $0.id == id }), let token = state.replace(id, with: place) {
+                notice("Replaced \(old.place.chineseTitle)", token)
+            }
         case .close(let id):
-            guard let tab = state.tabs.first(where: { $0.id == id }), let token = state.close(id) else { return }
-            notice("Closed \(tab.place.chineseTitle)", token)
+            if let tab = state.tabs.first(where: { $0.id == id }), let token = state.close(id) {
+                notice("Closed \(tab.place.chineseTitle)", token)
+            }
         case .closeAll:
-            guard !state.tabs.isEmpty else { return }
-            let token = state.closeAll()
-            notice(token.tabs.count == 1 ? "Closed \(token.tabs[0].place.chineseTitle)" : "Closed \(token.tabs.count) tabs", token)
+            if !state.tabs.isEmpty {
+                let token = state.closeAll()
+                notice(token.tabs.count == 1 ? "Closed \(token.tabs[0].place.chineseTitle)" : "Closed \(token.tabs.count) tabs", token)
+            }
         case .undo(let notice):
-            guard undo?.id == notice.id else { return }
-            state.restore(notice.token)
-            self.undo = nil
+            if undo?.id == notice.id { state.restore(notice.token); undo = nil }
+        case .expire(let notice):
+            if undo?.id == notice.id { undo = nil }
+        case .move(let id, let distance):
+            state.move(id, by: distance)
+            if state != before { undo = nil }
+        case .moveOnto(let id, let target):
+            if let from = state.tabs.firstIndex(where: { $0.id == id }), let to = state.tabs.firstIndex(where: { $0.id == target }) {
+                state.move(id, by: to - from)
+            }
+            if state != before { undo = nil }
         }
-        if moves { showActive(); didMove(.contextChange) }
-        save()
+        let moved = state.active != before.active || state.activePlace != before.activePlace
+        if moved { showActive(); didMove(.contextChange) }
+        if state != before || unsaved { save() }
+        return Outcome(movedReader: moved, notice: shown)
     }
 
     public func turnPage(to page: ReaderPage) {
@@ -129,32 +172,6 @@ import SettingsKit
         guard let book = place.book, bible.verseReference(book: book, chapter: chapter, number: place.verse) != nil else { return nil }
         return state.tabs.count < StudyTabs.limit ? .pin : .replace(state.tabs.map { Replacement(tab: $0, available: $0.id != state.active) })
     }
-
-    @discardableResult public func pin(_ place: ReaderPlace) -> StudyTabs.PinResult {
-        flushLive()
-        let result = state.pin(place)
-        if case .pinned = result { undo = nil; save() }
-        return result
-    }
-    public func replace(_ id: StudyTab.ID, with place: ReaderPlace) {
-        flushLive()
-        guard let old = state.tabs.first(where: { $0.id == id }), let token = state.replace(id, with: place) else { return }
-        notice("Replaced \(old.place.chineseTitle)", token)
-        save()
-    }
-    public func move(_ id: StudyTab.ID, by distance: Int) {
-        flushLive()
-        let before = state
-        state.move(id, by: distance)
-        if before != state { undo = nil; save() }
-    }
-    /// The tab takes the target's slot and the tabs between shift.
-    public func move(_ id: StudyTab.ID, onto target: StudyTab.ID) {
-        guard let from = state.tabs.firstIndex(where: { $0.id == id }),
-              let to = state.tabs.firstIndex(where: { $0.id == target }) else { return }
-        move(id, by: to - from)
-    }
-    public func expire(_ notice: UndoNotice) { if undo?.id == notice.id { undo = nil } }
 
     /// Reports where the reader has scrolled to, from the rows the page has laid out. The top
     /// row is the first whose bottom is below `top`, or the last row when all are above it. A
