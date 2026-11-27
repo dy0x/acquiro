@@ -75,13 +75,13 @@ The Flutter tests worth porting: `character_components_test` (5), `external_dict
 
 | Present | Notes |
 | --- | --- |
-| Tap to look up, off-main segmentation with a verse cache, a single selected word | `LookupModel` |
+| Tap to look up, off-main segmentation with a text cache, a single selected word | `WordLookupSession` in LookupKit, over a `LookupText` (a verse or a transcript passage). `LookupModel` only measures where the finger is. |
 | Copybook header, tone-coloured reading, frequency line | Reading and frequency are one `ViewThatFits` line pair. |
 | Meaning list, other readings and entries with headings, the 圣经 override | From `WordDefinition` in `DictionaryKit`. |
 | Verse context with the word marked | By UTF-16 range, no text-search fallback. |
 | Previous and next across the chapter, close button | Same behaviour as Flutter. |
 | Resting detent with the reader live behind it, scroll-into-view for low taps | Native detents replace the Flutter drag sheet. |
-| VoiceOver look-up action | `lookUp(token:in:chapter:segmented:)`. |
+| VoiceOver look-up action | `lookUp(token:in:segmented:)`. |
 | Calm states for "no definition", "dictionary opening" and "dictionary unavailable" | Swift only. |
 | Saved verses store, a save action on verse hold | In `LibraryKit` and `Reader/VerseActions.swift`, but not in the sheet. |
 | Stored preferences for AI provider, models, premium flag and Mandarin voice id | `ExtendedSettings` holds them. There is no UI yet. The voice id has a typed write (`saveMandarinVoiceID`, slice 26); the provider, models and premium flag have one in `AISettingsEditor` (slice 36). |
