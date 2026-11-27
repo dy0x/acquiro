@@ -115,6 +115,10 @@ struct LiveTranscriptView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var following = TranscriptFollowing()
     @State private var userScrolling = false
+    /// Room under the newest text for Return to live, so it never has to cover the last words.
+    private static let returnButtonRoom: CGFloat = 72
+    /// How far above the end still counts as the bottom, so a nudge doesn't stop following.
+    private static let bottomTolerance: CGFloat = 24
     private var finalCount: Int { session.segments.filter(\.isFinal).count }
     private var sheetOpen: Bool { app.lookup.isPresented && app.lookup.selection?.transcriptPassage != nil }
 
@@ -157,26 +161,27 @@ struct LiveTranscriptView: View {
                 .padding(20)
             }
             .accessibilityIdentifier("listen.transcript")
-            // Room for Return to live, so it never has to cover the last words.
-            .contentMargins(.bottom, 64, for: .scrollContent)
+            .contentMargins(.bottom, isLive ? Self.returnButtonRoom : 0, for: .scrollContent)
             // Not a zero-distance DragGesture on the scroll view: that took touches from the words' hold recogniser at gate 5.
             .onScrollPhaseChange { _, phase in
                 userScrolling = phase == .interacting || phase == .decelerating
-                if phase == .interacting { following.stop(finalCount: finalCount, isLive: isLive) }
             }
+            // Only the reader's own scroll stops or resumes following; new text and the word sheet's spacer move the bottom too.
             .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.visibleRect.maxY - geometry.contentInsets.bottom >= geometry.contentSize.height - 24
-            } action: { wasAtBottom, atBottom in
-                // Only the reader's own scroll resumes, and not under an open word sheet, whose spacer moves the bottom.
-                if atBottom, !wasAtBottom, userScrolling, !sheetOpen { following.reachedBottom(isLive: isLive) }
+                geometry.visibleRect.maxY - geometry.contentInsets.bottom >= geometry.contentSize.height - Self.bottomTolerance
+            } action: { _, atBottom in
+                guard userScrolling else { return }
+                if !atBottom {
+                    following.stop(finalCount: finalCount, isLive: isLive)
+                } else if !sheetOpen {
+                    following.reachedBottom(isLive: isLive)
+                }
             }
             .onChange(of: session.segments) {
                 if isLive && following.isFollowing { proxy.scrollTo("live-end", anchor: .bottom) }
             }
             .onChange(of: app.lookup.isPresented) {
-                if app.lookup.isPresented, app.lookup.selection?.transcriptPassage != nil {
-                    following.stop(finalCount: finalCount, isLive: isLive)
-                }
+                if sheetOpen { following.stop(finalCount: finalCount, isLive: isLive) }
             }
             .onChange(of: app.lookup.passageReveal) {
                 guard let request = app.lookup.passageReveal else { return }
