@@ -1,6 +1,8 @@
 import BibleKit
+import CoreTransferable
 import LibraryKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SavedWordsView: View {
     @Environment(AppModel.self) private var model
@@ -53,7 +55,32 @@ struct SavedWordsView: View {
         .animation(.default, value: saved.undo)
         .navigationTitle("Saved Words")
         .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            if !saved.isUnreadable, let csv = AnkiExport.csv(saved.words) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: AnkiCSVFile(csv: csv),
+                              preview: SharePreview("Anki cards for \(saved.words.count == 1 ? "1 saved word" : "\(saved.words.count) saved words")")) {
+                        Label("Export for Anki", systemImage: "square.and.arrow.up")
+                    }
+                    .accessibilityIdentifier("savedWords.exportAnki")
+                }
+            }
+        }
         .onDisappear { if let undo = saved.undo { saved.expire(undo) } }
+    }
+}
+
+/// The Anki CSV as a file for the share sheet, so AnkiMobile and Save to Files receive a .csv.
+/// It is written to the temporary folder only when a destination asks for it.
+private struct AnkiCSVFile: Transferable {
+    let csv: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { file in
+            let url = URL.temporaryDirectory.appending(path: "Acquiro Saved Words.csv")
+            try Data(file.csv.utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
     }
 }
 
