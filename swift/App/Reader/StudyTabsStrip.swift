@@ -5,20 +5,6 @@ import SettingsKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension AppModel {
-    func perform(_ request: ReadingContexts.Request) {
-        guard let contexts else { return }
-        guard contexts.movesReader(request) else { return contexts.perform(request) }
-        lookup.dismiss { [weak self] in
-            guard let self else { return }
-            withAnimation(.easeOut(duration: 0.1)) { readerFaded = true } completion: { [weak self] in
-                contexts.perform(request)
-                withAnimation(.easeIn(duration: 0.1).delay(0.08)) { self?.readerFaded = false }
-            }
-        }
-    }
-}
-
 struct StudyTabsStrip: View {
     let library: Library
     @Environment(AppModel.self) private var model

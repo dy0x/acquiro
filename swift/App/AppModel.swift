@@ -9,6 +9,7 @@ import MigrationKit
 import Observation
 import SearchKit
 import SettingsKit
+import SwiftUI
 import WordAudioKit
 
 enum BibleRoute: Hashable {
@@ -35,6 +36,7 @@ enum BibleRoute: Hashable {
     var reader: Reader? { readerLoad.reader }
     var contexts: ReadingContexts? { reader?.contexts }
     var readerFaded = false
+    let readerNotice = ReaderNotice()
     var morePath: [MoreRoute] = []
     let lookup: LookupModel
     let savedVerses: SavedVersesModel
@@ -99,6 +101,18 @@ enum BibleRoute: Hashable {
         return Reader(library: library, texts: texts, preferences: preferences, search: search,
                       studyTabs: makeStudyTabsStore(library.chinese),
                       didChangePage: { [weak self] in self?.lookup.clear() })
+    }
+
+    func perform(_ request: ReadingContexts.Request) {
+        guard let contexts else { return }
+        guard contexts.movesReader(request) else { return contexts.perform(request) }
+        lookup.dismiss { [weak self] in
+            guard let self else { return }
+            withAnimation(.easeOut(duration: 0.1)) { readerFaded = true } completion: { [weak self] in
+                contexts.perform(request)
+                withAnimation(.easeIn(duration: 0.1).delay(0.08)) { self?.readerFaded = false }
+            }
+        }
     }
 
     func sceneLeftForeground() {
