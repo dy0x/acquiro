@@ -103,16 +103,22 @@ enum BibleRoute: Hashable {
                       didChangePage: { [weak self] in self?.lookup.clear() })
     }
 
+    /// The one way the app changes the study tabs. A request that moves the reader closes the
+    /// definition first and fades the reader around it.
     func perform(_ request: ReadingContexts.Request) {
         guard let contexts else { return }
-        guard contexts.movesReader(request) else { return contexts.perform(request) }
+        guard contexts.movesReader(request) else { return show(contexts.perform(request)) }
         lookup.dismiss { [weak self] in
             guard let self else { return }
             withAnimation(.easeOut(duration: 0.1)) { readerFaded = true } completion: { [weak self] in
-                contexts.perform(request)
+                self?.show(contexts.perform(request))
                 withAnimation(.easeIn(duration: 0.1).delay(0.08)) { self?.readerFaded = false }
             }
         }
+    }
+
+    private func show(_ outcome: ReadingContexts.Outcome) {
+        if let notice = outcome.notice { readerNotice.show(notice) }
     }
 
     func sceneLeftForeground() {

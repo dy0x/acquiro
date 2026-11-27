@@ -83,12 +83,7 @@ private struct VerseActions: ViewModifier {
         case .replace(let replacements):
             Menu {
                 Section("Eight tabs are pinned. Choose one to replace with \(verse.reference.chineseTitle).") {
-                    ForEach(replacements, id: \.tab.id) { replacement in
-                        Button(replacement.tab.place.chineseTitle) {
-                            withAnimation { contexts.replace(replacement.tab.id, with: place) }
-                        }
-                        .disabled(!replacement.available)
-                    }
+                    ReplaceTabButtons(replacements: replacements, place: place)
                 }
             } label: {
                 Label("Pin as Tab", systemImage: "pin")
@@ -102,14 +97,7 @@ private struct VerseActions: ViewModifier {
         }
     }
 
-    private func pin() {
-        let result = withAnimation(.easeOut(duration: 0.25)) { contexts.pin(place) }
-        switch result {
-        case .pinned: notice?.show("Pinned as a tab")
-        case .alreadyPinned(let id): model.perform(.select(id))
-        case .full: notice?.show("Eight tabs are pinned")
-        }
-    }
+    private func pin() { withAnimation(.easeOut(duration: 0.25)) { model.perform(.pin(place)) } }
 
     private var bilingualText: String? { model.reader?.english.flatMap(verse.bilingualText(english:)) }
 

@@ -51,8 +51,8 @@ public struct StudyTabs: Codable, Equatable, Sendable {
         }
     }
 
-    public enum PinResult: Equatable, Sendable {
-        case pinned(StudyTab.ID), alreadyPinned(StudyTab.ID), full
+    enum PinResult: Equatable, Sendable {
+        case pinned, alreadyPinned(StudyTab.ID), full
     }
 
     struct ClosedTabs: Equatable, Sendable {
@@ -71,9 +71,8 @@ public struct StudyTabs: Codable, Equatable, Sendable {
             return .alreadyPinned(tab.id)
         }
         guard tabs.count < Self.limit else { return .full }
-        let tab = StudyTab(place: place)
-        tabs.append(tab)
-        return .pinned(tab.id)
+        tabs.append(StudyTab(place: place))
+        return .pinned
     }
 
     @discardableResult mutating func replace(_ id: StudyTab.ID, with place: ReaderPlace) -> ClosedTabs? {
