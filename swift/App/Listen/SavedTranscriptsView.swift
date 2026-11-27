@@ -16,16 +16,14 @@ enum ListenRoute: Hashable {
 
 struct SavedTranscriptsView: View {
     @Environment(AppModel.self) private var app
-    @State private var sessions: [TranscriptSession]?
+    @State private var rows: [SavedTranscriptRow]?
     @State private var loadError: String?
     @State private var pendingDelete: SavedTranscriptRow?
     @State private var deleteError: String?
 
     var body: some View {
-        let snapshot = app.listen.snapshot
         Group {
-            if let sessions {
-                let rows = SavedTranscripts.rows(sessions, snapshot: snapshot)
+            if let rows {
                 if rows.isEmpty, loadError == nil {
                     ContentUnavailableView {
                         Label("No Saved Transcripts", systemImage: "waveform")
@@ -41,7 +39,7 @@ struct SavedTranscriptsView: View {
                             ForEach(rows) { row in
                                 NavigationLink(value: ListenRoute.transcript(row.id)) { SavedTranscriptCell(row: row) }
                                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                        if SavedTranscripts.canDelete(row.id, snapshot: snapshot) {
+                                        if app.listen.canDelete(row.id) {
                                             // Not `role: .destructive`: the row stays until the
                                             // deletion is confirmed.
                                             Button { pendingDelete = row } label: { Label("Delete", systemImage: "trash") }
@@ -69,7 +67,7 @@ struct SavedTranscriptsView: View {
         .navigationTitle("Saved Transcripts")
         .toolbarTitleDisplayMode(.inline)
         .refreshable { await load() }
-        .task(id: snapshot?.status) { await load() }
+        .task(id: app.listen.status) { await load() }
         .confirmDeletion(of: $pendingDelete) { row in await delete(row.id) }
         .alert("Unable to delete this transcript", isPresented: Binding(
             get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {
@@ -79,8 +77,8 @@ struct SavedTranscriptsView: View {
 
     private func load() async {
         do {
-            let loaded = try await app.listen.savedSessions()
-            withAnimation { sessions = loaded }
+            let loaded = try await app.listen.savedTranscripts()
+            withAnimation { rows = loaded }
             loadError = nil
         } catch is CancellationError {
         } catch {
@@ -90,8 +88,8 @@ struct SavedTranscriptsView: View {
 
     private func delete(_ id: UUID) async {
         do {
-            try await app.listen.deleteSession(id)
-            withAnimation { sessions?.removeAll { $0.id == id } }
+            try await app.listen.delete(id)
+            withAnimation { rows?.removeAll { $0.id == id } }
         } catch {
             deleteError = error.localizedDescription
         }
@@ -195,7 +193,7 @@ struct SavedTranscriptScreen: View {
                     } label: {
                         Label("Delete Transcript", systemImage: "trash")
                     }
-                    .disabled(!SavedTranscripts.canDelete(session.id, snapshot: app.listen.snapshot))
+                    .disabled(!app.listen.canDelete(session.id))
                     .accessibilityIdentifier("listen.saved.delete")
                 }
             }
@@ -225,7 +223,7 @@ struct SavedTranscriptScreen: View {
 
     private func load() async {
         do {
-            phase = try await app.listen.savedSession(id).map(Phase.loaded) ?? .missing
+            phase = try await app.listen.savedTranscript(id).map(Phase.loaded) ?? .missing
         } catch is CancellationError {
         } catch {
             phase = .failed(error.localizedDescription)
@@ -234,7 +232,7 @@ struct SavedTranscriptScreen: View {
 
     private func delete() async {
         do {
-            try await app.listen.deleteSession(id)
+            try await app.listen.delete(id)
             dismiss()
         } catch {
             deleteError = error.localizedDescription

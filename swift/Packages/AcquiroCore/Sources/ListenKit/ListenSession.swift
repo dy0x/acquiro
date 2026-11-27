@@ -54,7 +54,7 @@ public enum ListenSessionError: Error, Equatable, Sendable, LocalizedError {
 }
 
 @MainActor
-public final class ListenSession {
+final class ListenSession {
     public private(set) var snapshot: ListenSnapshot
 
     public var isBusy: Bool { isFailing || phase.isActive }

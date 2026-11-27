@@ -1,0 +1,115 @@
+import Foundation
+import Observation
+
+/// Listen once the app is running: the recording, what the Listen tab and the recording bar show,
+/// and the saved transcripts. It opens the transcript store on the first `load()` and keeps the
+/// one `ListenSession` from then on.
+@Observable @MainActor public final class Listen {
+    public var chosenLocale: TranscriptLocale?
+    /// Why the transcripts could not be opened. The Listen tab offers Retry, which is `load()`.
+    public private(set) var openingError: String?
+    private(set) var snapshot: ListenSnapshot?
+    private(set) var capabilities: SpeechCapabilities?
+    /// A pause, resume or stop is running. Start is not gated by it, so Cancel stays available
+    /// while a recording is preparing.
+    private(set) var commandInFlight = false
+
+    @ObservationIgnored private let engine: any SpeechEngine
+    @ObservationIgnored private let openStore: @Sendable () async throws -> any TranscriptStoring
+    @ObservationIgnored private var session: ListenSession?
+    @ObservationIgnored private var observer: Task<Void, Never>?
+    @ObservationIgnored private var opening = false
+
+    /// `openStore` runs on the first `load()`, and again on a later one only if it failed.
+    public init(engine: any SpeechEngine, openStore: @escaping @Sendable () async throws -> any TranscriptStoring) {
+        self.engine = engine
+        self.openStore = openStore
+    }
+
+    /// Nil until the transcripts are open.
+    public var status: TranscriptionStatus? { snapshot?.status }
+
+    /// Nil until the transcripts are open.
+    public var panel: ListenPanel? {
+        guard let snapshot else { return nil }
+        return ListenPanel(snapshot: snapshot, capabilities: capabilities, chosenLocale: chosenLocale,
+                           commandInFlight: commandInFlight)
+    }
+
+    /// Nil when nothing is recording.
+    public func recordingBar(onListenTab: Bool) -> RecordingBar? {
+        RecordingBar(snapshot: snapshot, onListenTab: onListenTab, commandInFlight: commandInFlight)
+    }
+
+    public func load() async {
+        guard !opening else { return }
+        opening = true
+        defer { opening = false }
+        capabilities = await engine.capabilities()
+        guard session == nil else { return }
+        do {
+            let session = ListenSession(engine: engine, store: try await openStore())
+            self.session = session
+            snapshot = session.snapshot
+            openingError = nil
+            observer = Task { [weak self] in
+                for await snapshot in session.updates() {
+                    guard let self else { return }
+                    self.snapshot = snapshot
+                }
+            }
+        } catch {
+            openingError = "Could not open transcripts: \(error.localizedDescription)"
+        }
+    }
+
+    public func start() async {
+        guard let session, !session.isBusy, let locale = panel?.selectedLocale else { return }
+        do { try await session.start(locale: locale) } catch {
+            openingError = error.localizedDescription
+        }
+    }
+
+    public func pauseOrResume() async {
+        guard let session, !commandInFlight else { return }
+        commandInFlight = true
+        defer { commandInFlight = false }
+        if snapshot?.status == .paused { await session.resume() } else { await session.pause() }
+    }
+
+    /// Stops the recording, or cancels one that is preparing.
+    public func stop() async {
+        guard let session, !commandInFlight else { return }
+        commandInFlight = true
+        defer { commandInFlight = false }
+        await session.stop()
+    }
+
+    /// The saved transcripts, newest first, without the active recording.
+    public func savedTranscripts() async throws -> [SavedTranscriptRow] {
+        SavedTranscripts.rows(try await openedSession().savedSessions(), snapshot: snapshot)
+    }
+
+    public func savedTranscript(_ id: UUID) async throws -> TranscriptSession? {
+        try await openedSession().savedSession(id)
+    }
+
+    public func canDelete(_ id: UUID) -> Bool {
+        SavedTranscripts.canDelete(id, snapshot: snapshot)
+    }
+
+    public func delete(_ id: UUID) async throws {
+        try await openedSession().deleteSession(id)
+    }
+
+    private func openedSession() async throws -> ListenSession {
+        if session == nil { await load() }
+        guard let session else { throw TranscriptsUnavailable(message: openingError ?? "Could not open transcripts.") }
+        return session
+    }
+}
+
+private struct TranscriptsUnavailable: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}

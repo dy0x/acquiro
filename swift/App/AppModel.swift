@@ -41,7 +41,7 @@ enum BibleRoute: Hashable {
     let savedWords: SavedWordsModel
     let search: SearchSession
     let wordAudio: WordAudioPlayer
-    let listen = ListenModel()
+    let listen = Listen.onDevice()
     let transcript: TranscriptSettingsModel
     let ai: AISettingsModel
 

@@ -34,8 +34,8 @@ public struct ListenPanel: Equatable, Sendable {
     public let notice: Notice?
     public let transcript: Transcript?
 
-    public init(snapshot: ListenSnapshot, capabilities: SpeechCapabilities?, chosenLocale: TranscriptLocale?,
-                commandInFlight: Bool = false) {
+    init(snapshot: ListenSnapshot, capabilities: SpeechCapabilities?, chosenLocale: TranscriptLocale?,
+         commandInFlight: Bool = false) {
         let locales = (capabilities?.locales ?? []).filter(\.locale.isMandarin)
         self.locales = locales
         if let chosenLocale, locales.contains(where: { $0.locale == chosenLocale }) {
