@@ -96,7 +96,7 @@ final class ListenUITests: XCTestCase {
         let returnToLive = app.buttons["listen.returnToLive"]
         XCTAssertFalse(returnToLive.exists, "Following must not offer Return to live")
 
-        transcript.swipeDown()
+        drag(transcript, from: 0.35, to: 0.7)
         XCTAssertTrue(returnToLive.waitForExistence(timeout: 3), "Scrolling up must stop following")
         wait(seconds: 2)
         XCTAssertTrue(returnToLive.label.contains("new line"), returnToLive.label)
@@ -107,13 +107,15 @@ final class ListenUITests: XCTestCase {
         wait(seconds: 3)
         XCTAssertFalse(returnToLive.exists, "Following must carry on after the jump")
 
-        transcript.swipeUp(velocity: .fast)
+        drag(transcript, from: 0.7, to: 0.2, fast: true)
         wait(seconds: 3)
         XCTAssertFalse(returnToLive.exists, "A fling at the bottom while text arrives must keep following")
 
-        transcript.swipeDown()
+        drag(transcript, from: 0.35, to: 0.7)
         XCTAssertTrue(returnToLive.waitForExistence(timeout: 3))
-        for _ in 0..<4 { transcript.swipeUp(velocity: .fast) }
+        // Scripted lines outpace scrolling; paused is still live, so this still tests resuming.
+        app.buttons["recording.pauseResume"].tap()
+        for _ in 0..<4 { drag(transcript, from: 0.7, to: 0.2, fast: true) }
         XCTAssertTrue(waitForDisappearance(of: returnToLive, timeout: 5), "Scrolling back to the bottom must resume following")
         capture("Following resumed at the bottom")
     }
@@ -138,6 +140,14 @@ final class ListenUITests: XCTestCase {
                       "Model preparation or microphone start failed: \(app.debugDescription)")
         wait(seconds: 3)
         return app
+    }
+
+    /// Drags inside the element between vertical fractions of its height. Not `swipeDown()`: the transcript fills
+    /// the screen, and a swipe starting near its top edge opened Control Center.
+    @MainActor private func drag(_ element: XCUIElement, from start: CGFloat, to end: CGFloat, fast: Bool = false) {
+        let origin = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
+        let target = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end))
+        origin.press(forDuration: 0.05, thenDragTo: target, withVelocity: fast ? .fast : .default, thenHoldForDuration: 0)
     }
 
     @MainActor private func wait(seconds: TimeInterval) {
