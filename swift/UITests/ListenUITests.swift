@@ -6,7 +6,7 @@ final class ListenUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         addTeardownBlock { @MainActor in
-            let stop = app.buttons["listen.stop"]
+            let stop = app.buttons["recording.stop"]
             if stop.exists { stop.tap() }
         }
         addUIInterruptionMonitor(withDescription: "Microphone permission") { alert in
@@ -24,7 +24,7 @@ final class ListenUITests: XCTestCase {
         start.tap()
         // Touch once so XCTest handles the system permission interruption, if present.
         app.tap()
-        let pause = app.buttons["listen.pauseResume"]
+        let pause = app.buttons["recording.pauseResume"]
         XCTAssertTrue(pause.waitForExistence(timeout: 180), "Model preparation or microphone start failed: \(app.debugDescription)")
         XCTAssertEqual(pause.label, "Pause listening")
         let captureWindow = XCTestExpectation(description: "Real microphone capture window")
@@ -32,15 +32,16 @@ final class ListenUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [captureWindow], timeout: 10)
         capture("Live microphone")
         pause.tap()
-        XCTAssertTrue(app.staticTexts["Paused · microphone off"].waitForExistence(timeout: 15))
+        let status = app.descendants(matching: .any)["recording.status"]
+        XCTAssertTrue(status.wait(for: \.label, toEqual: "Paused · microphone off", timeout: 15), status.label)
         XCTAssertEqual(pause.label, "Resume listening")
         capture("Paused microphone")
         pause.tap()
-        XCTAssertTrue(app.staticTexts["Listening"].waitForExistence(timeout: 15))
+        XCTAssertTrue(status.wait(for: \.label, toEqual: "Listening", timeout: 15), status.label)
         app.tabBars.buttons["Bible"].tap()
         app.tabBars.buttons["Listen"].tap()
-        XCTAssertTrue(app.buttons["listen.stop"].waitForExistence(timeout: 10))
-        app.buttons["listen.stop"].tap()
+        XCTAssertTrue(app.buttons["recording.stop"].waitForExistence(timeout: 10))
+        app.buttons["recording.stop"].tap()
         XCTAssertTrue(app.buttons["New session"].waitForExistence(timeout: 25))
         capture("Completed transcript")
     }
@@ -60,8 +61,8 @@ final class ListenUITests: XCTestCase {
         XCTAssertTrue(returnButton.label.contains("Listening"), "Recording ended in the background: \(returnButton.label)")
 
         returnButton.tap()
-        XCTAssertTrue(app.buttons["listen.stop"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["recording.return"].exists, "The bar must hide on Listen")
+        XCTAssertTrue(app.buttons["recording.pauseResume"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["recording.return"].exists, "The bar must not offer Return on Listen")
         capture("Returned to transcript")
 
         app.tabBars.buttons["Search"].tap()
@@ -79,7 +80,7 @@ final class ListenUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         addTeardownBlock { @MainActor in
-            for id in ["listen.stop", "recording.stop"] where app.buttons[id].exists { app.buttons[id].tap() }
+            if app.buttons["recording.stop"].exists { app.buttons["recording.stop"].tap() }
         }
         addUIInterruptionMonitor(withDescription: "Microphone permission") { alert in
             for title in ["Allow", "OK"] where alert.buttons[title].exists { alert.buttons[title].tap(); return true }
@@ -90,7 +91,7 @@ final class ListenUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 20))
         start.tap()
         app.tap()
-        XCTAssertTrue(app.buttons["listen.pauseResume"].waitForExistence(timeout: 180),
+        XCTAssertTrue(app.buttons["recording.pauseResume"].waitForExistence(timeout: 180),
                       "Model preparation or microphone start failed: \(app.debugDescription)")
         wait(seconds: 3)
         return app

@@ -31,7 +31,8 @@ struct AppShell: View {
                 MoreTab()
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // A live transcript keeps scrolling down, which would keep the tab bar shrunk on Listen.
+        .tabBarMinimizeBehavior(model.tab == .listen && recording != nil ? .never : .onScrollDown)
         .tabViewBottomAccessory(isEnabled: recording != nil) {
             if let recording { RecordingAccessory(bar: recording) }
         }

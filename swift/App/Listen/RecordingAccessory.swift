@@ -7,35 +7,58 @@ struct RecordingAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button { app.tab = .listen } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "mic.fill")
-                        .foregroundStyle(.red)
-                        .symbolEffect(.pulse, isActive: bar.canStop)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(bar.label).font(.subheadline).lineLimit(1)
-                        if placement != .inline {
-                            Text("Return to transcript").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
+        HStack(spacing: 4) {
+            switch bar.offer {
+            case .returnToTranscript:
+                Button { app.tab = .listen } label: {
+                    status(subtitle: placement != .inline).contentShape(.rect)
                 }
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Return to transcript")
+                .accessibilityIdentifier("recording.return")
+            case .pauseResume(let paused, let enabled):
+                status(subtitle: false)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("recording.status")
+                control(paused ? "play.fill" : "pause.fill") { Task { await app.listen.pauseOrResume() } }
+                    .disabled(!enabled)
+                    .accessibilityLabel(paused ? "Resume listening" : "Pause listening")
+                    .accessibilityIdentifier("recording.pauseResume")
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint("Return to transcript")
-            .accessibilityIdentifier("recording.return")
 
-            Button { Task { await app.listen.stop() } } label: {
-                Image(systemName: "stop.fill").frame(width: 32, height: 32).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .disabled(!bar.canStop)
-            .accessibilityLabel("Stop and save transcript")
-            .accessibilityIdentifier("recording.stop")
+            control("stop.fill") { Task { await app.listen.stop() } }
+                .disabled(!bar.canStop)
+                .accessibilityLabel("Stop and save transcript")
+                .accessibilityIdentifier("recording.stop")
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+    }
+
+    private func status(subtitle: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: bar.isListening ? "mic.fill" : "mic.slash.fill")
+                .foregroundStyle(bar.isListening ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .symbolEffect(.pulse, isActive: bar.isListening)
+                .contentTransition(.symbolEffect(.replace))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(bar.label).font(.subheadline).lineLimit(1)
+                if subtitle {
+                    Text("Return to transcript").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func control(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

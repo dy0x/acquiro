@@ -36,7 +36,8 @@ struct ListenTab: View {
                             Text(panel.unavailableReason ?? "Listen to a lecture or sermon. You can switch to Bible while listening continues.")
                         }
                     }
-                    controls(panel)
+                    // While recording, Pause/Resume and Stop live in the recording bar above the tab bar.
+                    if case .recording = panel.controls {} else { controls(panel) }
                 } else if let error = app.listen.openingError {
                     ContentUnavailableView {
                         Label("Could not open transcripts", systemImage: "exclamationmark.triangle")
@@ -48,6 +49,8 @@ struct ListenTab: View {
                 }
             }
             .navigationTitle("Listen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
             .transcriptSettingsButton(locale: app.listen.panel?.transcript?.session.locale ?? app.listen.panel?.selectedLocale)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -92,22 +95,10 @@ struct ListenTab: View {
                 Text("The Chinese model may need to download before your first session.")
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Cancel") { Task { await app.listen.stop() } }.disabled(!canCancel)
-            case .recording(let paused, let enabled):
-                Text(panel.statusLabel).font(.callout).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("listen.status")
-                Button { Task { await app.listen.pauseOrResume() } } label: {
-                    Label(paused ? "Resume listening" : "Pause listening", systemImage: paused ? "mic" : "pause.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered).disabled(!enabled)
-                .accessibilityIdentifier("listen.pauseResume")
-                Button { Task { await app.listen.stop() } } label: {
-                    Label("Stop and save", systemImage: "stop.fill").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).disabled(!enabled)
-                .accessibilityIdentifier("listen.stop")
             case .saving:
                 ProgressView(panel.statusLabel)
+            case .recording:
+                EmptyView()
             }
         }
         .padding(20)
