@@ -24,7 +24,7 @@ struct AppShell: View {
             Tab("Search", systemImage: "magnifyingglass", value: AppTab.search) {
                 SearchTab()
             }
-            Tab("Listen", systemImage: "ear", value: AppTab.listen) {
+            Tab("Listen", systemImage: "waveform", value: AppTab.listen) {
                 ListenTab()
             }
             Tab("More", systemImage: "ellipsis", value: AppTab.more) {
