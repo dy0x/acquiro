@@ -136,7 +136,7 @@ import SettingsKit
         }
         let moved = state.active != before.active || state.activePlace != before.activePlace
         if moved { showActive(); didMove(.contextChange) }
-        if state != before { save() }
+        if state != before || unsaved { save() }
         return Outcome(movedReader: moved, notice: shown)
     }
 

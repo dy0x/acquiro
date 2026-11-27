@@ -555,3 +555,15 @@ private func john(_ chapter: Int, verse: Int = 1) -> ReaderPlace { ReaderPlace(b
     contexts.reportScroll([], top: 200)
     #expect(contexts.currentPlace == before)
 }
+
+@Test @MainActor func contextsARequestThatDoesNothingStillSavesTheScrollItFlushes() async throws {
+    let bible = try contextBible()
+    let wait = ContextWait()
+    let store = InMemoryStudyTabsStore(StudyTabs(reading: john(1)))
+    let contexts = ReadingContexts(bible: bible, store: store, wait: { try await wait.wait($0) })
+    contexts.arrived(at: try #require(contexts.target))
+    report(contexts, [try #require(bible.verseReference(book: .john, chapter: 1, number: 4))], fraction: 0)
+    contexts.perform(.select(nil))
+    #expect(try store.load()?.reading == john(1, verse: 4))
+    wait.release(.milliseconds(500)); wait.release(.seconds(2))
+}
