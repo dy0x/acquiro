@@ -10,14 +10,14 @@ import Observation
     public init() {}
 
     /// The words of `text`, once its segmentation has arrived.
-    public func segmented(for text: String) -> SegmentedText? {
-        shown?.text == text ? shown : nil
+    public func segmented(for text: LookupText) -> SegmentedText? {
+        shown?.text == text.context ? shown : nil
     }
 
     /// Segments the line's current text. A failed segmentation leaves what is shown.
     public func update(_ text: LookupText, segment: (LookupText) async -> SegmentedText?) async {
         latest = text.context
-        guard let result = await segment(text), latest == text.context, result.text == text.context else { return }
+        guard let result = await segment(text), latest == text.context else { return }
         shown = result
     }
 }

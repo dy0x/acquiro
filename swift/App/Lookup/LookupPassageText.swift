@@ -20,8 +20,8 @@ struct LookupPassageText: View {
 
     var body: some View {
         let lookup = model.lookup
-        let segmented = line.segmented(for: passage.text)
         let text = LookupText.passage(passage, session: session, sessionTitle: sessionTitle)
+        let segmented = line.segmented(for: text)
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { word in
             word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
