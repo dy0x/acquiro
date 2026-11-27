@@ -31,7 +31,7 @@ struct ListenTab: View {
                             .id(transcript.session.id)
                     } else {
                         ContentUnavailableView {
-                            Label("Follow along in Chinese", systemImage: "ear")
+                            Label("Follow along in Chinese", systemImage: "waveform")
                         } description: {
                             Text(panel.unavailableReason ?? "Listen to a lecture or sermon. You can switch to Bible while listening continues.")
                         }
