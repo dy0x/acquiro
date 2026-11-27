@@ -8,7 +8,8 @@ struct RecordingAccessory: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if bar.offersReturn {
+            switch bar.offer {
+            case .returnToTranscript:
                 Button { app.tab = .listen } label: {
                     status(subtitle: placement != .inline).contentShape(.rect)
                 }
@@ -16,19 +17,14 @@ struct RecordingAccessory: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityHint("Return to transcript")
                 .accessibilityIdentifier("recording.return")
-            } else {
+            case .pauseResume(let paused, let enabled):
                 status(subtitle: false)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("recording.status")
-            }
-
-            if let pauseResume = bar.pauseResume {
-                control(pauseResume.paused ? "play.fill" : "pause.fill") {
-                    Task { await app.listen.pauseOrResume() }
-                }
-                .disabled(!pauseResume.enabled)
-                .accessibilityLabel(pauseResume.paused ? "Resume listening" : "Pause listening")
-                .accessibilityIdentifier("recording.pauseResume")
+                control(paused ? "play.fill" : "pause.fill") { Task { await app.listen.pauseOrResume() } }
+                    .disabled(!enabled)
+                    .accessibilityLabel(paused ? "Resume listening" : "Pause listening")
+                    .accessibilityIdentifier("recording.pauseResume")
             }
 
             control("stop.fill") { Task { await app.listen.stop() } }

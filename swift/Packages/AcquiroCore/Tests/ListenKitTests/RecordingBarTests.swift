@@ -21,39 +21,23 @@ import Testing
         #expect(RecordingBar(snapshot: nil, onListenTab: true) == nil)
     }
 
-    @Test func offersReturnOnlyOutsideListen() {
-        #expect(RecordingBar(snapshot: snapshot(.recording), onListenTab: false)?.offersReturn == true)
-        #expect(RecordingBar(snapshot: snapshot(.recording), onListenTab: true)?.offersReturn == false)
-    }
-
-    @Test func offersPauseResumeOnlyOnListen() {
+    @Test func offersReturnOutsideListenAndPauseResumeOnListen() {
         for status in TranscriptionStatus.allCases where status.isActive {
-            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: false)?.pauseResume == nil, "\(status)")
-            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: true)?.pauseResume != nil, "\(status)")
+            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: false)?.offer == .returnToTranscript, "\(status)")
         }
-    }
-
-    @Test func pauseWhileRecordingAndResumeWhilePaused() {
-        #expect(RecordingBar(snapshot: snapshot(.recording), onListenTab: true)?.pauseResume
-            == .init(paused: false, enabled: true))
-        #expect(RecordingBar(snapshot: snapshot(.paused), onListenTab: true)?.pauseResume
-            == .init(paused: true, enabled: true))
+        #expect(RecordingBar(snapshot: snapshot(.recording), onListenTab: true)?.offer == .pauseResume(paused: false, enabled: true))
+        #expect(RecordingBar(snapshot: snapshot(.paused), onListenTab: true)?.offer == .pauseResume(paused: true, enabled: true))
     }
 
     @Test func pauseResumeDisabledWhilePreparingSavingOrBusy() {
         for status in [TranscriptionStatus.preparing, .stopping, .interrupted] {
-            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: true)?.pauseResume?.enabled == false, "\(status)")
+            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: true)?.offer == .pauseResume(paused: false, enabled: false),
+                    "\(status)")
         }
-        for status in [TranscriptionStatus.recording, .paused] {
-            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: true, commandInFlight: true)?
-                .pauseResume?.enabled == false, "\(status)")
-        }
-    }
-
-    @Test func microphoneIsLiveOnlyWhileRecording() {
-        for status in TranscriptionStatus.allCases where status.isActive {
-            #expect(RecordingBar(snapshot: snapshot(status), onListenTab: true)?.isListening == (status == .recording), "\(status)")
-        }
+        #expect(RecordingBar(snapshot: snapshot(.recording), onListenTab: true, commandInFlight: true)?.offer
+            == .pauseResume(paused: false, enabled: false))
+        #expect(RecordingBar(snapshot: snapshot(.paused), onListenTab: true, commandInFlight: true)?.offer
+            == .pauseResume(paused: true, enabled: false))
     }
 
     @Test func stopIsOfferedWhileRecordingPausedOrPreparing() {

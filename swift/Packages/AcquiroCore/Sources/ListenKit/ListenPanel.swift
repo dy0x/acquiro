@@ -2,7 +2,8 @@ public struct ListenPanel: Equatable, Sendable {
     public enum Controls: Equatable, Sendable {
         case start(title: String, enabled: Bool)
         case preparing(progress: Double?, canCancel: Bool)
-        case recording(paused: Bool, enabled: Bool)
+        /// Pause/Resume and Stop are in the recording bar.
+        case recording
         case saving
     }
 
@@ -62,7 +63,7 @@ public struct ListenPanel: Equatable, Sendable {
         case .preparing:
             controls = .preparing(progress: snapshot.progress, canCancel: !commandInFlight)
         case .recording, .paused:
-            controls = .recording(paused: status == .paused, enabled: !commandInFlight)
+            controls = .recording
         case .stopping, .interrupted:
             controls = .saving
         }

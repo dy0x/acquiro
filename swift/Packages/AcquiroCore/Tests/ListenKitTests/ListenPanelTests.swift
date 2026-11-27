@@ -76,19 +76,16 @@ import Testing
         #expect(panel.transcript == nil)
     }
 
-    @Test func recordingOffersPauseAndStopAndPausedOffersResume() {
+    @Test func recordingAndPausedShowTheLiveTranscript() {
         let recording = ListenPanel(snapshot: snapshot(.recording, session: session), capabilities: capabilities([cn]), chosenLocale: nil)
-        #expect(recording.controls == .recording(paused: false, enabled: true))
+        #expect(recording.controls == .recording)
         #expect(recording.transcript?.isLive == true)
         let paused = ListenPanel(snapshot: snapshot(.paused, session: session), capabilities: capabilities([cn]), chosenLocale: nil)
-        #expect(paused.controls == .recording(paused: true, enabled: true))
+        #expect(paused.controls == .recording)
         #expect(paused.statusLabel == "Paused · microphone off")
     }
 
-    @Test func aCommandInFlightDisablesTheButtons() {
-        let recording = ListenPanel(snapshot: snapshot(.recording, session: session), capabilities: capabilities([cn]),
-                                    chosenLocale: nil, commandInFlight: true)
-        #expect(recording.controls == .recording(paused: false, enabled: false))
+    @Test func aCommandInFlightDisablesStart() {
         let idle = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([cn]), chosenLocale: nil, commandInFlight: true)
         #expect(idle.controls == .start(title: "Start listening", enabled: false))
     }
@@ -150,13 +147,13 @@ import Testing
         let rig = Rig()
         #expect(panel(rig).controls == .start(title: "Start listening", enabled: true))
         try await rig.startRecording()
-        #expect(panel(rig).controls == .recording(paused: false, enabled: true))
+        #expect(panel(rig).statusLabel == "Listening")
         rig.emit("你们要彼此相爱。", 0, 1800, final: true)
         await rig.wait { $0.session?.segments.count == 1 }
         await rig.session.pause()
-        #expect(panel(rig).controls == .recording(paused: true, enabled: true))
+        #expect(panel(rig).statusLabel == "Paused · microphone off")
         await rig.session.resume()
-        #expect(panel(rig).controls == .recording(paused: false, enabled: true))
+        #expect(panel(rig).statusLabel == "Listening")
         await rig.session.stop()
         let done = panel(rig)
         #expect(done.controls == .start(title: "New session", enabled: true))
