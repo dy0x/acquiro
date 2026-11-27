@@ -1,4 +1,10 @@
 public struct TranscriptFollowing: Equatable, Sendable {
+    public struct ReturnButton: Equatable, Sendable {
+        /// Shown beside a down arrow; nil when nothing new has arrived, so the button is the arrow alone.
+        public let title: String?
+        public let accessibilityLabel: String
+    }
+
     public private(set) var isFollowing = true
     private var finalCountWhenStopped = 0
 
@@ -14,9 +20,15 @@ public struct TranscriptFollowing: Equatable, Sendable {
         isFollowing = true
     }
 
-    public func returnTitle(finalCount: Int, isLive: Bool) -> String? {
+    /// The reader scrolled back to the newest text themselves.
+    public mutating func reachedBottom(isLive: Bool) {
+        if isLive { isFollowing = true }
+    }
+
+    public func returnButton(finalCount: Int, isLive: Bool) -> ReturnButton? {
         guard isLive, !isFollowing else { return nil }
         let new = finalCount - finalCountWhenStopped
-        return new > 0 ? "Return to live · \(new) new" : "Return to live"
+        guard new > 0 else { return ReturnButton(title: nil, accessibilityLabel: "Return to live") }
+        return ReturnButton(title: "\(new) new", accessibilityLabel: "Return to live, \(new) new \(new == 1 ? "line" : "lines")")
     }
 }
