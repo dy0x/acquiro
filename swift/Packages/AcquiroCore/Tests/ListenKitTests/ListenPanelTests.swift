@@ -43,7 +43,7 @@ import Testing
 
     @Test func beforeCapabilitiesAreKnownNothingCanStart() {
         let panel = ListenPanel(snapshot: snapshot(.idle), capabilities: nil, chosenLocale: nil)
-        #expect(panel.controls == .start(title: "Start listening", enabled: false))
+        #expect(panel.controls == .start(enabled: false))
         #expect(panel.unavailableReason == nil)
     }
 
@@ -52,20 +52,20 @@ import Testing
                                 capabilities: capabilities([], supported: false, reason: "On-device transcription is unavailable on this device."),
                                 chosenLocale: nil)
         #expect(panel.unavailableReason == "On-device transcription is unavailable on this device.")
-        #expect(panel.controls == .start(title: "Start listening", enabled: false))
+        #expect(panel.controls == .start(enabled: false))
     }
 
     @Test func aDeviceWithoutMandarinSaysSo() {
         let panel = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([en]), chosenLocale: nil)
         #expect(panel.unavailableReason == "Mandarin transcription is not available on this device.")
-        #expect(panel.controls == .start(title: "Start listening", enabled: false))
+        #expect(panel.controls == .start(enabled: false))
     }
 
-    @Test func idleOffersStartAndAFinishedSessionOffersANewOne() {
+    @Test func idleAndAFinishedSessionBothOfferStart() {
         let fresh = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([cn]), chosenLocale: nil)
-        #expect(fresh.controls == .start(title: "Start listening", enabled: true))
+        #expect(fresh.controls == .start(enabled: true))
         let done = ListenPanel(snapshot: snapshot(.completed, session: session), capabilities: capabilities([cn]), chosenLocale: nil)
-        #expect(done.controls == .start(title: "New session", enabled: true))
+        #expect(done.controls == .start(enabled: true))
         #expect(done.transcript?.isLive == false)
     }
 
@@ -87,7 +87,7 @@ import Testing
 
     @Test func aCommandInFlightDisablesStart() {
         let idle = ListenPanel(snapshot: snapshot(.idle), capabilities: capabilities([cn]), chosenLocale: nil, commandInFlight: true)
-        #expect(idle.controls == .start(title: "Start listening", enabled: false))
+        #expect(idle.controls == .start(enabled: false))
     }
 
     @Test func savingAndInterruptedShowTheirStatusWithoutButtons() {
@@ -105,7 +105,7 @@ import Testing
         #expect(panel.transcript?.session.plainText == "你好。")
         #expect(panel.transcript?.isLive == false)
         #expect(panel.notice == ListenPanel.Notice(message: error.message, action: nil))
-        #expect(panel.controls == .start(title: "New session", enabled: true))
+        #expect(panel.controls == .start(enabled: true))
     }
 
     @Test func aDeniedMicrophoneOffersSettings() {
@@ -145,7 +145,7 @@ import Testing
 
     @Test func aRecordingGoesFromStartThroughPauseAndResumeToANewSession() async throws {
         let rig = Rig()
-        #expect(panel(rig).controls == .start(title: "Start listening", enabled: true))
+        #expect(panel(rig).controls == .start(enabled: true))
         try await rig.startRecording()
         #expect(panel(rig).statusLabel == "Listening")
         rig.emit("你们要彼此相爱。", 0, 1800, final: true)
@@ -156,7 +156,7 @@ import Testing
         #expect(panel(rig).statusLabel == "Listening")
         await rig.session.stop()
         let done = panel(rig)
-        #expect(done.controls == .start(title: "New session", enabled: true))
+        #expect(done.controls == .start(enabled: true))
         #expect(done.transcript?.session.plainText == "你们要彼此相爱。")
         #expect(done.transcript?.isLive == false && done.notice == nil)
     }
@@ -173,7 +173,7 @@ import Testing
         #expect(failed.transcript?.session.plainText == "第一句。")
         #expect(failed.notice?.message == "Audio processing fell behind. Recording stopped; this session contains a gap.")
         #expect(failed.notice?.action == nil)
-        #expect(failed.controls == .start(title: "New session", enabled: true))
+        #expect(failed.controls == .start(enabled: true))
     }
 
     @Test func aDeniedMicrophoneLeavesNoSessionAndPointsToSettings() async throws {
@@ -182,6 +182,6 @@ import Testing
         let denied = panel(rig)
         #expect(denied.transcript == nil)
         #expect(denied.notice?.action == .openSettings)
-        #expect(denied.controls == .start(title: "Start listening", enabled: true))
+        #expect(denied.controls == .start(enabled: true))
     }
 }
