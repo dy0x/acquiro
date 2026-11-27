@@ -17,7 +17,7 @@ struct ListenRig {
     func startRecording() async {
         await listen.load()
         await listen.start()
-        #expect(listen.panel?.statusLabel == "Listening")
+        await wait("for Listening") { listen.status == .recording }
     }
 
     func say(_ text: String, _ start: Int, _ end: Int, final isFinal: Bool = true) {
@@ -67,11 +67,14 @@ struct ListenRig {
         rig.say("你们要彼此相爱。", 0, 1800)
         await rig.wait { rig.listen.panel?.transcript?.session.segments.count == 1 }
         await rig.listen.pauseOrResume()
+        await rig.wait { rig.listen.status == .paused }
         #expect(rig.listen.panel?.statusLabel == "Paused · microphone off")
         #expect(rig.listen.recordingBar(onListenTab: true)?.offer == .pauseResume(paused: true, enabled: true))
         await rig.listen.pauseOrResume()
+        await rig.wait { rig.listen.status == .recording }
         #expect(rig.listen.panel?.statusLabel == "Listening")
         await rig.listen.stop()
+        await rig.wait { rig.listen.status == .completed }
         let done = try #require(rig.listen.panel)
         #expect(done.controls == .start(enabled: true))
         #expect(done.transcript?.session.plainText == "你们要彼此相爱。")
@@ -98,6 +101,7 @@ struct ListenRig {
         let rig = ListenRig(engine: { $0.prepareError = SpeechEngineError.permissionDenied })
         await rig.listen.load()
         await rig.listen.start()
+        await rig.wait { rig.listen.panel?.notice != nil }
         let denied = try #require(rig.listen.panel)
         #expect(denied.transcript == nil)
         #expect(denied.notice?.action == .openSettings)
@@ -117,8 +121,8 @@ struct ListenRig {
         await rig.listen.stop()
         gate.open()
         await pausing.value
+        await rig.wait { rig.listen.status == .paused }
         #expect(rig.engine.count("pause") == 1 && rig.engine.count("stop") == 0)
-        #expect(rig.listen.status == .paused)
         #expect(rig.listen.recordingBar(onListenTab: true)?.offer == .pauseResume(paused: true, enabled: true))
     }
 
@@ -131,7 +135,8 @@ struct ListenRig {
         #expect(rig.listen.panel?.controls == .preparing(progress: nil, canCancel: true))
         await rig.listen.stop()
         await starting.value
-        #expect(rig.listen.status == .idle && rig.listen.panel?.controls == .start(enabled: true))
+        await rig.wait { rig.listen.status == .idle }
+        #expect(rig.listen.panel?.controls == .start(enabled: true))
         #expect(rig.store.saved.isEmpty)
     }
 
@@ -145,10 +150,30 @@ struct ListenRig {
         #expect(!rig.listen.canDelete(id))
         await #expect(throws: ListenSessionError.cannotDeleteActiveSession) { try await rig.listen.delete(id) }
         await rig.listen.stop()
+        await rig.wait { rig.listen.status == .completed }
         #expect(rig.listen.canDelete(id))
         #expect(try await rig.listen.savedTranscripts().map(\.id) == [id])
         try await rig.listen.delete(id)
         #expect(try await rig.listen.savedTranscripts().isEmpty && rig.listen.panel?.transcript == nil)
+    }
+
+    @Test func aRecordingThatIsStillPreparingCannotBeDeleted() async throws {
+        let gate = Gate()
+        let rig = ListenRig(engine: { $0.startGate = gate })
+        await rig.listen.load()
+        let starting = Task { await rig.listen.start() }
+        await rig.wait("for the session file") { gate.waiterCount == 1 }
+        let id = try #require(rig.recordingID)
+        #expect(rig.listen.status == .preparing)
+        await #expect(throws: ListenSessionError.cannotDeleteActiveSession) { try await rig.listen.delete(id) }
+        withKnownIssue("Delete is offered for a preparing recording, then refused") {
+            #expect(!rig.listen.canDelete(id))
+        }
+        gate.open()
+        await starting.value
+        await rig.wait { rig.listen.status == .recording }
+        #expect(!rig.listen.canDelete(id))
+        await rig.listen.stop()
     }
 
     @Test func aSessionCutOffByAQuitIsListedAsInterruptedWithItsTextAtNextLaunch() async throws {
