@@ -13,7 +13,7 @@ struct PassagePickerRequest: Identifiable {
 struct PassagePicker: View {
     let request: PassagePickerRequest
     let library: Library
-    @Environment(ReadingContexts.self) private var contexts
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
@@ -116,7 +116,7 @@ struct PassagePicker: View {
         .id(book)
         if isOpen {
             ChapterChooser(book: book, library: library, selected: isCurrent ? request.chapter : nil) { chapter in
-                contexts.open(chapter, verse: 1)
+                model.reader?.open(.chapter(chapter, verse: 1))
                 dismiss()
             }
             .listRowBackground(colors.background)
