@@ -70,7 +70,7 @@ struct ListenTab: View {
     @ViewBuilder private func controls(_ panel: ListenPanel) -> some View {
         VStack(spacing: 12) {
             switch panel.controls {
-            case .start(let title, let enabled):
+            case .start(let enabled):
                 if let selected = panel.selectedLocale {
                     Picker("Spoken Chinese", selection: Binding(
                         get: { selected }, set: { app.listen.chosenLocale = $0 })) {
@@ -82,7 +82,7 @@ struct ListenTab: View {
                     .accessibilityIdentifier("listen.locale")
                 }
                 Button { Task { await app.listen.start() } } label: {
-                    Label(title, systemImage: "mic").frame(maxWidth: .infinity)
+                    Label("Start listening", systemImage: "mic").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)

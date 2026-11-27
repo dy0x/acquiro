@@ -1,6 +1,6 @@
 public struct ListenPanel: Equatable, Sendable {
     public enum Controls: Equatable, Sendable {
-        case start(title: String, enabled: Bool)
+        case start(enabled: Bool)
         case preparing(progress: Double?, canCancel: Bool)
         /// Pause/Resume and Stop are in the recording bar.
         case recording
@@ -59,7 +59,7 @@ public struct ListenPanel: Equatable, Sendable {
         switch status {
         case .idle, .completed, .failed:
             let canStart = capabilities?.supported == true && selectedLocale != nil && !commandInFlight
-            controls = .start(title: snapshot.session == nil ? "Start listening" : "New session", enabled: canStart)
+            controls = .start(enabled: canStart)
         case .preparing:
             controls = .preparing(progress: snapshot.progress, canCancel: !commandInFlight)
         case .recording, .paused:

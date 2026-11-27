@@ -42,7 +42,7 @@ final class ListenUITests: XCTestCase {
         app.tabBars.buttons["Listen"].tap()
         XCTAssertTrue(app.buttons["recording.stop"].waitForExistence(timeout: 10))
         app.buttons["recording.stop"].tap()
-        XCTAssertTrue(app.buttons["New session"].waitForExistence(timeout: 25))
+        XCTAssertTrue(app.buttons["listen.start"].waitForExistence(timeout: 25))
         capture("Completed transcript")
     }
 
@@ -71,7 +71,7 @@ final class ListenUITests: XCTestCase {
         stop.tap()
         XCTAssertTrue(waitForDisappearance(of: app.buttons["recording.return"], timeout: 25))
         app.tabBars.buttons["Listen"].tap()
-        XCTAssertTrue(app.buttons["New session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["listen.start"].waitForExistence(timeout: 10))
         capture("Stopped from the bar")
     }
 
