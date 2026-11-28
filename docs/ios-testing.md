@@ -21,3 +21,9 @@ Build entry points run `scripts/build-storage.py` before generating build output
 Run `python3 scripts/build-storage.py report` to list disposable caches in this checkout. After stopping active builds, `python3 scripts/build-storage.py clean` removes only those listed package and DerivedData caches. The next build regenerates them. Archives and IPA exports are retained: inspect `swift/build/testflight` and any custom `OUTPUT` directory and remove only task outputs you no longer need. Source assets and migration fixtures are never cleanup targets.
 
 CI runs `swift/verify --fast` on the Xcode 27 runner with Xcode 27.2 pinned for pull requests and pushes to master, including resource inputs and release-command tests. Full unsigned iOS compilation remains part of local `swift/verify`.
+
+## Selected device tests
+
+After device installation/testing is authorized, run `scripts/device-test AcquiroUITests/ListenUITests/testName` (multiple selectors are accepted). It selects the single paired physical iPhone or takes `--device UDID`, builds signed Debug tests incrementally in `swift/build/DeviceTestDerivedData`, and retains a unique result bundle under `swift/build/results`. `--derived PATH` selects an existing cache. `--reuse` runs `test-without-building`: use it only when that cache already contains signed tests for the current source and device. Unsigned VerifyDerivedData cannot be reused for execution. `--result PATH` chooses a new result bundle path. `--dry-run --device UDID` prints the command without touching a phone.
+
+This command installs and launches Acquiro Dev through Xcode's test runner; it preserves the app container. It does not grant device authorization. Host command-construction checks run through `swift/verify`; physical execution remains separate evidence.

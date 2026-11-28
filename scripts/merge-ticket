@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Merge a clean local ticket branch after verification, without publishing."""
+import argparse
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('branch')
+    p.add_argument('--into', required=True, help='Current integration branch (master is intentionally excluded)')
+    a = p.parse_args()
+    if a.into == 'master' or git('branch', '--show-current') != a.into:
+        p.error('Check out the named integration branch; merge PRs into master through the normal review workflow')
+    if git('status', '--porcelain'):
+        p.error('Working tree must be clean')
+    ref = f'refs/heads/{a.branch}'
+    head = git('rev-parse', '--verify', ref)
+    if git('branch', '--show-current') == a.branch:
+        p.error('Cannot merge the current branch')
+    # merge-tree checks conflicts without changing the index or worktree.
+    subprocess.run(['git', 'merge-tree', '--write-tree', 'HEAD', head], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    original = git('rev-parse', 'HEAD')
+    subprocess.run(['git', 'merge', '--no-ff', '--no-commit', head], cwd=ROOT, check=True)
+    if git('rev-parse', '--verify', 'HEAD') == head or not (ROOT / git('rev-parse', '--git-path', 'MERGE_HEAD')).exists():
+        print('Already merged')
+        return
+    try:
+        subprocess.run([str(ROOT / 'swift/verify')], cwd=ROOT, check=True)
+        subprocess.run(['git', 'commit', '-m', f'Merge {a.branch} into {a.into}'], cwd=ROOT, check=True)
+    except subprocess.CalledProcessError:
+        raise SystemExit(f'Merge left uncommitted for inspection. Original HEAD: {original}. Use git merge --abort to restore it.')
+    print(f'Merged verified ticket {head}; no push performed')
+
+
+if __name__ == '__main__':
+    main()

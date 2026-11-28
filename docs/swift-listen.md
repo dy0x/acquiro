@@ -280,3 +280,13 @@ The `AcquiroLiveActivity` widget extension (`swift/LiveActivity`, ID `$(ACQUIRO_
 **After a force quit.** A recording never outlives the app's process, so an activity left behind is always stale. Two measures remove it. When the user swipes away the app while it records, iOS sends `willTerminate`, because the app is running in the background; the app then ends every activity, waiting at most two seconds. Every launch also ends any activity left over. iOS does not always deliver `willTerminate`, and a crash or a memory kill gives no warning. In those cases the activity stays on the Lock Screen, still showing its last state and a running timer, until Acquiro is next opened or iOS removes it (after eight hours at most). Its buttons then do nothing, because no recording is running. Only the phone can show how reliable this is.
 
 **Not checked by automation.** The app and extension compile unsigned for iOS, and both intents appear in the app's App Intents metadata. Nothing about the activity's look, its buttons, the Dynamic Island, the end after an interruption or the force-quit cleanup has been seen on a phone. Those checks are in [swift-pending-checks.md](swift-pending-checks.md).
+
+## Deterministic debug speech
+
+Debug launches with `-ListenScriptedSpeech` use scratch transcript storage and no microphone. Existing scrolling tests retain the repeating feed. To test a finite transcript, set the app launch environment `ACQUIRO_SPEECH_SCRIPT` to JSON, for example:
+
+```json
+{"steps":[{"action":"append","text":"神","delayMs":0},{"action":"append","text":"爱","delayMs":1000},{"action":"revise","text":"神爱世人","delayMs":1000},{"action":"finalize","text":"","delayMs":1000}]}
+```
+
+Each delay is relative to the preceding step (0–60000 ms). Append grows the current provisional line; revise replaces it at the same timestamp; finalize optionally replaces its text, commits it, and starts the next line at a new timestamp. The feed stops emitting after the last step and holds that state until Stop, so assertions have a stable target. Pause holds the next event until Resume. Invalid JSON, actions or delays fail Start rather than silently selecting the repeating feed. Set this on `XCUIApplication.launchEnvironment`, alongside the launch argument; the production engine does not read it. Host tests prove text and timestamp transitions; rendering and lookup during these transitions remain device checks.
