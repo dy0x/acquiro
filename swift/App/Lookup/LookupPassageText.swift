@@ -26,7 +26,8 @@ struct LookupPassageText: View {
         let segmented = segmentation?.segmented(for: text)
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { word in
-            word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
+            word.context == passage.text
+                && word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
         }
         ChineseVerseText(
             text: passage.text, pointSize: pointSize, lineHeight: ChineseLine.height(pointSize: pointSize, showPinyin: showPinyin),
