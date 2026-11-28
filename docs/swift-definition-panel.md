@@ -75,7 +75,7 @@ The Flutter tests worth porting: `character_components_test` (5), `external_dict
 
 | Present | Notes |
 | --- | --- |
-| Tap to look up, off-main segmentation with a text cache, a single selected word | `WordLookupSession` in LookupKit, over a `LookupText` (a verse or a transcript passage). `LookupModel` only measures where the finger is. |
+| Tap to look up, off-main segmentation with a text cache, a single selected word | `WordLookupSession` in LookupKit, over a `LookupText` (a verse or a transcript line). `LookupModel` only measures where the finger is. |
 | Copybook header, tone-coloured reading, frequency line | Reading and frequency are one `ViewThatFits` line pair. |
 | Meaning list, other readings and entries with headings, the 圣经 override | From `WordDefinition` in `DictionaryKit`. |
 | Verse context with the word marked | By UTF-16 range, no text-search fallback. |

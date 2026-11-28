@@ -2,6 +2,7 @@ import AIKit
 import BibleKit
 import DictionaryKit
 import Foundation
+import LibraryKit
 import ListenKit
 import LookupKit
 import Testing
@@ -26,7 +27,7 @@ private func verse() throws -> Verse {
 
 @Suite struct WordSourceTests {
     @Test func transcriptWordCarriesOnlyItsPassageAsContext() throws {
-        let passages = TranscriptChunks.split(segment)
+        let passages = TranscriptChunks.split([segment])
         let second = try #require(passages.last)
         let word = WordSelection(.passage(second, session: sessionID, sessionTitle: "Sunday sermon"), range: 0..<2, entry: entry("教会"))
 
@@ -37,8 +38,27 @@ private func verse() throws -> Verse {
         #expect(word.transcriptPassage?.label == "Sunday sermon · 1:05")
     }
 
+    @Test func aWordSavedFromALineThatIsNowJoinedCountsAsSavedFromTheLineThatShowsIt() throws {
+        let earlier = try #require(TranscriptSegment(id: "a", text: "他们把门关上了。", startMs: 0, endMs: 1_000, isFinal: true))
+        let fragment = try #require(TranscriptSegment(id: "b", text: "教会。", startMs: 1_000, endMs: 2_000, isFinal: true))
+        let church = try #require(WordSelection(.passage(fragment, session: sessionID, sessionTitle: "Sermon"),
+                                                range: 0..<2, entry: entry("教会")).savedEntry)
+        let fromFragment = WordSelection(.passage(fragment, session: sessionID, sessionTitle: "Sermon"), range: 0..<2, entry: entry("教会"))
+        let saved = try #require(SavedWords().saving(church, from: fromFragment.savedContext)?.word(for: church))
+
+        let joined = try #require(TranscriptChunks.lines([earlier, fragment]).first)
+        #expect(joined.segment.text == "他们把门关上了。教会。")
+        let word = WordSelection(.passage(joined, session: sessionID, sessionTitle: "Sermon"), range: 8..<10, entry: entry("教会"))
+        #expect(word.text == "教会")
+        #expect(word.isSaved(in: saved))
+        #expect(word.savedContext.text == "他们把门关上了。教会。")
+
+        let elsewhere = WordSelection(.passage(earlier, session: UUID(), sessionTitle: "Other"), range: 0..<2, entry: entry("教会"))
+        #expect(!elsewhere.isSaved(in: saved))
+    }
+
     @Test func transcriptWordOffersNoSaveVerseAndNoBibleSense() throws {
-        let passage = try #require(TranscriptChunks.split(segment).last)
+        let passage = try #require(TranscriptChunks.split([segment]).last)
         let word = WordSelection(.passage(passage, session: sessionID, sessionTitle: "Sunday sermon"), range: 0..<2, entry: entry("教会"))
 
         #expect(word.verse == nil)
@@ -46,7 +66,7 @@ private func verse() throws -> Verse {
     }
 
     @Test func transcriptWordAsksAIAboutSpokenMandarinInItsPassage() throws {
-        let passage = try #require(TranscriptChunks.split(segment).last)
+        let passage = try #require(TranscriptChunks.split([segment]).last)
         let word = WordSelection(.passage(passage, session: sessionID, sessionTitle: "Sunday sermon"), range: 0..<2, entry: entry("教会"))
         let ai = AISelection(word)
 

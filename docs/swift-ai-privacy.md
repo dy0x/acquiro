@@ -19,7 +19,7 @@ The four tasks (Explain, Examples, Sentence breakdown, Translate) send the same 
 | Sent | Detail | Limit |
 | --- | --- | --- |
 | The selected word or phrase | As selected, unmodified | Refused over 600 UTF-16 code units |
-| The passage | The verse the word is in, or the transcript passage for spoken Mandarin. Longer than 1,000 units, it is cut to a window of 1,000 around the word, with an ellipsis where text was dropped. With no passage, the selection alone. | 1,000 units |
+| The passage | The verse the word is in, or the transcript line for spoken Mandarin. Longer than 1,000 units, it is cut to a window of 1,000 around the word, with an ellipsis where text was dropped. With no passage, the selection alone. | 1,000 units |
 | The reading | The pinyin from the dictionary, when there is one | 64 characters |
 | Dictionary meanings | The first three meanings from the bundled dictionary | 3 meanings, 80 characters each |
 | The language | Named in the instruction ("Biblical Chinese", "spoken Mandarin"), and the answer language ("English") | |

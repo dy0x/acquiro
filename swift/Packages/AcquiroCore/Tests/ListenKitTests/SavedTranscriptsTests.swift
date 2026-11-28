@@ -25,20 +25,20 @@ import Testing
         #expect(rows.map(\.title) == ["New", "Middle", "Old"])
     }
 
-    @Test func aRowSaysWhenHowLongAndHowManyPassages() {
+    @Test func aRowSaysWhenHowLongAndHowManyLinesTheTranscriptShows() {
         let lecture = session("Lecture", at: monday.addingTimeInterval(14 * 3600 + 5 * 60), minutes: 75,
-                              texts: ["一。", "二。"])
+                              texts: ["我们开始吧。", "一。", "，二三四。"])
         let row = SavedTranscripts.rows([lecture], timeZone: utc)[0]
-        #expect(row.detail == "24/11/2025 14:05 · 1 hr 15 min · 2 passages")
+        #expect(row.detail == "24/11/2025 14:05 · 1 hr 15 min · 2 lines")
         #expect(row.status == nil)
     }
 
-    @Test func shortSessionsAndSinglePassagesReadNaturally() {
+    @Test func shortSessionsAndSingleLinesReadNaturally() {
         let brief = session("Brief", at: monday, minutes: 0.5)
         let ten = session("Ten", at: monday, minutes: 10, texts: [])
         let rows = SavedTranscripts.rows([brief, ten], timeZone: utc)
-        #expect(rows.map(\.detail).sorted() == ["24/11/2025 00:00 · 10 min · 0 passages",
-                                                "24/11/2025 00:00 · Under 1 min · 1 passage"])
+        #expect(rows.map(\.detail).sorted() == ["24/11/2025 00:00 · 10 min · 0 lines",
+                                                "24/11/2025 00:00 · Under 1 min · 1 line"])
     }
 
     @Test func anInterruptedSessionIsListedAndLabelledInterrupted() {

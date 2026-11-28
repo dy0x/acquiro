@@ -14,12 +14,15 @@ public struct TranscriptPassageSource: Hashable, Sendable {
     public let startMs: Int
     /// The session's title, such as "Listening · 23 Nov 2026 at 10:02".
     public let sessionTitle: String
+    /// The ids of shorter lines now shown at the end of this one, which words may have been saved under.
+    public let formerPassageIDs: [String]
 
-    public init(session: UUID, passageID: String, startMs: Int, sessionTitle: String) {
+    public init(session: UUID, passageID: String, startMs: Int, sessionTitle: String, formerPassageIDs: [String] = []) {
         self.session = session
         self.passageID = passageID
         self.startMs = startMs
         self.sessionTitle = sessionTitle
+        self.formerPassageIDs = formerPassageIDs
     }
 
     /// Where a word saved from this passage says it came from: the session and when it was spoken.
@@ -82,6 +85,16 @@ public struct WordSelection: Equatable, Sendable {
         case .verse(let verse): SavedWordContext(reference: LibraryReference(verse), text: context)
         case .transcript(let passage):
             SavedWordContext(transcriptSession: passage.session, passageID: passage.passageID, label: passage.label, text: context)
+        }
+    }
+
+    /// Whether the word was already saved from this verse or transcript line, including a line
+    /// that is now joined onto the end of this one.
+    public func isSaved(in word: SavedWord) -> Bool {
+        if word.contains(savedContext) { return true }
+        guard let passage = transcriptPassage else { return false }
+        return passage.formerPassageIDs.contains { id in
+            word.contains(SavedWordContext(transcriptSession: passage.session, passageID: id, label: passage.label, text: context))
         }
     }
 
