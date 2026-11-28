@@ -10,6 +10,8 @@ public struct TranscriptSettings: Equatable, Sendable {
     public var transcriptToneColoring = false
     public var transcriptShowTranslation = false
     public var transcriptTranslationMode = TranscriptTranslationMode.fast
+    /// Read when a recording starts; a recording keeps the mode it started with.
+    public var transcriptRecognitionMode = TranscriptRecognitionMode.faster
 
     public init() {}
 
@@ -21,5 +23,6 @@ public struct TranscriptSettings: Equatable, Sendable {
         if let v = choices.transcriptToneColoring { transcriptToneColoring = v }
         if let v = choices.transcriptShowTranslation { transcriptShowTranslation = v }
         if let v = choices.transcriptTranslationMode { transcriptTranslationMode = v }
+        if let v = choices.transcriptRecognitionMode { transcriptRecognitionMode = v }
     }
 }

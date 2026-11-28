@@ -83,7 +83,8 @@ import Testing
         all.blurTranslation = true; all.wordsOfJesus = .red; all.readerGuidanceDismissed = false
         all.transcriptFontSize = TextSize(22); all.transcriptEnglishFontSize = TextSize(18)
         all.transcriptShowPinyin = false; all.transcriptToneColoring = true; all.transcriptShowTranslation = true
-        all.transcriptTranslationMode = .fluent; all.aiProvider = .deepSeek; all.openAiModel = "a"
+        all.transcriptTranslationMode = .fluent; all.transcriptRecognitionMode = .moreAccurate
+        all.aiProvider = .deepSeek; all.openAiModel = "a"
         all.deepSeekModel = "b"; all.premiumEnabled = true; all.mandarinVoiceID = "voice"
         #expect(PreferenceField.allCases.allSatisfy { $0.isChosen(in: all) })
         #expect(Preferences(storage: InMemoryPreferencesStorage(all)).choices == all)

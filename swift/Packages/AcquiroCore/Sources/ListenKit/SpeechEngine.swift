@@ -1,4 +1,5 @@
 import Foundation
+import SettingsKit
 
 /// - **`capabilities()`** is a read. It can be called at any time, also while recording.
 /// - **`prepare`** makes the engine ready for `locale`: asks for microphone permission (the first
@@ -9,6 +10,7 @@ import Foundation
 ///   `progress` may be called from any thread and is cheap.
 /// - **`start`** begins capture and analysis for a locale that `prepare` accepted, and returns the
 ///   event stream. After it returns the microphone is live. If it throws, nothing is running.
+///   `recognition` holds for the whole session; a later choice applies from the next `start`.
 ///   The stream must not drop events: results are the transcript. Create it with an unbounded
 ///   buffer. Each `start` returns a stream of its own.
 /// - **`pause`** turns the microphone off (the audio session is deactivated) and keeps the
@@ -49,7 +51,7 @@ import Foundation
 public protocol SpeechEngine: Sendable {
     func capabilities() async -> SpeechCapabilities
     func prepare(locale: TranscriptLocale, progress: @escaping @Sendable (Double) -> Void) async throws
-    func start(locale: TranscriptLocale) async throws -> AsyncStream<SpeechEvent>
+    func start(locale: TranscriptLocale, recognition: TranscriptRecognitionMode) async throws -> AsyncStream<SpeechEvent>
     func pause() async throws
     func resume() async throws
     func stop() async throws
