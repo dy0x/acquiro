@@ -222,10 +222,18 @@ import Observation
         selection?.transcriptPassage == nil ? words : transcriptWords
     }
 
-    /// Where the selection sits among the words it steps through. Nil when its line has since been revised.
+    /// Where the selection sits among the words it steps through. Nil when its line has since been revised,
+    /// even while the words collected before the revision are still being refreshed.
     private func currentWordIndex() -> Int? {
-        guard let selection else { return nil }
+        guard let selection, isShown(selection.source, context: selection.context) else { return nil }
         return stepWords.firstIndex { $0.matches(selection) }
+    }
+
+    /// Whether a transcript line still reads as its view shows it now. Verses are not revised.
+    private func isShown(_ source: WordSource, context: String) -> Bool {
+        guard case .transcript(let passage) = source else { return true }
+        let place = StepWord.Place(source)
+        return transcripts[passage.session]?.contains { StepWord.Place($0.source) == place && $0.context == context } ?? false
     }
 
     /// Starts a step immediately; repeated steps while it waits are ignored.
@@ -233,7 +241,8 @@ import Observation
     public func step(by delta: Int) -> Task<WordSelection?, Never> {
         let words = stepWords
         guard !suspended, isPresented, !stepInFlight, let index = currentWordIndex(),
-              (delta == -1 || delta == 1), words.indices.contains(index + delta) else { return Task { nil } }
+              (delta == -1 || delta == 1), words.indices.contains(index + delta),
+              isShown(words[index + delta].text.source, context: words[index + delta].text.context) else { return Task { nil } }
         let word = words[index + delta]
         let previous = selection.map(StepWord.Place.init)
         let request = generation
@@ -243,10 +252,15 @@ import Observation
             let text = word.text
             guard let segmented = await segmented(text), request == generation,
                   isPresented, !suspended, !Task.isCancelled,
+                  let current = selection, isShown(current.source, context: current.context),
+                  isShown(text.source, context: text.context),
                   let token = segmented.tokens.firstIndex(where: { $0.wordRange == word.range && $0.entry != nil }),
                   let selected = text.word(token: token, in: segmented) else { return nil }
             select(selected)
-            if StepWord.Place(selected.source) != previous { requestReveal(of: selected.source) }
+            // A transcript may have scrolled away from its line, so every step there scrolls back to it.
+            if selected.transcriptPassage != nil || StepWord.Place(selected.source) != previous {
+                requestReveal(of: selected.source)
+            }
             return selection
         }
     }
