@@ -19,10 +19,10 @@ public enum SavedTranscripts {
     }
 
     private static func row(_ session: TranscriptSession, timeZone: TimeZone) -> SavedTranscriptRow {
-        let count = session.finalSegments.count
+        let count = TranscriptChunks.split(session.finalSegments).count
         var parts = [TranscriptFormatting.sessionDate(session.startedAt, in: timeZone)]
         if let end = session.endedAt { parts.append(TranscriptFormatting.duration(end.timeIntervalSince(session.startedAt))) }
-        parts.append(count == 1 ? "1 passage" : "\(count) passages")
+        parts.append(count == 1 ? "1 line" : "\(count) lines")
         return SavedTranscriptRow(id: session.id, title: session.title, detail: parts.joined(separator: " · "),
                                   status: session.interrupted ? "Interrupted" : nil)
     }

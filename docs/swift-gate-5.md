@@ -99,6 +99,18 @@ Added after this gate's build. Check on a build with #142 and #143.
 - [ ] While preparing, Cancel is a glass button that is easy to hit.
 - [ ] Check all of the above in light and dark mode.
 
+### 11. Transcript line cleanup (#146)
+
+Added after this gate's build. Check on a build with #146, in a saved transcript and while listening.
+
+- [ ] No line starts with a comma, a full stop or a space.
+- [ ] A short piece such as "被。" sits at the end of the line before it, under that line's timestamp, not on a line of its own.
+- [ ] While you speak, the newest line grows on its own line, and the line above it does not jump as each new sentence starts.
+- [ ] Tap a word near the end of a joined line: the right word is marked, and the sheet's context is the whole joined line. With English translation on, the English under a line never starts with ", ".
+- [ ] Open a word you saved from a short line before this build, from the line it now sits in: the star is filled and says it was saved from this line. Tap it: Saved Words does not gain a second line for it.
+- [ ] Saved Transcripts says "N lines" ("1 line" for one), and More → Saved Words says "1 line" or "2 verses and 1 line" for words saved from a transcript.
+- [ ] Copy a saved transcript: the copied text still has the original commas and short pieces, as heard.
+
 ## Owner acceptance
 
 Fill this in yourself. It is kept apart from anything automation checked.

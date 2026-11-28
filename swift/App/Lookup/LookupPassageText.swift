@@ -5,7 +5,7 @@ import SettingsKit
 import SwiftUI
 
 struct LookupPassageText: View {
-    let passage: TranscriptSegment
+    let line: TranscriptChunks.Line
     let session: UUID
     let sessionTitle: String
     let pointSize: CGFloat
@@ -16,16 +16,18 @@ struct LookupPassageText: View {
     @Environment(\.readerTypeface) private var typeface
     @Environment(\.colorScheme) private var colorScheme
     /// Made by the first task, not each time the view is initialised.
-    @State private var line: LineSegmentation?
+    @State private var segmentation: LineSegmentation?
     @State private var probe = ChineseTextProbe()
 
     var body: some View {
         let lookup = model.lookup
-        let text = LookupText.passage(passage, session: session, sessionTitle: sessionTitle)
-        let segmented = line?.segmented(for: text)
+        let passage = line.segment
+        let text = LookupText.passage(line, session: session, sessionTitle: sessionTitle)
+        let segmented = segmentation?.segmented(for: text)
         let marked = lookup.peekWord ?? lookup.selection
         let highlight = marked.flatMap { word in
-            word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
+            word.context == passage.text
+                && word.transcriptPassage.map { $0.session == session && $0.passageID == passage.id } == true ? word.range : nil
         }
         ChineseVerseText(
             text: passage.text, pointSize: pointSize, lineHeight: ChineseLine.height(pointSize: pointSize, showPinyin: showPinyin),
@@ -50,9 +52,9 @@ struct LookupPassageText: View {
         })
         .task(id: TaskKey(text: passage.text, ready: lookup.isReady)) {
             guard lookup.isReady else { return }
-            let line = self.line ?? LineSegmentation()
-            self.line = line
-            await line.update(text) { await lookup.segmented($0) }
+            let segmentation = self.segmentation ?? LineSegmentation()
+            self.segmentation = segmentation
+            await segmentation.update(text) { await lookup.segmented($0) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(passage.text)

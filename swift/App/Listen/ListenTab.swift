@@ -121,7 +121,11 @@ struct LiveTranscriptView: View {
     private static let returnButtonRoom: CGFloat = 72
     private var sheetOpen: Bool { app.lookup.isPresented && app.lookup.selection?.transcriptPassage != nil }
     private var context: TranscriptFollowing.Context {
-        .init(finalCount: session.segments.filter(\.isFinal).count, isLive: isLive, lookupOpen: sheetOpen)
+        .init(finalCount: lines.filter(\.segment.isFinal).count, isLive: isLive, lookupOpen: sheetOpen)
+    }
+    /// The lines as shown, cleaned for display. The saved segments keep exactly what was heard.
+    private var lines: [TranscriptChunks.Line] {
+        TranscriptChunks.lines(session.segments)
     }
 
     var body: some View {
@@ -144,11 +148,12 @@ struct LiveTranscriptView: View {
                     let metrics = ReaderMetrics(dynamicTypeSize: dynamicTypeSize)
                     let pointSize = metrics.scaled(settings.transcriptFontSize)
                     let englishSize = metrics.scaled(settings.transcriptEnglishFontSize)
-                    ForEach(TranscriptChunks.split(session.segments), id: \.id) { passage in
+                    ForEach(lines, id: \.segment.id) { line in
+                        let passage = line.segment
                         VStack(alignment: .leading, spacing: 6) {
                             Text(TranscriptFormatting.timestamp(milliseconds: passage.startMs))
                                 .font(.caption).foregroundStyle(.secondary)
-                            LookupPassageText(passage: passage, session: session.id, sessionTitle: session.title, pointSize: pointSize,
+                            LookupPassageText(line: line, session: session.id, sessionTitle: session.title, pointSize: pointSize,
                                               showPinyin: settings.transcriptShowPinyin,
                                               toneColoring: settings.transcriptToneColoring)
                             if settings.transcriptShowTranslation, TranscriptEnglishLine.translates(passage.text) {
@@ -171,11 +176,22 @@ struct LiveTranscriptView: View {
                                          visibleBottom: geometry.visibleRect.maxY - geometry.contentInsets.bottom,
                                          contentHeight: geometry.contentSize.height)
             } action: { _, spot in send(.scrolled(spot), proxy) }
-            .onChange(of: session.segments) { send(.segmentsChanged, proxy) }
+            .onChange(of: session.segments) {
+                showTranscriptToLookup()
+                send(.segmentsChanged, proxy)
+            }
+            .onAppear(perform: showTranscriptToLookup)
+            .onDisappear { app.lookup.hideTranscript(session.id) }
+            .onChange(of: session.id) { old, _ in
+                app.lookup.hideTranscript(old)
+                showTranscriptToLookup()
+            }
             .onChange(of: app.lookup.isPresented) { send(.lookupPresentedChanged, proxy) }
             .onChange(of: app.lookup.reveal) { _, request in
                 guard case .transcript(let passage)? = request?.source else { return }
-                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(passage.passageID, anchor: UnitPoint(x: 0.5, y: 0.15)) }
+                // A line saved before it was joined onto the line before it scrolls to the line that shows it.
+                let id = TranscriptChunks.lineID(containing: passage.passageID, in: session.segments) ?? passage.passageID
+                withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
             .overlay(alignment: .bottomTrailing) {
                 ZStack {
@@ -188,6 +204,11 @@ struct LiveTranscriptView: View {
                 .animation(.snappy(duration: 0.2), value: following.isFollowing)
             }
         }
+    }
+
+    /// Previous and next in the word sheet step through the lines as shown here, including new ones as they arrive.
+    private func showTranscriptToLookup() {
+        app.lookup.showTranscript(lines, session: session.id, sessionTitle: session.title)
     }
 
     private func send(_ event: TranscriptFollowing.Event, _ proxy: ScrollViewProxy) {

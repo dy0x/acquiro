@@ -99,7 +99,7 @@ struct DefinitionSheet: View {
             HStack(spacing: 4) {
                 glyphs(selection.text)
                 Spacer(minLength: 8)
-                if selection.verse != nil {
+                if lookup.canStep {
                     stepButton("chevron.left", "Previous word", enabled: lookup.canSelectPrevious, action: lookup.selectPrevious)
                     stepButton("chevron.right", "Next word", enabled: lookup.canSelectNext, action: lookup.selectNext)
                 }
@@ -170,7 +170,7 @@ struct DefinitionSheet: View {
             reading(definition.reading, for: selection.text)
             PronounceButton(word: selection.text)
             if let entry = selection.savedEntry {
-                SaveWordButton(entry: entry, context: selection.savedContext)
+                SaveWordButton(entry: entry, selection: selection)
             }
         }
     }
@@ -396,21 +396,23 @@ private struct SaveVerseButton: View {
     }
 }
 
-/// Saves the word with this verse or transcript passage. A filled star means the word is saved;
-/// tapping it again from a new passage adds that passage, and from one already there changes nothing.
+/// Saves the word with this verse or transcript line. A filled star means the word is saved;
+/// tapping it again from a new verse or line adds it, and from one already there changes nothing.
 private struct SaveWordButton: View {
     let entry: SavedWordEntry
-    let context: SavedWordContext
+    let selection: WordSelection
+    private var context: SavedWordContext { selection.savedContext }
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
     @State private var failure: SavedWordsModel.SaveOutcome?
     @State private var added = 0
-    private var passage: String { context.reference == nil ? "passage" : "verse" }
+    private var place: String { context.reference == nil ? "line" : "verse" }
 
     var body: some View {
         let saved = model.savedWords.word(for: entry)
-        let here = saved?.contains(context) == true
+        let here = saved.map(selection.isSaved(in:)) == true
         Button {
+            guard !here else { return }
             switch model.savedWords.save(entry, from: context) {
             case .saved: added += 1
             case .alreadySaved: break
@@ -429,9 +431,9 @@ private struct SaveWordButton: View {
         .sensoryFeedback(.success, trigger: added)
         .accessibilityIdentifier("lookup.saveWord")
         .accessibilityLabel(saved == nil ? "Save word" : "Saved word")
-        .accessibilityValue(here ? "Saved from this \(passage)" : saved == nil ? "" : "Not yet saved from this \(passage)")
-        .accessibilityHint(saved == nil ? "Adds the word and this \(passage) to Saved Words"
-                           : here ? "" : "Adds this \(passage) to the saved word")
+        .accessibilityValue(here ? "Saved from this \(place)" : saved == nil ? "" : "Not yet saved from this \(place)")
+        .accessibilityHint(saved == nil ? "Adds the word and this \(place) to Saved Words"
+                           : here ? "" : "Adds this \(place) to the saved word")
         .alert("Word not saved", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
                presenting: failure) { _ in
             Button("OK", role: .cancel) {}

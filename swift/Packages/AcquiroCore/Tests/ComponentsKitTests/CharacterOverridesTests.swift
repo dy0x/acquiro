@@ -93,8 +93,8 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
     let breakdown = dictionary.applying(CharacterOverrides.all).breakdown(of: han("有"))
     guard case .components(let chips) = breakdown.content else { Issue.record("no chips"); return }
     #expect(chips.map(\.part) == [.component(Unicode.Scalar(0x20087)!), .component(scalar("月"))])
-    #expect(chips.allSatisfy { $0.isTappable })
-    #expect(chips.map(\.label) == ["\u{20087}", "月 · radical"])
+    #expect(chips.map(\.isRadical) == [false, true])
+    #expect(chips.map(\.gloss) == [nil, Gloss(reading: "yuè", meaning: "moon; month")])
     #expect(breakdown.notes.isEmpty)
     for (character, ids) in [("友", "⿸𠂇又"), ("右", "⿸𠂇口"), ("布", "⿸𠂇巾")] {
         let parts = dictionary.applying(CharacterOverrides.all).parts(for: scalar(character))
@@ -107,10 +107,9 @@ private let dictionary = try! CharacterComponents(contentsOf: dictionaryURL)
     let layered = dictionary.applying(CharacterOverrides.all)
     let breakdown = layered.breakdown(of: han("水"))
     guard case .components(let chips) = breakdown.content else { Issue.record("no chips"); return }
-    #expect(chips.map(\.label) == ["亅", "？"])
-    #expect(chips.map(\.isTappable) == [true, false])
-    #expect(breakdown.notes.map(\.text) == ["Dictionary radical: 水", "Some parts are not in the dictionary's data."])
-    #expect(ComponentsText.unknownPartAlert == "This part is not in the dictionary's data, so there is nothing more to show.")
+    #expect(chips.map(\.part.text) == ["亅", "？"])
+    #expect(breakdown.radical?.scalar == scalar("水"))
+    #expect(breakdown.notes.map(\.text) == ["Some parts are not in the dictionary's data."])
 }
 
 @Test func charactersWithNoUsablePartsKeepTheirExistingMessages() {
