@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import ListenKit
+import SettingsKit
 
 final class Gate: @unchecked Sendable {
     private let lock = NSLock()
@@ -116,6 +117,7 @@ final class TestClock: Clock, @unchecked Sendable {
 final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     private struct State {
         var calls: [String] = []
+        var startModes: [TranscriptRecognitionMode] = []
         var continuations: [AsyncStream<SpeechEvent>.Continuation] = []
         var inFlight = 0
         var overlapped = false
@@ -161,6 +163,7 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
     var cancelFinishesStream: Bool { get { read(\.cancelFinishesStream) } set { write(\.cancelFinishesStream, newValue) } }
 
     var calls: [String] { read(\.calls) }
+    var startModes: [TranscriptRecognitionMode] { read(\.startModes) }
     var overlapped: Bool { read(\.overlapped) }
     var streamCount: Int { lock.withLock { state.continuations.count } }
     func count(_ call: String) -> Int { calls.filter { $0 == call }.count }
@@ -187,8 +190,9 @@ final class FakeSpeechEngine: SpeechEngine, @unchecked Sendable {
         }
     }
 
-    func start(locale: TranscriptLocale) async throws -> AsyncStream<SpeechEvent> {
-        try await exclusive("start") {
+    func start(locale: TranscriptLocale, recognition: TranscriptRecognitionMode) async throws -> AsyncStream<SpeechEvent> {
+        lock.withLock { state.startModes.append(recognition) }
+        return try await exclusive("start") {
             try await startGate?.wait()
             if let startError { throw startError }
             let (stream, continuation) = AsyncStream.makeStream(of: SpeechEvent.self, bufferingPolicy: .unbounded)
@@ -324,12 +328,13 @@ struct Rig {
     let session: ListenSession
 
     init(engine configure: (FakeSpeechEngine) -> Void = { _ in }, store configureStore: (FakeStore) -> Void = { _ in },
-         backing: (any TranscriptStoring)? = nil) {
+         backing: (any TranscriptStoring)? = nil,
+         recognition: @escaping @MainActor () -> TranscriptRecognitionMode = { .faster }) {
         configure(engine)
         configureStore(store)
         let ticks = Ticks()
         session = ListenSession(engine: engine, store: backing ?? store, clock: clock, finalizeTimeout: .seconds(15),
-                                now: { ticks.next() }, makeID: { Fixed.sessionID }, makeTitle: { _ in "Lecture" })
+                                now: { ticks.next() }, makeID: { Fixed.sessionID }, makeTitle: { _ in "Lecture" }, recognition: recognition)
     }
 
     func startRecording() async throws {

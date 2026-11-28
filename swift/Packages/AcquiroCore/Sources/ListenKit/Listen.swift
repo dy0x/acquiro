@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SettingsKit
 
 /// Listen once the app is running: the recording, what the Listen tab and the recording bar show,
 /// and the saved transcripts. It opens the transcript store on the first `load()` and keeps the
@@ -16,15 +17,22 @@ import Observation
 
     @ObservationIgnored private let engine: any SpeechEngine
     @ObservationIgnored private let openStore: @Sendable () async throws -> any TranscriptStoring
+    @ObservationIgnored private let recognition: @MainActor () -> TranscriptRecognitionMode
     @ObservationIgnored private var session: ListenSession?
     @ObservationIgnored private var observer: Task<Void, Never>?
     @ObservationIgnored private var opening = false
 
     /// `openStore` runs on the first `load()`, and again on a later one only if it failed.
-    public init(engine: any SpeechEngine, openStore: @escaping @Sendable () async throws -> any TranscriptStoring) {
+    /// `recognition` is read at each Start.
+    public init(engine: any SpeechEngine, openStore: @escaping @Sendable () async throws -> any TranscriptStoring,
+                recognition: @escaping @MainActor () -> TranscriptRecognitionMode = { .faster }) {
         self.engine = engine
         self.openStore = openStore
+        self.recognition = recognition
     }
+
+    /// False from preparing until the transcript is saved: a recording keeps the mode it started with.
+    public var canChangeRecognition: Bool { !(status?.isActive ?? false) }
 
     /// Nil until the transcripts are open.
     public var status: TranscriptionStatus? { snapshot?.status }
@@ -48,7 +56,7 @@ import Observation
         capabilities = await engine.capabilities()
         guard session == nil else { return }
         do {
-            let session = ListenSession(engine: engine, store: try await openStore())
+            let session = ListenSession(engine: engine, store: try await openStore(), recognition: recognition)
             self.session = session
             snapshot = session.snapshot
             openingError = nil

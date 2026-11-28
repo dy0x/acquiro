@@ -1,4 +1,5 @@
 import Foundation
+import SettingsKit
 
 public struct ListenSnapshot: Equatable, Sendable {
     public let sequence: Int
@@ -71,6 +72,7 @@ final class ListenSession {
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> UUID
     private let makeTitle: @Sendable (Date) -> String
+    private let recognition: @MainActor () -> TranscriptRecognitionMode
 
     private var generation = 0
     private var phase: TranscriptionStatus = .idle
@@ -96,7 +98,8 @@ final class ListenSession {
         engineResponseTimeout: Duration = .seconds(10),
         now: @escaping @Sendable () -> Date = { Date() },
         makeID: @escaping @Sendable () -> UUID = { UUID() },
-        makeTitle: @escaping @Sendable (Date) -> String = ListenSession.defaultTitle
+        makeTitle: @escaping @Sendable (Date) -> String = ListenSession.defaultTitle,
+        recognition: @escaping @MainActor () -> TranscriptRecognitionMode = { .faster }
     ) {
         self.engine = engine
         self.store = store
@@ -106,6 +109,7 @@ final class ListenSession {
         self.now = now
         self.makeID = makeID
         self.makeTitle = makeTitle
+        self.recognition = recognition
         snapshot = ListenSnapshot(sequence: 0, status: .idle, session: nil, error: nil, progress: nil, activeSessionID: nil)
     }
 
@@ -151,10 +155,12 @@ final class ListenSession {
 
     /// Prepares, then starts a new session and records. Returns when recording has begun, or when it
     /// failed (`status == .failed`) or was cancelled (`.idle`). Throws only `alreadyActive`.
+    /// The recognition mode is read here, so the recording keeps the mode chosen before Start.
     public func start(locale: TranscriptLocale) async throws {
         guard !isBusy else { throw ListenSessionError.alreadyActive }
+        let mode = recognition()
         let gen = begin()
-        await runPreparation(gen) { [self] in await performStart(locale, gen) }
+        await runPreparation(gen) { [self] in await performStart(locale, mode, gen) }
     }
 
     public func pause() async {
@@ -252,7 +258,7 @@ final class ListenSession {
         }
     }
 
-    private func performStart(_ locale: TranscriptLocale, _ gen: Int) async {
+    private func performStart(_ locale: TranscriptLocale, _ mode: TranscriptRecognitionMode, _ gen: Int) async {
         defer { if generation == gen { preparation = nil } }
         let outer = preparation
         do {
@@ -265,10 +271,11 @@ final class ListenSession {
             return
         }
         // A new task does not inherit the cancellation that `stop` or the caller may send from here on.
-        await Task { await self.startRecording(locale, gen, outer) }.value
+        await Task { await self.startRecording(locale, mode, gen, outer) }.value
     }
 
-    private func startRecording(_ locale: TranscriptLocale, _ gen: Int, _ outer: Task<Void, Never>?) async {
+    private func startRecording(_ locale: TranscriptLocale, _ mode: TranscriptRecognitionMode, _ gen: Int,
+                                _ outer: Task<Void, Never>?) async {
         guard current(gen, .preparing) else { return }
         let startedAt = now()
         let session = TranscriptSession(id: makeID(), title: makeTitle(startedAt), locale: locale, startedAt: startedAt)
@@ -285,7 +292,7 @@ final class ListenSession {
         if outer?.isCancelled == true { await abandonStart(session.id, gen); return }
         let events: AsyncStream<SpeechEvent>
         do {
-            events = try await engine.start(locale: locale)
+            events = try await engine.start(locale: locale, recognition: mode)
         } catch {
             if outer?.isCancelled == true { await abandonStart(session.id, gen) } else {
                 await fail(.engine(engineError(error)), gen, discardingSession: true)

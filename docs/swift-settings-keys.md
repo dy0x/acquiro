@@ -24,6 +24,7 @@ live with each feature's view of the choices: `ReaderSettings(_:)`, `AISettings(
 | transcriptFontSize, transcriptEnglishFontSize | 20, 16 | same names |
 | transcriptShowPinyin, transcriptToneColoring, transcriptShowTranslation | false | same names |
 | transcriptTranslationMode | fast | same name |
+| transcriptRecognitionMode | faster (`faster` or `moreAccurate`) | none; Flutter had no choice (#144) |
 | aiProvider, openAiModel, deepSeekModel | apple, gpt-5.4-mini, deepseek-flash | same names |
 | premiumEnabled | false, or on while never chosen and the on-device model can run | same name; never proof of purchase |
 | mandarinVoiceID | the best installed voice | mandarinVoiceId |
