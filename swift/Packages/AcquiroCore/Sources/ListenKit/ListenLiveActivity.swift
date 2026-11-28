@@ -25,7 +25,7 @@ public struct ListenLiveActivity: Hashable, Codable, Sendable {
     public let label: String
     /// Nil until the recording has started (while the Chinese model is preparing).
     public let elapsed: Elapsed?
-    /// The newest finished clause. Provisional text is still changing and is never shown.
+    /// The transcript's newest finished line. Provisional text is still changing and is never shown.
     public let latestLine: String?
     public let isPaused: Bool
     public let canPauseResume: Bool
@@ -76,8 +76,9 @@ public struct ListenLiveActivity: Hashable, Codable, Sendable {
     }
 
     private static func latestLine(in session: TranscriptSession?) -> String? {
-        guard let segment = session?.finalSegments.last else { return nil }
-        let line = TranscriptChunks.split(segment).last?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let session else { return nil }
+        // Only the newest segments can make the newest line, and a long recording has thousands.
+        let line = TranscriptChunks.split(Array(session.finalSegments.suffix(8))).last?.text.trimmingCharacters(in: .whitespacesAndNewlines)
         return line?.isEmpty == false ? line : nil
     }
 }
