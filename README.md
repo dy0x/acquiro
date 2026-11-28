@@ -1,7 +1,7 @@
 # Acquiro
 
 [![Swift verification](https://github.com/dy0x/acquiro/actions/workflows/swift.yml/badge.svg)](https://github.com/dy0x/acquiro/actions/workflows/swift.yml)
-![TestFlight coming soon](https://img.shields.io/badge/TestFlight-coming_soon-0D96F6?logo=apple&logoColor=white)
+[![Join the TestFlight beta](https://img.shields.io/badge/TestFlight-join_beta-0D96F6?logo=apple&logoColor=white)](https://testflight.apple.com/join/AhnmQCFY)
 
 Acquiro is an iPhone Bible reader for language learners. You read the Chinese Union Version with an English translation beside it and tap any word for its definition. Reading and dictionary lookup work offline.
 
