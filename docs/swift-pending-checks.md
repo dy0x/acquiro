@@ -6,6 +6,18 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Live Activity (issue #150)
+The activity's value is tested on the Mac, and the app and extension compile. Nothing of it has been seen on a phone. Use the Dev build.
+- [ ] Start listening, then lock the phone. The Lock Screen shows a pulsing red microphone, "Listening", a running timer, Pause and Stop. Once a sentence finishes, its last clause appears; text still being recognised does not.
+- [ ] Tap Pause on the Lock Screen. It says "Paused · microphone off", the timer stops and the button says Resume. Tap Resume: the timer carries on from where it stopped, not from the wall clock.
+- [ ] Tap Stop on the Lock Screen. It says "Transcript saved" and leaves within about a minute. Open Acquiro: the transcript is in Saved Transcripts, the same as stopping from the bar.
+- [ ] Unlocked, in another app: the Dynamic Island shows the microphone and the timer. Long-press it: the expanded view shows the status, the line and both buttons, and they work.
+- [ ] Tap the activity (Lock Screen and Dynamic Island): Acquiro opens on Listen.
+- [ ] During a recording, take a phone call. The activity ends, saying "Transcript saved" or "Recording stopped", and does not come back.
+- [ ] Start listening, then swipe Acquiro away in the app switcher. The activity goes within a few seconds. If it stays, open Acquiro: it goes then.
+- [ ] Turn off Live Activities for Acquiro Dev in Settings and record: recording works and nothing shows.
+- [ ] The TestFlight Acquiro app is unchanged and shows no activity.
+
 ### Transcript word arrows (issue #151, branch `t3/transcript-word-stepping`)
 Stepping, the live refresh and the ends are tested on the Mac. The arrows, the scrolling and following have not been seen on a phone.
 - [ ] In a live recording, tap a word: the sheet shows the previous and next arrows. Step forward across several lines: punctuation and unknown words are skipped, each new line scrolls into view with the word marked, and the transcript does not jump back to live.

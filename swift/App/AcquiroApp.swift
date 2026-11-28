@@ -9,6 +9,8 @@ struct AcquiroApp: App {
             AppShell()
                 .environment(model)
                 .task { await model.loadIfNeeded() }
+                .task { await model.liveActivity.follow(model.listen) }
+                .onOpenURL { model.open($0) }
         }
     }
 }
