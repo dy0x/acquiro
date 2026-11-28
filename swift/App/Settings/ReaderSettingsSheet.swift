@@ -31,6 +31,7 @@ private struct ReaderSettingsButton: ViewModifier {
 }
 
 enum SettingsRoute: Hashable {
+    case accent
     case migration
 }
 
@@ -44,31 +45,38 @@ struct ReaderSettingsSheet: View {
         NavigationStack {
             Form {
                 PreferencesSaveNotice()
+                Section("Reading aids") {
+                    if model.settings.readingMode == .verse {
+                        Toggle(isOn: setting(\.showEnglish)) {
+                            Text("Show English")
+                            Text("Under every verse. When off, tap a verse to see its English.")
+                        }
+                    }
+                    Toggle(isOn: setting(\.showPinyin)) {
+                        Text("Pinyin")
+                        Text("Pronunciation above the Chinese characters.")
+                    }
+                    Toggle(isOn: setting(\.toneColoring)) {
+                        Text("Tone colouring")
+                        ToneSamples(dark: colors.isDark)
+                    }
+                }
+                .listRowBackground(grouped?.row)
+
                 Section("Appearance") {
                     SwatchGrid(options: ReadingTheme.allCases, selection: setting(\.theme), rowColor: rowColor(grouped)) { theme in
                         ThemeSwatch(theme: theme)
                     } label: { $0.title }
-                }
-                .listRowBackground(grouped?.row)
-
-                Section {
-                    AccentPreview()
-                    ForEach(ReaderAccent.Family.allCases, id: \.self) { family in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(family.title)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(colors.muted)
-                                .accessibilityAddTraits(.isHeader)
-                            SwatchGrid(options: ReaderAccent.members(of: family), selection: setting(\.accent),
-                                       diameter: 32, rowColor: rowColor(grouped)) { accent in
-                                Circle().fill(accentSwatch(accent))
-                            } label: { $0.title }
+                    NavigationLink(value: SettingsRoute.accent) {
+                        LabeledContent("Accent") {
+                            HStack(spacing: 8) {
+                                Circle().fill(accentSwatch(model.settings.accent))
+                                    .frame(width: 18, height: 18)
+                                    .overlay(Circle().strokeBorder(colors.border, lineWidth: 0.5))
+                                Text(model.settings.accent.title)
+                            }
                         }
                     }
-                } header: {
-                    Text("Accent")
-                } footer: {
-                    Text("Colours the passage title, selected chapters, active controls and the selected word. On light and sepia pages a pastel is shown in a deeper shade so its text stays readable.")
                 }
                 .listRowBackground(grouped?.row)
 
@@ -118,24 +126,6 @@ struct ReaderSettingsSheet: View {
                 }
                 .listRowBackground(grouped?.row)
 
-                Section("Reading aids") {
-                    if model.settings.readingMode == .verse {
-                        Toggle(isOn: setting(\.showEnglish)) {
-                            Text("Show English")
-                            Text("Under every verse. When off, tap a verse to see its English.")
-                        }
-                    }
-                    Toggle(isOn: setting(\.showPinyin)) {
-                        Text("Pinyin")
-                        Text("Pronunciation above the Chinese characters.")
-                    }
-                    Toggle(isOn: setting(\.toneColoring)) {
-                        Text("Tone colouring")
-                        ToneSamples(dark: colors.isDark)
-                    }
-                }
-                .listRowBackground(grouped?.row)
-
                 Section {
                     NavigationLink(value: SettingsRoute.migration) { MigrationStatusLabel() }
                 }
@@ -146,6 +136,7 @@ struct ReaderSettingsSheet: View {
             .id(model.settings.theme)
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
+                case .accent: AccentPicker()
                 case .migration: MigrationStatusView()
                 }
             }
@@ -167,19 +158,56 @@ struct ReaderSettingsSheet: View {
     }
 
     private func setting<Value>(_ keyPath: WritableKeyPath<ReaderSettings, Value>) -> Binding<Value> {
-        Binding { model.settings[keyPath: keyPath] } set: { value in
-            model.updateSettings { $0[keyPath: keyPath] = value }
-        }
+        model.settingBinding(keyPath)
     }
 
     private func accentSwatch(_ accent: ReaderAccent) -> Color {
-        let theme = model.settings.theme == .system ? (colors.isDark ? ReadingTheme.dark : .light) : model.settings.theme
-        return theme.accentShades(accent).map { Color($0.swatch) } ?? colors.accent
+        accent.swatch(theme: model.settings.theme, colors: colors)
     }
+}
 
-    private func rowColor(_ grouped: GroupedColors?) -> Color {
-        grouped?.row ?? Color(uiColor: .secondarySystemGroupedBackground)
+/// The accent families and a live preview, pushed from the Accent row in Reader settings.
+private struct AccentPicker: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.readerColors) private var colors
+
+    var body: some View {
+        let grouped = GroupedColors(theme: model.settings.theme)
+        Form {
+            Section {
+                AccentPreview()
+            } footer: {
+                Text("Colours the passage title, selected chapters, active controls and the selected word. On light and sepia pages a pastel is shown in a deeper shade so its text stays readable.")
+            }
+            .listRowBackground(grouped?.row)
+
+            ForEach(ReaderAccent.Family.allCases, id: \.self) { family in
+                Section(family.title) {
+                    SwatchGrid(options: ReaderAccent.members(of: family), selection: model.settingBinding(\.accent),
+                               diameter: 32, rowColor: rowColor(grouped)) { accent in
+                        Circle().fill(accent.swatch(theme: model.settings.theme, colors: colors))
+                    } label: { $0.title }
+                }
+                .listRowBackground(grouped?.row)
+            }
+        }
+        .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+        .background { grouped?.background.ignoresSafeArea() }
+        .navigationTitle("Accent")
+        .toolbarTitleDisplayMode(.inline)
     }
+}
+
+private extension AppModel {
+    func settingBinding<Value>(_ keyPath: WritableKeyPath<ReaderSettings, Value>) -> Binding<Value> {
+        Binding { self.settings[keyPath: keyPath] } set: { value in
+            self.updateSettings { $0[keyPath: keyPath] = value }
+        }
+    }
+}
+
+private func rowColor(_ grouped: GroupedColors?) -> Color {
+    grouped?.row ?? Color(uiColor: .secondarySystemGroupedBackground)
 }
 
 struct GroupedColors {
@@ -391,6 +419,12 @@ private extension ReadingTheme {
 
 private extension ReaderAccent {
     var title: String { rawValue.capitalized }
+
+    /// The swatch shade on the current page. System follows the device appearance.
+    func swatch(theme: ReadingTheme, colors: ReaderColors) -> Color {
+        let page = theme == .system ? (colors.isDark ? ReadingTheme.dark : .light) : theme
+        return page.accentShades(self).map { Color($0.swatch) } ?? colors.accent
+    }
 }
 
 private extension ReaderAccent.Family {
