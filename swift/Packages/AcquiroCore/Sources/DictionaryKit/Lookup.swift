@@ -95,10 +95,4 @@ extension DictionaryEntry {
     public var characterSummary: String {
         [primary.reading, primary.glosses.first ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
-
-    /// The reading, every meaning, then each other reading as "fà: hair; …", one per line.
-    public var standaloneLines: [String] {
-        ([primary.reading] + primary.glosses + alternatives.map { "\($0.reading): \($0.glosses.joined(separator: "; "))" })
-            .filter { !$0.isEmpty }
-    }
 }

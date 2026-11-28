@@ -27,36 +27,3 @@ public enum CharactersContent: Sendable {
         !HanCharacter.selected(in: text).isEmpty
     }
 }
-
-public enum ComponentEntry: Sendable, Equatable {
-    case dictionaryLoading
-    case dictionaryFailed
-    case noEntry
-    case entry(lines: [String])
-
-    /// The alert body: the caution, a blank line, then this.
-    public var alertMessage: String {
-        let meaning = switch self {
-        case .dictionaryLoading: ComponentsText.dictionaryLoading
-        case .dictionaryFailed: ComponentsText.dictionaryFailed
-        case .noEntry: ComponentsText.noEntry
-        case .entry(let lines): lines.joined(separator: "\n")
-        }
-        return ComponentsText.componentAlertMessage(meaning: meaning)
-    }
-}
-
-extension CharacterBreakdown.Chip {
-    public func label(showing glyph: String) -> String {
-        isRadical ? "\(glyph) · radical" : glyph
-    }
-}
-
-extension CharacterBreakdown.Note {
-    public func text(showingRadical glyph: (Unicode.Scalar) -> String) -> String {
-        switch self {
-        case .dictionaryRadical(let radical): ComponentsText.dictionaryRadical(glyph(radical))
-        default: text
-        }
-    }
-}

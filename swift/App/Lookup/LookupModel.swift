@@ -114,21 +114,6 @@ import UIKit
         return try? await dictionary.lookup(word)
     }
 
-    func componentEntry(for text: String) async -> ComponentEntry {
-        switch status {
-        case .opening: return .dictionaryLoading
-        case .unavailable: return .dictionaryFailed
-        case .ready: break
-        }
-        guard let dictionary else { return .dictionaryFailed }
-        guard let word = ChineseWord(text) else { return .noEntry }
-        do {
-            return try await dictionary.lookup(word).map { .entry(lines: $0.standaloneLines) } ?? .noEntry
-        } catch {
-            return .dictionaryFailed
-        }
-    }
-
     func selectSection(_ section: DefinitionSection) {
         if section == .ai, sections.active != .ai { aiTool = .explain }
         sections.select(section)

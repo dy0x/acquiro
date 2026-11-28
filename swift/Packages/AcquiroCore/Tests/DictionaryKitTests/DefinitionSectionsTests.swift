@@ -73,7 +73,3 @@ private func entry(_ json: String) throws -> DictionaryEntry {
     #expect(holy.characterSummary == "shèng · holy")
 }
 
-@Test func standaloneLinesListEveryReadingAndMeaning() throws {
-    let hair = try entry(#"{"term":"发","senses":[{"reading":"fā","glosses":["to send","to emit"]},{"reading":"fà","glosses":["hair","Taiwan pr. [fa3]"]}],"frequencies":[]}"#)
-    #expect(hair.standaloneLines == ["fā", "to send", "to emit", "fà: hair; Taiwan pr. [fa3]"])
-}

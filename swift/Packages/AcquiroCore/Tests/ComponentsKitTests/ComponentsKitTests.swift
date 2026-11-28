@@ -47,7 +47,8 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     let breakdown = data.breakdown(of: han("面"))
     #expect(breakdown.content == .breakdownUnavailable)
     #expect(breakdown.content.message == "Component breakdown unavailable.")
-    #expect(breakdown.notes.map(\.text) == ["Dictionary radical: 面"])
+    #expect(breakdown.radical?.scalar == scalar("面"))
+    #expect(breakdown.notes.isEmpty)
 }
 
 @Test func selectedWordShowsRadicalMarkAndUnavailableCharacter() throws {
@@ -55,10 +56,9 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     #expect(breakdowns.map(\.character.text) == ["神", "𠀀"])
 
     guard case .components(let chips) = breakdowns[0].content else { Issue.record("神 has no chips"); return }
-    #expect(chips.map(\.label) == ["礻 · radical", "申"])
-    #expect(chips.allSatisfy { $0.isTappable })
+    #expect(chips.map(\.part.text) == ["礻", "申"])
+    #expect(chips.map(\.isRadical) == [true, false])
     #expect(breakdowns[0].notes.isEmpty)
-    #expect(ComponentsText.componentAlertMessage(meaning: "x").hasPrefix("Standalone dictionary entry."))
 
     #expect(breakdowns[1].content == .unavailable)
     #expect(breakdowns[1].content.message == "Components unavailable in this dataset.")
@@ -71,10 +71,11 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     let index = try CharacterComponents(parsing: source)
     #expect(index.parts(for: scalar("测")) == parts)
     let breakdown = index.breakdown(of: han("测"))
-    #expect(breakdown.notes == [.dictionaryRadical(scalar("水")), .someComponentsUnknown])
+    #expect(breakdown.radical == .init(scalar: scalar("水"), gloss: nil))
+    #expect(breakdown.notes == [.someComponentsUnknown])
     guard case .components(let chips) = breakdown.content else { Issue.record("no chips"); return }
-    #expect(chips.map(\.label) == ["木", "？"])
-    #expect(chips.map(\.isTappable) == [true, false])
+    #expect(chips.map(\.part.text) == ["木", "？"])
+    #expect(chips.map(\.isRadical) == [false, false])
 }
 
 @Test func aStructureThatIsTheCharacterItselfSaysNoSmallerPartsExist() throws {
@@ -82,7 +83,8 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     let breakdown = index.breakdown(of: han("一"))
     #expect(breakdown.notes == [.noSmallerParts])
     guard case .components(let chips) = breakdown.content else { Issue.record("no chips"); return }
-    #expect(chips.map(\.label) == ["一 · radical"])
+    #expect(chips.map(\.part.text) == ["一"])
+    #expect(chips.map(\.isRadical) == [true])
 }
 
 @Test func nestingBeyondThirtyTwoLevelsIsRejected() {
@@ -108,9 +110,9 @@ private func han(_ string: String) -> HanCharacter { HanCharacter(scalar(string)
     let itself = #"{"character":"\#u{F900}","radical":"豆","decomposition":"\#u{F900}"}"#
     let character = HanCharacter(Unicode.Scalar(0xF900)!)!
     let different = try CharacterComponents(parsing: Data(twin.utf8)).breakdown(of: character)
-    #expect(different.notes == [.dictionaryRadical(scalar("豆"))])
+    #expect(different.notes.isEmpty)
     let same = try CharacterComponents(parsing: Data(itself.utf8)).breakdown(of: character)
-    #expect(same.notes == [.dictionaryRadical(scalar("豆")), .noSmallerParts])
+    #expect(same.notes == [.noSmallerParts])
 }
 
 @Test func parsingToleratesBlankLinesAndAnyLineEndingButRejectsABadLine() throws {
