@@ -25,7 +25,7 @@ These apply to everything under `swift/`.
 
 ## Verifying
 
-- `swift/verify` runs the package tests on the Mac and compiles the app and its UI tests for iOS unsigned. `swift/verify --fast` runs only the tests. Both print the test summary, or the failures, and keep the full log in `swift/build/package-tests.log`. Run it before every PR.
+- `swift/verify` runs the package tests on the Mac and compiles the app and its UI tests for iOS unsigned. `swift/verify --fast` runs only the tests. Both print the aggregate across every Swift Testing run and top-level XCTest suite, or the failures, and keep the full log in `swift/build/package-tests.log`. Run it before every PR.
 - Tests are for consequential failures: Bible text integrity and references, dictionary results, persistence, migration. Compare with the Flutter app's output where possible. Do not add tests that restate the implementation.
 - `scripts/build-local` builds a signed Release build and installs it on the owner's iPhone as `com.dyox.acquiro.dev`, replacing the Flutter "Acquiro Dev" build there. It never touches the TestFlight app. Use it only at a gate or when told to.
 - Never boot simulators. Anything that depends on how the app looks or feels on the phone stays a device check, listed at the gate. Checks added after a gate's build go in a new section of that gate's doc, naming the issues.

@@ -16,6 +16,7 @@ python3 scripts/build-dictionary.py
 python3 ../scripts/check-resource-inputs.py
 python3 ../scripts/test-build-testflight.py
 python3 ../scripts/test-build-storage.py
+python3 ../scripts/test-retro-tools.py
 
 echo "==> Package tests (macOS host)"
 # The full log runs to thousands of lines; show the summary, or the failures and the log's path.
@@ -26,7 +27,7 @@ if ! (cd Packages/AcquiroCore && swift test) > "$TEST_LOG" 2>&1; then
   echo "Package tests failed. Full log: $TEST_LOG" >&2
   exit 1
 fi
-grep -E "Executed [0-9]+ tests?|Test run with [0-9]+ tests?" "$TEST_LOG" | tail -2 || tail -3 "$TEST_LOG"
+python3 ../scripts/test-summary.py "$TEST_LOG"
 
 [[ "${1:-}" == "--fast" ]] && exit 0
 

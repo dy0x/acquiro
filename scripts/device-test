@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Run selected tests on one physical iPhone, retaining the build cache and results."""
+import argparse
+import datetime
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def command(device, derived, result, selectors, reuse):
+    return ['xcodebuild', '-project', 'AcquiroSwift.xcodeproj', '-scheme', 'Acquiro',
+            '-destination', f'id={device}', '-configuration', 'Debug', '-derivedDataPath', str(derived),
+            '-resultBundlePath', str(result), '-allowProvisioningUpdates',
+            'ACQUIRO_BUNDLE_ID=com.dyox.acquiro.dev',
+            'test-without-building' if reuse else 'test',
+            *[f'-only-testing:{s}' for s in selectors]]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('selectors', nargs='+', help='AcquiroUITests/Class[/method] or AcquiroDeviceTests/Class[/method]')
+    p.add_argument('--device', default=os.environ.get('DEVICE'))
+    p.add_argument('--derived', type=Path, default=ROOT / 'swift/build/DeviceTestDerivedData')
+    p.add_argument('--result', type=Path)
+    p.add_argument('--reuse', action='store_true', help='Test without rebuilding; cache must contain signed tests for this device')
+    p.add_argument('--dry-run', action='store_true', help='Print command; requires --device; touches no device')
+    a = p.parse_args()
+    if any(s.split('/')[0] not in ('AcquiroUITests', 'AcquiroDeviceTests') for s in a.selectors):
+        p.error('Selectors must name an Acquiro test target')
+    if a.dry_run and not a.device:
+        p.error('--dry-run requires --device')
+    if not a.dry_run:
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'devices.json'
+            subprocess.run(['xcrun', 'devicectl', 'list', 'devices', '--quiet', '--json-output', str(output)], check=True)
+            devices = json.loads(output.read_text())['result']['devices']
+        phones = [d['hardwareProperties']['udid'] for d in devices
+                  if d['hardwareProperties'].get('reality') == 'physical'
+                  and d['hardwareProperties'].get('deviceType') == 'iPhone'
+                  and d['connectionProperties'].get('pairingState') == 'paired']
+        if a.device:
+            if a.device not in phones:
+                p.error('--device must identify a paired physical iPhone')
+        elif len(phones) == 1:
+            a.device = phones[0]
+        else:
+            p.error(f'Found {len(phones)} paired iPhones; specify --device')
+    result = a.result or ROOT / 'swift/build/results' / (datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '.xcresult')
+    cmd = command(a.device, a.derived.resolve(), result.resolve(), a.selectors, a.reuse)
+    if a.dry_run:
+        import shlex
+        print(shlex.join(cmd))
+        return
+    if result.exists():
+        p.error('Result path already exists; choose a new path')
+    subprocess.run(['python3', str(ROOT / 'scripts/build-storage.py'), 'local', '--output', str(a.derived)], check=True)
+    if not a.reuse:
+        subprocess.run(['python3', 'scripts/build-dictionary.py'], cwd=ROOT / 'swift', check=True)
+        subprocess.run(['xcodegen', 'generate', '--quiet'], cwd=ROOT / 'swift', check=True)
+    result.parent.mkdir(parents=True, exist_ok=True)
+    print(f'Device: {a.device}; identity: Acquiro Dev; results: {result}', flush=True)
+    subprocess.run(cmd, cwd=ROOT / 'swift', check=True)
+
+
+if __name__ == '__main__':
+    main()
