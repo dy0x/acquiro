@@ -12,6 +12,12 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     DEVELOPMENT_TEAM: HB9AQ5KD6B
     CODE_SIGN_STYLE: Automatic
+    # The app's identity. The Live Activity extension's ID is built from it, so a release build
+    # overrides ACQUIRO_BUNDLE_ID, never PRODUCT_BUNDLE_IDENTIFIER (scripts/build-testflight).
+    ACQUIRO_BUNDLE_ID: com.dyox.acquiro.dev
+    ACQUIRO_URL_SCHEME: acquiro-dev
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
 packages:
   AcquiroCore:
     path: Packages/AcquiroCore
@@ -21,6 +27,7 @@ targets:
     platform: iOS
     sources:
       - App
+      - Shared
       - path: ../assets/data/CUVS.txt
         group: Resources
         buildPhase: resources
@@ -88,6 +95,7 @@ targets:
         product: ImageSearchKit
       - package: AcquiroCore
         product: ReaderKit
+      - target: AcquiroLiveActivity
     info:
       path: App/Info.plist
       properties:
@@ -114,14 +122,46 @@ targets:
         NSMicrophoneUsageDescription: Acquiro uses the microphone to transcribe Chinese speech while you listen and look up words.
         UIBackgroundModes:
           - audio
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: $(ACQUIRO_BUNDLE_ID)
+            CFBundleURLSchemes:
+              - $(ACQUIRO_URL_SCHEME)
+        AcquiroURLScheme: $(ACQUIRO_URL_SCHEME)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.dyox.acquiro.dev
+        PRODUCT_BUNDLE_IDENTIFIER: $(ACQUIRO_BUNDLE_ID)
         ACQUIRO_DISPLAY_NAME: Acquiro Dev
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDev
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+  # The Live Activity for a recording (docs/swift-listen-live-activity.md). The home screen
+  # widget (#155) goes here too.
+  AcquiroLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - LiveActivity
+      - Shared
+    dependencies:
+      - package: AcquiroCore
+        product: ListenKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: LiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: $(ACQUIRO_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AcquiroURLScheme: $(ACQUIRO_URL_SCHEME)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ACQUIRO_BUNDLE_ID).LiveActivity
+        ACQUIRO_DISPLAY_NAME: Acquiro Dev
+        TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
   AcquiroDeviceTests:
     type: bundle.unit-test

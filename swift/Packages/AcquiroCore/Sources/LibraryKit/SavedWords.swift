@@ -1,8 +1,8 @@
 import Foundation
 import SettingsKit
 
-/// A passage a word was saved from, with its text as it was shown: a verse with its reference,
-/// or a Listen transcript passage with the label it was shown under.
+/// Where a word was saved from, with its text as it was shown: a verse with its reference,
+/// or a Listen transcript line with the label it was shown under.
 public struct SavedWordContext: Codable, Hashable, Sendable {
     public enum Source: Hashable, Sendable {
         case verse(LibraryReference)
@@ -90,11 +90,17 @@ public struct SavedWord: Codable, Equatable, Sendable, Identifiable {
 
     public var id: String { SavedWordEntry(word: word, pinyin: pinyin, definition: definition).id }
 
-    /// How many passages it was saved from: "2 verses" when all are verses, otherwise
-    /// "2 passages", since a transcript passage is not a verse.
+    /// Where it was saved from: "2 verses", "1 line", or "2 verses and 1 line" when it was
+    /// saved from both, since a transcript line is not a verse.
     public var contextCount: String {
-        let noun = contexts.allSatisfy { $0.reference != nil } ? "verse" : "passage"
-        return "\(contexts.count) \(noun)\(contexts.count == 1 ? "" : "s")"
+        let verses = contexts.count { $0.reference != nil }
+        let lines = contexts.count - verses
+        func count(_ number: Int, _ noun: String) -> String { "\(number) \(noun)\(number == 1 ? "" : "s")" }
+        switch (verses, lines) {
+        case (_, 0): return count(verses, "verse")
+        case (0, _): return count(lines, "line")
+        default: return "\(count(verses, "verse")) and \(count(lines, "line"))"
+        }
     }
 
     /// Whether this word was already saved from the passage, whatever its text was then.

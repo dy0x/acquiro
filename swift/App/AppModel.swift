@@ -43,7 +43,8 @@ enum BibleRoute: Hashable {
     let savedWords: SavedWordsModel
     let search: SearchSession
     let wordAudio: WordAudioPlayer
-    let listen = Listen.onDevice()
+    let listen: Listen
+    let liveActivity = ListenLiveActivityController()
     let transcript: TranscriptSettingsModel
     let ai: AISettingsModel
 
@@ -76,6 +77,8 @@ enum BibleRoute: Hashable {
         search = SearchSession(history: searchHistory)
         wordAudio = WordAudioPlayer(speaker: speaker, preferences: preferences)
         transcript = TranscriptSettingsModel(preferences: preferences, translator: AppleTranslator())
+        listen = Listen.onDevice(preferences: preferences)
+        ListenActivityRoute.listen = listen
         ai = AISettingsModel(preferences: preferences, onDeviceStatus: { AppleOnDeviceGenerator.availability })
         let onDevice = AppleOnDeviceGenerator()
         let service = AIService(transport: URLSessionTransport(), keys: CredentialStoreKeys(), onDevice: onDevice)
@@ -129,6 +132,12 @@ enum BibleRoute: Hashable {
         Task { await listen.load() }
         ai.reload()
         ai.refreshOnDevice()
+    }
+
+    /// The Live Activity's link opens Listen.
+    func open(_ url: URL) {
+        guard ListenLink.opensListen(url) else { return }
+        tab = .listen
     }
 
     func openAISettings() {

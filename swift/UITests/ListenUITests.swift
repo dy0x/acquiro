@@ -120,6 +120,75 @@ final class ListenUITests: XCTestCase {
         capture("Following resumed at the bottom")
     }
 
+    @MainActor func testTranscriptPreviousNextAndReveal() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments.append("-ListenScriptedSpeech")
+        app.launch()
+        addTeardownBlock { @MainActor in
+            if app.buttons["Close definition"].exists { app.buttons["Close definition"].tap() }
+            if app.buttons["recording.stop"].exists { app.buttons["recording.stop"].tap() }
+            app.tabBars.buttons["Bible"].tap()
+        }
+        app.tabBars.buttons["Listen"].tap()
+        XCTAssertTrue(app.buttons["listen.start"].waitForExistence(timeout: 20))
+        app.buttons["listen.start"].tap()
+        XCTAssertTrue(app.buttons["recording.pauseResume"].waitForExistence(timeout: 10))
+        wait(seconds: 12)
+        app.buttons["recording.pauseResume"].tap()
+        let transcript = app.scrollViews["listen.transcript"]
+        for _ in 0..<8 { drag(transcript, from: 0.3, to: 0.8, fast: true) }
+        let firstLine = transcript.otherElements["起初神创造天地。"].firstMatch
+        XCTAssertTrue(firstLine.waitForExistence(timeout: 5), app.debugDescription)
+        firstLine.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.5)).tap()
+        let next = app.buttons["Next word"]
+        let previous = app.buttons["Previous word"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["起初"].exists, app.debugDescription)
+        XCTAssertFalse(previous.isEnabled)
+        next.tap()
+        XCTAssertTrue(app.staticTexts["神"].exists, app.debugDescription)
+        previous.tap()
+        XCTAssertTrue(app.staticTexts["起初"].exists)
+        capture("Transcript same-line previous reveal")
+        for word in ["神", "创造", "天地", "地"] {
+            XCTAssertTrue(next.isEnabled)
+            next.tap()
+            XCTAssertTrue(app.staticTexts[word].exists, "Expected \(word): \(app.debugDescription)")
+        }
+        capture("Transcript cross-line next reveal")
+        previous.tap()
+        XCTAssertTrue(app.staticTexts["天地"].exists)
+        capture("Transcript cross-line previous reveal")
+        app.buttons["Characters"].tap()
+        XCTAssertTrue(app.staticTexts["Radical"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        capture("Transcript Characters smoke")
+        app.buttons["Close definition"].tap()
+        XCTAssertTrue(app.buttons["listen.returnToLive"].waitForExistence(timeout: 5))
+        XCTAssertTrue(firstLine.isHittable)
+    }
+
+    @MainActor func testReaderSettingsAndAccentReadOnly() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments.append("-ListenScriptedSpeech")
+        app.launch()
+        addTeardownBlock { @MainActor in
+            if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+        }
+        app.tabBars.buttons["Bible"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reader settings")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Reading aids"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Pinyin")).firstMatch.exists)
+        capture("Reader settings first section")
+        let accent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accent")).firstMatch
+        for _ in 0..<3 where !accent.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        XCTAssertTrue(accent.isHittable, app.debugDescription)
+        accent.tap()
+        XCTAssertTrue(app.navigationBars["Accent"].waitForExistence(timeout: 5))
+        capture("Reader Accent page")
+    }
+
     @MainActor private func launchAndStartRecording() throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()

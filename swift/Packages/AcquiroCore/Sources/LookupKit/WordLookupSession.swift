@@ -1,6 +1,7 @@
 import BibleKit
 import DictionaryKit
 import Foundation
+import ListenKit
 import Observation
 
 @Observable @MainActor public final class WordLookupSession {
@@ -12,8 +13,16 @@ import Observation
         didSet { if suspended { generation += 1 } }
     }
     public private(set) var reveal: LookupReveal?
+    /// Whether the selection's text has words to step through: a verse's chapter, or the transcript it was shown in.
+    public var canStep: Bool {
+        switch selection?.source {
+        case .verse?: true
+        case .transcript(let passage)?: transcripts[passage.session] != nil
+        case nil: false
+        }
+    }
     public var canSelectPrevious: Bool { currentWordIndex().map { $0 > 0 } ?? false }
-    public var canSelectNext: Bool { currentWordIndex().map { $0 < words.count - 1 } ?? false }
+    public var canSelectNext: Bool { currentWordIndex().map { $0 < stepWords.count - 1 } ?? false }
 
     private let segment: @MainActor (String) async -> SegmentedText?
     private let didSelect: @MainActor (_ wasPresented: Bool) -> Void
@@ -21,9 +30,15 @@ import Observation
     /// Segmentation by text: a transcript passage keeps its id while its text is revised.
     @ObservationIgnored private var cache: [String: SegmentedText] = [:]
     @ObservationIgnored private var pending: [String: Task<SegmentedText?, Never>] = [:]
-    private var words: [(verse: Verse, range: Range<Int>)] = []
+    private var words: [StepWord] = []
     @ObservationIgnored private var chapter: ChapterReference?
     @ObservationIgnored private var chapterGeneration = 0
+    /// The transcripts on screen, by session, as their views show them.
+    @ObservationIgnored private var transcripts: [UUID: [LookupText]] = [:]
+    /// The known words of the transcript the selection is in, kept apart from the chapter's.
+    private var transcriptWords: [StepWord] = []
+    @ObservationIgnored private var transcript: UUID?
+    @ObservationIgnored private var transcriptGeneration = 0
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var stepInFlight = false
     @ObservationIgnored private var revealCount = 0
@@ -126,7 +141,31 @@ import Observation
             words = []
             Task { await collectWords(in: chapter, request: request) }
         }
+        if let id = word.transcriptPassage?.session, transcript != id {
+            transcriptWords = []
+            transcript = nil
+            if transcripts[id] != nil {
+                transcript = id
+                collectTranscriptWords()
+            }
+        }
         didSelect(wasPresented)
+    }
+
+    /// The lines a transcript view shows, for stepping through its known words. A live view calls
+    /// this again whenever its lines change.
+    public func showTranscript(_ lines: [TranscriptChunks.Line], session: UUID, sessionTitle: String) {
+        transcripts[session] = lines.map { .passage($0, session: session, sessionTitle: sessionTitle) }
+        if transcript == session { collectTranscriptWords() }
+    }
+
+    /// The transcript view has gone; its words can no longer be stepped through.
+    public func hideTranscript(_ session: UUID) {
+        transcripts[session] = nil
+        guard transcript == session else { return }
+        transcript = nil
+        transcriptGeneration += 1
+        transcriptWords = []
     }
 
     /// Dismissal leaves the selection available for the sheet's closing animation.
@@ -143,45 +182,112 @@ import Observation
         chapter = nil
         chapterGeneration += 1
         words = []
+        transcript = nil
+        transcriptGeneration += 1
+        transcriptWords = []
     }
 
     private func collectWords(in chapter: Chapter, request: Int) async {
-        var collected: [(verse: Verse, range: Range<Int>)] = []
-        for verse in chapter.verses {
-            guard request == chapterGeneration else { return }
-            guard let segmented = await segmented(verse.text) else { continue }
-            for token in segmented.tokens where token.entry != nil {
-                collected.append((verse, token.wordRange))
-            }
-        }
-        guard request == chapterGeneration else { return }
+        let collected = await knownWords(in: chapter.verses.map { .verse($0, in: nil) }) { request == chapterGeneration }
+        guard let collected, request == chapterGeneration else { return }
         words = collected
     }
 
+    /// Refreshes the selected transcript's words. Until the refresh finishes, the words before it still step.
+    private func collectTranscriptWords() {
+        guard let id = transcript, let lines = transcripts[id] else { return }
+        transcriptGeneration += 1
+        let request = transcriptGeneration
+        Task {
+            let collected = await knownWords(in: lines) { request == transcriptGeneration }
+            guard let collected, request == transcriptGeneration else { return }
+            transcriptWords = collected
+        }
+    }
+
+    /// The words with a dictionary entry, in order. Nil once `current` says the request is stale.
+    private func knownWords(in texts: [LookupText], while current: () -> Bool) async -> [StepWord]? {
+        var collected: [StepWord] = []
+        for text in texts {
+            guard current() else { return nil }
+            guard let segmented = await segmented(text) else { continue }
+            for token in segmented.tokens where token.entry != nil {
+                collected.append(StepWord(text: text, range: token.wordRange))
+            }
+        }
+        return collected
+    }
+
+    private var stepWords: [StepWord] {
+        selection?.transcriptPassage == nil ? words : transcriptWords
+    }
+
+    /// Where the selection sits among the words it steps through. Nil when its line has since been revised,
+    /// even while the words collected before the revision are still being refreshed.
     private func currentWordIndex() -> Int? {
-        guard let selection else { return nil }
-        return words.firstIndex { $0.verse.reference == selection.verse && $0.range == selection.range }
+        guard let selection, isShown(selection.source, context: selection.context) else { return nil }
+        return stepWords.firstIndex { $0.matches(selection) }
+    }
+
+    /// Whether a transcript line still reads as its view shows it now. Verses are not revised.
+    private func isShown(_ source: WordSource, context: String) -> Bool {
+        guard case .transcript(let passage) = source else { return true }
+        let place = StepWord.Place(source)
+        return transcripts[passage.session]?.contains { StepWord.Place($0.source) == place && $0.context == context } ?? false
     }
 
     /// Starts a step immediately; repeated steps while it waits are ignored.
     /// Returns the new selection, or nil when unavailable or superseded.
     public func step(by delta: Int) -> Task<WordSelection?, Never> {
+        let words = stepWords
         guard !suspended, isPresented, !stepInFlight, let index = currentWordIndex(),
-              (delta == -1 || delta == 1), words.indices.contains(index + delta) else { return Task { nil } }
+              (delta == -1 || delta == 1), words.indices.contains(index + delta),
+              isShown(words[index + delta].text.source, context: words[index + delta].text.context) else { return Task { nil } }
         let word = words[index + delta]
-        let previous = selection?.verse
+        let previous = selection.map(StepWord.Place.init)
         let request = generation
         stepInFlight = true
         return Task {
             defer { stepInFlight = false }
-            let text = LookupText.verse(word.verse, in: nil)
+            let text = word.text
             guard let segmented = await segmented(text), request == generation,
                   isPresented, !suspended, !Task.isCancelled,
+                  let current = selection, isShown(current.source, context: current.context),
+                  isShown(text.source, context: text.context),
                   let token = segmented.tokens.firstIndex(where: { $0.wordRange == word.range && $0.entry != nil }),
                   let selected = text.word(token: token, in: segmented) else { return nil }
             select(selected)
-            if word.verse.reference != previous { requestReveal(of: selected.source) }
+            // A transcript may have scrolled away from its line, so every step there scrolls back to it.
+            if selected.transcriptPassage != nil || StepWord.Place(selected.source) != previous {
+                requestReveal(of: selected.source)
+            }
             return selection
         }
+    }
+}
+
+/// A known word that previous and next can step to.
+private struct StepWord {
+    /// The verse or transcript line a word sits in, whatever its text.
+    enum Place: Equatable {
+        case verse(VerseReference)
+        case line(session: UUID, id: String)
+
+        init(_ source: WordSource) {
+            switch source {
+            case .verse(let reference): self = .verse(reference)
+            case .transcript(let passage): self = .line(session: passage.session, id: passage.passageID)
+            }
+        }
+
+        init(_ selection: WordSelection) { self.init(selection.source) }
+    }
+
+    let text: LookupText
+    let range: Range<Int>
+
+    /// The same word in the same text: a word on a line revised since it was chosen no longer matches.
+    func matches(_ selection: WordSelection) -> Bool {
+        range == selection.range && text.context == selection.context && Place(text.source) == Place(selection.source)
     }
 }

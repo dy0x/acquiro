@@ -201,4 +201,159 @@ private enum LookupTapError: Error { case notLookingUp }
         #expect(dictionary.calls == 2)
         #expect(session.selection == nil)
     }
+    @Test func transcriptStepsAcrossLinesSkippingUnknownWords() async throws {
+        let transcript = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 0, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        #expect(session.canStep)
+        try await until { session.canSelectNext }
+        #expect(!session.canSelectPrevious)
+        #expect(await session.step(by: 1).value?.text == "爱")
+        let sameLine = await session.step(by: 1).value
+        #expect(sameLine?.text == "人")
+        #expect(session.reveal?.source == sameLine?.source)
+        let crossed = await session.step(by: 1).value
+        #expect(crossed?.text == "天")
+        #expect(crossed?.transcriptPassage?.passageID == transcript.lines[1].segment.id)
+        #expect(session.reveal?.source == crossed?.source)
+        #expect(await session.step(by: 1).value?.text == "地")
+        #expect(await session.step(by: 1).value?.text == "山")
+        #expect(!session.canSelectNext)
+        #expect(await session.step(by: 1).value == nil)
+        #expect(await session.step(by: -1).value?.text == "地")
+    }
+
+    @Test func liveTranscriptThatGrowsReenablesNext() async throws {
+        var transcript = Transcript(["神，爱龘人"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 4, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        try await until { session.canSelectPrevious }
+        #expect(!session.canSelectNext)
+
+        transcript = Transcript(["神，爱龘人", "天地山"], session: transcript.session)
+        transcript.show(in: session)
+        try await until { session.canSelectNext }
+        #expect(session.selection?.text == "人")
+        #expect(await session.step(by: 1).value?.text == "天")
+    }
+
+    @Test func selectionOnARevisedLineDoesNotStep() async throws {
+        var transcript = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 0, in: transcript.text(1), segmented: fixtureSegments(transcript.lines[1].segment.text))
+        try await until { session.canSelectNext }
+
+        transcript = Transcript(["神，爱龘人", "山地天"], session: transcript.session)
+        transcript.show(in: session)
+        try await until { !session.canSelectNext && !session.canSelectPrevious }
+        #expect(await session.step(by: 1).value == nil)
+        #expect(session.selection?.text == "天")
+    }
+
+    /// The selected or next line is revised while the words collected before it are still being refreshed.
+    @Test(arguments: [0, 1])
+    func revisionDuringRefreshCannotStepToObsoleteText(revisedLine: Int) async throws {
+        var transcript = Transcript(["神，爱龘人", "天地山"])
+        let dictionary = DelayedDictionary()
+        dictionary.delayed = false
+        let session = WordLookupSession(segment: dictionary.segment)
+        transcript.show(in: session)
+        session.lookUp(token: 4, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        try await until { session.canSelectNext }
+
+        dictionary.delayed = true
+        var texts = ["神，爱龘人", "天地山"]
+        texts[revisedLine] = revisedLine == 0 ? "神，爱龘人人" : "山地天"
+        transcript = Transcript(texts, session: transcript.session)
+        transcript.show(in: session)
+        try await until { dictionary.waiting[texts[revisedLine]] != nil }
+        #expect(await session.step(by: 1).value == nil)
+        #expect(session.selection?.text == "人")
+        #expect(session.selection?.context == "神，爱龘人")
+    }
+
+    /// Speech arrives while a step waits for its line to be segmented: a revision stops it, a new line does not.
+    @Test(arguments: ["selected", "destination", "appended"])
+    func speechDuringStepOnlyStopsItWhenItRevisesTheLines(change: String) async throws {
+        var transcript = Transcript(["神，爱龘人", "天地山"])
+        let dictionary = DelayedDictionary()
+        dictionary.delayed = false
+        let session = WordLookupSession(cacheLimit: 0, segment: dictionary.segment)
+        transcript.show(in: session)
+        session.lookUp(token: 4, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        try await until { session.canSelectNext }
+        _ = await session.segmented(transcript.text(0))
+
+        dictionary.delayed = true
+        let step = session.step(by: 1)
+        try await until { dictionary.waiting["天地山"] != nil }
+        let texts = switch change {
+        case "selected": ["神，爱龘人人", "天地山"]
+        case "destination": ["神，爱龘人", "山地天"]
+        default: ["神，爱龘人", "天地山", "山天地"]
+        }
+        transcript = Transcript(texts, session: transcript.session)
+        transcript.show(in: session)
+        dictionary.finish("天地山")
+        let stepped = await step.value
+        for text in dictionary.waiting.keys { dictionary.finish(text) }
+        if change == "appended" {
+            #expect(stepped?.text == "天")
+            #expect(stepped?.context == "天地山")
+        } else {
+            #expect(stepped == nil)
+            #expect(session.selection?.text == "人")
+            #expect(session.selection?.context == "神，爱龘人")
+        }
+    }
+
+    @Test func transcriptStepsLeaveTheReadersChapterIntact() async throws {
+        let chapter = try chapter()
+        let transcript = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
+        try await until { session.canSelectNext }
+        session.lookUp(token: 0, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        try await until { session.canSelectNext }
+        #expect(await session.step(by: 1).value?.text == "爱")
+        session.lookUp(token: 0, in: .verse(chapter.verses[1], in: chapter), segmented: fixtureSegments(chapter.verses[1].text))
+        #expect(session.canSelectPrevious)
+        #expect(await session.step(by: -1).value?.verse == chapter.verses[0].reference)
+    }
+
+    @Test func anotherTranscriptsLinesDoNotStep() async throws {
+        let shown = Transcript(["神，爱龘人", "天地山"])
+        let other = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        shown.show(in: session)
+        session.lookUp(token: 0, in: other.text(0), segmented: fixtureSegments(other.lines[0].segment.text))
+        #expect(!session.canStep)
+        #expect(await session.step(by: 1).value == nil)
+        session.hideTranscript(shown.session)
+        session.lookUp(token: 0, in: shown.text(0), segmented: fixtureSegments(shown.lines[0].segment.text))
+        #expect(!session.canStep)
+    }
+}
+
+/// A transcript as its view shows it: final lines that are long enough to stand alone.
+private struct Transcript {
+    let session: UUID
+    let lines: [TranscriptChunks.Line]
+
+    init(_ texts: [String], session: UUID = UUID()) {
+        self.session = session
+        lines = TranscriptChunks.lines(texts.enumerated().map { index, text in
+            TranscriptSegment(id: "s\(index)", text: text, startMs: index * 1000, endMs: index * 1000 + 900, isFinal: true)!
+        })
+    }
+
+    func text(_ index: Int) -> LookupText { .passage(lines[index], session: session, sessionTitle: "Listening") }
+
+    @MainActor func show(in lookup: WordLookupSession) {
+        lookup.showTranscript(lines, session: session, sessionTitle: "Listening")
+    }
 }

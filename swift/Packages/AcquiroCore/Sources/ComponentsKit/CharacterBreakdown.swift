@@ -1,23 +1,44 @@
+/// A reading and short meaning from the bundled components file, shown beside a part or
+/// radical. Either can be missing, never both.
+public struct Gloss: Sendable, Equatable {
+    /// Every reading the source gives, "lè, yuè".
+    public let reading: String?
+    public let meaning: String?
+
+    public init?(reading: String?, meaning: String?) {
+        let reading = reading.flatMap { $0.isEmpty ? nil : $0 }
+        let meaning = meaning.flatMap { $0.isEmpty ? nil : $0 }
+        guard reading != nil || meaning != nil else { return nil }
+        self.reading = reading
+        self.meaning = meaning
+    }
+}
+
 public struct CharacterBreakdown: Sendable, Equatable {
-    public struct Chip: Sendable, Equatable {
+    public struct Component: Sendable, Equatable {
         public let part: Part
         public let isRadical: Bool
+        /// Nil for an unknown part, or a part the source gives no reading or meaning for.
+        public let gloss: Gloss?
+    }
 
-        /// "礻 · radical" for the radical, the bare part otherwise, "？" when unknown.
-        public var label: String {
-            isRadical ? "\(part.text) · radical" : part.text
+    /// The dictionary (Unicode primary) radical, which need not be one of the parts.
+    public struct Radical: Sendable, Equatable {
+        public let scalar: Unicode.Scalar
+        public let gloss: Gloss?
+
+        public init(scalar: Unicode.Scalar, gloss: Gloss?) {
+            self.scalar = scalar
+            self.gloss = gloss
         }
-        public var isTappable: Bool { part != .unknown }
     }
 
     public enum Note: Sendable, Equatable {
-        case dictionaryRadical(Unicode.Scalar)
         case someComponentsUnknown
         case noSmallerParts
 
         public var text: String {
             switch self {
-            case .dictionaryRadical(let radical): ComponentsText.dictionaryRadical(radical)
             case .someComponentsUnknown: ComponentsText.someComponentsUnknown
             case .noSmallerParts: ComponentsText.noSmallerParts
             }
@@ -25,8 +46,8 @@ public struct CharacterBreakdown: Sendable, Equatable {
     }
 
     public enum Content: Sendable, Equatable {
-        /// Chips in reading order, repeats kept.
-        case components([Chip])
+        /// Components in reading order, repeats kept.
+        case components([Component])
         /// The record exists but every part is unknown.
         case breakdownUnavailable
         /// No record, or its decomposition is unknown, malformed or unsupported.
@@ -42,14 +63,17 @@ public struct CharacterBreakdown: Sendable, Equatable {
     }
 
     public let character: HanCharacter
+    /// Nil only when the character has no record at all.
+    public let radical: Radical?
     public let content: Content
     public let notes: [Note]
 
-    init(character: HanCharacter, parts: CharacterParts?, radical: Unicode.Scalar?) {
+    init(character: HanCharacter, parts: CharacterParts?, radical: Unicode.Scalar?, gloss: (Unicode.Scalar) -> Gloss?) {
         self.character = character
+        self.radical = radical.map { Radical(scalar: $0, gloss: gloss($0)) }
         guard let parts else {
             content = .unavailable
-            notes = radical.map { [.dictionaryRadical($0)] } ?? []
+            notes = []
             return
         }
         let radicalPart = Part.component(parts.radical)
@@ -57,9 +81,14 @@ public struct CharacterBreakdown: Sendable, Equatable {
         if parts.parts.allSatisfy({ $0 == .unknown }) {
             content = .breakdownUnavailable
         } else {
-            content = .components(parts.parts.map { Chip(part: $0, isRadical: $0 == radicalPart) })
+            content = .components(parts.parts.map { part in
+                let gloss: Gloss? = switch part {
+                case .component(let scalar): gloss(scalar)
+                case .unknown: nil
+                }
+                return Component(part: part, isRadical: part == radicalPart, gloss: gloss)
+            })
         }
-        if !parts.parts.contains(radicalPart) { notes.append(.dictionaryRadical(parts.radical)) }
         if parts.isPartial, parts.parts.contains(where: { $0 != .unknown }) { notes.append(.someComponentsUnknown) }
         // By scalars: String == would equate a compatibility ideograph with its unified twin.
         if parts.structure.unicodeScalars.elementsEqual([character.scalar]) { notes.append(.noSmallerParts) }
@@ -74,18 +103,11 @@ public enum ComponentsText {
     public static let breakdownUnavailable = "Component breakdown unavailable."
     public static let unavailable = "Components unavailable in this dataset."
     public static let someComponentsUnknown = "Some parts are not in the dictionary's data."
-    public static let unknownPartAlert = "This part is not in the dictionary's data, so there is nothing more to show."
     public static let noSmallerParts = "No smaller parts supplied by the source."
-    public static func dictionaryRadical(_ radical: Unicode.Scalar) -> String { dictionaryRadical(String(radical)) }
-    public static func dictionaryRadical(_ text: String) -> String { "Dictionary radical: \(text)" }
-
-    public static let close = "Close"
-    public static let dictionaryLoading = "Dictionary is loading. Please try again."
-    public static let dictionaryFailed = "Dictionary could not be loaded."
-    public static let noEntry = "No dictionary entry available for this component."
-    /// The alert body: the caution, a blank line, then the reading and meanings (or one of
-    /// the states above).
-    public static func componentAlertMessage(meaning: String) -> String {
-        "Standalone dictionary entry. Its meaning may not explain its role in this character.\n\n\(meaning)"
-    }
+    public static let radical = "Radical"
+    public static let components = "Components"
+    /// Beside a ？ part.
+    public static let unknownPart = "Not in the dictionary's data."
+    /// Beside a part the source has no reading or meaning for.
+    public static let noGloss = "No reading or meaning in the dictionary's data."
 }

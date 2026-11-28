@@ -6,6 +6,9 @@ public enum EnglishVersion: String, Codable, CaseIterable, Sendable { case kjv, 
 public enum WordsOfJesusMode: String, Codable, CaseIterable, Sendable { case off, red, blue }
 public enum AIProvider: String, Codable, CaseIterable, Sendable { case apple, openAi, deepSeek }
 public enum TranscriptTranslationMode: String, Codable, CaseIterable, Sendable { case fast, fluent }
+/// How Listen asks Apple's transcriber for results. Faster asks for fast results, which Apple
+/// documents as trading some accuracy for lower latency; More accurate does not.
+public enum TranscriptRecognitionMode: String, Codable, CaseIterable, Sendable { case faster, moreAccurate }
 
 extension ReadingMode: Codable {}
 extension ReadingTheme: Codable {}
@@ -49,6 +52,7 @@ public struct PreferenceChoices: Equatable, Sendable {
     public var transcriptToneColoring: Bool?
     public var transcriptShowTranslation: Bool?
     public var transcriptTranslationMode: TranscriptTranslationMode?
+    public var transcriptRecognitionMode: TranscriptRecognitionMode?
 
     public var aiProvider: AIProvider?
     public var openAiModel: String?
@@ -76,7 +80,7 @@ public enum PreferenceField: String, CaseIterable, CodingKey, Sendable {
     case theme, accent, font, textSize, englishTextSize, readingMode, showEnglish, showPinyin, toneColoring
     case language, englishVersions, englishVersionOrder, blurTranslation, wordsOfJesus, readerGuidanceDismissed
     case transcriptFontSize, transcriptEnglishFontSize, transcriptShowPinyin, transcriptToneColoring
-    case transcriptShowTranslation, transcriptTranslationMode
+    case transcriptShowTranslation, transcriptTranslationMode, transcriptRecognitionMode
     case aiProvider, openAiModel, deepSeekModel, premiumEnabled
     case mandarinVoiceID
 
@@ -107,6 +111,7 @@ public enum PreferenceField: String, CaseIterable, CodingKey, Sendable {
         case .transcriptToneColoring: Access(\.transcriptToneColoring)
         case .transcriptShowTranslation: Access(\.transcriptShowTranslation)
         case .transcriptTranslationMode: Access(\.transcriptTranslationMode)
+        case .transcriptRecognitionMode: Access(\.transcriptRecognitionMode)
         case .aiProvider: Access(\.aiProvider)
         case .openAiModel: Access(\.openAiModel)
         case .deepSeekModel: Access(\.deepSeekModel)

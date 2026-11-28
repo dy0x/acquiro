@@ -39,7 +39,7 @@ SIGNING=(-allowProvisioningUpdates)
 [[ "$UNSIGNED" == 0 ]] || SIGNING=(CODE_SIGNING_ALLOWED=NO)
 xcodebuild -project AcquiroSwift.xcodeproj -scheme Acquiro -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-  PRODUCT_BUNDLE_IDENTIFIER=com.dyox.acquiro ACQUIRO_DISPLAY_NAME=Acquiro \
+  ACQUIRO_BUNDLE_ID=com.dyox.acquiro ACQUIRO_URL_SCHEME=acquiro ACQUIRO_DISPLAY_NAME=Acquiro \
   ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MARKETING_VERSION="$VERSION" \
   "${SIGNING[@]}" archive -quiet

@@ -189,7 +189,7 @@ struct ListenRig {
         })
         let rows = try await listen.savedTranscripts()
         #expect(rows.map(\.title) == ["Sermon"] && rows[0].status == "Interrupted")
-        #expect(rows[0].detail.hasSuffix(" · 10 min · 1 passage"))
+        #expect(rows[0].detail.hasSuffix(" · 10 min · 1 line"))
         let opened = try #require(try await listen.savedTranscript(unfinished.id))
         #expect(SavedTranscripts.copyText(opened) == "平安。")
     }

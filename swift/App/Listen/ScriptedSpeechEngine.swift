@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import ListenKit
+import SettingsKit
 
 /// Debug builds only: with the `-ListenScriptedSpeech` launch argument, Listen hears a final Chinese line
 /// every 0.6 s instead of the microphone, and saves to a scratch folder. UI tests use it to scroll a live
@@ -22,7 +23,7 @@ actor ScriptedSpeechEngine: SpeechEngine {
 
     func prepare(locale: TranscriptLocale, progress: @escaping @Sendable (Double) -> Void) async throws {}
 
-    func start(locale: TranscriptLocale) async throws -> AsyncStream<SpeechEvent> {
+    func start(locale: TranscriptLocale, recognition: TranscriptRecognitionMode) async throws -> AsyncStream<SpeechEvent> {
         let (stream, continuation) = AsyncStream.makeStream(of: SpeechEvent.self, bufferingPolicy: .unbounded)
         self.continuation = continuation
         paused = false

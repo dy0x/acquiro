@@ -160,11 +160,11 @@ private let sermon = SavedWordContext(transcriptSession: sermonSession, passageI
     #expect(words.words.first?.contexts.first?.reference == LibraryReference(bookAbbr: "John", chapter: 3, verse: 16))
 }
 
-@MainActor @Test func theContextCountSaysPassagesOnceATranscriptIsAmongThem() throws {
+@MainActor @Test func theContextCountNamesVersesAndTranscriptLines() throws {
     let editor = SavedWordsEditor(store: InMemorySavedWordsStore())
     #expect(try editor.save(world, from: john316).words[0].contextCount == "1 verse")
     #expect(try editor.save(world, from: rom323).words[0].contextCount == "2 verses")
-    #expect(try editor.save(world, from: sermon).words[0].contextCount == "3 passages")
+    #expect(try editor.save(world, from: sermon).words[0].contextCount == "2 verses and 1 line")
     let grace = SavedWordEntry(word: "恩典", pinyin: "ēn diǎn", definition: ["grace"])
-    #expect(try editor.save(grace, from: sermon).word(for: grace)?.contextCount == "1 passage")
+    #expect(try editor.save(grace, from: sermon).word(for: grace)?.contextCount == "1 line")
 }
