@@ -14,12 +14,15 @@ public struct CharacterComponents: Sendable {
         let radical: Unicode.Scalar
         let parts: CharacterParts?
         let hasUnknownMarker: Bool
+        let gloss: Gloss?
     }
 
     private struct Line: Decodable {
         let character: String
         let radical: String
         let decomposition: String
+        let pinyin: [String]?
+        let definition: String?
     }
 
     // Keyed by scalar, not String: Swift String equality folds compatibility ideographs
@@ -52,7 +55,8 @@ public struct CharacterComponents: Sendable {
             else { throw LoadError(line: number) }
             records[character] = Record(
                 radical: radical, parts: CharacterParts(radical: radical, ids: line.decomposition),
-                hasUnknownMarker: line.decomposition.unicodeScalars.contains(Part.unknownScalar))
+                hasUnknownMarker: line.decomposition.unicodeScalars.contains(Part.unknownScalar),
+                gloss: Gloss(reading: line.pinyin?.joined(separator: ", "), meaning: line.definition))
         }
         self.records = records
         overridden = []
@@ -69,7 +73,7 @@ public struct CharacterComponents: Sendable {
             guard let record = records[entry.character], record.hasUnknownMarker,
                   let parts = CharacterParts(radical: record.radical, ids: entry.ids), !parts.isPartial
             else { continue }
-            records[entry.character] = Record(radical: record.radical, parts: parts, hasUnknownMarker: false)
+            records[entry.character] = Record(radical: record.radical, parts: parts, hasUnknownMarker: false, gloss: record.gloss)
             overridden.insert(entry.character)
         }
         return CharacterComponents(records: records, overridden: overridden)
@@ -109,9 +113,14 @@ public struct CharacterComponents: Sendable {
     /// The dictionary radical of any character that has a record, even one with no parts.
     public func radical(of scalar: Unicode.Scalar) -> Unicode.Scalar? { records[scalar]?.radical }
 
+    /// The reading and meaning the source gives for a character, component or radical form.
+    /// Nil when it has no record, or a record with neither.
+    public func gloss(of scalar: Unicode.Scalar) -> Gloss? { records[scalar]?.gloss }
+
     public func breakdown(of character: HanCharacter) -> CharacterBreakdown {
         CharacterBreakdown(
-            character: character, parts: parts(for: character.scalar), radical: radical(of: character.scalar))
+            character: character, parts: parts(for: character.scalar), radical: radical(of: character.scalar),
+            gloss: gloss(of:))
     }
 
     /// One breakdown for each Han character of a selected word, in order, repeats kept.

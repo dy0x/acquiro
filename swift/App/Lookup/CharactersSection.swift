@@ -10,10 +10,10 @@ struct CharactersSection: View {
     let lookup: LookupModel
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
-    @ScaledMetric(relativeTo: .title) private var characterSize = 28.0
-    @ScaledMetric(relativeTo: .body) private var chipSize = 18.0
+    @ScaledMetric(relativeTo: .largeTitle) private var characterSize = 64.0
+    @ScaledMetric(relativeTo: .title) private var partSize = 28.0
+    @ScaledMetric(relativeTo: .title) private var partColumn = 44.0
     @State private var summaries: (word: String, lines: [Unicode.Scalar: String])?
-    @State private var alert: ComponentAlert?
 
     var body: some View {
         let content = CharactersContent(selection: selection.text, components: lookup.components ?? .loading)
@@ -43,12 +43,6 @@ struct CharactersSection: View {
             if CharactersContent.needsComponents(selection: selection.text) { lookup.loadComponentsIfNeeded() }
             await loadSummaries(for: selection.text)
         }
-        .alert(alert?.title ?? "", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } }),
-               presenting: alert) { _ in
-            Button(ComponentsText.close, role: .cancel) {}
-        } message: { alert in
-            Text(alert.message)
-        }
     }
 
     private func breakdownList(_ breakdowns: [CharacterBreakdown], showsSummaries: Bool) -> some View {
@@ -57,69 +51,102 @@ struct CharactersSection: View {
                 muted(first).lineLimit(2)
             }
             ForEach(Array(breakdowns.enumerated()), id: \.offset) { index, breakdown in
-                if index > 0 { Divider().overlay(colors.divider).padding(.top, 12) }
+                if index > 0 { Divider().overlay(colors.divider).padding(.top, 20) }
                 character(breakdown, summary: showsSummaries ? summary(for: breakdown.character) : nil)
-                    .padding(.top, 20)
+                    .padding(.top, 16)
             }
         }
     }
 
     private func character(_ breakdown: CharacterBreakdown, summary: String?) -> some View {
-        let font = typeface.uiFont(size: chipSize) as CTFont
-        return VStack(alignment: .leading, spacing: 6) {
+        let font = typeface.uiFont(size: partSize) as CTFont
+        return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(breakdown.character.text)
                     .font(typeface.font(size: characterSize))
+                    .foregroundStyle(colors.text)
                     .accessibilityAddTraits(.isHeader)
                 if let summary { muted(summary).lineLimit(2) }
             }
             .accessibilityElement(children: .combine)
+            if let radical = breakdown.radical {
+                heading(ComponentsText.radical)
+                    .padding(.top, 14)
+                row(glyph: GlyphCoverage.display(radical.scalar, in: font), gloss: radical.gloss, missing: ComponentsText.noGloss,
+                    role: ComponentsText.radical)
+                    .padding(.top, 8)
+            }
             switch breakdown.content {
-            case .components(let chips):
-                ChipFlow(spacing: 8) {
-                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                        self.chip(chip, font: font)
+            case .components(let components):
+                heading(ComponentsText.components)
+                    .padding(.top, 18)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(components.enumerated()), id: \.offset) { _, component in
+                        self.component(component, font: font)
                     }
                 }
+                .padding(.top, 8)
             case .breakdownUnavailable, .unavailable:
-                if let message = breakdown.content.message { muted(message) }
+                if let message = breakdown.content.message { muted(message).padding(.top, 14) }
             }
             ForEach(Array(breakdown.notes.enumerated()), id: \.offset) { _, note in
-                muted(note.text(showingRadical: { GlyphCoverage.display($0, in: font) }))
+                muted(note.text).padding(.top, 12)
             }
         }
     }
 
-    @ViewBuilder private func chip(_ chip: CharacterBreakdown.Chip, font: CTFont) -> some View {
-        switch chip.part {
+    @ViewBuilder private func component(_ component: CharacterBreakdown.Component, font: CTFont) -> some View {
+        switch component.part {
         case .unknown:
-            Button {
-                alert = ComponentAlert(title: Part.unknownText, message: ComponentsText.unknownPartAlert)
-            } label: {
-                Text(chip.label)
-                    .font(typeface.font(size: chipSize))
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(colors.muted)
-            .accessibilityLabel("Unknown component")
-            .accessibilityHint("Explains that this part is not in the dictionary's data")
+            row(glyph: Part.unknownText, gloss: nil, missing: ComponentsText.unknownPart, role: "Unknown component")
         case .component(let scalar):
-            let glyph = GlyphCoverage.display(scalar, in: font)
-            Button {
-                show(scalar, titled: glyph)
-            } label: {
-                Text(chip.label(showing: glyph))
-                    .font(typeface.font(size: chipSize))
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(colors.accent)
-            .accessibilityLabel(chip.isRadical ? "Component \(glyph), radical" : "Component \(glyph)")
-            .accessibilityHint("Shows its standalone dictionary entry")
+            row(glyph: GlyphCoverage.display(scalar, in: font), gloss: component.gloss, missing: ComponentsText.noGloss,
+                role: "Component")
         }
+    }
+
+    /// The part large on the left, then its reading over its meaning, which wraps.
+    private func row(glyph: String, gloss: Gloss?, missing: String, role: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(glyph)
+                .font(typeface.font(size: partSize))
+                .foregroundStyle(gloss == nil ? colors.muted : colors.text)
+                .frame(minWidth: partColumn, alignment: .center)
+            VStack(alignment: .leading, spacing: 2) {
+                if let gloss {
+                    if let reading = gloss.reading {
+                        Text(reading)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(colors.text)
+                    }
+                    if let meaning = gloss.meaning {
+                        Text(meaning)
+                            .font(.callout)
+                            .lineSpacing(2)
+                            .foregroundStyle(colors.text)
+                    }
+                } else {
+                    Text(missing)
+                        .font(.subheadline)
+                        .foregroundStyle(colors.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .textSelection(.enabled)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([role, glyph] + (gloss.map { [$0.reading, $0.meaning].compactMap(\.self) } ?? [missing]))
+            .joined(separator: ", "))
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title)
+            .textCase(.uppercase)
+            .font(.caption.weight(.semibold))
+            .tracking(0.8)
+            .foregroundStyle(colors.muted)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func muted(_ text: String) -> some View {
@@ -143,64 +170,5 @@ struct CharactersSection: View {
             if Task.isCancelled { return }
         }
         summaries = (word, lines)
-    }
-
-    private func show(_ component: Unicode.Scalar, titled title: String) {
-        let word = selection.text
-        Task {
-            let entry = await lookup.componentEntry(for: String(component))
-            guard lookup.isPresented, lookup.selection?.text == word else { return }
-            alert = ComponentAlert(title: title, message: entry.alertMessage)
-        }
-    }
-}
-
-private struct ComponentAlert {
-    let title: String
-    let message: String
-}
-
-private struct ChipFlow: Layout {
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = rows(for: subviews, width: proposal.width ?? .infinity)
-        let width = rows.map(\.width).max() ?? 0
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in rows(for: subviews, width: bounds.width) {
-            var x = bounds.minX
-            for index in row.indices {
-                var size = subviews[index].sizeThatFits(.unspecified)
-                size.width = min(size.width, bounds.width)
-                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-            y += row.height + spacing
-        }
-    }
-
-    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
-
-    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
-        var rows: [Row] = []
-        var row = Row()
-        for index in subviews.indices {
-            var size = subviews[index].sizeThatFits(.unspecified)
-            size.width = min(size.width, width)
-            if !row.indices.isEmpty, row.width + spacing + size.width > width {
-                rows.append(row)
-                row = Row()
-            }
-            row.width += (row.indices.isEmpty ? 0 : spacing) + size.width
-            row.height = max(row.height, size.height)
-            row.indices.append(index)
-        }
-        if !row.indices.isEmpty { rows.append(row) }
-        return rows
     }
 }

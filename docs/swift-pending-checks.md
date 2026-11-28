@@ -6,6 +6,16 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Characters tab rows (issue #149, branch `feature/characters-tab`)
+Each character is drawn large, then a Radical row and a Components list, each with the part's pinyin and meaning beside it from the bundled Make Me a Hanzi file. Chips and their alerts are gone. The data is tested; nothing here has been seen on a screen.
+- [ ] 想: a large 想, then RADICAL with 心 "xīn / heart; mind; soul", then COMPONENTS with 相 "xiāng / mutual, reciprocal; equal; each other" and 心 again. Compare it with the Pleco screenshot from the grilling.
+- [ ] 光: RADICAL 儿 "ér / son, child"; COMPONENTS ⺌ in the muted colour with "No reading or meaning in the dictionary's data." and 兀 "wù / weak; lame".
+- [ ] 水: the ？ part reads "Not in the dictionary's data." in the muted colour, and the note "Some parts are not in the dictionary's data." sits under the list.
+- [ ] A two-character word (神光 or 圣灵): each character in turn, with its reading and first meaning under the large glyph, divided by a rule.
+- [ ] Long meanings wrap under the reading and stay clear of the part column (之 or 站 has one of the longest). At the largest text size the glyph column grows and nothing is cut off.
+- [ ] Light and dark (and Sepia, Black): reading and meaning use the text colour, missing data the muted colour, and the RADICAL and COMPONENTS labels match the ANOTHER READING headings under Meaning.
+- [ ] Airplane mode: the rows still fill in. While the file loads the spinner shows; Retry still appears if it fails (hard to cause).
+
 ### Recognition setting (issue #144, branch `feature/recognition-quality`)
 The setting, its storage and the mode reaching the engine are tested on the Mac. The menu, the lock while recording and recognition itself have not been seen on a phone.
 - [ ] Listen → Transcript Settings: Speech → Recognition shows Faster. Choose More accurate, close the sheet, force-quit and reopen: it still says More accurate.
@@ -125,12 +135,10 @@ Nobody has seen the card or tried the gesture; the gesture choices below are rea
 
 ### Characters: missing parts (slice 45, branch `swift-rewrite/45-missing-parts`)
 From the owner's screenshot of 要有: 有 showed a bare "?" beside the 月 chip and "Some components are unknown." The dictionary has `？` where 𠂇 (U+20087) belongs. 60 Bible characters now carry a hand-checked decomposition (list in `docs/data-sources/character-component-overrides.md`); the rest that stay unknown are drawn as a muted chip. Logic is tested; nothing here has been seen on a screen.
-- [ ] 要有, tap 有 in the Characters tab: its row shows 𠂇 and 月 · radical as two chips, with no "?" and no note. 𠂇 is drawn as a glyph, never "U+20087" or an empty box.
-- [ ] 友 and 右 (and 左, 布, 灰): each shows 𠂇 beside its other part as chips. 每, 族 and 伤 show 𠂉. 门, 力, 万 and 刀 show their strokes as chips.
-- [ ] A character that stays unknown (水, 不 or 以): the unknown part is a rounded chip showing ？ in the muted colour, the same size and shape as the other chips, so the row looks even. Under the chips the note reads "Some parts are not in the dictionary's data." (水 also says "Dictionary radical: 水" first).
-- [ ] Tap the 𠂇 chip: the alert says "No dictionary entry available for this component." Tap the 月 chip: its normal entry. Tap a ？ chip: an alert titled ？ saying "This part is not in the dictionary's data, so there is nothing more to show."; Close dismisses it and nothing else changes.
-- [ ] 面 still says "Component breakdown unavailable." and 人 still says "Components unavailable in this dataset."
-- [ ] Largest text size (Settings → Accessibility → Larger Text): chips with 𠂇 and ？ wrap onto more rows and stay the same height as their neighbours; nothing is cut off.
+- [ ] 要有, tap 有 in the Characters tab: its components are 𠂇 (muted, "No reading or meaning in the dictionary's data.") and 月, with no "?" and no note. 𠂇 is drawn as a glyph, never "U+20087" or an empty box. (Issue #149 replaced the chips with rows.)
+- [ ] 友 and 右 (and 左, 布, 灰): each lists 𠂇 beside its other part. 每, 族 and 伤 show 𠂉. 门, 力, 万 and 刀 list their strokes.
+- [ ] A character that stays unknown (水, 不 or 以): the ？ row is muted, and the note under the list reads "Some parts are not in the dictionary's data."
+- [ ] 面 still says "Component breakdown unavailable." and 人 still says "Components unavailable in this dataset.", each under its Radical row.
 - [ ] Reader settings → Font: with Noto Sans, Noto Serif and System, 有 shows 𠂇 as a glyph in each (the bundled Noto subsets lack it, so this relies on the system CJK font).
 - [ ] Say if any chip shows a code point ("U+…") instead of a glyph: every part the table uses is checked against PingFang SC on the Mac, not on the phone.
 
@@ -158,7 +166,6 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 ### Still to try
 - [ ] Examples tool on several words with Apple on-device: it should answer the first time (it failed once, then worked). Slice 41 changes this.
 - [ ] The Characters tab: the owner found a problem with a character while stepping through words (the 有 in 要有: slice 45 fixes it). Say if any other character looks wrong.
-- [ ] Tap a chip in the Characters tab: a small alert names the part, says "Standalone dictionary entry. Its meaning may not explain its role in this character." and gives that part's reading and meanings. Strokes with no entry say "No dictionary entry available for this component." Close dismisses it.
 - [ ] One request per word and tool: with Apple on-device there is no error to provoke, so this only matters with a cloud key. Skip it unless you add a key.
 - [ ] Cancelling while it generates: close the sheet or step to the next word mid-answer; the old answer never shows under the new word.
 - [ ] Download a Mandarin voice in Settings, return to the app without relaunching: More → Audio lists it and the sheet's button plays it.
