@@ -72,4 +72,3 @@ private func entry(_ json: String) throws -> DictionaryEntry {
     let holy = try entry(#"{"term":"圣","senses":[{"reading":"shèng","glosses":["holy","sacred"]},{"reading":"shēng","glosses":["x"]}],"frequencies":[]}"#)
     #expect(holy.characterSummary == "shèng · holy")
 }
-
