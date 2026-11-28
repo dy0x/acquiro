@@ -66,12 +66,24 @@ _Avoid_: Settings on its own (too many settings types), config
 Where a reading context is: a book's title page, or a chapter with its top verse and how far that verse is scrolled.
 _Avoid_: Position, anchor, location
 
+**Transcript**:
+The text of one Listen recording, live or saved.
+_Avoid_: Session (in the UI and docs)
+
+**Line**:
+One piece of a transcript, ending at a sentence break or after a long clause. A line never starts with punctuation, and a piece of two characters or fewer is shown at the end of the line before it. The saved transcript keeps the text exactly as it was heard.
+_Avoid_: Passage, entry, chunk, verse
+
+**Live**:
+The transcript following the newest speech as it arrives. Return to live brings it back.
+_Avoid_: Auto-scroll, tail
+
 **Active recording**:
-The Listen session the microphone is writing to, from when its file is created until it is completed, failed or dropped. It is left out of saved transcripts and cannot be deleted.
+The transcript the microphone is writing to, from when its file is created until it is completed, failed or dropped. It is left out of saved transcripts and cannot be deleted.
 _Avoid_: Current session, live session
 
 **Saved word**:
-A vocabulary entry for a word and pronunciation, with its definition and the passages where the reader saved it. A saved word can have multiple passages and is distinct from a saved verse.
+A vocabulary entry for a word and pronunciation, with its definition and the verses or transcript lines where the reader saved it. A saved word can have several of them and is distinct from a saved verse.
 _Avoid_: Saved verse, flashcard (that means a review card exported to Anki)
 
 **Regular width**:

@@ -68,7 +68,7 @@ struct TranscriptSettingsSheet: View {
                 Section {
                     Toggle(isOn: Binding { settings.transcriptShowTranslation } set: { model.setShowTranslation($0) }) {
                         Text("English translation")
-                        Text("Under each passage.")
+                        Text("Under each line.")
                     }
                     .accessibilityIdentifier("listen.settings.translation")
                     Picker(selection: Binding { settings.transcriptTranslationMode } set: { mode in

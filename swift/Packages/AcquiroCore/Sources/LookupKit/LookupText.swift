@@ -18,9 +18,15 @@ public struct LookupText: Sendable {
     }
 
     public static func passage(_ passage: TranscriptSegment, session: UUID, sessionTitle: String) -> LookupText {
-        LookupText(source: .transcript(TranscriptPassageSource(session: session, passageID: passage.id, startMs: passage.startMs,
-                                                               sessionTitle: sessionTitle)),
-                   context: passage.text, offset: 0, chapter: nil)
+        self.passage(TranscriptChunks.Line(segment: passage), session: session, sessionTitle: sessionTitle)
+    }
+
+    /// A transcript line as it is shown, which may hold shorter lines joined onto its end.
+    public static func passage(_ line: TranscriptChunks.Line, session: UUID, sessionTitle: String) -> LookupText {
+        LookupText(source: .transcript(TranscriptPassageSource(session: session, passageID: line.segment.id,
+                                                               startMs: line.segment.startMs, sessionTitle: sessionTitle,
+                                                               formerPassageIDs: line.formerIDs)),
+                   context: line.segment.text, offset: 0, chapter: nil)
     }
 
     /// The segmented words where the text view draws them.

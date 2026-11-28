@@ -1,6 +1,6 @@
 # Images in word lookup (Swift)
 
-Issue #79 (parent #67). The definition sheet's Images section, next to AI, shows pictures for the selected word in its verse or transcript passage. It ports Flutter's `image_search_service.dart`, `AiService.planImageQuery` and `_ImagesContent` in `definition_panel.dart`.
+Issue #79 (parent #67). The definition sheet's Images section, next to AI, shows pictures for the selected word in its verse or transcript line. It ports Flutter's `image_search_service.dart`, `AiService.planImageQuery` and `_ImagesContent` in `definition_panel.dart`.
 
 ## How it works
 
