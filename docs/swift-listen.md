@@ -249,3 +249,11 @@ Apple's engine sometimes ends a chunk of speech just before a comma or a single 
 - Saved Transcripts says "N lines", counting the lines shown. "N new" on Return to live counts shown lines too. A saved word reads "2 verses", "1 line" or "2 verses and 1 line".
 
 Long lines without punctuation are still not split, and lines have no dividers yet (#156).
+
+### Issue 144: recognition setting
+
+Transcript settings has a Speech section with a Recognition menu: Faster or More accurate. Faster is the default and the behaviour before #144. The only difference is Apple's `.fastResults` reporting option, which Apple documents as trading some accuracy for lower latency: Faster asks for it and More accurate does not. Both keep `.volatileResults` (provisional text) and `.audioTimeRange`, and both run on the iPhone with no network use. More accurate matches the options Flutter used.
+
+The choice is `transcriptRecognitionMode` in `Preferences` ([swift-settings-keys.md](swift-settings-keys.md)), edited through `TranscriptSettingsModel.setRecognitionMode`. A stored value this build does not know reads as Faster. `ListenSession.start` reads it once, before preparing, and passes it to `SpeechEngine.start(locale:recognition:)`, so a recording keeps the mode it started with, also when the choice changes while it prepares. `AppleSpeechEngine.prepare` still checks the model and audio format with the Faster transcriber, since reporting options change neither; `start` builds the transcriber for the chosen mode. The menu is greyed out while `Listen.canChangeRecognition` is false, from preparing until the transcript is saved, and the footer then says the choice applies to the next recording.
+
+`TranscriptSettingsModelTests` cover the default, a saved choice and an unknown stored value. `RecognitionModeTests` cover the mode reaching the fake engine at Start, a change during a recording or while preparing waiting for the next recording, and the lock from preparing through saving. Whether More accurate earns its place is the owner's device comparison in [swift-pending-checks.md](swift-pending-checks.md); engine research (#152) waits on it.

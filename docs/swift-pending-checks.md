@@ -6,6 +6,13 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Recognition setting (issue #144, branch `feature/recognition-quality`)
+The setting, its storage and the mode reaching the engine are tested on the Mac. The menu, the lock while recording and recognition itself have not been seen on a phone.
+- [ ] Listen → Transcript Settings: Speech → Recognition shows Faster. Choose More accurate, close the sheet, force-quit and reopen: it still says More accurate.
+- [ ] Start a recording and open Transcript Settings: Recognition is greyed out and the footer says it applies to the next recording. Pause: still greyed out. Stop: once the transcript is saved, it can be changed again.
+- [ ] Play the same Mandarin speech (a sermon or lecture clip of a minute or two) once with Faster and once with More accurate. For each, note misheard words against the source, and roughly how long text takes to appear after a phrase is spoken. Say which you would keep, or whether the setting should stay.
+- [ ] With More accurate, turn on Airplane Mode and record: transcription still works.
+
 ### One owner for the reader's place (slice 67, branch `swift-rewrite/67-reader-place`, issue #105)
 Nothing should look different. The rules are tested on the Mac; scrolling, the crossfade and the menus have not been seen on a screen.
 - [ ] Before installing, note the chapter and verse Reading and each tab are on, and which is active. Install over the previous build: the same context opens, and every place is kept.

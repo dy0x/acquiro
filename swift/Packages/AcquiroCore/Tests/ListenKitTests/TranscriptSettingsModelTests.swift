@@ -94,4 +94,21 @@ import SettingsKit
         _ = try await model.queue.translate("神爱世人。", locale: zhCN, isFinal: true)
         #expect(translator.detailedRequests.map(\.mode) == [.fluent])
     }
+    @Test func recognitionIsFasterUntilChosenAndAChoiceIsKept() {
+        let model = TranscriptSettingsModel(preferences: preferences, translator: FakeTranslator(), clock: TestClock())
+        #expect(model.settings.transcriptRecognitionMode == .faster)
+
+        model.setRecognitionMode(.moreAccurate)
+
+        #expect(model.settings.transcriptRecognitionMode == .moreAccurate)
+        #expect(TranscriptSettings(preferences.choices).transcriptRecognitionMode == .moreAccurate)
+    }
+
+    @Test func anUnknownStoredRecognitionReadsAsFasterAndKeepsTheOtherChoices() throws {
+        let stored = #"{"transcriptRecognitionMode":"sharper","transcriptShowPinyin":true}"#
+        let preferences = Preferences(storage: InMemoryPreferencesStorage(data: Data(stored.utf8)))
+        let settings = TranscriptSettings(preferences.choices)
+        #expect(settings.transcriptRecognitionMode == .faster)
+        #expect(settings.transcriptShowPinyin)
+    }
 }

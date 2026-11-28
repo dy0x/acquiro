@@ -66,6 +66,26 @@ struct TranscriptSettingsSheet: View {
                 }
 
                 Section {
+                    Picker("Recognition", selection: Binding { settings.transcriptRecognitionMode } set: {
+                        model.setRecognitionMode($0)
+                    }) {
+                        Text("Faster").tag(TranscriptRecognitionMode.faster)
+                        Text("More accurate").tag(TranscriptRecognitionMode.moreAccurate)
+                    }
+                    .pickerStyle(.menu)
+                    .disabled(!app.listen.canChangeRecognition)
+                    .accessibilityIdentifier("listen.settings.recognition")
+                } header: {
+                    Text("Speech")
+                } footer: {
+                    if app.listen.canChangeRecognition {
+                        Text("More accurate can take a little longer to show text. Both work offline.")
+                    } else {
+                        Text("You can change this after the recording ends. It applies to the next one.")
+                    }
+                }
+
+                Section {
                     Toggle(isOn: Binding { settings.transcriptShowTranslation } set: { model.setShowTranslation($0) }) {
                         Text("English translation")
                         Text("Under each line.")

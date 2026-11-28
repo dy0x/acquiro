@@ -2,6 +2,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 import ListenKit
+import SettingsKit
 import Speech
 import Synchronization
 
@@ -16,8 +17,20 @@ actor AppleSpeechEngine: SpeechEngine {
 
     private struct Prepared {
         let locale: TranscriptLocale
-        let transcriber: SpeechTranscriber
+        let speechLocale: Locale
         let format: AVAudioFormat
+    }
+
+    /// Volatile results stay on in both modes. Faster adds Apple's fast results, which trade some
+    /// accuracy for lower latency. The reporting options change neither the model nor the audio
+    /// format, so `prepare` checks both with the Faster transcriber.
+    private static func transcriber(_ locale: Locale, _ mode: TranscriptRecognitionMode) -> SpeechTranscriber {
+        let reporting: Set<SpeechTranscriber.ReportingOption> = switch mode {
+        case .faster: [.volatileResults, .fastResults]
+        case .moreAccurate: [.volatileResults]
+        }
+        return SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: reporting,
+                                 attributeOptions: [.audioTimeRange])
     }
 
     init(audio: AudioSessionCoordinator = .shared) {
@@ -64,8 +77,7 @@ actor AppleSpeechEngine: SpeechEngine {
             try check(epoch)
         }
 
-        let transcriber = SpeechTranscriber(locale: match, transcriptionOptions: [],
-                                            reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
+        let transcriber = Self.transcriber(match, .faster)
         let request: AssetInstallationRequest?
         do { request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) } catch {
             throw SpeechEngineError.modelNeedsDownload
@@ -89,10 +101,10 @@ actor AppleSpeechEngine: SpeechEngine {
             throw SpeechEngineError.audioUnavailable("No compatible transcription audio format is available.")
         }
         try check(epoch)
-        prepared = Prepared(locale: locale, transcriber: transcriber, format: format)
+        prepared = Prepared(locale: locale, speechLocale: match, format: format)
     }
 
-    func start(locale: TranscriptLocale) async throws -> AsyncStream<SpeechEvent> {
+    func start(locale: TranscriptLocale, recognition: TranscriptRecognitionMode) async throws -> AsyncStream<SpeechEvent> {
         let epoch = epoch
         guard let prepared, prepared.locale == locale else {
             throw SpeechEngineError.failed("Transcription was not prepared.")
@@ -105,7 +117,7 @@ actor AppleSpeechEngine: SpeechEngine {
         let capture = Capture(audio: audio, format: prepared.format)
         self.capture = capture
         do {
-            try await capture.begin(transcriber: prepared.transcriber)
+            try await capture.begin(transcriber: Self.transcriber(prepared.speechLocale, recognition))
             try check(epoch)
         } catch {
             await end(capture)

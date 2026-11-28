@@ -35,6 +35,8 @@ import SettingsKit
     public func setShowPinyin(_ on: Bool) { try? preferences.update { $0.transcriptShowPinyin = on } }
     public func setToneColoring(_ on: Bool) { try? preferences.update { $0.transcriptToneColoring = on } }
     public func setShowTranslation(_ on: Bool) { try? preferences.update { $0.transcriptShowTranslation = on } }
+    /// Applies from the next Start. The sheet disables it while `Listen.canChangeRecognition` is false.
+    public func setRecognitionMode(_ mode: TranscriptRecognitionMode) { try? preferences.update { $0.transcriptRecognitionMode = mode } }
 
     public func setTranslationMode(_ mode: TranscriptTranslationMode) async {
         guard mode != settings.transcriptTranslationMode else { return }
