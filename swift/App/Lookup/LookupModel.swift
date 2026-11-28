@@ -3,6 +3,7 @@ import ComponentsKit
 import DictionaryKit
 import Foundation
 import ImageSearchKit
+import ListenKit
 import LookupKit
 import Observation
 import SettingsKit
@@ -25,6 +26,7 @@ import UIKit
         didSet { session.suspended = suspended; if suspended { endHold() } }
     }
     var reveal: LookupReveal? { session.reveal }
+    var canStep: Bool { session.canStep }
     var canSelectPrevious: Bool { session.canSelectPrevious }
     var canSelectNext: Bool { session.canSelectNext }
     private(set) var sections = SectionState(available: DefinitionSection.available(isChinese: true, aiEnabled: false))
@@ -160,6 +162,12 @@ import UIKit
         endHold()
         session.clear()
     }
+
+    func showTranscript(_ lines: [TranscriptChunks.Line], session id: UUID, sessionTitle: String) {
+        session.showTranscript(lines, session: id, sessionTitle: sessionTitle)
+    }
+
+    func hideTranscript(_ id: UUID) { session.hideTranscript(id) }
 
     func selectPrevious() { step(by: -1) }
     func selectNext() { step(by: 1) }

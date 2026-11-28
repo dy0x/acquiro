@@ -6,6 +6,15 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Transcript word arrows (issue #151, branch `t3/transcript-word-stepping`)
+Stepping, the live refresh and the ends are tested on the Mac. The arrows, the scrolling and following have not been seen on a phone.
+- [ ] In a live recording, tap a word: the sheet shows the previous and next arrows. Step forward across several lines: punctuation and unknown words are skipped, each new line scrolls into view with the word marked, and the transcript does not jump back to live.
+- [ ] Step to the newest word: Next greys out. Keep talking: Next comes back once new words appear. Return to live still closes the sheet and follows again.
+- [ ] Tap a word on the provisional (grey) line and keep talking until it changes: the mark drops and both arrows grey out until you tap again.
+- [ ] Open a saved transcript: the arrows step through it the same way, Previous grey on the first word and Next on the last.
+- [ ] Tap Next quickly several times: it moves one word per step that finishes, never skipping ahead or back.
+- [ ] In the Bible reader, the arrows still step through the chapter as before.
+
 ### Characters tab rows (issue #149, branch `feature/characters-tab`)
 Each character is drawn large, then a Radical row and a Components list, each with the part's pinyin and meaning beside it from the bundled Make Me a Hanzi file. Chips and their alerts are gone. The data is tested; nothing here has been seen on a screen.
 - [ ] 想: a large 想, then RADICAL with 心 "xīn / heart; mind; soul", then COMPONENTS with 相 "xiāng / mutual, reciprocal; equal; each other" and 心 again. Compare it with the Pleco screenshot from the grilling.
