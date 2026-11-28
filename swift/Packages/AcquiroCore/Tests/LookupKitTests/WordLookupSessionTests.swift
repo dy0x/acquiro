@@ -201,4 +201,101 @@ private enum LookupTapError: Error { case notLookingUp }
         #expect(dictionary.calls == 2)
         #expect(session.selection == nil)
     }
+    @Test func transcriptStepsAcrossLinesSkippingUnknownWords() async throws {
+        let transcript = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 0, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        #expect(session.canStep)
+        try await until { session.canSelectNext }
+        #expect(!session.canSelectPrevious)
+        #expect(await session.step(by: 1).value?.text == "爱")
+        #expect(await session.step(by: 1).value?.text == "人")
+        #expect(session.reveal == nil)
+        let crossed = await session.step(by: 1).value
+        #expect(crossed?.text == "天")
+        #expect(crossed?.transcriptPassage?.passageID == transcript.lines[1].segment.id)
+        #expect(session.reveal?.source == crossed?.source)
+        #expect(await session.step(by: 1).value?.text == "地")
+        #expect(await session.step(by: 1).value?.text == "山")
+        #expect(!session.canSelectNext)
+        #expect(await session.step(by: 1).value == nil)
+        #expect(await session.step(by: -1).value?.text == "地")
+    }
+
+    @Test func liveTranscriptThatGrowsReenablesNext() async throws {
+        var transcript = Transcript(["神，爱龘人"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 4, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        try await until { session.canSelectPrevious }
+        #expect(!session.canSelectNext)
+
+        transcript = Transcript(["神，爱龘人", "天地山"], session: transcript.session)
+        transcript.show(in: session)
+        try await until { session.canSelectNext }
+        #expect(session.selection?.text == "人")
+        #expect(await session.step(by: 1).value?.text == "天")
+    }
+
+    @Test func selectionOnARevisedLineDoesNotStep() async throws {
+        var transcript = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 0, in: transcript.text(1), segmented: fixtureSegments(transcript.lines[1].segment.text))
+        try await until { session.canSelectNext }
+
+        transcript = Transcript(["神，爱龘人", "山地天"], session: transcript.session)
+        transcript.show(in: session)
+        try await until { !session.canSelectNext && !session.canSelectPrevious }
+        #expect(await session.step(by: 1).value == nil)
+        #expect(session.selection?.text == "天")
+    }
+
+    @Test func transcriptStepsLeaveTheReadersChapterIntact() async throws {
+        let chapter = try chapter()
+        let transcript = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        transcript.show(in: session)
+        session.lookUp(token: 0, in: .verse(chapter.verses[0], in: chapter), segmented: fixtureSegments(chapter.verses[0].text))
+        try await until { session.canSelectNext }
+        session.lookUp(token: 0, in: transcript.text(0), segmented: fixtureSegments(transcript.lines[0].segment.text))
+        try await until { session.canSelectNext }
+        #expect(await session.step(by: 1).value?.text == "爱")
+        session.lookUp(token: 0, in: .verse(chapter.verses[1], in: chapter), segmented: fixtureSegments(chapter.verses[1].text))
+        #expect(session.canSelectPrevious)
+        #expect(await session.step(by: -1).value?.verse == chapter.verses[0].reference)
+    }
+
+    @Test func anotherTranscriptsLinesDoNotStep() async throws {
+        let shown = Transcript(["神，爱龘人", "天地山"])
+        let other = Transcript(["神，爱龘人", "天地山"])
+        let session = WordLookupSession(segment: { fixtureSegments($0) })
+        shown.show(in: session)
+        session.lookUp(token: 0, in: other.text(0), segmented: fixtureSegments(other.lines[0].segment.text))
+        #expect(!session.canStep)
+        #expect(await session.step(by: 1).value == nil)
+        session.hideTranscript(shown.session)
+        session.lookUp(token: 0, in: shown.text(0), segmented: fixtureSegments(shown.lines[0].segment.text))
+        #expect(!session.canStep)
+    }
+}
+
+/// A transcript as its view shows it: final lines that are long enough to stand alone.
+private struct Transcript {
+    let session: UUID
+    let lines: [TranscriptChunks.Line]
+
+    init(_ texts: [String], session: UUID = UUID()) {
+        self.session = session
+        lines = TranscriptChunks.lines(texts.enumerated().map { index, text in
+            TranscriptSegment(id: "s\(index)", text: text, startMs: index * 1000, endMs: index * 1000 + 900, isFinal: true)!
+        })
+    }
+
+    func text(_ index: Int) -> LookupText { .passage(lines[index], session: session, sessionTitle: "Listening") }
+
+    @MainActor func show(in lookup: WordLookupSession) {
+        lookup.showTranscript(lines, session: session, sessionTitle: "Listening")
+    }
 }

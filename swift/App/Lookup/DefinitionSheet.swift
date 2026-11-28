@@ -99,7 +99,7 @@ struct DefinitionSheet: View {
             HStack(spacing: 4) {
                 glyphs(selection.text)
                 Spacer(minLength: 8)
-                if selection.verse != nil {
+                if lookup.canStep {
                     stepButton("chevron.left", "Previous word", enabled: lookup.canSelectPrevious, action: lookup.selectPrevious)
                     stepButton("chevron.right", "Next word", enabled: lookup.canSelectNext, action: lookup.selectNext)
                 }

@@ -176,7 +176,16 @@ struct LiveTranscriptView: View {
                                          visibleBottom: geometry.visibleRect.maxY - geometry.contentInsets.bottom,
                                          contentHeight: geometry.contentSize.height)
             } action: { _, spot in send(.scrolled(spot), proxy) }
-            .onChange(of: session.segments) { send(.segmentsChanged, proxy) }
+            .onChange(of: session.segments) {
+                showTranscriptToLookup()
+                send(.segmentsChanged, proxy)
+            }
+            .onAppear(perform: showTranscriptToLookup)
+            .onDisappear { app.lookup.hideTranscript(session.id) }
+            .onChange(of: session.id) { old, _ in
+                app.lookup.hideTranscript(old)
+                showTranscriptToLookup()
+            }
             .onChange(of: app.lookup.isPresented) { send(.lookupPresentedChanged, proxy) }
             .onChange(of: app.lookup.reveal) { _, request in
                 guard case .transcript(let passage)? = request?.source else { return }
@@ -195,6 +204,11 @@ struct LiveTranscriptView: View {
                 .animation(.snappy(duration: 0.2), value: following.isFollowing)
             }
         }
+    }
+
+    /// Previous and next in the word sheet step through the lines as shown here, including new ones as they arrive.
+    private func showTranscriptToLookup() {
+        app.lookup.showTranscript(lines, session: session.id, sessionTitle: session.title)
     }
 
     private func send(_ event: TranscriptFollowing.Event, _ proxy: ScrollViewProxy) {

@@ -224,7 +224,7 @@ Interruptions, route changes and media resets were already handled: `AppleSpeech
 ### Slice 53 as built
 
 - `WordSelection` (LookupKit) has a `source`: a verse or a `TranscriptPassageSource` (session, passage id, start). Its `context` is the verse or the one `TranscriptChunks` passage the word is in. `AISelection(_:)` moved from the app into LookupKit, so the AI tools get that passage and `isTranscript` (spoken Mandarin); tests pin both. This settles the swift-ai-privacy.md check in section 3: the chunk is sent, not the session.
-- A transcript word has no `verse`, so the sheet shows no Save verse and no word arrows (stepping walks the reader's chapter). The heading is "TRANSCRIPT · m:ss" (Flutter's label; Flutter's sheet said "Transcript context").
+- A transcript word has no `verse`, so the sheet shows no Save verse. (It had no word arrows either until #151.) The heading is "TRANSCRIPT · m:ss" (Flutter's label; Flutter's sheet said "Transcript context").
 - The reader and Listen share one `LookupModel`. Each hosts its own definition sheet and shows only its own words (`DefinitionSheetHost`), because both tabs stay alive.
 - Passages are segmented by text, so a revised live passage is segmented again. A line shows only its newest text's segmentation: a slower result for earlier text is dropped, and a failed segmentation is retried once (`LineSegmentation`). Provisional text is drawn in the secondary colour and can be looked up.
 - The transcript text uses the transcript settings (size, pinyin, tone colouring), read once after launch. They update when slice 57 adds the settings sheet.
@@ -249,6 +249,17 @@ Apple's engine sometimes ends a chunk of speech just before a comma or a single 
 - Saved Transcripts says "N lines", counting the lines shown. "N new" on Return to live counts shown lines too. A saved word reads "2 verses", "1 line" or "2 verses and 1 line".
 
 Long lines without punctuation are still not split, and lines have no dividers yet (#156).
+
+### Word arrows (#151)
+
+The definition sheet for a transcript word has the reader's previous and next arrows, in live and saved transcripts. They step through every word with a dictionary entry in the transcript, crossing lines and skipping punctuation and unknown words.
+
+- The transcript view gives `WordLookupSession.showTranscript(_:session:sessionTitle:)` the lines it shows (`TranscriptChunks.lines`, so joined lines step as one) when it appears and each time the segments change, and `hideTranscript` when it goes. The sheet shows the arrows when `canStep` is true: for a verse, or a word in a transcript that is on screen.
+- A transcript keeps its own word list, so stepping there leaves the reader's chapter list alone. A refreshed list replaces the old one only once it is built, so Next stays usable meanwhile. In a live transcript Next greys out at the newest word and comes back when new words arrive.
+- A word is matched by session, line id, range and the line's text. On a line revised since the word was chosen, both arrows grey out and the selection stays where it is.
+- Steps follow the reader's rules: one step at a time, repeats ignored while it waits, and dismissal or suspension cancels it. A step onto another line sends the reveal request, which scrolls that line into view; a programmatic scroll does not count as the reader's, so following stays stopped and the view does not jump back to live.
+
+`WordLookupSessionTests` cover stepping across two lines, skipping unknown words, both ends, a live list that grows, a revised line, a transcript that is not on screen, and the reader's chapter list kept intact. Device checks are in [swift-pending-checks.md](swift-pending-checks.md).
 
 ### Issue 144: recognition setting
 
