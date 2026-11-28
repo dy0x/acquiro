@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-if grep -qE 'PRODUCT_BUNDLE_IDENTIFIER: com\.dyox\.acquiro$' project.yml; then
+if grep -qE '(PRODUCT_BUNDLE_IDENTIFIER|ACQUIRO_BUNDLE_ID): com\.dyox\.acquiro$' project.yml; then
   echo "project.yml uses the production bundle ID com.dyox.acquiro" >&2; exit 1
 fi
 
