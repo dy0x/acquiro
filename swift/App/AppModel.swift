@@ -103,7 +103,7 @@ enum BibleRoute: Hashable {
         search.loadHistory()
         return Reader(library: library, texts: texts, preferences: preferences, search: search,
                       studyTabs: makeStudyTabsStore(library.chinese),
-                      didChangePage: { [weak self] in self?.lookup.clear() })
+                      didChangePage: { [weak self] in self?.lookup.pageChanged(to: self?.contexts?.page) })
     }
 
     /// The one way the app changes the study tabs. A request that moves the reader closes the

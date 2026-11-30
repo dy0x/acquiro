@@ -1,4 +1,5 @@
 import AIKit
+import BibleKit
 import ComponentsKit
 import DictionaryKit
 import Foundation
@@ -123,21 +124,20 @@ import UIKit
 
     func selectAITool(_ tool: AITask) { aiTool = tool }
 
-    func segmented(_ text: LookupText) async -> SegmentedText? {
-        await session.segmented(text)
+    /// The word a text view highlights: the one under a held finger, or else the selection.
+    var markedWord: WordSelection? { peekWord ?? selection }
+
+    func block(for texts: [LookupText]) -> LookupBlock {
+        session.block(for: texts)
     }
 
     /// False when the point is not on a word and no sheet was open to close.
-    func tap(_ point: CGPoint, in view: ChineseTextView?, text: LookupText, segmented: SegmentedText?) -> Bool {
-        session.tap(text, at: view.map { Self.lookupPoint(point, in: $0) }, segmented: segmented, dictionaryReady: isReady).isHandled
+    func tap(_ point: CGPoint, in view: ChineseTextView?, block: LookupBlock) -> Bool {
+        block.tap(at: view.map { Self.lookupPoint(point, in: $0) }, dictionaryReady: isReady).isHandled
     }
 
-    func heldWord(at point: CGPoint, in view: ChineseTextView, text: LookupText, segmented: SegmentedText?) -> WordSelection? {
-        session.heldWord(in: text, at: Self.lookupPoint(point, in: view), segmented: segmented)
-    }
-
-    func lookUp(token index: Int, in text: LookupText, segmented: SegmentedText) {
-        session.lookUp(token: index, in: text, segmented: segmented)
+    func heldWord(at point: CGPoint, in view: ChineseTextView, block: LookupBlock) -> WordSelection? {
+        block.heldWord(at: Self.lookupPoint(point, in: view))
     }
 
     @discardableResult func dismissIfPresented() -> Bool {
@@ -161,6 +161,12 @@ import UIKit
     func clear() {
         endHold()
         session.clear()
+    }
+
+    /// The reader shows another page: the definition closes and other chapters' blocks are forgotten.
+    func pageChanged(to page: ReaderPage?) {
+        clear()
+        if case .chapter(let reference)? = page { session.showChapter(reference) } else { session.showChapter(nil) }
     }
 
     func showTranscript(_ lines: [TranscriptChunks.Line], session id: UUID, sessionTitle: String) {
@@ -211,6 +217,7 @@ import UIKit
     private static func lookupPoint(_ point: CGPoint, in view: ChineseTextView) -> LookupPoint {
         LookupPoint(window: view.window.map { (y: Double(view.convert(point, to: $0).y), height: Double($0.bounds.height)) },
                     characterIndex: { [weak view] in view?.characterIndex(at: point) },
+                    nearestCharacterIndex: { [weak view] in view?.nearestCharacterIndex(at: point) },
                     wordIndex: { [weak view] words in view?.wordIndex(at: point, in: words) })
     }
 }
