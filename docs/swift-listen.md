@@ -226,7 +226,7 @@ Interruptions, route changes and media resets were already handled: `AppleSpeech
 - `WordSelection` (LookupKit) has a `source`: a verse or a `TranscriptPassageSource` (session, passage id, start). Its `context` is the verse or the one `TranscriptChunks` passage the word is in. `AISelection(_:)` moved from the app into LookupKit, so the AI tools get that passage and `isTranscript` (spoken Mandarin); tests pin both. This settles the swift-ai-privacy.md check in section 3: the chunk is sent, not the session.
 - A transcript word has no `verse`, so the sheet shows no Save verse. (It had no word arrows either until #151.) The heading is "TRANSCRIPT · m:ss" (Flutter's label; Flutter's sheet said "Transcript context").
 - The reader and Listen share one `LookupModel`. Each hosts its own definition sheet and shows only its own words (`DefinitionSheetHost`), because both tabs stay alive.
-- Passages are segmented by text, so a revised live passage is segmented again. A line shows only its newest text's segmentation: a slower result for earlier text is dropped, and a failed segmentation is retried once (`LineSegmentation`). Provisional text is drawn in the secondary colour and can be looked up.
+- Passages are segmented by text, so a revised live passage is segmented again. A line shows only its newest text's segmentation: a slower result for earlier text is dropped, and a failed segmentation is retried once (`LookupBlock`, as for verses). Provisional text is drawn in the secondary colour and can be looked up.
 - The transcript text uses the transcript settings (size, pinyin, tone colouring), read once after launch. They update when slice 57 adds the settings sheet.
 
 ### Slice 55 as built

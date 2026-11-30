@@ -42,6 +42,10 @@ _Avoid_: Backend, model layer
 Inspecting a word from reading text in the bundled dictionary, with the surrounding text kept as context. In the Bible reader, previous and next move between known words in the chapter.
 _Avoid_: Translation (that means showing text in another language)
 
+**Lookup text**:
+A piece of reading text Word lookup can act on: a verse, a paragraph, or a transcript line.
+_Avoid_: Passage (that means a transcript line in older code), lookup session
+
 **Reader**:
 What shows the Bible once it is loaded: its reading contexts, the English beside the Chinese, the search match it highlights, the layout a chapter is shown in, and its toolbar.
 _Avoid_: Reader session (session is avoided for reading contexts), reader view (that means the screen)
