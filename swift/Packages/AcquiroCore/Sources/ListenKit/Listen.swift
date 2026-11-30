@@ -9,7 +9,12 @@ import SettingsKit
     public var chosenLocale: TranscriptLocale?
     /// Why the transcripts could not be opened. The Listen tab offers Retry, which is `load()`.
     public private(set) var openingError: String?
-    private(set) var snapshot: ListenSnapshot? { didSet { followRecording() } }
+    private(set) var snapshot: ListenSnapshot? { didSet {
+        if snapshot?.session?.id != oldValue?.session?.id { transcriptLines = TranscriptLines() }
+        transcriptLines.update(snapshot?.session?.segments ?? [])
+        followRecording()
+    } }
+    public private(set) var transcriptLines = TranscriptLines()
     private(set) var capabilities: SpeechCapabilities?
     /// A pause, resume or stop is running. Start is not gated by it, so Cancel stays available
     /// while a recording is preparing.
@@ -56,7 +61,7 @@ import SettingsKit
     }
 
     private func followRecording() {
-        let next = ListenLiveActivity.next(after: liveActivity, snapshot: snapshot, commandInFlight: commandInFlight, now: now())
+        let next = ListenLiveActivity.next(after: liveActivity, snapshot: snapshot, commandInFlight: commandInFlight, now: now(), lines: transcriptLines)
         if next != liveActivity { liveActivity = next }
     }
 

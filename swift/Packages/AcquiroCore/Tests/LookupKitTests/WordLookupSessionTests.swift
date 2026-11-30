@@ -333,7 +333,7 @@ private enum LookupTapError: Error { case notLookingUp }
         session.lookUp(token: 0, in: other.text(0), segmented: fixtureSegments(other.lines[0].segment.text))
         #expect(!session.canStep)
         #expect(await session.step(by: 1).value == nil)
-        session.hideTranscript(shown.session)
+        session.shownTranscript = nil
         session.lookUp(token: 0, in: shown.text(0), segmented: fixtureSegments(shown.lines[0].segment.text))
         #expect(!session.canStep)
     }
@@ -354,6 +354,6 @@ private struct Transcript {
     func text(_ index: Int) -> LookupText { .passage(lines[index], session: session, sessionTitle: "Listening") }
 
     @MainActor func show(in lookup: WordLookupSession) {
-        lookup.showTranscript(lines, session: session, sessionTitle: "Listening")
+        lookup.shownTranscript = LookupTranscript(lines: TranscriptLines(lines.map(\.segment)), session: session, title: "Listening")
     }
 }

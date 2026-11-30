@@ -4,9 +4,8 @@ import SettingsKit
 import SwiftUI
 
 struct LookupPassageText: View {
-    let line: TranscriptChunks.Line
-    let session: UUID
-    let sessionTitle: String
+    let text: LookupText
+    let isFinal: Bool
     let pointSize: CGFloat
     let showPinyin: Bool
     let toneColoring: Bool
@@ -18,11 +17,11 @@ struct LookupPassageText: View {
 
     var body: some View {
         let lookup = model.lookup
-        let passage = line.segment
-        let block = lookup.block(for: [.passage(line, session: session, sessionTitle: sessionTitle)])
+        let passage = text
+        let block = lookup.block(for: [text])
         ChineseVerseText(
-            text: passage.text, pointSize: pointSize, lineHeight: ChineseLine.height(pointSize: pointSize, showPinyin: showPinyin),
-            color: passage.isFinal ? .label : .secondaryLabel, typeface: typeface,
+            text: passage.context, pointSize: pointSize, lineHeight: ChineseLine.height(pointSize: pointSize, showPinyin: showPinyin),
+            color: isFinal ? .label : .secondaryLabel, typeface: typeface,
             decoration: ChineseTextDecoration(
                 pinyin: block.pinyin,
                 showPinyin: showPinyin,
@@ -35,7 +34,7 @@ struct LookupPassageText: View {
             probe: probe,
             hold: WordHoldTarget(lookup: lookup, block: block))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(passage.text)
+        .accessibilityLabel(passage.context)
         .wordLookup(block, probe: probe)
     }
 }

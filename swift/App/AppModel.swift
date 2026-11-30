@@ -4,6 +4,7 @@ import Foundation
 import ImageSearchKit
 import LibraryKit
 import ListenKit
+import LookupKit
 import ReaderKit
 import MigrationKit
 import Observation
@@ -37,6 +38,9 @@ enum BibleRoute: Hashable {
     var contexts: ReadingContexts? { reader?.contexts }
     var readerFaded = false
     let readerNotice = ReaderNotice()
+    var listenPath: [ListenRoute] = []
+    var savedTranscript: TranscriptSession?
+    var savedTranscriptLines = TranscriptLines()
     var morePath: [MoreRoute] = []
     let lookup: LookupModel
     let savedVerses: SavedVersesModel
@@ -87,6 +91,15 @@ enum BibleRoute: Hashable {
         makeMigration = migration
         self.texts = texts
         readerLoad = ReaderLoad(texts: texts)
+        lookup.followTranscript { [weak self] in
+            guard let self, tab == .listen else { return nil }
+            if case .transcript(let id)? = listenPath.last {
+                guard let savedTranscript, savedTranscript.id == id else { return nil }
+                return lookup.transcript(lines: savedTranscriptLines, session: id, title: savedTranscript.title)
+            }
+            guard listenPath.isEmpty, let session = listen.panel?.transcript?.session else { return nil }
+            return lookup.transcript(lines: listen.transcriptLines, session: session.id, title: session.title)
+        }
     }
 
     func loadIfNeeded() async {

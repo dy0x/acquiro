@@ -36,7 +36,7 @@ public struct ListenLiveActivity: Hashable, Codable, Sendable {
     /// The activity for `snapshot`, carrying the elapsed time on from `previous`. Nil when there
     /// is nothing to show: no recording, or a preparation that was cancelled.
     static func next(after previous: ListenLiveActivity?, snapshot: ListenSnapshot?, commandInFlight: Bool,
-                     now: Date) -> ListenLiveActivity? {
+                     now: Date, lines: TranscriptLines? = nil) -> ListenLiveActivity? {
         guard let snapshot else { return nil }
         if let bar = RecordingBar(snapshot: snapshot, onListenTab: true, commandInFlight: commandInFlight) {
             guard case .pauseResume(let paused, let enabled) = bar.offer else { return nil }
@@ -49,14 +49,14 @@ public struct ListenLiveActivity: Hashable, Codable, Sendable {
             return ListenLiveActivity(
                 status: status, label: bar.label,
                 elapsed: elapsed(previous: previous?.elapsed, session: snapshot.session, running: status == .listening, now: now),
-                latestLine: latestLine(in: snapshot.session), isPaused: paused, canPauseResume: enabled, canStop: bar.canStop)
+                latestLine: (lines ?? TranscriptLines(snapshot.session?.segments ?? [])).latestFinalLine, isPaused: paused, canPauseResume: enabled, canStop: bar.canStop)
         }
         guard let previous, snapshot.status == .completed || snapshot.status == .failed else { return nil }
         if previous.isFinished { return previous }
         return ListenLiveActivity(
             status: snapshot.status == .completed ? .saved : .stopped, label: snapshot.status.label,
             elapsed: elapsed(previous: previous.elapsed, session: snapshot.session, running: false, now: now),
-            latestLine: latestLine(in: snapshot.session) ?? previous.latestLine, isPaused: false, canPauseResume: false, canStop: false)
+            latestLine: (lines ?? TranscriptLines(snapshot.session?.segments ?? [])).latestFinalLine ?? previous.latestLine, isPaused: false, canPauseResume: false, canStop: false)
     }
 
     private static func elapsed(previous: Elapsed?, session: TranscriptSession?, running: Bool, now: Date) -> Elapsed? {
@@ -75,10 +75,4 @@ public struct ListenLiveActivity: Hashable, Codable, Sendable {
         }
     }
 
-    private static func latestLine(in session: TranscriptSession?) -> String? {
-        guard let session else { return nil }
-        // Only the newest segments can make the newest line, and a long recording has thousands.
-        let line = TranscriptChunks.split(Array(session.finalSegments.suffix(8))).last?.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return line?.isEmpty == false ? line : nil
-    }
 }

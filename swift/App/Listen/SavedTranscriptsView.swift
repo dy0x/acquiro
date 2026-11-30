@@ -155,7 +155,7 @@ struct SavedTranscriptScreen: View {
             case .loading:
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .loaded(let session):
-                LiveTranscriptView(session: session, isLive: false)
+                LiveTranscriptView(session: session, transcriptLines: app.savedTranscriptLines, isLive: false)
                     .id(session.id)
                     .overlay { WordPeekLayer(lookup: app.lookup, bottomReserve: 0) }
             case .missing:
@@ -223,7 +223,10 @@ struct SavedTranscriptScreen: View {
 
     private func load() async {
         do {
-            phase = try await app.listen.savedTranscript(id).map(Phase.loaded) ?? .missing
+            let loaded = try await app.listen.savedTranscript(id)
+            app.savedTranscript = loaded
+            app.savedTranscriptLines = TranscriptLines(loaded?.segments ?? [])
+            phase = loaded.map(Phase.loaded) ?? .missing
         } catch is CancellationError {
         } catch {
             phase = .failed(error.localizedDescription)
