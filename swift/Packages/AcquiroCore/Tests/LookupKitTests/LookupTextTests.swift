@@ -3,7 +3,7 @@ import BibleKit
 import Foundation
 import LibraryKit
 import ListenKit
-import LookupKit
+@testable import LookupKit
 import Testing
 
 /// 𠀀 sits outside the Basic Multilingual Plane, so it takes two UTF-16 units.

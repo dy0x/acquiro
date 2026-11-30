@@ -42,6 +42,8 @@ import Observation
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var stepInFlight = false
     @ObservationIgnored private var revealCount = 0
+    /// The blocks the text views draw, by the verses or transcript line they show.
+    @ObservationIgnored private var blocks: [[LookupText.Place]: LookupBlock] = [:]
 
     public init(cacheLimit: Int = 3000,
                 segment: @escaping @MainActor (String) async -> SegmentedText?,
@@ -55,7 +57,9 @@ import Observation
         await segmented(text.context)
     }
 
-    private func segmented(_ text: String) async -> SegmentedText? {
+    func cachedSegmentation(_ text: String) -> SegmentedText? { cache[text] }
+
+    func segmented(_ text: String) async -> SegmentedText? {
         if let cached = cache[text] { return cached }
         if let running = pending[text] { return await running.value }
         let task = Task { await segment(text) }
@@ -67,11 +71,34 @@ import Observation
         return result
     }
 
+    /// The block for a text view showing `texts`: one verse, one transcript line, or a paragraph's
+    /// verses. The same verses or line get the same block, which takes a line's newest text. Blocks
+    /// are forgotten when the reader shows another chapter and when their transcript line is no
+    /// longer shown.
+    public func block(for texts: [LookupText]) -> LookupBlock {
+        precondition(!texts.isEmpty, "A text view shows at least one lookup text")
+        let key = texts.map(\.place)
+        if let block = blocks[key] {
+            block.texts = texts
+            return block
+        }
+        let block = LookupBlock(texts, session: self)
+        blocks[key] = block
+        return block
+    }
+
+    /// The chapter the reader now shows. Blocks for other chapters' verses are forgotten.
+    public func showChapter(_ chapter: ChapterReference?) {
+        blocks = blocks.filter { key, _ in
+            key.allSatisfy { if case .verse(let verse) = $0 { verse.chapter == chapter } else { true } }
+        }
+    }
+
     /// Selects the word under the point. `segmented` is what the view has for the text so far.
     /// Before segmentation a Han character is looked up once it arrives, or chosen alone while
     /// the dictionary is not ready. A point that is not on a word dismisses; `nil` means the
     /// text has no view yet.
-    @discardableResult public func tap(_ text: LookupText, at point: LookupPoint?, segmented: SegmentedText?,
+    @discardableResult func tap(_ text: LookupText, at point: LookupPoint?, segmented: SegmentedText?,
                                        dictionaryReady: Bool) -> LookupTap {
         guard !suspended else { return .missed(dismissed: false) }
         guard let point else { return .missed(dismissed: dismiss()) }
@@ -97,14 +124,14 @@ import Observation
     }
 
     /// The known word under a held finger, for the hold card. Unknown words are not offered.
-    public func heldWord(in text: LookupText, at point: LookupPoint, segmented: SegmentedText?) -> WordSelection? {
+    func heldWord(in text: LookupText, at point: LookupPoint, segmented: SegmentedText?) -> WordSelection? {
         guard !suspended, let segmented, let index = point.wordIndex(text.viewRanges(segmented)),
               let word = text.word(token: index, in: segmented), word.entry != nil else { return nil }
         return word
     }
 
     /// Selects a token directly, as the accessibility actions do.
-    public func lookUp(token index: Int, in text: LookupText, segmented: SegmentedText) {
+    func lookUp(token index: Int, in text: LookupText, segmented: SegmentedText) {
         guard !suspended, let word = text.word(token: index, in: segmented) else { return }
         select(word, chapter: text.chapter)
     }
@@ -155,17 +182,25 @@ import Observation
     /// The lines a transcript view shows, for stepping through its known words. A live view calls
     /// this again whenever its lines change.
     public func showTranscript(_ lines: [TranscriptChunks.Line], session: UUID, sessionTitle: String) {
-        transcripts[session] = lines.map { .passage($0, session: session, sessionTitle: sessionTitle) }
+        let texts = lines.map { LookupText.passage($0, session: session, sessionTitle: sessionTitle) }
+        transcripts[session] = texts
+        let shown = Set(texts.map(\.place))
+        forgetBlocks { if case .line(session, _) = $0 { !shown.contains($0) } else { false } }
         if transcript == session { collectTranscriptWords() }
     }
 
     /// The transcript view has gone; its words can no longer be stepped through.
     public func hideTranscript(_ session: UUID) {
         transcripts[session] = nil
+        forgetBlocks { if case .line(session, _) = $0 { true } else { false } }
         guard transcript == session else { return }
         transcript = nil
         transcriptGeneration += 1
         transcriptWords = []
+    }
+
+    private func forgetBlocks(where forget: (LookupText.Place) -> Bool) {
+        blocks = blocks.filter { key, _ in !key.contains(where: forget) }
     }
 
     /// Dismissal leaves the selection available for the sheet's closing animation.
@@ -232,8 +267,7 @@ import Observation
     /// Whether a transcript line still reads as its view shows it now. Verses are not revised.
     private func isShown(_ source: WordSource, context: String) -> Bool {
         guard case .transcript(let passage) = source else { return true }
-        let place = StepWord.Place(source)
-        return transcripts[passage.session]?.contains { StepWord.Place($0.source) == place && $0.context == context } ?? false
+        return transcripts[passage.session]?.contains { $0.holds(source, context: context) } ?? false
     }
 
     /// Starts a step immediately; repeated steps while it waits are ignored.
@@ -244,7 +278,7 @@ import Observation
               (delta == -1 || delta == 1), words.indices.contains(index + delta),
               isShown(words[index + delta].text.source, context: words[index + delta].text.context) else { return Task { nil } }
         let word = words[index + delta]
-        let previous = selection.map(StepWord.Place.init)
+        let previous = selection.map { LookupText.Place($0.source) }
         let request = generation
         stepInFlight = true
         return Task {
@@ -258,7 +292,7 @@ import Observation
                   let selected = text.word(token: token, in: segmented) else { return nil }
             select(selected)
             // A transcript may have scrolled away from its line, so every step there scrolls back to it.
-            if selected.transcriptPassage != nil || StepWord.Place(selected.source) != previous {
+            if selected.transcriptPassage != nil || LookupText.Place(selected.source) != previous {
                 requestReveal(of: selected.source)
             }
             return selection
@@ -268,26 +302,11 @@ import Observation
 
 /// A known word that previous and next can step to.
 private struct StepWord {
-    /// The verse or transcript line a word sits in, whatever its text.
-    enum Place: Equatable {
-        case verse(VerseReference)
-        case line(session: UUID, id: String)
-
-        init(_ source: WordSource) {
-            switch source {
-            case .verse(let reference): self = .verse(reference)
-            case .transcript(let passage): self = .line(session: passage.session, id: passage.passageID)
-            }
-        }
-
-        init(_ selection: WordSelection) { self.init(selection.source) }
-    }
-
     let text: LookupText
     let range: Range<Int>
 
     /// The same word in the same text: a word on a line revised since it was chosen no longer matches.
     func matches(_ selection: WordSelection) -> Bool {
-        range == selection.range && text.context == selection.context && Place(text.source) == Place(selection.source)
+        range == selection.range && text.holds(selection)
     }
 }

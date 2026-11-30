@@ -2,7 +2,7 @@ import BibleKit
 @testable import DictionaryKit
 import Foundation
 import ListenKit
-import LookupKit
+@testable import LookupKit
 import Testing
 
 private func chapter() throws -> Chapter {

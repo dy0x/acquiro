@@ -29,6 +29,30 @@ public struct LookupText: Sendable {
                    context: line.segment.text, offset: 0, chapter: nil)
     }
 
+    /// The verse or transcript line a lookup text is, whatever it reads now.
+    enum Place: Hashable {
+        case verse(VerseReference)
+        case line(session: UUID, id: String)
+
+        init(_ source: WordSource) {
+            switch source {
+            case .verse(let reference): self = .verse(reference)
+            case .transcript(let passage): self = .line(session: passage.session, id: passage.passageID)
+            }
+        }
+    }
+
+    var place: Place { Place(source) }
+
+    /// Whether a word chosen in `source` while it read `context` is in this text as it reads now.
+    /// A transcript line revised since then no longer holds it. This is the one rule for what is
+    /// highlighted and what previous and next can step from.
+    func holds(_ source: WordSource, context: String) -> Bool {
+        context == self.context && Place(source) == place
+    }
+
+    func holds(_ word: WordSelection) -> Bool { holds(word.source, context: word.context) }
+
     /// The segmented words where the text view draws them.
     func viewRanges(_ segmented: SegmentedText) -> [Range<Int>] {
         segmented.tokens.map { ($0.wordRange.lowerBound + offset)..<($0.wordRange.upperBound + offset) }
@@ -62,13 +86,18 @@ public struct LookupPoint {
     public let window: (y: Double, height: Double)?
     /// The text view index of the character drawn under the point.
     public let characterIndex: @MainActor () -> Int?
+    /// The text view index of the character nearest the point, which says which verse of a
+    /// paragraph the point is in.
+    public let nearestCharacterIndex: @MainActor () -> Int?
     /// Which of these text view ranges is drawn under the point.
     public let wordIndex: @MainActor ([Range<Int>]) -> Int?
 
     public init(window: (y: Double, height: Double)?, characterIndex: @escaping @MainActor () -> Int?,
+                nearestCharacterIndex: (@MainActor () -> Int?)? = nil,
                 wordIndex: @escaping @MainActor ([Range<Int>]) -> Int?) {
         self.window = window
         self.characterIndex = characterIndex
+        self.nearestCharacterIndex = nearestCharacterIndex ?? characterIndex
         self.wordIndex = wordIndex
     }
 

@@ -11,7 +11,7 @@ func fixtureSegments(_ text: String) -> SegmentedText {
         offset = range.upperBound
         let entry: DictionaryEntry? = ["，", "龘"].contains(value) ? nil : try! JSONDecoder().decode(
             DictionaryEntry.self,
-            from: Data("{\"term\":\"\(value)\",\"senses\":[{\"reading\":\"\",\"glosses\":[\"fixture\"]}],\"frequencies\":[]}".utf8))
+            from: Data("{\"term\":\"\(value)\",\"senses\":[{\"reading\":\"shen2\",\"glosses\":[\"fixture\"]}],\"frequencies\":[]}".utf8))
         return LookupToken(range: range, wordRange: value == "，" ? range.lowerBound..<range.lowerBound : range, entry: entry)
     }
     return SegmentedText(text: text, tokens: tokens)
