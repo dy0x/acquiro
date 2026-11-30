@@ -34,7 +34,7 @@ import Observation
     @ObservationIgnored private var chapter: ChapterReference?
     @ObservationIgnored private var chapterGeneration = 0
     /// The transcripts on screen, by session, as their views show them.
-    @ObservationIgnored private var transcripts: [UUID: [LookupText]] = [:]
+    private var transcripts: [UUID: [LookupText]] = [:]
     /// The known words of the transcript the selection is in, kept apart from the chapter's.
     private var transcriptWords: [StepWord] = []
     @ObservationIgnored private var transcript: UUID?
@@ -179,24 +179,16 @@ import Observation
         didSelect(wasPresented)
     }
 
-    /// The lines a transcript view shows, for stepping through its known words. A live view calls
-    /// this again whenever its lines change.
-    public func showTranscript(_ lines: [TranscriptChunks.Line], session: UUID, sessionTitle: String) {
-        let texts = lines.map { LookupText.passage($0, session: session, sessionTitle: sessionTitle) }
-        transcripts[session] = texts
-        let shown = Set(texts.map(\.place))
-        forgetBlocks { if case .line(session, _) = $0 { !shown.contains($0) } else { false } }
-        if transcript == session { collectTranscriptWords() }
-    }
-
-    /// The transcript view has gone; its words can no longer be stepped through.
-    public func hideTranscript(_ session: UUID) {
-        transcripts[session] = nil
-        forgetBlocks { if case .line(session, _) = $0 { true } else { false } }
-        guard transcript == session else { return }
-        transcript = nil
-        transcriptGeneration += 1
-        transcriptWords = []
+    /// Navigation supplies the transcript currently visible, or nil when reading elsewhere.
+    public var shownTranscript: LookupTranscript? {
+        didSet {
+            transcripts = shownTranscript.map { [$0.id: $0.texts] } ?? [:]
+            let shown = Set(shownTranscript?.texts.map(\.place) ?? [])
+            forgetBlocks { if case .line = $0 { !shown.contains($0) } else { false } }
+            transcriptGeneration += 1
+            if let transcript, transcripts[transcript] != nil { collectTranscriptWords() }
+            else { transcriptWords = [] }
+        }
     }
 
     private func forgetBlocks(where forget: (LookupText.Place) -> Bool) {

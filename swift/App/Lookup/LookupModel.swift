@@ -169,11 +169,25 @@ import UIKit
         if case .chapter(let reference)? = page { session.showChapter(reference) } else { session.showChapter(nil) }
     }
 
-    func showTranscript(_ lines: [TranscriptChunks.Line], session id: UUID, sessionTitle: String) {
-        session.showTranscript(lines, session: id, sessionTitle: sessionTitle)
+    @ObservationIgnored private var cachedTranscript: LookupTranscript?
+    @ObservationIgnored private var cachedTranscriptTitle = ""
+
+    func transcript(lines: TranscriptLines, session id: UUID, title: String) -> LookupTranscript {
+        if let cachedTranscript, cachedTranscript.id == id,
+           cachedTranscript.lines == lines, cachedTranscriptTitle == title { return cachedTranscript }
+        let value = LookupTranscript(lines: lines, session: id, title: title)
+        cachedTranscript = value
+        cachedTranscriptTitle = title
+        return value
     }
 
-    func hideTranscript(_ id: UUID) { session.hideTranscript(id) }
+    func followTranscript(_ source: @escaping @MainActor () -> LookupTranscript?) {
+        withObservationTracking {
+            session.shownTranscript = source()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followTranscript(source) }
+        }
+    }
 
     func selectPrevious() { step(by: -1) }
     func selectNext() { step(by: 1) }

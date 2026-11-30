@@ -71,7 +71,7 @@ private func line(_ text: String, id: String = "s1", isFinal: Bool = false) -> T
         await provisional.value
         #expect(block.words.map(\.text) == ["天", "地"])
 
-        session.hideTranscript(id)
+        session.shownTranscript = nil
         let scrolledBack = session.block(for: [passage("天地", isFinal: true)])
         #expect(scrolledBack !== block)
         #expect(scrolledBack.words.count == 2)
@@ -180,14 +180,14 @@ private func line(_ text: String, id: String = "s1", isFinal: Bool = false) -> T
         let texts = lines.map { LookupText.passage($0, session: id, sessionTitle: "") }
         let first = session.block(for: [texts[0]])
         let second = session.block(for: [texts[1]])
-        session.showTranscript(lines, session: id, sessionTitle: "")
+        session.shownTranscript = LookupTranscript(lines: TranscriptLines(lines.map(\.segment)), session: id, title: "")
         #expect(session.block(for: [texts[0]]) === first)
 
-        session.showTranscript([lines[1]], session: id, sessionTitle: "")
+        session.shownTranscript = LookupTranscript(lines: TranscriptLines([lines[1].segment]), session: id, title: "")
         #expect(session.block(for: [texts[0]]) !== first)
         #expect(session.block(for: [texts[1]]) === second)
 
-        session.hideTranscript(id)
+        session.shownTranscript = nil
         #expect(session.block(for: [texts[1]]) !== second)
     }
 }

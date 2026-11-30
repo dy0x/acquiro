@@ -13,7 +13,11 @@ public enum TranscriptChunks {
     /// (punctuation and spaces not counted) is shown at the end of the line before it. The newest
     /// line stands alone while it is still being heard, so the line before it doesn't change as it grows.
     public static func lines(_ segments: [TranscriptSegment]) -> [Line] {
-        var lines: [Line] = []
+        return lines(segments, continuing: [])
+    }
+
+    static func lines(_ segments: [TranscriptSegment], continuing prefix: [Line]) -> [Line] {
+        var lines = prefix
         let pieces = segments.flatMap(pieces)
         for (index, piece) in pieces.enumerated() {
             let text = String(piece.text.unicodeScalars.drop(while: isLeading))

@@ -189,3 +189,5 @@ Each has a recommended answer and the reason.
 - Whether Pleco's deep link and the MDBG fallback behave as in Flutter on the current iOS.
 - Image relevance and the Bing path's reliability today.
 - The licence position on the Make Me a Hanzi data in a signed App Store build.
+
+Transcript word stepping reads `WordLookupSession.shownTranscript`, supplied from Listen navigation state. Its `LookupTranscript` shares the transcript’s `TranscriptLines` and lookup texts with the visible rows; hidden transcripts no longer offer stepping.
