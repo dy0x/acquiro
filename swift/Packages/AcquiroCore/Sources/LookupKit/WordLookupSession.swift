@@ -4,9 +4,26 @@ import Foundation
 import ListenKit
 import Observation
 
+/// A screen that shows the definition sheet for its own words: the Bible reader for verses,
+/// Listen for transcript lines.
+public enum WordLookupHost: Hashable, Sendable {
+    case reader
+    case transcript
+}
+
+public extension WordSource {
+    /// The screen whose definition sheet shows a word from this source.
+    var host: WordLookupHost {
+        switch self {
+        case .verse: .reader
+        case .transcript: .transcript
+        }
+    }
+}
+
 @Observable @MainActor public final class WordLookupSession {
     public private(set) var selection: WordSelection?
-    public var isPresented = false {
+    public private(set) var isPresented = false {
         didSet { if !isPresented { generation += 1 } }
     }
     public var suspended = false {
@@ -195,6 +212,45 @@ import Observation
         blocks = blocks.filter { key, _ in !key.contains(where: forget) }
     }
 
+    /// Navigation supplies the host on screen, or nil when neither the reader nor a transcript is
+    /// shown. A word whose host leaves the screen closes and is cleared, since nothing shows it.
+    public var visibleHost: WordLookupHost? {
+        didSet {
+            if let host = selection?.source.host, host != visibleHost { clear() }
+            if let host = afterDismiss?.host, host != visibleHost { runAfterDismiss() }
+        }
+    }
+
+    /// What `dismiss(then:)` runs once the host presenting the definition reports its sheet closed.
+    @ObservationIgnored private var afterDismiss: (host: WordLookupHost, action: () -> Void)?
+
+    /// Whether `host` shows its definition sheet now: only the host of the selection's source does.
+    public func isPresented(in host: WordLookupHost) -> Bool {
+        isPresented && selection?.source.host == host
+    }
+
+    /// Closes the definition, then runs `action`: at once when no host on screen is presenting it,
+    /// otherwise when that host reports its sheet closed or leaves the screen.
+    public func dismiss(then action: @escaping () -> Void) {
+        let presenting = visibleHost.flatMap { isPresented(in: $0) ? $0 : nil }
+        dismiss()
+        guard let presenting else { return action() }
+        afterDismiss = (presenting, action)
+    }
+
+    /// `host` reports that its definition sheet has closed. The selection is cleared only when it
+    /// belongs to that host: a hidden host's sheet can report closing after another word was chosen.
+    public func sheetClosed(by host: WordLookupHost) {
+        if selection?.source.host == host { clear() }
+        if afterDismiss?.host == host { runAfterDismiss() }
+    }
+
+    private func runAfterDismiss() {
+        let action = afterDismiss?.action
+        afterDismiss = nil
+        action?()
+    }
+
     /// Dismissal leaves the selection available for the sheet's closing animation.
     @discardableResult public func dismiss() -> Bool {
         generation += 1
@@ -264,7 +320,7 @@ import Observation
 
     /// Starts a step immediately; repeated steps while it waits are ignored.
     /// Returns the new selection, or nil when unavailable or superseded.
-    public func step(by delta: Int) -> Task<WordSelection?, Never> {
+    @discardableResult public func step(by delta: Int) -> Task<WordSelection?, Never> {
         let words = stepWords
         guard !suspended, isPresented, !stepInFlight, let index = currentWordIndex(),
               (delta == -1 || delta == 1), words.indices.contains(index + delta),

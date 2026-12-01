@@ -32,7 +32,7 @@ private func lookingUp(_ tap: LookupTap) throws -> Task<Void, Never> {
 private enum LookupTapError: Error { case notLookingUp }
 
 @Suite @MainActor struct WordLookupSessionTests {
-    @Test(arguments: ["dismiss", "binding", "suspend", "chapter"])
+    @Test(arguments: ["dismiss", "suspend", "chapter"])
     func obsoleteTapCannotSelect(action: String) async throws {
         let chapter = try chapter()
         let verse = chapter.verses[0]
@@ -42,7 +42,6 @@ private enum LookupTapError: Error { case notLookingUp }
         try await until { dictionary.waiting[verse.text] != nil }
         switch action {
         case "dismiss": session.dismiss()
-        case "binding": session.isPresented = false
         case "suspend": session.suspended = true
         default: session.clear()
         }
