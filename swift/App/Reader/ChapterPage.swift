@@ -71,7 +71,7 @@ struct VerseRow: View {
         .padding(.vertical, 5)
         .contentShape(Rectangle())
         .onTapGesture {
-            guard !model.lookup.dismissIfPresented() else { return }
+            guard !model.lookup.session.dismiss() else { return }
             toggleEnglish()
         }
         .verseAccessibilityActions(verse)

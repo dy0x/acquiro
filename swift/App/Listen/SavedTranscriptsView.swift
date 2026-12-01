@@ -205,7 +205,6 @@ struct SavedTranscriptScreen: View {
             do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
             copiedRecently = false
         }
-        .onDisappear { app.lookup.dismissIfPresented() }
         .confirmDeletion(of: $pendingDelete) { _ in await delete() }
         .alert("Unable to delete this transcript", isPresented: Binding(
             get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {

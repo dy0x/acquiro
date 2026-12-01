@@ -18,16 +18,15 @@ private struct TranscriptSettingsButton: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { app.lookup.dismiss { isPresented = true } } label: {
+                    Button { isPresented = true } label: {
                         Label("Transcript Settings", systemImage: "slider.horizontal.3")
                     }
                     .accessibilityIdentifier("listen.settings")
                 }
             }
-            .sheet(isPresented: $isPresented) {
+            .sheet(coveringLookup: $isPresented) {
                 TranscriptSettingsSheet(locale: locale ?? TranscriptLocale(identifier: "zh-CN")!)
             }
-            .onChange(of: isPresented) { _, presented in app.lookup.suspended = presented }
     }
 }
 

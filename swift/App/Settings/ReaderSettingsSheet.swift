@@ -14,7 +14,7 @@ private struct ReaderSettingsButton: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { model.lookup.dismiss { isPresented = true } } label: {
+                    Button { isPresented = true } label: {
                         Label("Reader settings", systemImage: "slider.horizontal.3")
                             .overlay(alignment: .topTrailing) {
                                 if model.showsMigrationBadge {
@@ -25,8 +25,7 @@ private struct ReaderSettingsButton: ViewModifier {
                     .accessibilityLabel(model.showsMigrationBadge ? "Reader settings, needs attention" : "Reader settings")
                 }
             }
-            .sheet(isPresented: $isPresented) { ReaderSettingsSheet() }
-            .onChange(of: isPresented) { _, presented in model.lookup.suspended = presented }
+            .sheet(coveringLookup: $isPresented) { ReaderSettingsSheet() }
     }
 }
 

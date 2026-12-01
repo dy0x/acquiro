@@ -24,15 +24,9 @@ enum BibleRoute: Hashable {
     var phase: ReaderLoad.Phase { readerLoad.phase }
     let preferences: Preferences
     var settings: ReaderSettings { preferences.choices.reader }
-    var tab = AppTab.bible {
-        didSet { if tab != .bible { lookup.dismissIfPresented() } }
-    }
+    var tab = AppTab.bible
     var path: [BibleRoute] = [] {
-        didSet {
-            guard !path.contains(.reader) else { return }
-            reader?.leftReader()
-            lookup.dismissIfPresented()
-        }
+        didSet { if !path.contains(.reader) { reader?.leftReader() } }
     }
     var reader: Reader? { readerLoad.reader }
     var contexts: ReadingContexts? { reader?.contexts }
@@ -91,14 +85,25 @@ enum BibleRoute: Hashable {
         makeMigration = migration
         self.texts = texts
         readerLoad = ReaderLoad(texts: texts)
-        lookup.followTranscript { [weak self] in
-            guard let self, tab == .listen else { return nil }
+        lookup.followNavigation { [weak self] in self?.lookupScreen ?? (nil, nil) }
+    }
+
+    /// Which host Word lookup is on screen in, and the transcript shown there. A word whose host
+    /// is no longer shown closes, so switching tabs or leaving the reader or a transcript closes it.
+    private var lookupScreen: (host: WordLookupHost?, transcript: LookupTranscript?) {
+        switch tab {
+        case .bible:
+            return (path.contains(.reader) ? .reader : nil, nil)
+        case .listen:
             if case .transcript(let id)? = listenPath.last {
-                guard let savedTranscript, savedTranscript.id == id else { return nil }
-                return lookup.transcript(lines: savedTranscriptLines, session: id, title: savedTranscript.title)
+                guard let savedTranscript, savedTranscript.id == id else { return (.transcript, nil) }
+                return (.transcript, lookup.transcript(lines: savedTranscriptLines, session: id, title: savedTranscript.title))
             }
-            guard listenPath.isEmpty, let session = listen.panel?.transcript?.session else { return nil }
-            return lookup.transcript(lines: listen.transcriptLines, session: session.id, title: session.title)
+            guard listenPath.isEmpty else { return (nil, nil) }
+            guard let session = listen.panel?.transcript?.session else { return (.transcript, nil) }
+            return (.transcript, lookup.transcript(lines: listen.transcriptLines, session: session.id, title: session.title))
+        case .search, .more:
+            return (nil, nil)
         }
     }
 
@@ -124,7 +129,7 @@ enum BibleRoute: Hashable {
     func perform(_ request: ReadingContexts.Request) {
         guard let contexts else { return }
         guard contexts.movesReader(request) else { return show(contexts.perform(request)) }
-        lookup.dismiss { [weak self] in
+        lookup.session.dismiss { [weak self] in
             guard let self else { return }
             withAnimation(.easeOut(duration: 0.1)) { readerFaded = true } completion: { [weak self] in
                 self?.show(contexts.perform(request))
@@ -154,7 +159,7 @@ enum BibleRoute: Hashable {
     }
 
     func openAISettings() {
-        lookup.dismiss { [weak self] in
+        lookup.session.dismiss { [weak self] in
             guard let self else { return }
             morePath = [.aiAPI]
             tab = .more

@@ -18,18 +18,10 @@ import UIKit
     }
 
     private(set) var status = Status.opening
-    var selection: WordSelection? { session.selection }
-    var isPresented: Bool {
-        get { session.isPresented }
-        set { session.isPresented = newValue }
-    }
+    /// Another sheet covers the reading text: taps, holds and steps do nothing.
     var suspended = false {
         didSet { session.suspended = suspended; if suspended { endHold() } }
     }
-    var reveal: LookupReveal? { session.reveal }
-    var canStep: Bool { session.canStep }
-    var canSelectPrevious: Bool { session.canSelectPrevious }
-    var canSelectNext: Bool { session.canSelectNext }
     private(set) var sections = SectionState(available: DefinitionSection.available(isChinese: true, aiEnabled: false))
     private(set) var aiTool = AITask.explain
     let ai: AISettingsModel
@@ -45,8 +37,8 @@ import UIKit
     private let componentsStore = Bundle.main
         .url(forResource: "dictionary", withExtension: "txt", subdirectory: "character_components")
         .map(CharacterComponentsStore.init(url:))
-    @ObservationIgnored private lazy var session = makeSession()
-    @ObservationIgnored private var afterDismiss: (() -> Void)?
+    /// The selection, which host presents it, stepping and dismissal.
+    @ObservationIgnored private(set) lazy var session = makeSession()
     @ObservationIgnored private var hold = PeekHold<WordSelection>()
 
     init(ai: AISettingsModel, answers: AIAnswerLoader, images: ImageLookupLoader) {
@@ -125,7 +117,7 @@ import UIKit
     func selectAITool(_ tool: AITask) { aiTool = tool }
 
     /// The word a text view highlights: the one under a held finger, or else the selection.
-    var markedWord: WordSelection? { peekWord ?? selection }
+    var markedWord: WordSelection? { peekWord ?? session.selection }
 
     func block(for texts: [LookupText]) -> LookupBlock {
         session.block(for: texts)
@@ -140,22 +132,9 @@ import UIKit
         block.heldWord(at: Self.lookupPoint(point, in: view))
     }
 
-    @discardableResult func dismissIfPresented() -> Bool {
-        session.dismiss()
-    }
-
-    func dismiss(then action: @escaping () -> Void) {
-        guard isPresented else { session.dismiss(); action(); return }
-        afterDismiss = action
-        session.dismiss()
-    }
-
-    func sheetDismissed() {
-        sheetTop = nil
-        session.clear()
-        let action = afterDismiss
-        afterDismiss = nil
-        action?()
+    func sheetClosed(by host: WordLookupHost) {
+        session.sheetClosed(by: host)
+        if !session.isPresented { sheetTop = nil }
     }
 
     func clear() {
@@ -181,16 +160,15 @@ import UIKit
         return value
     }
 
-    func followTranscript(_ source: @escaping @MainActor () -> LookupTranscript?) {
-        withObservationTracking {
-            session.shownTranscript = source()
-        } onChange: { [weak self] in
-            Task { @MainActor in self?.followTranscript(source) }
+    /// Navigation reports the host on screen and the transcript it shows, if any, whenever either changes.
+    func followNavigation(_ source: @escaping @MainActor () -> (host: WordLookupHost?, transcript: LookupTranscript?)) {
+        // Only navigation is tracked, not what the session reads while it applies the report.
+        let shown = withObservationTracking(source) { [weak self] in
+            Task { @MainActor in self?.followNavigation(source) }
         }
+        session.shownTranscript = shown.transcript
+        session.visibleHost = shown.host
     }
-
-    func selectPrevious() { step(by: -1) }
-    func selectNext() { step(by: 1) }
 
     func canBeginHold(on word: WordSelection?) -> Bool {
         !suspended && PeekHold.shouldBegin(on: word)
@@ -222,10 +200,6 @@ import UIKit
             peekDefinition = hold.word?.definition
         }
         return change
-    }
-
-    private func step(by delta: Int) {
-        _ = session.step(by: delta)
     }
 
     private static func lookupPoint(_ point: CGPoint, in view: ChineseTextView) -> LookupPoint {
