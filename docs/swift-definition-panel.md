@@ -80,6 +80,7 @@ The Flutter tests worth porting: `character_components_test` (5), `external_dict
 | Meaning list, other readings and entries with headings, the 圣经 override | From `WordDefinition` in `DictionaryKit`. |
 | Verse context with the word marked | By UTF-16 range, no text-search fallback. |
 | Previous and next across the chapter, close button | Same behaviour as Flutter. |
+| One sheet per host | The reader and Listen each host a definition sheet. `WordLookupSession` decides which presents (`isPresented(in:)`, from the selection's `WordLookupHost`), closes and clears a word whose host leaves the screen, and runs `dismiss(then:)` work at once or when that host's sheet closes. |
 | Resting detent with the reader live behind it, scroll-into-view for low taps | Native detents replace the Flutter drag sheet. |
 | VoiceOver look-up action | `LookupBlock.words` and `lookUp(_:)`. |
 | Calm states for "no definition", "dictionary opening" and "dictionary unavailable" | Swift only. |
@@ -190,4 +191,4 @@ Each has a recommended answer and the reason.
 - Image relevance and the Bing path's reliability today.
 - The licence position on the Make Me a Hanzi data in a signed App Store build.
 
-Transcript word stepping reads `WordLookupSession.shownTranscript`, supplied from Listen navigation state. Its `LookupTranscript` shares the transcript’s `TranscriptLines` and lookup texts with the visible rows; hidden transcripts no longer offer stepping.
+Transcript word stepping reads `WordLookupSession.shownTranscript`. `AppModel` reports it from navigation together with `visibleHost`: the reader when the Bible tab shows it, Listen when it shows the live or a saved transcript, otherwise none. A word whose host is no longer visible closes and is cleared, so switching tabs or leaving the reader or a transcript needs no dismissal of its own. A host's sheet reports closing with `sheetClosed(by:)`, which clears the word only if it belongs to that host. Views read the selection, presentation and stepping from `LookupModel.session`; a sheet over reading text uses `.sheet(coveringLookup:)`, which closes the definition first and suspends lookup while open. Its `LookupTranscript` shares the transcript’s `TranscriptLines` and lookup texts with the visible rows; hidden transcripts no longer offer stepping.

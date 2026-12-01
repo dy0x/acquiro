@@ -55,7 +55,7 @@ Study tabs are up to eight extra reading places that each live on their own. The
 - **Animation.** The tint morphs to the new chip through `glassEffectID`. The reader crossfades over 0.2 s; it does not page across the Bible. Restore the scroll anchor before the fade-in. With Reduce Motion, crossfade only.
 - **Feedback.** `.sensoryFeedback(.selection)`.
 - **Tap the active chip.** Does nothing.
-- **Open definition sheet.** It closes first (`lookup.dismiss { switch }`), as the passage picker does. Any page change already clears the lookup.
+- **Open definition sheet.** It closes first (`lookup.session.dismiss { switch }`), as the passage picker does. Any page change already clears the lookup.
 - **No swipe gesture between tabs.** Horizontal swipes belong to the chapter pager, and the left-edge swipe stays back to the book list.
 
 ### Close
