@@ -56,7 +56,7 @@ struct ReaderView: View {
         .toolbar { passageToolbar }
         .readerSettingsButton()
         .sheet(item: $picker) { PassagePicker(request: $0, library: library) }
-        .definitionSheet(model.lookup)
+        .definitionSheet(model.lookup, host: .reader)
     }
 
     private var pagerPage: Binding<ReaderPage?> {
@@ -66,7 +66,7 @@ struct ReaderView: View {
     }
 
     private func showPicker(_ request: PassagePickerRequest) {
-        model.lookup.dismiss { picker = request }
+        model.lookup.session.dismiss { picker = request }
     }
 
     @ViewBuilder private func content(for page: ReaderPage) -> some View {

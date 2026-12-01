@@ -121,7 +121,7 @@ struct LiveTranscriptView: View {
     @State private var following = TranscriptFollowing()
     /// Room under the newest text for Return to live, so it never has to cover the last words.
     private static let returnButtonRoom: CGFloat = 72
-    private var sheetOpen: Bool { app.lookup.isPresented && app.lookup.selection?.transcriptPassage != nil }
+    private var sheetOpen: Bool { app.lookup.session.isPresented(in: .transcript) }
     private var context: TranscriptFollowing.Context {
         .init(finalCount: transcriptLines.finalCount, isLive: isLive, lookupOpen: sheetOpen)
     }
@@ -182,8 +182,8 @@ struct LiveTranscriptView: View {
             .onChange(of: session.segments) {
                 send(.segmentsChanged, proxy)
             }
-            .onChange(of: app.lookup.isPresented) { send(.lookupPresentedChanged, proxy) }
-            .onChange(of: app.lookup.reveal) { _, request in
+            .onChange(of: app.lookup.session.isPresented) { send(.lookupPresentedChanged, proxy) }
+            .onChange(of: app.lookup.session.reveal) { _, request in
                 guard case .transcript(let passage)? = request?.source else { return }
                 // A line saved before it was joined onto the line before it scrolls to the line that shows it.
                 let id = transcriptLines.lineID(containing: passage.passageID) ?? passage.passageID
@@ -207,7 +207,7 @@ struct LiveTranscriptView: View {
         case nil: break
         case .scrollToEnd: proxy.scrollTo("live-end", anchor: .bottom)
         case .dismissLookupAndJumpToEnd:
-            app.lookup.dismissIfPresented()
+            app.lookup.session.dismiss()
             var jump = Transaction()
             jump.disablesAnimations = true
             withTransaction(jump) { proxy.scrollTo("live-end", anchor: .bottom) }

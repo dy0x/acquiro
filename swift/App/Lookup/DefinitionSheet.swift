@@ -7,40 +7,38 @@ import SwiftUI
 import UIKit
 import WordAudioKit
 
-enum DefinitionSheetHost {
-    case reader
-    case transcript
-
-    func hosts(_ word: WordSelection?) -> Bool {
-        switch self {
-        case .reader: word?.verse != nil
-        case .transcript: word?.transcriptPassage != nil
-        }
-    }
-}
-
 extension View {
-    func definitionSheet(_ lookup: LookupModel, host: DefinitionSheetHost = .reader) -> some View {
+    /// Shows the definition sheet for words whose source this host shows.
+    func definitionSheet(_ lookup: LookupModel, host: WordLookupHost) -> some View {
         modifier(DefinitionSheetPresenter(lookup: lookup, host: host))
+    }
+
+    /// A sheet over reading text: the definition closes first, and taps, holds and steps do
+    /// nothing while the sheet is open.
+    func sheet<Sheet: View>(coveringLookup isPresented: Binding<Bool>,
+                            @ViewBuilder content: @escaping () -> Sheet) -> some View {
+        modifier(LookupCoveringSheet(requested: isPresented, sheet: content))
     }
 }
 
 private struct DefinitionSheetPresenter: ViewModifier {
     let lookup: LookupModel
-    let host: DefinitionSheetHost
+    let host: WordLookupHost
     @Environment(AppModel.self) private var model
     @State private var detent = DefinitionSheet.resting
 
     private var isPresented: Binding<Bool> {
-        Binding(get: { lookup.isPresented && host.hosts(lookup.selection) },
-                set: { if host.hosts(lookup.selection) { lookup.isPresented = $0 } })
+        Binding(get: { lookup.session.isPresented(in: host) },
+                set: { if !$0, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
     }
+
+    /// The word whose pronunciation may be playing. Pronunciation stops when it changes or closes.
+    private var shownWord: WordSelection? { lookup.session.isPresented ? lookup.session.selection : nil }
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: isPresented, onDismiss: {
             detent = DefinitionSheet.resting
-            model.wordAudio.stop()
-            lookup.sheetDismissed()
+            lookup.sheetClosed(by: host)
         }) {
             DefinitionSheet(lookup: lookup)
                 .presentationDetents([DefinitionSheet.resting, .large], selection: $detent)
@@ -49,10 +47,24 @@ private struct DefinitionSheetPresenter: ViewModifier {
                 .presentationDragIndicator(.visible)
                 .sheetAppearance()
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { lookup.sheetTop = $0 }
-                .onDisappear { model.wordAudio.stop() }
         }
-        .onChange(of: lookup.selection) { model.wordAudio.stop() }
-        .onChange(of: lookup.isPresented) { if !lookup.isPresented { model.wordAudio.stop() } }
+        .onChange(of: shownWord) { model.wordAudio.stop() }
+    }
+}
+
+private struct LookupCoveringSheet<Sheet: View>: ViewModifier {
+    @Binding var requested: Bool
+    let sheet: () -> Sheet
+    @Environment(AppModel.self) private var model
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: requested) { _, requested in
+                if requested { model.lookup.session.dismiss { shown = true } } else { shown = false }
+            }
+            .sheet(isPresented: $shown, onDismiss: { requested = false }, content: sheet)
+            .onChange(of: shown) { _, shown in model.lookup.suspended = shown }
     }
 }
 
@@ -67,7 +79,7 @@ struct DefinitionSheet: View {
     @ScaledMetric(relativeTo: .body) private var contextSize = 16.0
 
     var body: some View {
-        if let selection = lookup.selection {
+        if let selection = lookup.session.selection {
             VStack(alignment: .leading, spacing: 0) {
                 header(selection)
                     .padding(.horizontal, 20)
@@ -99,12 +111,12 @@ struct DefinitionSheet: View {
             HStack(spacing: 4) {
                 glyphs(selection.text)
                 Spacer(minLength: 8)
-                if lookup.canStep {
-                    stepButton("chevron.left", "Previous word", enabled: lookup.canSelectPrevious, action: lookup.selectPrevious)
-                    stepButton("chevron.right", "Next word", enabled: lookup.canSelectNext, action: lookup.selectNext)
+                if lookup.session.canStep {
+                    stepButton("chevron.left", "Previous word", enabled: lookup.session.canSelectPrevious) { lookup.session.step(by: -1) }
+                    stepButton("chevron.right", "Next word", enabled: lookup.session.canSelectNext) { lookup.session.step(by: 1) }
                 }
                 Button {
-                    lookup.isPresented = false
+                    lookup.session.dismiss()
                 } label: {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))

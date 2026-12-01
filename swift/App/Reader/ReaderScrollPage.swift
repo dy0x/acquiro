@@ -50,10 +50,10 @@ struct ReaderScrollPage<Item, Row: View>: View {
                 .padding(.horizontal, horizontalPadding)
                 .padding(.top, 8)
                 .coordinateSpace(.named(RowFrames.space))
-                .modifier(BackgroundTap(enabled: dismissesLookupOnBackgroundTap) { model.lookup.dismissIfPresented() })
+                .modifier(BackgroundTap(enabled: dismissesLookupOnBackgroundTap) { model.lookup.session.dismiss() })
             }
             .environment(\.lookupChapter, chinese)
-            .contentMargins(.bottom, model.lookup.isPresented ? 76 + 360 : 76, for: .scrollContent)
+            .contentMargins(.bottom, model.lookup.session.isPresented(in: .reader) ? 76 + 360 : 76, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.reader?.scrolled(by: new - old, offset: new)
                 frames.top = new
@@ -63,7 +63,7 @@ struct ReaderScrollPage<Item, Row: View>: View {
             .onChange(of: isCurrent) { _, current in
                 if current { reportScroll(keyed) }
             }
-            .onChange(of: model.lookup.reveal) { _, request in
+            .onChange(of: model.lookup.session.reveal) { _, request in
                 guard case .verse(let verse)? = request?.source, verse.chapter == chinese.reference,
                       let id = row(holding: verse, in: keyed) else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }

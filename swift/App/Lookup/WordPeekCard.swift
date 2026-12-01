@@ -13,7 +13,7 @@ struct WordPeekLayer: View {
             if let word = lookup.peekWord, let definition = lookup.peekDefinition {
                 let frame = proxy.frame(in: .global)
                 let touch = CGPoint(x: lookup.peekLocation.x - frame.minX, y: lookup.peekLocation.y - frame.minY)
-                let sheetTop = lookup.isPresented ? lookup.sheetTop.map { $0 - frame.minY } : nil
+                let sheetTop = lookup.session.isPresented ? lookup.sheetTop.map { $0 - frame.minY } : nil
                 let bottom = min(proxy.size.height - bottomReserve, sheetTop ?? .infinity)
                 let area = CGRect(x: 0, y: 0, width: proxy.size.width, height: max(0, bottom))
                 let placement = PeekCardPlacement(touch: touch, in: area)
