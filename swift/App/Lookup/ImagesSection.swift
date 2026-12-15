@@ -37,6 +37,7 @@ struct ImagesSection: View {
         .task(id: Run(selection: request, attempt: attempt)) { await lookup.images.run(request, attempt: attempt) }
         .sheet(item: $viewing) { result in
             ImageViewer(result: result)
+                .presentationSizing(.page)
                 .sheetAppearance()
         }
     }

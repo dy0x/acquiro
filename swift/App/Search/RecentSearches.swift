@@ -48,6 +48,7 @@ struct RecentSearches: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.immediately)
+            .readableContentMargins()
             .alert("Clear all recent searches?", isPresented: $confirmsClear) {
                 Button("Cancel", role: .cancel) {}
                 Button("Clear", role: .destructive) { model.search.clearHistory() }

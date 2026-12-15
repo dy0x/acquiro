@@ -45,6 +45,7 @@ struct AISettingsView: View {
         }
         .id(model.settings.theme)
         .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+        .readableContentMargins()
         .background { grouped?.background.ignoresSafeArea() }
         .navigationTitle("AI API")
         .toolbarTitleDisplayMode(.inline)

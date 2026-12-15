@@ -151,6 +151,8 @@ struct ReaderSettingsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // At regular width a form sheet, centred, rather than a page-wide sheet; the detents apply at compact width.
+        .presentationSizing(.form)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .presentationBackground(grouped.map { AnyShapeStyle($0.background) } ?? AnyShapeStyle(.background))
         .sheetAppearance()
