@@ -17,3 +17,14 @@ func compactWidthIsTodaysLayout(mode: ReadingMode, showEnglish: Bool) {
         #expect(result.definition == .bottomSheet)
     }
 }
+
+/// Regular width without side-by-side verses: one centred column, capped, with the
+/// definition beside the page.
+@Test(arguments: [(ReadingMode.verse, false), (.paragraph, false), (.paragraph, true)])
+func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) throws {
+    let result = layout(.regular, 1024, mode, showEnglish: showEnglish)
+    #expect(result.verses == .stacked)
+    let cap = try #require(result.columnCap)
+    #expect(cap > 500 && cap < 1024)
+    #expect(result.definition == .trailingPanel)
+}

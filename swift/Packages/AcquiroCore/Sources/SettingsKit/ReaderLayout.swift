@@ -13,7 +13,13 @@ public struct ReaderLayout: Equatable, Sendable {
 
     public enum Definition: Equatable, Sendable {
         case bottomSheet
+        /// Beside the page, which stays visible.
+        case trailingPanel
     }
+
+    /// A column holds this many Chinese characters at the chosen size, counting the verse
+    /// number beside it, about 33 characters of text a line.
+    public static let columnEms = 36.0
 
     public let verses: Verses
     /// The widest each text column may be, centred on the page; nil fills the page.
@@ -24,7 +30,12 @@ public struct ReaderLayout: Equatable, Sendable {
     public init(width: WidthClass, windowWidth: Double, mode: ReadingMode, showEnglish: Bool,
                 textSize: TextSize, fontScale: Double = 1) {
         verses = .stacked
-        columnCap = nil
-        definition = .bottomSheet
+        guard width == .regular else {
+            columnCap = nil
+            definition = .bottomSheet
+            return
+        }
+        columnCap = Self.columnEms * ChineseLine.basePointSize(textSize) * fontScale
+        definition = .trailingPanel
     }
 }
