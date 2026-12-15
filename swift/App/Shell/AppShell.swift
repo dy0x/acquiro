@@ -31,6 +31,9 @@ struct AppShell: View {
                 MoreTab()
             }
         }
+        // A tab bar or sidebar at regular width, the bottom tab bar at compact width (iPhone and
+        // a narrow Split View window). The system decides by size class, not by device.
+        .tabViewStyle(.sidebarAdaptable)
         // A live transcript keeps scrolling down, which would keep the tab bar shrunk on Listen.
         .tabBarMinimizeBehavior(model.tab == .listen && recording != nil ? .never : .onScrollDown)
         .tabViewBottomAccessory(isEnabled: recording != nil) {
