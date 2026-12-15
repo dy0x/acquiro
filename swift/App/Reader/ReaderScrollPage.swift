@@ -12,6 +12,8 @@ struct ReaderScrollPage<Item, Row: View>: View {
     let verses: (Item) -> [VerseReference]
     var spacing: CGFloat = 0
     var horizontalPadding: CGFloat
+    /// The widest the rows may be, centred; nil fills the page, as on the iPhone.
+    var columnCap: CGFloat?
     var dismissesLookupOnBackgroundTap = false
     @ViewBuilder let row: (Item) -> Row
 
@@ -47,6 +49,7 @@ struct ReaderScrollPage<Item, Row: View>: View {
                             .id(entry.id)
                     }
                 }
+                .modifier(CenteredColumn(cap: columnCap))
                 .padding(.horizontal, horizontalPadding)
                 .padding(.top, 8)
                 .coordinateSpace(.named(RowFrames.space))
@@ -102,6 +105,22 @@ private final class RowFrames {
     static let space = "chapterContent"
     var rows: [Int: CGRect] = [:]
     var top: CGFloat = 0
+}
+
+/// Caps the rows at regular width and centres them. Compact width adds nothing, so the page
+/// is laid out exactly as before.
+private struct CenteredColumn: ViewModifier {
+    let cap: CGFloat?
+
+    func body(content: Content) -> some View {
+        if let cap {
+            content
+                .frame(maxWidth: cap)
+                .frame(maxWidth: .infinity)
+        } else {
+            content
+        }
+    }
 }
 
 /// A tap between rows dismisses the lookup, for layouts whose rows do not handle taps there.

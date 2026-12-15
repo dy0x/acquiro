@@ -11,8 +11,12 @@ struct ReaderView: View {
     @Environment(ReadingContexts.self) private var contexts
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
+    @Environment(\.readerSettings) private var settings
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
     @State private var picker: PassagePickerRequest?
+    @State private var pageWidth: CGFloat = 0
 
     private var toolbarVisible: Bool { model.reader?.toolbarVisible ?? true }
 
@@ -31,6 +35,7 @@ struct ReaderView: View {
             .scrollTargetBehavior(.paging)
             .scrollIndicators(.hidden)
             .scrollPosition(id: pagerPage)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .onAppear { if let page = contexts.page { proxy.scrollTo(page) } }
             .opacity(model.readerFaded ? 0 : 1)
         }
@@ -77,12 +82,24 @@ struct ReaderView: View {
             }
         case .chapter(let reference):
             let chinese = library.chinese.chapter(reference)!
-            if model.reader?.layout(for: chinese, preferred: model.settings.readingMode) == .paragraph {
-                ParagraphPage(chinese: chinese)
+            let mode = model.reader?.layout(for: chinese, preferred: model.settings.readingMode) ?? .verse
+            let cap = layout(for: mode).columnCap.map { CGFloat($0) }
+            if mode == .paragraph {
+                ParagraphPage(chinese: chinese, columnCap: cap)
             } else {
-                ChapterPage(chinese: chinese, english: model.reader?.englishBibles)
+                ChapterPage(chinese: chinese, english: model.reader?.englishBibles, columnCap: cap)
             }
         }
+    }
+
+    /// The layout follows the window's size class and width, never the device. Side-by-side
+    /// verses arrive with issue 126; until then every page is one column, so Show English is
+    /// not passed on.
+    private func layout(for mode: ReadingMode) -> ReaderLayout {
+        let base = ChineseLine.basePointSize(settings.textSize)
+        let fontScale = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(base) / base
+        return ReaderLayout(width: sizeClass == .regular ? .regular : .compact, windowWidth: pageWidth,
+                            mode: mode, showEnglish: false, textSize: settings.textSize, fontScale: fontScale)
     }
 
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
