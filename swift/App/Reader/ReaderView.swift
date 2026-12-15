@@ -11,12 +11,10 @@ struct ReaderView: View {
     @Environment(ReadingContexts.self) private var contexts
     @Environment(\.readerColors) private var colors
     @Environment(\.readerTypeface) private var typeface
-    @Environment(\.readerSettings) private var settings
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var bookNameSize = 17.0
     @State private var picker: PassagePickerRequest?
-    @State private var pageWidth: CGFloat = 0
+    /// The pager's width, which the open definition panel narrows; nil until it is first measured.
+    @State private var pageWidth: CGFloat?
 
     private var toolbarVisible: Bool { model.reader?.toolbarVisible ?? true }
 
@@ -83,23 +81,8 @@ struct ReaderView: View {
         case .chapter(let reference):
             let chinese = library.chinese.chapter(reference)!
             let mode = model.reader?.layout(for: chinese, preferred: model.settings.readingMode) ?? .verse
-            let english = model.reader?.englishBibles
-            let layout = layout(for: mode, hasEnglish: english != nil)
-            let cap = layout.rowCap.map { CGFloat($0) }
-            if mode == .paragraph {
-                ParagraphPage(chinese: chinese, columnCap: cap)
-            } else {
-                ChapterPage(chinese: chinese, english: english, verses: layout.verses, rowCap: cap)
-            }
+            ChapterContent(chinese: chinese, mode: mode, english: model.reader?.englishBibles, availableWidth: pageWidth)
         }
-    }
-
-    /// The layout follows the window's size class and width, never the device.
-    private func layout(for mode: ReadingMode, hasEnglish: Bool) -> ReaderLayout {
-        let base = ChineseLine.basePointSize(settings.textSize)
-        let fontScale = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(base) / base
-        return ReaderLayout(width: sizeClass == .regular ? .regular : .compact, windowWidth: pageWidth,
-                            mode: mode, showEnglish: settings.showEnglish && hasEnglish, textSize: settings.textSize, fontScale: fontScale)
     }
 
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
@@ -201,5 +184,36 @@ private struct ChapterButtons: View {
         .buttonBorderShape(.circle)
         .disabled(page == nil)
         .accessibilityLabel(label)
+    }
+}
+
+/// A chapter laid out for the width the reader has. It sits inside the definition presenter and
+/// follows its answer for the window, so the reader and the definition agree on regular or compact
+/// width; the arrangement and caps come from the narrower width the open panel leaves.
+private struct ChapterContent: View {
+    let chinese: Chapter
+    let mode: ReadingMode
+    let english: EnglishBibles?
+    let availableWidth: CGFloat?
+    @Environment(\.definitionPresentation) private var definition
+    @Environment(\.readerSettings) private var settings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = layout
+        let cap = layout.rowCap.map { CGFloat($0) }
+        if mode == .paragraph {
+            ParagraphPage(chinese: chinese, rowCap: cap)
+        } else {
+            ChapterPage(chinese: chinese, english: english, verses: layout.verses, rowCap: cap)
+        }
+    }
+
+    private var layout: ReaderLayout {
+        let base = ChineseLine.basePointSize(settings.textSize)
+        let fontScale = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(base) / base
+        return ReaderLayout(definition: definition, availableWidth: availableWidth.map(Double.init), mode: mode,
+                            showEnglish: settings.showEnglish && english != nil, textSize: settings.textSize,
+                            fontScale: fontScale)
     }
 }

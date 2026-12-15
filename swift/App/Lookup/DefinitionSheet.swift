@@ -40,25 +40,26 @@ private struct DefinitionSheetPresenter: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.readerColors) private var colors
     @State private var detent = DefinitionSheet.resting
-    /// The host's content width, which the open panel narrows.
-    @State private var contentWidth: CGFloat = 0
+    /// The host's content width, which the open panel narrows; nil until it is first measured.
+    @State private var contentWidth: CGFloat?
     /// Whether the panel is open, so its width is counted back into the window's.
     @State private var panelOpen = false
 
-    /// Decided from the whole window, so opening the panel, which narrows the content, never
-    /// turns it back into a sheet.
     private var presentation: ReaderLayout.Definition {
-        let window = Double(contentWidth) + (panelOpen ? ReaderLayout.definitionPanelWidth : 0)
-        return ReaderLayout.definition(width: sizeClass == .regular ? .regular : .compact, windowWidth: window)
+        ReaderLayout.definition(width: WidthClass(sizeClass), availableWidth: contentWidth.map(Double.init),
+                                panelOpen: panelOpen)
     }
 
     private func isShown(as style: ReaderLayout.Definition) -> Bool {
         lookup.session.isPresented(in: host) && presentation == style
     }
 
+    /// Closing the sheet or panel dismisses the word only while it is the one showing it. A sheet or
+    /// panel hidden because the window crossed between compact and regular width leaves the word
+    /// open for the other.
     private func shown(as style: ReaderLayout.Definition) -> Binding<Bool> {
         Binding(get: { isShown(as: style) },
-                set: { if !$0, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
+                set: { if !$0, presentation == style, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
     }
 
     /// The word whose pronunciation may be playing. Pronunciation stops when it changes or closes.
