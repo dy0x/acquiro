@@ -6,6 +6,16 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### iPad readable width (issue #131, branch `feature/ipad-layout-rule`)
+`ReaderLayout` in SettingsKit is tested on the Mac; the reader caps its text column with it. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
+- [ ] iPhone, portrait and landscape, Verse and Paragraph layouts, Show English on and off: the reader looks exactly as before, with verses full width.
+- [ ] iPad full screen, portrait and landscape: in the Verse layout the Chinese is a centred column, about 33 characters a line at the default size, with margins either side. The English under each verse stays in the same column.
+- [ ] iPad, Paragraph layout: the paragraphs are the same centred column. A tap in the margin beside the column still closes an open definition.
+- [ ] Change the text size from smallest to largest: the column widens with the text and never runs off the page.
+- [ ] Split View and Slide Over: at a third or half of the screen the reader is full width, as on the iPhone. Drag the divider wider: the column caps and centres; drag back and it fills again.
+- [ ] Rotate and resize with a passage scrolled down: the reader keeps its verse, and relaunching returns to it.
+- [ ] Search result and saved verse jumps land on the right verse at regular width.
+
 ### Live Activity (issue #150)
 The activity's value is tested on the Mac, and the app and extension compile. Nothing of it has been seen on a phone. Use the Dev build.
 - [ ] Start listening, then lock the phone. The Lock Screen shows a pulsing red microphone, "Listening", a running timer, Pause and Stop. Once a sentence finishes, its last clause appears; text still being recognised does not.
