@@ -123,4 +123,20 @@ import Testing
         session.sheetClosed(by: .reader)
         #expect(ran == 1)
     }
+
+    /// Rotation or a Split View resize hands the open word between the bottom sheet and the side
+    /// panel. The presenter that stops showing it reports closing, but the word is still open.
+    @Test func aCloseReportedWhileTheWordIsStillOpenKeepsIt() {
+        let session = session(showing: .reader)
+        selectVerseWord(in: session)
+        var ran = 0
+        session.sheetClosed(by: .reader)
+        #expect(session.isPresented(in: .reader))
+        #expect(session.selection?.verse == verse.reference)
+
+        session.dismiss { ran += 1 }
+        session.sheetClosed(by: .reader)
+        #expect(session.selection == nil)
+        #expect(ran == 1)
+    }
 }

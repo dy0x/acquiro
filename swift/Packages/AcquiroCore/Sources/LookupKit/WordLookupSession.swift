@@ -238,10 +238,12 @@ public extension WordSource {
         afterDismiss = (presenting, action)
     }
 
-    /// `host` reports that its definition sheet has closed. The selection is cleared only when it
-    /// belongs to that host: a hidden host's sheet can report closing after another word was chosen.
+    /// `host` reports that its definition sheet or panel has closed. The selection is cleared only
+    /// when it belongs to that host: a hidden host's sheet can report closing after another word was
+    /// chosen. A report while the word is still open in that host is a handover between the sheet
+    /// and the panel, when the window crosses between compact and regular width, and changes nothing.
     public func sheetClosed(by host: WordLookupHost) {
-        if selection?.source.host == host { clear() }
+        if selection?.source.host == host, !isPresented(in: host) { clear() }
         if afterDismiss?.host == host { runAfterDismiss() }
     }
 

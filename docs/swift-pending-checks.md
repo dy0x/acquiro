@@ -6,6 +6,19 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### iPad definition panel (issue #127, branch `feature/ipad-definition-panel`)
+At regular width the definition is a stock `.inspector` column, 360 points wide, beside the reader and the Listen transcript; at compact width it is the bottom sheet as before. `ReaderLayout.definition` and the sheet-to-panel handover are tested on the Mac. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
+- [ ] iPhone, reader and Listen: tap a word. The bottom sheet, its resting and large heights, scrolling a low word clear of it, and the hold card above it look and behave exactly as before.
+- [ ] iPad full screen, portrait and landscape: tap a word. The definition opens in a panel on the trailing side in the page colour; the passage stays visible and narrows beside it, and words can still be tapped and held in it.
+- [ ] In the panel: Previous and Next word step through the chapter, the section picker switches Meaning, Characters, Images and AI, an image opens its viewer, Pronounce and Save work, and the panel scrolls a long entry.
+- [ ] Close the panel with its close button, and by tapping off a word: the reader returns to full width and keeps its verse.
+- [ ] With the panel open, hold a word near the trailing edge of the passage and near the bottom: the hold card stays on the page, never under the panel or off screen.
+- [ ] With the panel open, tap a word in the last verse of a chapter: the page does not jump up, and there is no large empty space under the last verse.
+- [ ] Rotate the iPad with the panel open, then drag Split View from full screen to a third and back: the same word stays open, moving between the panel and the bottom sheet, and the reader keeps its verse. Note any flicker between the two.
+- [ ] iPad portrait with Show English on in the Verse layout (side-by-side verses, #126): opening the panel narrows the reader below the side-by-side width, so the verses stack while the panel is open. Note whether that reflow is acceptable.
+- [ ] Listen at regular width, live and with a saved transcript: tap a transcript word. It opens in the panel beside the transcript, Previous and Next step through it, new lines do not scroll the transcript while it is open, and the recording bar still shows and works.
+- [ ] With the panel open, open the passage picker, reader settings or a study tab: the panel closes first and the request still opens.
+
 ### iPad readable width (issue #131, branch `feature/ipad-layout-rule`)
 `ReaderLayout` in SettingsKit is tested on the Mac; the reader caps its text column with it. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
 - [ ] iPhone, Verse and Paragraph layouts, Show English on and off: the reader looks exactly as before, with verses full width.

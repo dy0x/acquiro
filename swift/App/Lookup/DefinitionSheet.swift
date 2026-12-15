@@ -8,7 +8,9 @@ import UIKit
 import WordAudioKit
 
 extension View {
-    /// Shows the definition sheet for words whose source this host shows.
+    /// Shows the definition for words whose source this host shows: a trailing panel beside the
+    /// page at regular width, a bottom sheet at compact width (`ReaderLayout.definition`). The
+    /// host's content reads which through `\.definitionPresentation`.
     func definitionSheet(_ lookup: LookupModel, host: WordLookupHost) -> some View {
         modifier(DefinitionSheetPresenter(lookup: lookup, host: host))
     }
@@ -21,14 +23,41 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// How the host around this view shows the definition. Compact width, and any view outside a
+    /// host, is the bottom sheet.
+    @Entry var definitionPresentation = ReaderLayout.Definition.bottomSheet
+}
+
+/// One word, one definition: the host shows it in a bottom sheet or a trailing panel, never both.
+/// Rotation or a Split View resize that crosses between compact and regular width moves the open
+/// word from one to the other; the one that stops showing it reports closing, which the session
+/// ignores while the word is still open (`WordLookupSession.sheetClosed(by:)`).
 private struct DefinitionSheetPresenter: ViewModifier {
     let lookup: LookupModel
     let host: WordLookupHost
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.readerColors) private var colors
     @State private var detent = DefinitionSheet.resting
+    /// The host's content width, which the open panel narrows.
+    @State private var contentWidth: CGFloat = 0
+    /// Whether the panel is open, so its width is counted back into the window's.
+    @State private var panelOpen = false
 
-    private var isPresented: Binding<Bool> {
-        Binding(get: { lookup.session.isPresented(in: host) },
+    /// Decided from the whole window, so opening the panel, which narrows the content, never
+    /// turns it back into a sheet.
+    private var presentation: ReaderLayout.Definition {
+        let window = Double(contentWidth) + (panelOpen ? ReaderLayout.definitionPanelWidth : 0)
+        return ReaderLayout.definition(width: sizeClass == .regular ? .regular : .compact, windowWidth: window)
+    }
+
+    private func isShown(as style: ReaderLayout.Definition) -> Bool {
+        lookup.session.isPresented(in: host) && presentation == style
+    }
+
+    private func shown(as style: ReaderLayout.Definition) -> Binding<Bool> {
+        Binding(get: { isShown(as: style) },
                 set: { if !$0, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
     }
 
@@ -36,19 +65,33 @@ private struct DefinitionSheetPresenter: ViewModifier {
     private var shownWord: WordSelection? { lookup.session.isPresented ? lookup.session.selection : nil }
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented, onDismiss: {
-            detent = DefinitionSheet.resting
-            lookup.sheetClosed(by: host)
-        }) {
-            DefinitionSheet(lookup: lookup)
-                .presentationDetents([DefinitionSheet.resting, .large], selection: $detent)
-                .presentationBackgroundInteraction(.enabled(upThrough: DefinitionSheet.resting))
-                .presentationContentInteraction(.scrolls)
-                .presentationDragIndicator(.visible)
-                .sheetAppearance()
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { lookup.sheetTop = $0 }
-        }
-        .onChange(of: shownWord) { model.wordAudio.stop() }
+        content
+            .environment(\.definitionPresentation, presentation)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+            .inspector(isPresented: shown(as: .trailingPanel)) {
+                DefinitionSheet(lookup: lookup)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .readerBackground(colors)
+                    .sheetAppearance()
+                    .inspectorColumnWidth(ReaderLayout.definitionPanelWidth)
+            }
+            .onChange(of: isShown(as: .trailingPanel)) { _, open in
+                panelOpen = open
+                if !open { lookup.sheetClosed(by: host) }
+            }
+            .sheet(isPresented: shown(as: .bottomSheet), onDismiss: {
+                detent = DefinitionSheet.resting
+                lookup.sheetClosed(by: host)
+            }) {
+                DefinitionSheet(lookup: lookup)
+                    .presentationDetents([DefinitionSheet.resting, .large], selection: $detent)
+                    .presentationBackgroundInteraction(.enabled(upThrough: DefinitionSheet.resting))
+                    .presentationContentInteraction(.scrolls)
+                    .presentationDragIndicator(.visible)
+                    .sheetAppearance()
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { lookup.sheetTop = $0 }
+            }
+            .onChange(of: shownWord) { model.wordAudio.stop() }
     }
 }
 
