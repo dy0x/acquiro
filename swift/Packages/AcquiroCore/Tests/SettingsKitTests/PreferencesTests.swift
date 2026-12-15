@@ -77,6 +77,7 @@ import Testing
             r.theme = .black; r.accent = .lilac; r.font = .serif; r.textSize = TextSize(30)
             r.englishTextSize = TextSize(15); r.readingMode = .paragraph
             r.showEnglish = true; r.showPinyin = true; r.toneColoring = true
+            r.verseOrder = .chineseFirst; r.dictionarySide = .left
             return r
         }()
         all.language = .latin; all.englishVersions = [.asv, .kjv]; all.englishVersionOrder = [.bsb]
@@ -98,4 +99,19 @@ import Testing
         try preferences.update { $0.showPinyin = true }
         #expect(changed.raised)
     }
+}
+
+/// Regular width's column order: English first and the dictionary on the right until chosen, and
+/// each choice is kept.
+@MainActor @Test func columnOrderDefaultsAndPersists() throws {
+    #expect(ReaderSettings().verseOrder == .englishFirst)
+    #expect(ReaderSettings().dictionarySide == .right)
+    let storage = InMemoryPreferencesStorage()
+    let preferences = Preferences(storage: storage)
+    try preferences.update { $0.reader.verseOrder = .chineseFirst }
+    try preferences.update { $0.reader.dictionarySide = .left }
+    let relaunched = ReaderSettings(Preferences(storage: storage).choices)
+    #expect(relaunched.verseOrder == .chineseFirst)
+    #expect(relaunched.dictionarySide == .left)
+    #expect(Preferences(storage: storage).choices.showEnglish == nil)
 }

@@ -69,14 +69,14 @@ private struct DefinitionSheetPresenter: ViewModifier {
         content
             .environment(\.definitionPresentation, presentation)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
-            .inspector(isPresented: shown(as: .trailingPanel)) {
+            .inspector(isPresented: shown(as: .sidePanel)) {
                 DefinitionSheet(lookup: lookup)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .readerBackground(colors)
                     .sheetAppearance()
                     .inspectorColumnWidth(ReaderLayout.definitionPanelWidth)
             }
-            .onChange(of: isShown(as: .trailingPanel)) { _, open in
+            .onChange(of: isShown(as: .sidePanel)) { _, open in
                 panelOpen = open
                 if !open { lookup.sheetClosed(by: host) }
             }
