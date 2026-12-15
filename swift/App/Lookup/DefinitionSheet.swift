@@ -75,6 +75,8 @@ private struct DefinitionSheetPresenter: ViewModifier {
                     .readerBackground(colors)
                     .sheetAppearance()
                     .inspectorColumnWidth(ReaderLayout.definitionPanelWidth)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { lookup.panelFrame = $0 }
+                    .onDisappear { lookup.panelFrame = nil }
             }
             .onChange(of: isShown(as: .trailingPanel)) { _, open in
                 panelOpen = open

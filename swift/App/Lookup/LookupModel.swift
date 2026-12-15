@@ -31,6 +31,9 @@ import UIKit
     private(set) var peekDefinition: WordDefinition?
     private(set) var peekLocation = CGPoint.zero
     var sheetTop: CGFloat?
+    /// The definition side panel's frame in the window while it shows, so floating controls can
+    /// stay clear of it on whichever side it is.
+    var panelFrame: CGRect?
     private(set) var components: ComponentsLoadState?
 
     @ObservationIgnored private var dictionary: ChineseDictionary?
@@ -160,14 +163,16 @@ import UIKit
         return value
     }
 
-    /// Navigation reports the host on screen and the transcript it shows, if any, whenever either changes.
-    func followNavigation(_ source: @escaping @MainActor () -> (host: WordLookupHost?, transcript: LookupTranscript?)) {
+    /// Navigation reports the host on screen, the transcript it shows, if any, and whether that
+    /// transcript is beside the reader, whenever any of them changes.
+    func followNavigation(_ source: @escaping @MainActor () -> LookupScreen) {
         // Only navigation is tracked, not what the session reads while it applies the report.
         let shown = withObservationTracking(source) { [weak self] in
             Task { @MainActor in self?.followNavigation(source) }
         }
         session.shownTranscript = shown.transcript
         session.visibleHost = shown.host
+        session.transcriptBesideReader = shown.besideReader
     }
 
     func canBeginHold(on word: WordSelection?) -> Bool {
@@ -208,4 +213,12 @@ import UIKit
                     nearestCharacterIndex: { [weak view] in view?.nearestCharacterIndex(at: point) },
                     wordIndex: { [weak view] words in view?.wordIndex(at: point, in: words) })
     }
+}
+
+/// What navigation shows of Word lookup: the host on screen, the transcript it shows and whether
+/// that transcript is a column beside the reader.
+struct LookupScreen {
+    var host: WordLookupHost?
+    var transcript: LookupTranscript?
+    var besideReader = false
 }
