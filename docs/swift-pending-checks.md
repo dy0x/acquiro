@@ -8,13 +8,22 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ### iPad readable width (issue #131, branch `feature/ipad-layout-rule`)
 `ReaderLayout` in SettingsKit is tested on the Mac; the reader caps its text column with it. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
-- [ ] iPhone, portrait and landscape, Verse and Paragraph layouts, Show English on and off: the reader looks exactly as before, with verses full width.
+- [ ] iPhone, Verse and Paragraph layouts, Show English on and off: the reader looks exactly as before, with verses full width.
 - [ ] iPad full screen, portrait and landscape: in the Verse layout the Chinese is a centred column, about 33 characters a line at the default size, with margins either side. The English under each verse stays in the same column.
 - [ ] iPad, Paragraph layout: the paragraphs are the same centred column. A tap in the margin beside the column still closes an open definition.
 - [ ] Change the text size from smallest to largest: the column widens with the text and never runs off the page.
 - [ ] Split View and Slide Over: at a third or half of the screen the reader is full width, as on the iPhone. Drag the divider wider: the column caps and centres; drag back and it fills again.
 - [ ] Rotate and resize with a passage scrolled down: the reader keeps its verse, and relaunching returns to it.
 - [ ] Search result and saved verse jumps land on the right verse at regular width.
+
+### iPad adaptive shell (issue #125, branch `feature/ipad-shell`)
+The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
+- [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a tab bar at the top, and the sidebar button opens them as a sidebar. No other destinations appear. Selecting each one works from both.
+- [ ] Rotate on each tab: the selected tab and the reader's place are kept.
+- [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar or sidebar.
+- [ ] Start listening, then go to the Bible with the top tab bar: the recording bar is visible, Stop works, and Return to transcript opens Listen. Repeat with the sidebar open, and in a narrow Split View window. If the bar is hidden or misplaced in any of these, note which; that is a known risk of the stock accessory on iPad.
+- [ ] On Listen while recording, the bar offers Pause/Resume and Stop, and both work.
+- [ ] iPhone: the bottom tab bar, its shrink on scroll and the recording bar behave exactly as before. The iPhone stays portrait only.
 
 ### Live Activity (issue #150)
 The activity's value is tested on the Mac, and the app and extension compile. Nothing of it has been seen on a phone. Use the Dev build.
