@@ -30,6 +30,18 @@ public struct ReaderLayout: Equatable, Sendable {
     public static let regularWidthThreshold = 700.0
     /// The space between the Chinese and English columns of side-by-side verses.
     public static let columnGap = 24.0
+    /// The width of the trailing definition panel. The reader keeps the rest of the window.
+    public static let definitionPanelWidth = 360.0
+
+    /// How a host shows the word definition in a window: beside the page at regular width,
+    /// otherwise a bottom sheet. Listen, which has no reading layout, asks for this alone.
+    public static func definition(width: WidthClass, windowWidth: Double) -> Definition {
+        isRegular(width, windowWidth) ? .trailingPanel : .bottomSheet
+    }
+
+    private static func isRegular(_ width: WidthClass, _ windowWidth: Double) -> Bool {
+        width == .regular && windowWidth >= regularWidthThreshold
+    }
 
     public let verses: Verses
     /// The widest each text column may be, in whole points, centred on the page and never
@@ -41,14 +53,14 @@ public struct ReaderLayout: Equatable, Sendable {
     /// multiplier on the chosen text size.
     public init(width: WidthClass, windowWidth: Double, mode: ReadingMode, showEnglish: Bool,
                 textSize: TextSize, fontScale: Double = 1) {
-        guard width == .regular, windowWidth >= Self.regularWidthThreshold else {
+        guard Self.isRegular(width, windowWidth) else {
             verses = .stacked
             columnCap = nil
             definition = .bottomSheet
             return
         }
         let readable = (Self.columnEms * ChineseLine.basePointSize(textSize) * fontScale).rounded()
-        definition = .trailingPanel
+        definition = Self.definition(width: width, windowWidth: windowWidth)
         if mode == .verse, showEnglish {
             verses = .sideBySide
             columnCap = min(readable, ((windowWidth - Self.columnGap) / 2).rounded(.down))

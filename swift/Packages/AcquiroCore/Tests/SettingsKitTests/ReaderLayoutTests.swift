@@ -64,3 +64,13 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) throws 
     #expect(layout(.regular, 1366, .verse, showEnglish: true, textSize: 20).columnCap == 671)
     #expect(layout(.regular, 1025, .verse, showEnglish: true, textSize: 20).columnCap == 500)
 }
+
+/// Listen has no reading mode or text size; it asks for the definition presentation alone,
+/// which follows the same rule as the reader.
+@Test func definitionPresentationFollowsTheWindowAlone() {
+    #expect(ReaderLayout.definition(width: .compact, windowWidth: 1366) == .bottomSheet)
+    #expect(ReaderLayout.definition(width: .regular, windowWidth: 507) == .bottomSheet)
+    #expect(ReaderLayout.definition(width: .regular, windowWidth: 699) == .bottomSheet)
+    #expect(ReaderLayout.definition(width: .regular, windowWidth: 700) == .trailingPanel)
+    #expect(ReaderLayout.definition(width: .regular, windowWidth: 1366) == .trailingPanel)
+}
