@@ -1,6 +1,7 @@
 import BibleKit
 import LibraryKit
 import LookupKit
+import SettingsKit
 import SwiftUI
 
 /// The scrolling page both reading layouts share. Each row is a verse or a paragraph block;
