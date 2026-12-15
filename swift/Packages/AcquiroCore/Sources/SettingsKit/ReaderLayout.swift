@@ -49,6 +49,13 @@ public struct ReaderLayout: Equatable, Sendable {
     public let columnCap: Double?
     public let definition: Definition
 
+    /// The widest a page's rows may be, centred: one column, or for side-by-side verses both
+    /// columns and the gap between them; nil fills the page.
+    public var rowCap: Double? {
+        guard let columnCap else { return nil }
+        return verses == .sideBySide ? columnCap * 2 + Self.columnGap : columnCap
+    }
+
     /// `windowWidth` is the width in points the reader has. `fontScale` is the Dynamic Type
     /// multiplier on the chosen text size.
     public init(width: WidthClass, windowWidth: Double, mode: ReadingMode, showEnglish: Bool,

@@ -83,23 +83,23 @@ struct ReaderView: View {
         case .chapter(let reference):
             let chinese = library.chinese.chapter(reference)!
             let mode = model.reader?.layout(for: chinese, preferred: model.settings.readingMode) ?? .verse
-            let cap = layout(for: mode).columnCap.map { CGFloat($0) }
+            let english = model.reader?.englishBibles
+            let layout = layout(for: mode, hasEnglish: english != nil)
+            let cap = layout.rowCap.map { CGFloat($0) }
             if mode == .paragraph {
                 ParagraphPage(chinese: chinese, columnCap: cap)
             } else {
-                ChapterPage(chinese: chinese, english: model.reader?.englishBibles, columnCap: cap)
+                ChapterPage(chinese: chinese, english: english, verses: layout.verses, rowCap: cap)
             }
         }
     }
 
-    /// The layout follows the window's size class and width, never the device. Side-by-side
-    /// verses arrive with issue 126; until then every page is one column, so Show English is
-    /// not passed on.
-    private func layout(for mode: ReadingMode) -> ReaderLayout {
+    /// The layout follows the window's size class and width, never the device.
+    private func layout(for mode: ReadingMode, hasEnglish: Bool) -> ReaderLayout {
         let base = ChineseLine.basePointSize(settings.textSize)
         let fontScale = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(base) / base
         return ReaderLayout(width: sizeClass == .regular ? .regular : .compact, windowWidth: pageWidth,
-                            mode: mode, showEnglish: false, textSize: settings.textSize, fontScale: fontScale)
+                            mode: mode, showEnglish: settings.showEnglish && hasEnglish, textSize: settings.textSize, fontScale: fontScale)
     }
 
     @ToolbarContentBuilder private var passageToolbar: some ToolbarContent {
