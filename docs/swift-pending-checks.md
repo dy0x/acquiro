@@ -57,11 +57,11 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] Split View: drag the divider from half to two thirds and back: the reader switches between side by side and stacked without losing its verse. Turn Show English off: a single centred column; switch to Paragraph: Chinese only.
 
 ### iPad adaptive shell (issue #125, branch `feature/ipad`)
-The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
-- [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a tab bar at the top, and the sidebar button opens them as a sidebar. No other destinations appear. Selecting each one works from both.
+The tab view uses `.tabViewStyle(.tabBarOnly)` (no sidebar, by owner request) and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
+- [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a floating tab bar at the top, with no sidebar button. No other destinations appear.
 - [ ] Rotate on each tab: the selected tab and the reader's place are kept.
-- [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar or sidebar.
-- [ ] Start listening, then go to the Bible with the top tab bar: the recording bar is visible, Stop works, and Return to transcript opens Listen. Repeat with the sidebar open, and in a narrow Split View window. If the bar is hidden or misplaced in any of these, note which; that is a known risk of the stock accessory on iPad.
+- [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar.
+- [ ] Start listening, then go to the Bible with the top tab bar: the recording bar is visible, Stop works, and Return to transcript opens Listen. Repeat in a narrow Split View window. If the bar is hidden or misplaced in any of these, note which; that is a known risk of the stock accessory on iPad.
 - [ ] On Listen while recording, the bar offers Pause/Resume and Stop, and both work.
 - [ ] iPhone: the bottom tab bar, its shrink on scroll and the recording bar behave exactly as before. The iPhone stays portrait only.
 
