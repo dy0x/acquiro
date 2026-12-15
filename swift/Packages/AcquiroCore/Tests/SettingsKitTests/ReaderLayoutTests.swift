@@ -64,3 +64,21 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) throws 
     #expect(layout(.regular, 1366, .verse, showEnglish: true, textSize: 20).columnCap == 671)
     #expect(layout(.regular, 1025, .verse, showEnglish: true, textSize: 20).columnCap == 500)
 }
+
+/// A regular-width window too narrow for the iPad layout is compact width in every
+/// combination, so a narrow Split View window keeps the English under each verse.
+@Test(arguments: [ReadingMode.verse, .paragraph], [false, true])
+func narrowRegularWindowIsCompactInEveryCombination(mode: ReadingMode, showEnglish: Bool) {
+    for windowWidth in [320.0, 507, 678, ReaderLayout.regularWidthThreshold - 1] {
+        #expect(layout(.regular, windowWidth, mode, showEnglish: showEnglish)
+            == layout(.compact, windowWidth, mode, showEnglish: showEnglish))
+    }
+}
+
+/// The rows of a page are one column wide, or a side-by-side pair: two columns and the gap.
+@Test func rowCapHoldsBothColumnsOfSideBySideVerses() {
+    #expect(layout(.regular, 1366, .verse, showEnglish: true, textSize: 20).rowCap == 1366)
+    #expect(layout(.regular, 1366, .verse, showEnglish: true, textSize: 14).rowCap == 1132)
+    #expect(layout(.regular, 1366, .verse, showEnglish: false, textSize: 20).rowCap == 792)
+    #expect(layout(.compact, 393, .verse, showEnglish: true).rowCap == nil)
+}

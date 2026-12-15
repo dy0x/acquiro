@@ -16,6 +16,17 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 - [ ] Rotate and resize with a passage scrolled down: the reader keeps its verse, and relaunching returns to it.
 - [ ] Search result and saved verse jumps land on the right verse at regular width.
 
+### iPad side-by-side verses (issue #126, branch `feature/ipad-side-by-side`)
+`ReaderLayout` decides when verses go side by side and how wide the pair is; that is tested on the Mac. The row itself has not been seen on an iPad or an iPhone. Use the Dev build, Verse layout, Show English on.
+- [ ] iPhone, Show English on and off: the English is under each verse exactly as before.
+- [ ] iPad full screen, portrait and landscape: each verse is one row, the Chinese on the left and its English on the right, two equal columns with a gap between them, the pair centred. The 和合本 and English version tags sit at the end of each column, as on the iPhone.
+- [ ] Alignment: with pinyin on and off, the English's first line sits level with the first line of Chinese characters (not with the pinyin). Try the smallest and largest text and English sizes. A long English verse makes its row taller and the next verse starts below both columns.
+- [ ] Scroll a long chapter quickly up and down: rows never overlap or jump, and each English stays beside its own Chinese.
+- [ ] Tap a Chinese word and hold a word: the definition and the hold card work as before. Tap the English: an open definition closes. Long-press the verse number and the English: the verse menu opens.
+- [ ] Search for a word that is in the Chinese, then one in the English, and open a result: the reader lands on the right verse with the match highlighted in that language. Open a saved verse: it lands on the right verse.
+- [ ] Scroll partway into a verse, relaunch: the reader returns to the same verse and offset.
+- [ ] Split View: drag the divider from half to two thirds and back: the reader switches between side by side and stacked without losing its verse. Turn Show English off: a single centred column; switch to Paragraph: Chinese only.
+
 ### iPad adaptive shell (issue #125, branch `feature/ipad-shell`)
 The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
 - [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a tab bar at the top, and the sidebar button opens them as a sidebar. No other destinations appear. Selecting each one works from both.
