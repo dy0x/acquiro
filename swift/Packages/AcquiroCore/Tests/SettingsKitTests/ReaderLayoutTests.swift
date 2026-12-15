@@ -28,3 +28,16 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) throws 
     #expect(cap > 500 && cap < 1024)
     #expect(result.definition == .trailingPanel)
 }
+
+/// Worked values: 36 ems of Chinese, which is set a tenth larger than the text size, in
+/// whole points.
+@Test func columnCapScalesWithTextSize() {
+    #expect(layout(.regular, 1366, textSize: 14).columnCap == 554)
+    #expect(layout(.regular, 1366, textSize: 20).columnCap == 792)
+    #expect(layout(.regular, 1366, textSize: 20, fontScale: 1.25).columnCap == 990)
+}
+
+@Test func columnCapNeverExceedsTheWindow() {
+    #expect(layout(.regular, 834, textSize: 32).columnCap == 834)
+    #expect(layout(.regular, 1366, textSize: 32, fontScale: 1.5).columnCap == 1366)
+}

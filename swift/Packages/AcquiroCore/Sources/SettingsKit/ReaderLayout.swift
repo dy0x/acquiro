@@ -22,7 +22,8 @@ public struct ReaderLayout: Equatable, Sendable {
     public static let columnEms = 36.0
 
     public let verses: Verses
-    /// The widest each text column may be, centred on the page; nil fills the page.
+    /// The widest each text column may be, in whole points, centred on the page and never
+    /// wider than the window; nil fills the page.
     public let columnCap: Double?
     public let definition: Definition
 
@@ -35,7 +36,8 @@ public struct ReaderLayout: Equatable, Sendable {
             definition = .bottomSheet
             return
         }
-        columnCap = Self.columnEms * ChineseLine.basePointSize(textSize) * fontScale
+        let readable = (Self.columnEms * ChineseLine.basePointSize(textSize) * fontScale).rounded()
+        columnCap = min(readable, windowWidth)
         definition = .trailingPanel
     }
 }
