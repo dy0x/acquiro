@@ -78,6 +78,8 @@ private struct DefinitionSheetPresenter: ViewModifier {
             .frame(maxHeight: .infinity, alignment: .top)
             .readerBackground(colors)
             .sheetAppearance()
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { lookup.panelFrame = $0 }
+            .onDisappear { lookup.panelFrame = nil }
     }
 
     /// The word whose pronunciation may be playing. Pronunciation stops when it changes or closes.

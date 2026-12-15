@@ -157,3 +157,61 @@ func stackedVersesIgnoreVerseOrder(order: VerseOrder) {
     #expect(stacked.columns(dictionary: .left) == [.definition, .chinese])
     #expect(layout(.bottomSheet, 393, .verse, showEnglish: true).columns(dictionary: .left) == [.chinese])
 }
+
+// MARK: Recording controls and the transcript column
+
+private func recording(_ width: WidthClass, _ window: Double?, onReader: Bool = true,
+                       columnWanted: Bool = true, textSize: Double = 20) -> ReaderLayout.Recording {
+    ReaderLayout.recording(width: width, windowWidth: window, onReader: onReader,
+                           columnWanted: columnWanted, textSize: TextSize(textSize))
+}
+
+/// The iPhone guard: compact width, and a regular-width window under the threshold, keep the bar
+/// above the tab bar on every screen.
+@Test func compactWidthKeepsTheBottomAccessory() {
+    for onReader in [false, true] {
+        #expect(recording(.compact, 393, onReader: onReader) == .bottomAccessory)
+        #expect(recording(.compact, nil, onReader: onReader) == .bottomAccessory)
+        #expect(recording(.regular, 507, onReader: onReader) == .bottomAccessory)
+    }
+}
+
+/// At regular width the transcript shows beside the reader when wanted. Hidden, or on any other
+/// screen, the controls float as an island; only the reader offers to show the column.
+@Test func regularWidthShowsTheColumnOnTheReaderAndTheIslandElsewhere() {
+    #expect(recording(.regular, 1180) == .transcriptColumn)
+    #expect(recording(.regular, nil) == .transcriptColumn)
+    #expect(recording(.regular, 1180, columnWanted: false) == .island(offersColumn: true))
+    #expect(recording(.regular, 1180, onReader: false) == .island(offersColumn: false))
+    #expect(recording(.regular, 1180, onReader: false, columnWanted: false) == .island(offersColumn: false))
+}
+
+/// The column is 320 points and must leave the reader at least 14 Chinese ems, 308 points at
+/// text size 20, beside the 360-point definition panel too, so opening a word never moves the
+/// column. An 11-inch iPad's 834-point portrait window would leave 154 points: no column.
+@Test func theColumnNeedsRoomBesideTheReaderAndThePanel() {
+    #expect(recording(.regular, 834) == .island(offersColumn: false))
+    #expect(recording(.regular, 834, columnWanted: false) == .island(offersColumn: false))
+    #expect(recording(.regular, 987) == .island(offersColumn: false))
+    #expect(recording(.regular, 988) == .transcriptColumn)
+    // A 13-inch iPad in portrait: 344 points for the reader.
+    #expect(recording(.regular, 1024) == .transcriptColumn)
+    // Larger text needs a wider reader: 14 ems at text size 32 are 493 points.
+    #expect(recording(.regular, 1024, textSize: 32) == .island(offersColumn: false))
+    #expect(recording(.regular, 1180, textSize: 32) == .transcriptColumn)
+}
+
+/// An iPad Air's 1180-point landscape window with the column and the panel leaves the reader 500
+/// points: too narrow for side-by-side verses, so they stack. Without the panel, 860 points keep
+/// them side by side.
+@Test func versesBesideTheColumnFollowTheReaderRule() {
+    #expect(layout(.sidePanel, 500, .verse, showEnglish: true).verses == .stacked)
+    #expect(layout(.sidePanel, 860, .verse, showEnglish: true).verses == .sideBySide)
+}
+
+/// The column sits on the side away from the definition panel, so the Chinese keeps the panel
+/// beside it: transcript | English | Chinese | definition by default.
+@Test func theColumnSitsOppositeTheDictionary() {
+    #expect(ReaderLayout.transcriptColumnSide(dictionary: .right) == .left)
+    #expect(ReaderLayout.transcriptColumnSide(dictionary: .left) == .right)
+}

@@ -123,7 +123,8 @@ struct LiveTranscriptView: View {
     @State private var following = TranscriptFollowing()
     /// Room under the newest text for Return to live, so it never has to cover the last words.
     private static let returnButtonRoom: CGFloat = 72
-    private var sheetOpen: Bool { app.lookup.session.isPresented(in: .transcript) }
+    /// A transcript word's definition is open, on Listen or beside the reader.
+    private var sheetOpen: Bool { app.lookup.session.transcriptWordPresented }
     private var context: TranscriptFollowing.Context {
         .init(finalCount: transcriptLines.finalCount, isLive: isLive, lookupOpen: sheetOpen)
     }

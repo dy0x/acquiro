@@ -38,7 +38,6 @@ struct ReaderView: View {
             .opacity(model.readerFaded ? 0 : 1)
         }
         .readerBackground(colors)
-        .overlay { WordPeekLayer(lookup: model.lookup, bottomReserve: toolbarVisible ? 56 : 0) }
         .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
         .overlay(alignment: .bottom) {
             Group {
@@ -54,6 +53,9 @@ struct ReaderView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: contexts.showsStrip)
+        .transcriptColumn()
+        // Over the column too, so a hold on a transcript word places its card on screen.
+        .overlay { WordPeekLayer(lookup: model.lookup, bottomReserve: toolbarVisible ? 56 : 0) }
         .environment(model.readerNotice)
         .toolbarTitleDisplayMode(.inline)
         .toolbar { passageToolbar }
