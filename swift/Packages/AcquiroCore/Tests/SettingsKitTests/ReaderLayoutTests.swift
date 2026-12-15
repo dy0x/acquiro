@@ -121,9 +121,9 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) {
 
 // MARK: Recording controls and the transcript column
 
-private func recording(_ width: WidthClass, _ window: Double?, onReader: Bool = true, panelOpen: Bool = false,
+private func recording(_ width: WidthClass, _ window: Double?, onReader: Bool = true,
                        columnWanted: Bool = true, textSize: Double = 20) -> ReaderLayout.Recording {
-    ReaderLayout.recording(width: width, windowWidth: window, onReader: onReader, panelOpen: panelOpen,
+    ReaderLayout.recording(width: width, windowWidth: window, onReader: onReader,
                            columnWanted: columnWanted, textSize: TextSize(textSize))
 }
 
@@ -147,19 +147,19 @@ private func recording(_ width: WidthClass, _ window: Double?, onReader: Bool = 
     #expect(recording(.regular, 1180, onReader: false, columnWanted: false) == .island(offersColumn: false))
 }
 
-/// The column is 320 points and leaves the reader at least 14 Chinese ems, 308 points at text
-/// size 20. An 11-inch iPad's 834-point portrait window has room for the column alone (514 left);
-/// with the 360-point panel open only 154 points would be left, so the column gives way to the
-/// definition and returns when it closes.
-@Test func theColumnNeedsRoomBesideTheReaderAndTheOpenPanel() {
-    #expect(recording(.regular, 834) == .transcriptColumn)
-    #expect(recording(.regular, 834, panelOpen: true) == .island(offersColumn: false))
-    #expect(recording(.regular, 834, panelOpen: true, columnWanted: false) == .island(offersColumn: false))
-    // A 13-inch iPad in portrait keeps all three: 344 points for the reader.
-    #expect(recording(.regular, 1024, panelOpen: true) == .transcriptColumn)
+/// The column is 320 points and must leave the reader at least 14 Chinese ems, 308 points at
+/// text size 20, beside the 360-point definition panel too, so opening a word never moves the
+/// column. An 11-inch iPad's 834-point portrait window would leave 154 points: no column.
+@Test func theColumnNeedsRoomBesideTheReaderAndThePanel() {
+    #expect(recording(.regular, 834) == .island(offersColumn: false))
+    #expect(recording(.regular, 834, columnWanted: false) == .island(offersColumn: false))
+    #expect(recording(.regular, 987) == .island(offersColumn: false))
+    #expect(recording(.regular, 988) == .transcriptColumn)
+    // A 13-inch iPad in portrait: 344 points for the reader.
+    #expect(recording(.regular, 1024) == .transcriptColumn)
     // Larger text needs a wider reader: 14 ems at text size 32 are 493 points.
-    #expect(recording(.regular, 1024, panelOpen: true, textSize: 32) == .island(offersColumn: false))
-    #expect(recording(.regular, 1180, panelOpen: true, textSize: 32) == .transcriptColumn)
+    #expect(recording(.regular, 1024, textSize: 32) == .island(offersColumn: false))
+    #expect(recording(.regular, 1180, textSize: 32) == .transcriptColumn)
 }
 
 /// An iPad Air's 1180-point landscape window with the column and the panel leaves the reader 500

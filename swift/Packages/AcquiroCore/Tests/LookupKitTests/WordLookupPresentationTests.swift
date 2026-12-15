@@ -155,7 +155,7 @@ import Testing
         #expect(!session.transcriptWordPresented)
     }
 
-    /// Hiding the column, or the column giving way to the panel, closes a transcript word open
+    /// Hiding the column, or a window too narrow for it, closes a transcript word open
     /// beside the reader, since nothing shows its line any more. A verse word stays open.
     @Test func hidingTheTranscriptBesideTheReaderClosesOnlyItsWord() {
         let session = session(showing: .reader)

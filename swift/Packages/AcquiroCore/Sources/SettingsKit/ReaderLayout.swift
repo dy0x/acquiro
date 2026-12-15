@@ -24,7 +24,8 @@ public enum WidthClass: Sendable {
 /// beside the reader (`recording(...)`). The reader then lays out for the width the column and
 /// the panel leave it, so side-by-side verses stack when that is too narrow. On an iPad Air's
 /// 1180-point landscape window the reader keeps 860 points beside the column, still side by side,
-/// and 500 with the panel open too, stacked.
+/// and 500 with the panel open too, stacked. The column needs a 988-point window at text size 20,
+/// so an 11-inch iPad in portrait (834) shows the island instead.
 public struct ReaderLayout: Equatable, Sendable {
     public enum Verses: Equatable, Sendable {
         /// The English sits under each verse's Chinese, as on the iPhone.
@@ -57,8 +58,8 @@ public struct ReaderLayout: Equatable, Sendable {
     public static let definitionPanelWidth = 360.0
     /// The width of the live transcript column beside the reader while recording.
     public static let transcriptColumnWidth = 320.0
-    /// The transcript column shows only while the reader keeps this many Chinese ems beside it
-    /// and the open definition panel, the narrowest side-by-side column.
+    /// The transcript column shows only where the reader would keep this many Chinese ems beside
+    /// it and the definition panel: the narrowest side-by-side column.
     public static let minimumReaderEms = minimumSideBySideColumnEms
 
     /// How a host shows the word definition, which is also whether the window is regular width.
@@ -85,16 +86,17 @@ public struct ReaderLayout: Equatable, Sendable {
 
     /// Where the recording controls show. `windowWidth` is the whole window, nil before it is
     /// measured; `onReader` whether the Bible reader is on screen, the only screen with the
-    /// column; `panelOpen` whether its definition panel is open; `columnWanted` the reader's
-    /// choice to show the column.
-    public static func recording(width: WidthClass, windowWidth: Double?, onReader: Bool, panelOpen: Bool,
+    /// column; `columnWanted` the reader's choice to show it. The column shows only where the
+    /// reader keeps its minimum beside both the column and the definition panel, so opening a
+    /// word never moves the column.
+    public static func recording(width: WidthClass, windowWidth: Double?, onReader: Bool,
                                  columnWanted: Bool, textSize: TextSize, fontScale: Double = 1) -> Recording {
         guard definition(width: width, availableWidth: windowWidth, panelOpen: false) == .trailingPanel else {
             return .bottomAccessory
         }
         guard onReader else { return .island(offersColumn: false) }
         let em = ChineseLine.basePointSize(textSize) * fontScale
-        let reader = windowWidth.map { $0 - (panelOpen ? definitionPanelWidth : 0) - transcriptColumnWidth }
+        let reader = windowWidth.map { $0 - definitionPanelWidth - transcriptColumnWidth }
         guard reader ?? .infinity >= (minimumReaderEms * em).rounded() else { return .island(offersColumn: false) }
         return columnWanted ? .transcriptColumn : .island(offersColumn: true)
     }
