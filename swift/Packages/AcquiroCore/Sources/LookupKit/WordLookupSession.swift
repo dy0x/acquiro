@@ -5,7 +5,7 @@ import ListenKit
 import Observation
 
 /// A screen that shows the definition sheet for its own words: the Bible reader for verses,
-/// Listen for transcript lines.
+/// Listen for transcript lines, or the reader for a live transcript shown beside it.
 public enum WordLookupHost: Hashable, Sendable {
     case reader
     case transcript
@@ -216,17 +216,41 @@ public extension WordSource {
     /// shown. A word whose host leaves the screen closes and is cleared, since nothing shows it.
     public var visibleHost: WordLookupHost? {
         didSet {
-            if let host = selection?.source.host, host != visibleHost { clear() }
+            if let host = presentingHost, host != visibleHost { clear() }
             if let host = afterDismiss?.host, host != visibleHost { runAfterDismiss() }
         }
+    }
+
+    /// Navigation reports whether the live transcript shows beside the reader, at regular width.
+    /// Its words then open in the reader's definition. A transcript word open there closes when
+    /// the column goes, since nothing shows its line any more.
+    public var transcriptBesideReader = false {
+        didSet {
+            guard transcriptBesideReader != oldValue, case .transcript? = selection?.source else { return }
+            clear()
+        }
+    }
+
+    /// The host that shows the selection's definition: its source's own, except a transcript
+    /// beside the reader, whose words the reader shows.
+    private var presentingHost: WordLookupHost? {
+        guard let host = selection?.source.host else { return nil }
+        return host == .transcript && transcriptBesideReader ? .reader : host
+    }
+
+    /// Whether a transcript word's definition is open, wherever it shows. Following the live
+    /// transcript pauses for it.
+    public var transcriptWordPresented: Bool {
+        guard isPresented, case .transcript? = selection?.source else { return false }
+        return true
     }
 
     /// What `dismiss(then:)` runs once the host presenting the definition reports its sheet closed.
     @ObservationIgnored private var afterDismiss: (host: WordLookupHost, action: () -> Void)?
 
-    /// Whether `host` shows its definition sheet now: only the host of the selection's source does.
+    /// Whether `host` shows its definition sheet now: only the selection's presenting host does.
     public func isPresented(in host: WordLookupHost) -> Bool {
-        isPresented && selection?.source.host == host
+        isPresented && presentingHost == host
     }
 
     /// Closes the definition, then runs `action`: at once when no host on screen is presenting it,
@@ -238,10 +262,12 @@ public extension WordSource {
         afterDismiss = (presenting, action)
     }
 
-    /// `host` reports that its definition sheet has closed. The selection is cleared only when it
-    /// belongs to that host: a hidden host's sheet can report closing after another word was chosen.
+    /// `host` reports that its definition sheet or panel has closed. The selection is cleared only
+    /// when it belongs to that host: a hidden host's sheet can report closing after another word was
+    /// chosen. A report while the word is still open in that host is a handover between the sheet
+    /// and the panel, when the window crosses between compact and regular width, and changes nothing.
     public func sheetClosed(by host: WordLookupHost) {
-        if selection?.source.host == host { clear() }
+        if presentingHost == host, !isPresented(in: host) { clear() }
         if afterDismiss?.host == host { runAfterDismiss() }
     }
 

@@ -8,7 +8,9 @@ import UIKit
 import WordAudioKit
 
 extension View {
-    /// Shows the definition sheet for words whose source this host shows.
+    /// Shows the definition for words whose source this host shows: a side panel beside the page
+    /// at regular width, on the edge chosen in Reader settings, and a bottom sheet at compact width
+    /// (`ReaderLayout.definition`). The host's content reads which through `\.definitionPresentation`.
     func definitionSheet(_ lookup: LookupModel, host: WordLookupHost) -> some View {
         modifier(DefinitionSheetPresenter(lookup: lookup, host: host))
     }
@@ -21,22 +23,89 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// How the host around this view shows the definition. Compact width, and any view outside a
+    /// host, is the bottom sheet.
+    @Entry var definitionPresentation = ReaderLayout.Definition.bottomSheet
+}
+
+/// One word, one definition: the host shows it in a bottom sheet or a side panel, never both. The
+/// right-hand panel is the stock inspector; the inspector is trailing only, so the left-hand panel
+/// is a column of its own before the host's content, which keeps its place in the view tree.
+/// Rotation or a Split View resize that crosses between compact and regular width moves the open
+/// word from one to the other; the one that stops showing it reports closing, which the session
+/// ignores while the word is still open (`WordLookupSession.sheetClosed(by:)`).
 private struct DefinitionSheetPresenter: ViewModifier {
     let lookup: LookupModel
     let host: WordLookupHost
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.readerColors) private var colors
     @State private var detent = DefinitionSheet.resting
+    /// The host's content width, which the open panel narrows; nil until it is first measured.
+    @State private var contentWidth: CGFloat?
+    /// Whether the panel is open, so its width is counted back into the window's.
+    @State private var panelOpen = false
 
-    private var isPresented: Binding<Bool> {
-        Binding(get: { lookup.session.isPresented(in: host) },
-                set: { if !$0, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
+    private var presentation: ReaderLayout.Definition {
+        ReaderLayout.definition(width: WidthClass(sizeClass), availableWidth: contentWidth.map(Double.init),
+                                panelOpen: panelOpen)
+    }
+
+    private func isShown(as style: ReaderLayout.Definition) -> Bool {
+        lookup.session.isPresented(in: host) && presentation == style
+    }
+
+    private var side: DictionarySide { model.settings.dictionarySide }
+
+    /// Closing the sheet or panel dismisses the word only while it is the one showing it. A sheet or
+    /// panel hidden because the window crossed between compact and regular width leaves the word
+    /// open for the other.
+    private func shown(as style: ReaderLayout.Definition) -> Binding<Bool> {
+        Binding(get: { isShown(as: style) },
+                set: { if !$0, presentation == style, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
+    }
+
+    /// The inspector shows the panel only on the right. Moving the panel to the left hides the
+    /// inspector without closing the word.
+    private var shownOnRight: Binding<Bool> {
+        Binding(get: { isShown(as: .sidePanel) && side == .right },
+                set: { if !$0, side == .right { shown(as: .sidePanel).wrappedValue = false } })
+    }
+
+    private var panel: some View {
+        DefinitionSheet(lookup: lookup)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .readerBackground(colors)
+            .sheetAppearance()
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { lookup.panelFrame = $0 }
+            .onDisappear { lookup.panelFrame = nil }
     }
 
     /// The word whose pronunciation may be playing. Pronunciation stops when it changes or closes.
     private var shownWord: WordSelection? { lookup.session.isPresented ? lookup.session.selection : nil }
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented, onDismiss: {
+        HStack(spacing: 0) {
+            if isShown(as: .sidePanel), side == .left {
+                panel
+                    .frame(width: ReaderLayout.definitionPanelWidth)
+                    .transition(.move(edge: .leading))
+                Divider().overlay(colors.divider).ignoresSafeArea()
+            }
+            content
+                .environment(\.definitionPresentation, presentation)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+        }
+        .animation(.easeOut(duration: 0.25), value: isShown(as: .sidePanel) && side == .left)
+        .inspector(isPresented: shownOnRight) {
+            panel.inspectorColumnWidth(ReaderLayout.definitionPanelWidth)
+        }
+        .onChange(of: isShown(as: .sidePanel)) { _, open in
+            panelOpen = open
+            if !open { lookup.sheetClosed(by: host) }
+        }
+        .sheet(isPresented: shown(as: .bottomSheet), onDismiss: {
             detent = DefinitionSheet.resting
             lookup.sheetClosed(by: host)
         }) {

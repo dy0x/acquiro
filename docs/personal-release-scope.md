@@ -43,9 +43,9 @@ Status: scope confirmed, 25 November 2026, in an interview. Nothing here is impl
 - The iPad is for the owner's own use and is judged on the owner's iPad. The beta build is already universal; this scope makes it correct and adds a regular-width layout.
 - Order: after step 5, the iPhone device checks, and before App Store submission. The TestFlight beta may carry the adaptive fixes.
 - Layout follows size class (compact or regular width), never `UIDevice`. Support portrait, landscape, Split View and Slide Over. The iPhone layout must not change, and the compact-or-regular rule has host tests.
-- Shell: `TabView` with `.tabViewStyle(.sidebarAdaptable)`. The same four destinations; no new top-level navigation.
-- Reader: a readable-width cap on the text column, centred, as a host-tested value. At regular width with Show English on and the Verse layout, side-by-side verses: one scroll, a row per verse, Chinese leading and English trailing, each column capped. Paragraph layout stays Chinese only. Compact width keeps English under each verse. The study-tab strip is unchanged.
-- Definition: a trailing side panel at regular width; a bottom sheet at compact width.
+- Shell: `TabView` with `.tabViewStyle(.tabBarOnly)`: a floating tab bar at the top on iPad, no sidebar (the owner found the sidebar wasted space, 15 December 2026). The same four destinations; no new top-level navigation.
+- Reader: a readable-width cap on the text column, centred, as a host-tested value. At regular width with Show English on and the Verse layout, side-by-side verses: one scroll, a row per verse, English first or Chinese first by setting (English first by default, #173), each column capped. Paragraph layout stays Chinese only. Compact width keeps English under each verse. The study-tab strip is unchanged.
+- Definition: a side panel at regular width, on the right by default or on the left by setting (#173); a bottom sheet at compact width.
 - Other screens: minimum adaptation only (readable width, sensibly sized sheets). The share sheet and Anki export need an anchor on iPad and are called out on the owner checklist.
 - Verification: host tests for layout rules, plus an iPad owner checklist covering portrait, landscape, Split View and Slide Over. No simulators. Report automated and device results separately.
 - Deferred past 1.0: hardware-keyboard shortcuts, Pencil, multi-window, and a Mac app. The size-class rule keeps the Mac option open; no Mac target, Catalyst or Designed-for-iPad work before 1.0.

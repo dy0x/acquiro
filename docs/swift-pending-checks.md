@@ -6,6 +6,87 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### iPad overview (spec #124, issues #129 and #130, branch `feature/ipad`)
+Install the Dev build (`com.dyox.acquiro.dev`) on the iPad; the TestFlight app is untouched. Work through the four iPad sections below in each mode, then the lines here. Nothing on this list has been run.
+
+**Automated results** (from `swift/verify` on `feature/ipad`): the `ReaderLayout` rule (compact and regular width from the size class and the whole window with the open panel counted back, the 700-point threshold, the size class alone before the first measurement, column caps, side-by-side verses capped at 24 ems a column and stacking when two columns no longer fit, panel or sheet) and the sheet-to-panel handover in `WordLookupSession` pass as host tests on the Mac, along with the existing place-reporting, scroll and peek-card tests. The unsigned iOS build compiles. These cover logic only; nothing has been seen on an iPad.
+
+**Device results:** record them here as the owner runs them.
+- [ ] Portrait, full screen: shell, reader, definition panel and the other screens as in the sections below.
+- [ ] Landscape, full screen: the same.
+- [ ] Split View at a third, half and two thirds: compact width looks like the iPhone; regular width uses the iPad layout; dragging the divider switches without losing the place or an open word.
+- [ ] Slide Over: the app works at compact width, as on the iPhone.
+- [ ] Rotation with a passage scrolled down and a word open: the place and the word are kept.
+- [ ] Launch full screen, portrait and landscape: the reader opens straight in the iPad layout, with no flash of the iPhone layout first, and returns to its place. Tap a word: it opens in the panel. Repeat launching in Split View at a third: the iPhone layout, with no flash of the iPad one.
+- [ ] Share anchors (#129): in the reader, long-press a verse and choose Share…, then Share with English… (with an English Bible loaded): the share sheet opens as a popover pointing at the verse, never off screen and without crashing. Repeat in Split View at compact width, where it is a sheet. These are SwiftUI `ShareLink`s, which anchor themselves; nothing was changed for them.
+- [ ] Anki export anchor (#129): More → Saved Words → Select, pick words, Export for Anki in the bottom bar; then open one saved word and use its Export for Anki button: each share sheet opens as a popover from its button, and saving the CSV to Files works.
+- [ ] Copy Verse and Copy with English from the verse menu still copy on iPad (no sheet involved).
+
+### iPad definition panel (issue #127, branch `feature/ipad`)
+At regular width the definition is a stock `.inspector` column, 360 points wide, beside the reader and the Listen transcript; at compact width it is the bottom sheet as before. `ReaderLayout.definition` and the sheet-to-panel handover are tested on the Mac. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
+- [ ] iPhone, reader and Listen: tap a word. The bottom sheet, its resting and large heights, scrolling a low word clear of it, and the hold card above it look and behave exactly as before.
+- [ ] iPad full screen, portrait and landscape: tap a word. The definition opens in a panel on the right (the default) in the page colour; the passage stays visible and narrows beside it, and words can still be tapped and held in it.
+- [ ] In the panel: Previous and Next word step through the chapter, the section picker switches Meaning, Characters, Images and AI, an image opens its viewer, Pronounce and Save work, and the panel scrolls a long entry.
+- [ ] Close the panel with its close button, and by tapping off a word: the reader returns to full width and keeps its verse.
+- [ ] With the panel open, hold a word near the trailing edge of the passage and near the bottom: the hold card stays on the page, never under the panel or off screen.
+- [ ] With the panel open, tap a word in the last verse of a chapter: the page does not jump up, and there is no large empty space under the last verse.
+- [ ] Rotate the iPad with the panel open, then drag Split View from full screen to a third and back: the same word stays open, moving between the panel and the bottom sheet, and the reader keeps its verse. Note any flicker between the two.
+- [ ] iPad portrait with Show English on in the Verse layout (side-by-side verses, #126): on an 11-inch iPad opening the panel narrows the reader to about 474 points, below the 640 that two columns need at the default size, so the verses stack in one column while the panel is open and the panel stays a panel. On a 13-inch iPad the verses stay side by side in two narrower columns. Note whether that reflow is acceptable.
+- [ ] Listen at regular width, live and with a saved transcript: tap a transcript word. It opens in the panel beside the transcript, Previous and Next step through it, new lines do not scroll the transcript while it is open, and the recording bar still shows and works.
+- [ ] With the panel open, open the passage picker, reader settings or a study tab: the panel closes first and the request still opens.
+
+### iPad column order (issue #173, branch `feature/ipad-column-order`)
+Two settings in Reader settings, under **Wide screen**, shown only at regular width (opened from the Bible or from More): **Verses**, English first (default) or Chinese first, and **Dictionary**, Left or Right (default). The footer spells out the order, such as "From left: English, Chinese, dictionary." The right-hand panel is the stock `.inspector`; the left-hand one is its own 360-point column before the page. `ReaderLayout.textColumns` and `columns(dictionary:)`, and both preferences persisting, are host-tested on the Mac. Nothing has been seen on an iPad or an iPhone. Use the Dev build, Verse layout, Show English on.
+- [ ] iPhone, and a narrow Split View window: Reader settings has no Wide screen section, and the reader and bottom sheet are exactly as before.
+- [ ] iPad full screen, landscape, defaults: English | Chinese | dictionary. Tap a word: the panel opens on the right, next to the Chinese.
+- [ ] Each of the four combinations (English or Chinese first, dictionary left or right), in portrait and landscape: the texts are in the chosen order, the dictionary is at the chosen edge and never between the two texts, and the footer matches what is on screen. Change a setting with a word open: the panel moves sides without closing the word.
+- [ ] Dictionary on the left, in the reader and in Listen: the panel slides in from the left in the page colour, with a divider; the passage narrows beside it and keeps its verse; Previous and Next, the section picker, Pronounce and Save work; close it with its close button and by tapping off a word, and the reader returns to full width.
+- [ ] Dictionary on the left: rotate, and drag Split View from full screen to a third and back, with a word open. The word moves between the left panel and the bottom sheet without closing.
+- [ ] Dictionary on the left, with the panel open: hold a word near the left edge of the passage; the hold card stays on the page and never goes under the panel.
+- [ ] In every order: scroll partway into a verse and relaunch (returns to the same verse and offset); open a search result in the Chinese and in the English (lands on the verse, match highlighted in that column); open a saved verse; tap and hold Chinese words; tap the English to close an open definition.
+- [ ] Quit and relaunch: both choices are kept.
+
+### iPad readable width (issue #131, branch `feature/ipad`)
+`ReaderLayout` in SettingsKit is tested on the Mac; the reader caps its text column with it. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
+- [ ] iPhone, Verse and Paragraph layouts, Show English on and off: the reader looks exactly as before, with verses full width.
+- [ ] iPad full screen, portrait and landscape: in the Verse layout the Chinese is a centred column, about 33 characters a line at the default size, with margins either side. The English under each verse stays in the same column.
+- [ ] iPad, Paragraph layout: the paragraphs are the same centred column. A tap in the margin beside the column still closes an open definition.
+- [ ] Change the text size from smallest to largest: the column widens with the text and never runs off the page.
+- [ ] Split View and Slide Over: at a third or half of the screen the reader is full width, as on the iPhone. Drag the divider wider: the column caps and centres; drag back and it fills again.
+- [ ] Rotate and resize with a passage scrolled down: the reader keeps its verse, and relaunching returns to it.
+- [ ] Search result and saved verse jumps land on the right verse at regular width.
+
+### iPad side-by-side verses (issue #126, branch `feature/ipad`)
+`ReaderLayout` decides when verses go side by side and how wide the pair is; that is tested on the Mac. The row itself has not been seen on an iPad or an iPhone. Use the Dev build, Verse layout, Show English on.
+- [ ] iPhone, Show English on and off: the English is under each verse exactly as before.
+- [ ] iPad full screen, portrait and landscape: each verse is one row, the English on the left and the Chinese on the right (the default, #173), two equal columns with a gap between them, the pair centred. On a 13-inch iPad in landscape at the default size the pair is about 1080 points wide with clear margins either side, and the English runs to about 65 characters a line, not 100. The 和合本 and English version tags sit at the end of each column, as on the iPhone.
+- [ ] Alignment: with pinyin on and off, the English's first line sits level with the first line of Chinese characters (not with the pinyin). Try the smallest and largest text and English sizes. A long English verse makes its row taller and the next verse starts below both columns.
+- [ ] Scroll a long chapter quickly up and down: rows never overlap or jump, and each English stays beside its own Chinese.
+- [ ] Tap a Chinese word and hold a word: the definition and the hold card work as before. Tap the English: an open definition closes. Long-press the verse number and the English: the verse menu opens.
+- [ ] Search for a word that is in the Chinese, then one in the English, and open a result: the reader lands on the right verse with the match highlighted in that language. Open a saved verse: it lands on the right verse.
+- [ ] Scroll partway into a verse, relaunch: the reader returns to the same verse and offset.
+- [ ] Split View: drag the divider from half to two thirds and back: the reader switches between side by side and stacked without losing its verse. Turn Show English off: a single centred column; switch to Paragraph: Chinese only.
+
+### iPad transcript column and recording island (issue #174, branch `feature/ipad-transcript-column`)
+At regular width the recording bar above the tab bar is replaced. On the Bible reader the live transcript shows as a 320-point column beside the reader on the side away from the definition panel: by default transcript, English, Chinese, definition. Its top row has the status, Pause/Resume, Stop and Hide transcript. Hidden, or on any other screen, the controls float as a glass island at the bottom centre, clear of an open panel. On the reader the island also offers Show transcript. The column needs room for the reader beside it and the panel, 988 points at the default text size, so an 11-inch iPad in portrait gets the island only. Compact width keeps the bar above the tab bar. **Automated:** `ReaderLayout.recording` (bar, island or column, the room rule, text size) and transcript words opening in the reader's definition (`WordLookupSession.transcriptBesideReader`) pass as host tests; the unsigned iOS build compiles. **Device:** nothing below has been run. Use the Dev build.
+- [ ] iPad Air or 13-inch, landscape: start listening, go to the Bible reader. The transcript is a column beside the reader, following new lines. With Show English on in the Verse layout, the verses stay side by side beside the column.
+- [ ] In the column, tap a transcript word: it opens in the definition panel, the column stays, Previous and Next step through the transcript, and the column stops following until the panel closes. With the panel open the verses stack in one column (about 500 points on an iPad Air). Note whether that is too narrow.
+- [ ] Hold a transcript word in the column: the peek card shows on screen beside the finger.
+- [ ] The column's top row: Pause, Resume and Stop work; Hide transcript hides the column and the island appears at the bottom centre. Show transcript on the island brings the column back.
+- [ ] Island on Search, More and the book list: the status, Return to transcript (tap the status) and Stop work. On Listen: Pause/Resume and Stop. It does not cover Return to live on Listen.
+- [ ] Island with a definition panel open (reader or Listen): it centres in the space left of the panel, not under it.
+- [ ] 11-inch iPad in portrait, and a two-thirds Split View window: no column, the island instead, with no Show transcript button.
+- [ ] Reader settings, Dictionary side left: the column moves to the right of the reader and the panel opens on the left; its Show and Hide buttons show the matching sidebar icon.
+- [ ] Narrow Split View (compact width) and the iPhone: the bar above the tab bar exactly as before, with no island and no column.
+
+### iPad adaptive shell (issue #125, branch `feature/ipad`)
+The tab view uses `.tabViewStyle(.tabBarOnly)` (no sidebar, by owner request) and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
+- [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a floating tab bar at the top, with no sidebar button. No other destinations appear.
+- [ ] Rotate on each tab: the selected tab and the reader's place are kept.
+- [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar.
+- [ ] Start listening in a narrow Split View window and go to the Bible: the recording bar shows above the bottom tab bar, Stop works, and Return to transcript opens Listen. (At regular width the island or transcript column replaces it, issue #174.)
+- [ ] iPhone: the bottom tab bar, its shrink on scroll and the recording bar behave exactly as before. The iPhone stays portrait only.
+
 ### Live Activity (issue #150)
 The activity's value is tested on the Mac, and the app and extension compile. Nothing of it has been seen on a phone. Use the Dev build.
 - [ ] Start listening, then lock the phone. The Lock Screen shows a pulsing red microphone, "Listening", a running timer, Pause and Stop. Once a sentence finishes, its last clause appears; text still being recognised does not.
@@ -201,6 +282,7 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 - Supplementary-plane characters in the Characters tab: the bundled data has none, so this cannot be seen. A unit test covers it.
 
 ### Release blockers (not device checks)
+- [ ] At App Store submission, set whether the iPad app is available on Apple-silicon Macs: recommended **off** until a Mac app exists (spec #124). This is a store setting, not code.
 - [ ] Privacy Policy text is the Flutter app's and is wrong for the Swift app.
 
 ## Verified by the owner

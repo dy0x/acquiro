@@ -34,6 +34,10 @@ public struct ReaderSettings: Equatable, Sendable {
     public var showEnglish = false
     public var showPinyin = false
     public var toneColoring = false
+    /// Regular width only: the order of side-by-side verses.
+    public var verseOrder: VerseOrder = .englishFirst
+    /// Regular width only: the edge the definition panel sits on.
+    public var dictionarySide: DictionarySide = .right
     public init() {}
 }
 
@@ -50,6 +54,8 @@ extension ReaderSettings {
         if let v = choices.showEnglish { showEnglish = v }
         if let v = choices.showPinyin { showPinyin = v }
         if let v = choices.toneColoring { toneColoring = v }
+        if let v = choices.verseOrder { verseOrder = v }
+        if let v = choices.dictionarySide { dictionarySide = v }
     }
 }
 
@@ -69,6 +75,8 @@ extension PreferenceChoices {
             if newValue.showEnglish != old.showEnglish { showEnglish = newValue.showEnglish }
             if newValue.showPinyin != old.showPinyin { showPinyin = newValue.showPinyin }
             if newValue.toneColoring != old.toneColoring { toneColoring = newValue.toneColoring }
+            if newValue.verseOrder != old.verseOrder { verseOrder = newValue.verseOrder }
+            if newValue.dictionarySide != old.dictionarySide { dictionarySide = newValue.dictionarySide }
         }
     }
 

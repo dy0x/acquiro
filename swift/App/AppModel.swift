@@ -85,26 +85,50 @@ enum BibleRoute: Hashable {
         makeMigration = migration
         self.texts = texts
         readerLoad = ReaderLoad(texts: texts)
-        lookup.followNavigation { [weak self] in self?.lookupScreen ?? (nil, nil) }
+        lookup.followNavigation { [weak self] in self?.lookupScreen ?? LookupScreen() }
     }
 
     /// Which host Word lookup is on screen in, and the transcript shown there. A word whose host
     /// is no longer shown closes, so switching tabs or leaving the reader or a transcript closes it.
-    private var lookupScreen: (host: WordLookupHost?, transcript: LookupTranscript?) {
+    private var lookupScreen: LookupScreen {
         switch tab {
         case .bible:
-            return (path.contains(.reader) ? .reader : nil, nil)
+            guard path.contains(.reader) else { return LookupScreen() }
+            guard recordingPlacement == .transcriptColumn, let session = listen.panel?.transcript?.session else {
+                return LookupScreen(host: .reader)
+            }
+            return LookupScreen(host: .reader,
+                                transcript: lookup.transcript(lines: listen.transcriptLines, session: session.id, title: session.title),
+                                besideReader: true)
         case .listen:
             if case .transcript(let id)? = listenPath.last {
-                guard let savedTranscript, savedTranscript.id == id else { return (.transcript, nil) }
-                return (.transcript, lookup.transcript(lines: savedTranscriptLines, session: id, title: savedTranscript.title))
+                guard let savedTranscript, savedTranscript.id == id else { return LookupScreen(host: .transcript) }
+                return LookupScreen(host: .transcript,
+                                    transcript: lookup.transcript(lines: savedTranscriptLines, session: id, title: savedTranscript.title))
             }
-            guard listenPath.isEmpty else { return (nil, nil) }
-            guard let session = listen.panel?.transcript?.session else { return (.transcript, nil) }
-            return (.transcript, lookup.transcript(lines: listen.transcriptLines, session: session.id, title: session.title))
+            guard listenPath.isEmpty else { return LookupScreen() }
+            guard let session = listen.panel?.transcript?.session else { return LookupScreen(host: .transcript) }
+            return LookupScreen(host: .transcript,
+                                transcript: lookup.transcript(lines: listen.transcriptLines, session: session.id, title: session.title))
         case .search, .more:
-            return (nil, nil)
+            return LookupScreen()
         }
+    }
+
+    /// The window as the shell measures it: its size class, its width and the Dynamic Type scale
+    /// on the reader's text.
+    var window = ShellWindow()
+    /// Whether the live transcript shows beside the reader at regular width while recording. Hiding
+    /// it leaves the floating island; the choice lasts until the app quits.
+    var transcriptBesideBible = true
+
+    /// Where the recording controls show, nil while nothing records (`ReaderLayout.recording`).
+    var recordingPlacement: ReaderLayout.Recording? {
+        guard listen.recordingBar(onListenTab: false) != nil else { return nil }
+        return ReaderLayout.recording(width: window.width, windowWidth: window.points,
+                                      onReader: tab == .bible && path.last == .reader,
+                                      columnWanted: transcriptBesideBible,
+                                      textSize: settings.textSize, fontScale: window.fontScale)
     }
 
     func loadIfNeeded() async {
@@ -211,4 +235,11 @@ enum BibleRoute: Hashable {
         if edited.readingMode != settings.readingMode { contexts?.layoutChanged() }
         try? preferences.update { $0.reader = edited }
     }
+}
+
+struct ShellWindow: Equatable {
+    var width = WidthClass.compact
+    /// Nil until the shell is first measured.
+    var points: Double?
+    var fontScale = 1.0
 }

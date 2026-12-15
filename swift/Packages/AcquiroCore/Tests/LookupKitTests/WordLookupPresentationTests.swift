@@ -123,4 +123,50 @@ import Testing
         session.sheetClosed(by: .reader)
         #expect(ran == 1)
     }
+
+    /// Rotation or a Split View resize hands the open word between the bottom sheet and the side
+    /// panel. The presenter that stops showing it reports closing, but the word is still open.
+    @Test func aCloseReportedWhileTheWordIsStillOpenKeepsIt() {
+        let session = session(showing: .reader)
+        selectVerseWord(in: session)
+        var ran = 0
+        session.sheetClosed(by: .reader)
+        #expect(session.isPresented(in: .reader))
+        #expect(session.selection?.verse == verse.reference)
+
+        session.dismiss { ran += 1 }
+        session.sheetClosed(by: .reader)
+        #expect(session.selection == nil)
+        #expect(ran == 1)
+    }
+
+    /// At regular width the live transcript can show beside the reader. Its words open in the
+    /// reader's definition, so the hidden Listen tab never presents them.
+    @Test func aTranscriptBesideTheReaderOpensItsWordsInTheReader() {
+        let session = session(showing: .reader)
+        session.transcriptBesideReader = true
+        selectLineWord(in: session)
+        #expect(session.isPresented(in: .reader))
+        #expect(!session.isPresented(in: .transcript))
+        #expect(session.transcriptWordPresented)
+
+        selectVerseWord(in: session)
+        #expect(session.isPresented(in: .reader))
+        #expect(!session.transcriptWordPresented)
+    }
+
+    /// Hiding the column, or a window too narrow for it, closes a transcript word open
+    /// beside the reader, since nothing shows its line any more. A verse word stays open.
+    @Test func hidingTheTranscriptBesideTheReaderClosesOnlyItsWord() {
+        let session = session(showing: .reader)
+        session.transcriptBesideReader = true
+        selectLineWord(in: session)
+        session.transcriptBesideReader = false
+        #expect(session.selection == nil)
+
+        session.transcriptBesideReader = true
+        selectVerseWord(in: session)
+        session.transcriptBesideReader = false
+        #expect(session.isPresented(in: .reader))
+    }
 }

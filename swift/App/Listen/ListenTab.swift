@@ -26,6 +26,7 @@ struct ListenTab: View {
                         }
                         .font(.callout)
                         .padding()
+                        .readableWidth()
                         .accessibilityIdentifier("listen.notice")
                     }
                     if let transcript = panel.transcript {
@@ -107,7 +108,7 @@ struct ListenTab: View {
             }
         }
         .padding(20)
-        .frame(maxWidth: .infinity)
+        .readableWidth()
     }
 }
 
@@ -118,10 +119,12 @@ struct LiveTranscriptView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.definitionPresentation) private var definition
     @State private var following = TranscriptFollowing()
     /// Room under the newest text for Return to live, so it never has to cover the last words.
     private static let returnButtonRoom: CGFloat = 72
-    private var sheetOpen: Bool { app.lookup.session.isPresented(in: .transcript) }
+    /// A transcript word's definition is open, on Listen or beside the reader.
+    private var sheetOpen: Bool { app.lookup.session.transcriptWordPresented }
     private var context: TranscriptFollowing.Context {
         .init(finalCount: transcriptLines.finalCount, isLive: isLive, lookupOpen: sheetOpen)
     }
@@ -166,11 +169,12 @@ struct LiveTranscriptView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Color.clear.frame(height: 1).id("live-end")
-                    Color.clear.containerRelativeFrame(.vertical) { height, _ in sheetOpen ? height * 0.5 : 0 }
+                    Color.clear.containerRelativeFrame(.vertical) { height, _ in sheetOpen && definition == .bottomSheet ? height * 0.5 : 0 }
                 }
                 .padding(20)
             }
             .accessibilityIdentifier("listen.transcript")
+            .readableContentMargins()
             .contentMargins(.bottom, isLive ? Self.returnButtonRoom : 0, for: .scrollContent)
             // Not a zero-distance DragGesture on the scroll view: that took touches from the words' hold recogniser at gate 5.
             .onScrollPhaseChange { _, phase in send(.scrollPhaseChanged(.init(phase)), proxy) }
@@ -184,7 +188,8 @@ struct LiveTranscriptView: View {
             }
             .onChange(of: app.lookup.session.isPresented) { send(.lookupPresentedChanged, proxy) }
             .onChange(of: app.lookup.session.reveal) { _, request in
-                guard case .transcript(let passage)? = request?.source else { return }
+                // A word low on the page scrolls up clear of the bottom sheet; the side panel covers none of it.
+                guard definition == .bottomSheet, case .transcript(let passage)? = request?.source else { return }
                 // A line saved before it was joined onto the line before it scrolls to the line that shows it.
                 let id = transcriptLines.lineID(containing: passage.passageID) ?? passage.passageID
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }

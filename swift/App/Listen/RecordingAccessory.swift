@@ -1,8 +1,15 @@
 import ListenKit
+import SettingsKit
 import SwiftUI
 
+/// The recording controls from `RecordingBar`: the bar above the tab bar at compact width, and
+/// at regular width the floating island or the top of the transcript column.
 struct RecordingAccessory: View {
+    /// Showing or hiding the live transcript beside the reader, at regular width.
+    enum ColumnToggle { case show, hide }
+
     let bar: RecordingBar
+    var column: ColumnToggle?
     @Environment(AppModel.self) private var app
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
@@ -31,6 +38,15 @@ struct RecordingAccessory: View {
                 .disabled(!bar.canStop)
                 .accessibilityLabel("Stop and save transcript")
                 .accessibilityIdentifier("recording.stop")
+
+            if let column {
+                let side = ReaderLayout.transcriptColumnSide(dictionary: app.settings.dictionarySide)
+                control(side == .left ? "sidebar.leading" : "sidebar.trailing") {
+                    withAnimation(.snappy(duration: 0.3)) { app.transcriptBesideBible = column == .show }
+                }
+                .accessibilityLabel(column == .show ? "Show transcript" : "Hide transcript")
+                .accessibilityIdentifier(column == .show ? "recording.showColumn" : "recording.hideColumn")
+            }
         }
         .padding(.leading, 16)
         .padding(.trailing, 6)
@@ -60,5 +76,20 @@ struct RecordingAccessory: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The recording controls floating over the page at regular width, when the transcript is not
+/// beside the reader. The same glass as the tab bar, sized to its controls.
+struct RecordingIsland: View {
+    let bar: RecordingBar
+    let offersColumn: Bool
+
+    var body: some View {
+        RecordingAccessory(bar: bar, column: offersColumn ? .show : nil)
+            .frame(width: offersColumn ? 340 : 296, height: 52)
+            .glassEffect(.regular, in: .capsule)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("recording.island")
     }
 }

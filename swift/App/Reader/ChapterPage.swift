@@ -7,20 +7,31 @@ import SwiftUI
 struct ChapterPage: View {
     let chinese: Chapter
     let english: EnglishBibles?
+    let verses: ReaderLayout.Verses
+    /// Side by side, whether the English column comes first.
+    let englishFirst: Bool
+    /// The widest the rows may be, centred; nil fills the page, as on the iPhone.
+    let rowCap: CGFloat?
 
     var body: some View {
         let rows = english?.pairs(for: chinese) ?? chinese.verses.map { (verse: $0, line: nil as EnglishLine?) }
         let version = english.flatMap { EnglishVersion($0.chosen.version) }
-        ReaderScrollPage(chinese: chinese, items: rows, verses: { [$0.verse.reference] }, horizontalPadding: 12) { row in
-            VerseRow(verse: row.verse, englishVersion: version, english: row.line)
+        ReaderScrollPage(chinese: chinese, items: rows, verses: { [$0.verse.reference] }, horizontalPadding: 12,
+                         rowCap: rowCap) { row in
+            VerseRow(verse: row.verse, englishVersion: version, english: row.line, arrangement: verses, englishFirst: englishFirst)
         }
     }
 }
 
+/// One verse. Stacked, as on the iPhone, the English sits under the Chinese; side by side, the
+/// two sit in equal columns in the chosen order, so the row, its id and its frame stay one verse
+/// in either arrangement.
 struct VerseRow: View {
     let verse: Verse
     let englishVersion: EnglishVersion?
     let english: EnglishLine?
+    let arrangement: ReaderLayout.Verses
+    let englishFirst: Bool
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
     @Environment(AppModel.self) private var model
@@ -35,36 +46,38 @@ struct VerseRow: View {
         let parallel = settings.showEnglish && englishVersion != nil
         let englishMatches = englishMatches
         let showsEnglish = englishVersion != nil && (parallel || revealed || !englishMatches.isEmpty)
-        let indent = numberWidth + 14
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                Text("\(verse.reference.number)")
-                    .font(.system(size: metrics.scaled(11), weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(colors.verseNumber)
-                    .frame(width: numberWidth, height: lineHeight, alignment: .trailing)
-                    .overlay(alignment: .trailing) { SavedVerseMark(reference: verse.reference, numberSize: metrics.scaled(11)) }
-                    .padding(.trailing, 14)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .contentShape(Rectangle())
-                    .verseMenu(verse)
-                LookupVerseText(verse: verse, pointSize: chineseSize, lineHeight: lineHeight, plainTap: toggleEnglish)
-                if parallel { tag("和合本", height: lineHeight).padding(.leading, 14) }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            if showsEnglish {
-                HStack(alignment: .top, spacing: 8) {
-                    englishText(metrics: metrics, parallel: parallel, matches: englishMatches)
-                    if let englishVersion, let name = englishVersion.tag(for: english, underEveryVerse: settings.showEnglish) {
-                        tag(name, height: nil, isFallback: english?.isFallback == true)
+        Group {
+            switch arrangement {
+            case .stacked:
+                VStack(alignment: .leading, spacing: 0) {
+                    chineseLine(metrics: metrics, pointSize: chineseSize, lineHeight: lineHeight, parallel: parallel)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if showsEnglish {
+                        englishBlock(metrics: metrics, parallel: parallel, matches: englishMatches)
+                            .padding(.leading, numberWidth + 14)
+                            .padding(.top, 2)
+                            .padding(.bottom, 8)
+                            .transition(.opacity)
                     }
                 }
-                .contentShape(Rectangle())
-                .verseMenu(verse)
-                .padding(.leading, indent)
-                .padding(.top, 2)
+            case .sideBySide:
+                let englishColumn = Group {
+                    if showsEnglish {
+                        englishBlock(metrics: metrics, parallel: parallel, matches: englishMatches)
+                            .padding(.top, englishInset(metrics: metrics, chineseLineHeight: lineHeight))
+                    } else {
+                        Color.clear.frame(height: 0)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .top, spacing: ReaderLayout.columnGap) {
+                    if englishFirst { englishColumn }
+                    chineseLine(metrics: metrics, pointSize: chineseSize, lineHeight: lineHeight, parallel: parallel)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !englishFirst { englishColumn }
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 8)
-                .transition(.opacity)
             }
         }
         .padding(.horizontal, 8)
@@ -82,6 +95,42 @@ struct VerseRow: View {
         .accessibilityAddTraits(togglesEnglish ? .isButton : [])
         .accessibilityHint(togglesEnglish ? revealed ? "Hides the English" : "Shows the English" : "")
         .accessibilityIdentifier("verse.\(verse.reference.number)")
+    }
+
+    /// The verse number, the Chinese and, with Show English on, the Chinese version's tag.
+    private func chineseLine(metrics: ReaderMetrics, pointSize: CGFloat, lineHeight: CGFloat, parallel: Bool) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            Text("\(verse.reference.number)")
+                .font(.system(size: metrics.scaled(11), weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(colors.verseNumber)
+                .frame(width: numberWidth, height: lineHeight, alignment: .trailing)
+                .overlay(alignment: .trailing) { SavedVerseMark(reference: verse.reference, numberSize: metrics.scaled(11)) }
+                .padding(.trailing, 14)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .contentShape(Rectangle())
+                .verseMenu(verse)
+            LookupVerseText(verse: verse, pointSize: pointSize, lineHeight: lineHeight, plainTap: toggleEnglish)
+            if parallel { tag("和合本", height: lineHeight).padding(.leading, 14) }
+        }
+    }
+
+    private func englishBlock(metrics: ReaderMetrics, parallel: Bool, matches: [Range<Int>]) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            englishText(metrics: metrics, parallel: parallel, matches: matches)
+            if let englishVersion, let name = englishVersion.tag(for: english, underEveryVerse: settings.showEnglish) {
+                tag(name, height: nil, isFallback: english?.isFallback == true)
+            }
+        }
+        .contentShape(Rectangle())
+        .verseMenu(verse)
+    }
+
+    /// Centres the English's first line on the first Chinese line, where the characters sit
+    /// in the middle of the line with the pinyin above them, so each pair reads across.
+    private func englishInset(metrics: ReaderMetrics, chineseLineHeight: CGFloat) -> CGFloat {
+        let englishLine = UIFont.systemFont(ofSize: metrics.scaled(settings.englishTextSize.points)).lineHeight
+        return max(0, (chineseLineHeight - englishLine) / 2)
     }
 
     private var englishMatches: [Range<Int>] {

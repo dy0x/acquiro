@@ -135,6 +135,8 @@ struct TranscriptSettingsSheet: View {
             if model.readiness == .preparing { Task { await model.finishSetup(.cancelled) } }
         }
         .presentationDetents([.medium, .large])
+        // At regular width a form sheet, centred, rather than a page-wide sheet; the detents apply at compact width.
+        .presentationSizing(.form)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .sheetAppearance()
     }

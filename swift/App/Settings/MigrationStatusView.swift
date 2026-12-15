@@ -110,6 +110,7 @@ struct MigrationStatusView: View {
         }
         .id(model.settings.theme)
         .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+        .readableContentMargins()
         .background { grouped?.background.ignoresSafeArea() }
         .navigationTitle("Data from the old app")
         .onAppear { model.migrationStatusOpened() }

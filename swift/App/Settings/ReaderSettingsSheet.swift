@@ -7,6 +7,7 @@ extension View {
 
 private struct ReaderSettingsButton: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.readerColors) private var colors
     @State private var isPresented = false
 
@@ -25,7 +26,7 @@ private struct ReaderSettingsButton: ViewModifier {
                     .accessibilityLabel(model.showsMigrationBadge ? "Reader settings, needs attention" : "Reader settings")
                 }
             }
-            .sheet(coveringLookup: $isPresented) { ReaderSettingsSheet() }
+            .sheet(coveringLookup: $isPresented) { ReaderSettingsSheet(regularWidth: sizeClass == .regular) }
     }
 }
 
@@ -38,6 +39,9 @@ struct ReaderSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
     @Environment(\.dismiss) private var dismiss
+    /// Whether the window behind the sheet is regular width, the only place the column order
+    /// matters. Read outside the sheet, whose own size class can differ on iPad.
+    let regularWidth: Bool
 
     var body: some View {
         let grouped = GroupedColors(theme: model.settings.theme)
@@ -125,6 +129,24 @@ struct ReaderSettingsSheet: View {
                 }
                 .listRowBackground(grouped?.row)
 
+                if regularWidth {
+                    Section {
+                        Picker("Verses", selection: setting(\.verseOrder)) {
+                            Text("English first").tag(VerseOrder.englishFirst)
+                            Text("Chinese first").tag(VerseOrder.chineseFirst)
+                        }
+                        Picker("Dictionary", selection: setting(\.dictionarySide)) {
+                            Text("Left").tag(DictionarySide.left)
+                            Text("Right").tag(DictionarySide.right)
+                        }
+                    } header: {
+                        Text("Wide screen")
+                    } footer: {
+                        Text(columnOrder)
+                    }
+                    .listRowBackground(grouped?.row)
+                }
+
                 Section {
                     NavigationLink(value: SettingsRoute.migration) { MigrationStatusLabel() }
                 }
@@ -151,9 +173,25 @@ struct ReaderSettingsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // At regular width a form sheet, centred, rather than a page-wide sheet; the detents apply at compact width.
+        .presentationSizing(.form)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .presentationBackground(grouped.map { AnyShapeStyle($0.background) } ?? AnyShapeStyle(.background))
         .sheetAppearance()
+    }
+
+    /// The columns of a wide window from left to right, for side-by-side verses.
+    private var columnOrder: String {
+        let layout = ReaderLayout(definition: .sidePanel, availableWidth: nil, mode: .verse, showEnglish: true,
+                                  textSize: model.settings.textSize, verseOrder: model.settings.verseOrder)
+        let names = layout.columns(dictionary: model.settings.dictionarySide).map { column in
+            switch column {
+            case .chinese: "Chinese"
+            case .english: "English"
+            case .definition: "dictionary"
+            }
+        }
+        return "From left: \(names.joined(separator: ", "))."
     }
 
     private func setting<Value>(_ keyPath: WritableKeyPath<ReaderSettings, Value>) -> Binding<Value> {
