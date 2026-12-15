@@ -56,13 +56,23 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] Scroll partway into a verse, relaunch: the reader returns to the same verse and offset.
 - [ ] Split View: drag the divider from half to two thirds and back: the reader switches between side by side and stacked without losing its verse. Turn Show English off: a single centred column; switch to Paragraph: Chinese only.
 
+### iPad transcript column and recording island (issue #174, branch `feature/ipad-transcript-column`)
+At regular width the recording bar above the tab bar is replaced. On the Bible reader the live transcript shows as a 320-point column on the trailing side of the reader, inside the definition panel (reader, then transcript, then a trailing panel). Its top row has the status, Pause/Resume, Stop and Hide transcript. Hidden, or on any other screen, the controls float as a glass island at the bottom centre, clear of an open panel. On the reader the island also offers Show transcript. The column needs room for the reader beside it and the panel, 988 points at the default text size, so an 11-inch iPad in portrait gets the island only. Compact width keeps the bar above the tab bar. **Automated:** `ReaderLayout.recording` (bar, island or column, the room rule, text size) and transcript words opening in the reader's definition (`WordLookupSession.transcriptBesideReader`) pass as host tests; the unsigned iOS build compiles. **Device:** nothing below has been run. Use the Dev build.
+- [ ] iPad Air or 13-inch, landscape: start listening, go to the Bible reader. The transcript is a column beside the reader, following new lines. With Show English on in the Verse layout, the verses stay side by side beside the column.
+- [ ] In the column, tap a transcript word: it opens in the definition panel, the column stays, Previous and Next step through the transcript, and the column stops following until the panel closes. With the panel open the verses stack in one column (about 500 points on an iPad Air). Note whether that is too narrow.
+- [ ] Hold a transcript word in the column: the peek card shows on screen beside the finger.
+- [ ] The column's top row: Pause, Resume and Stop work; Hide transcript hides the column and the island appears at the bottom centre. Show transcript on the island brings the column back.
+- [ ] Island on Search, More and the book list: the status, Return to transcript (tap the status) and Stop work. On Listen: Pause/Resume and Stop. It does not cover Return to live on Listen.
+- [ ] Island with a definition panel open (reader or Listen): it centres in the space left of the panel, not under it.
+- [ ] 11-inch iPad in portrait, and a two-thirds Split View window: no column, the island instead, with no Show transcript button.
+- [ ] Narrow Split View (compact width) and the iPhone: the bar above the tab bar exactly as before, with no island and no column.
+
 ### iPad adaptive shell (issue #125, branch `feature/ipad`)
 The tab view uses `.tabViewStyle(.tabBarOnly)` (no sidebar, by owner request) and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
 - [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a floating tab bar at the top, with no sidebar button. No other destinations appear.
 - [ ] Rotate on each tab: the selected tab and the reader's place are kept.
 - [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar.
-- [ ] Start listening, then go to the Bible with the top tab bar: the recording bar is visible, Stop works, and Return to transcript opens Listen. Repeat in a narrow Split View window. If the bar is hidden or misplaced in any of these, note which; that is a known risk of the stock accessory on iPad.
-- [ ] On Listen while recording, the bar offers Pause/Resume and Stop, and both work.
+- [ ] Start listening in a narrow Split View window and go to the Bible: the recording bar shows above the bottom tab bar, Stop works, and Return to transcript opens Listen. (At regular width the island or transcript column replaces it, issue #174.)
 - [ ] iPhone: the bottom tab bar, its shrink on scroll and the recording bar behave exactly as before. The iPhone stays portrait only.
 
 ### Live Activity (issue #150)
