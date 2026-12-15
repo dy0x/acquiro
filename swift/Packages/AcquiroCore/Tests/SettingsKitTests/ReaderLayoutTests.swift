@@ -50,3 +50,17 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) throws 
     #expect(layout(.regular, 744).definition == .trailingPanel)
     #expect(layout(.regular, ReaderLayout.regularWidthThreshold).definition == .trailingPanel)
 }
+
+@Test func regularWidthWithEnglishInVerseLayoutIsSideBySide() {
+    let result = layout(.regular, 1366, .verse, showEnglish: true)
+    #expect(result.verses == .sideBySide)
+    #expect(result.definition == .trailingPanel)
+}
+
+/// Each column of a side-by-side pair is capped at the readable width, and the pair with
+/// the 24-point gap between its columns fits the window.
+@Test func sideBySideColumnsShareTheWindow() {
+    #expect(layout(.regular, 1366, .verse, showEnglish: true, textSize: 14).columnCap == 554)
+    #expect(layout(.regular, 1366, .verse, showEnglish: true, textSize: 20).columnCap == 671)
+    #expect(layout(.regular, 1025, .verse, showEnglish: true, textSize: 20).columnCap == 500)
+}
