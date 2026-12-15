@@ -73,6 +73,8 @@ struct PassagePicker: View {
             }
             .readerBackground(colors)
         }
+        // At regular width a form sheet, centred, rather than a page-wide list.
+        .presentationSizing(.form)
         .presentationBackground(colors.paintsBackground ? AnyShapeStyle(colors.background) : AnyShapeStyle(.background))
         .sheetAppearance()
     }

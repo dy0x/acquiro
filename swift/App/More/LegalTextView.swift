@@ -30,6 +30,7 @@ struct LegalTextView: View {
                                        description: Text("The text bundled with the app could not be read."))
             }
         }
+        .readableContentMargins()
         .background { (grouped?.row ?? colors.background).ignoresSafeArea() }
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inline)

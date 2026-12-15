@@ -50,6 +50,7 @@ struct SavedTranscriptsView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .readableContentMargins()
                     .accessibilityIdentifier("listen.saved.list")
                 }
             } else if let loadError {

@@ -46,6 +46,7 @@ struct SavedVersesView: View {
                 }
                 .id(model.settings.theme)
                 .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+                .readableContentMargins()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
