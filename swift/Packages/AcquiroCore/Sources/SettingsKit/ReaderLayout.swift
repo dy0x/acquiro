@@ -4,10 +4,21 @@ public enum WidthClass: Sendable {
     case compact, regular
 }
 
-/// How the reader arranges a page for the window it is in. Compact width, including a
-/// regular-width window narrower than `regularWidthThreshold`, is the iPhone reader: the
-/// English under each verse, the page full width and the definition in a bottom sheet.
-/// Regular width centres capped text columns and puts the definition beside the page.
+/// How the reader arranges a page. Regular width is decided once for the window, from its size
+/// class and its whole width, by `definition(width:availableWidth:panelOpen:)`; the reader and the
+/// definition presenter both follow that one answer. Compact width, including a regular-width
+/// window narrower than `regularWidthThreshold`, is the iPhone reader: the English under each
+/// verse, the page full width and the definition in a bottom sheet. Regular width centres capped
+/// text columns and puts the definition beside the page.
+///
+/// Worked values at the default text size of 20, where a Chinese em is 22 points, with the panel
+/// closed and then open (360 points narrower):
+/// - 11-inch iPad, 834 × 1194: portrait, two 405-point columns filling 834, then 474 points, too
+///   narrow for two columns, so one stacked 474-point column; landscape, two 528-point columns
+///   (1080 with the gap) with 57-point margins, then two 405-point columns.
+/// - 13-inch iPad, 1024 × 1366: portrait, two 500-point columns filling 1024, then two 320-point
+///   columns; landscape, two 528-point columns centred with 143-point margins, then two 491-point
+///   columns.
 public struct ReaderLayout: Equatable, Sendable {
     public enum Verses: Equatable, Sendable {
         /// The English sits under each verse's Chinese, as on the iPhone.
@@ -22,9 +33,15 @@ public struct ReaderLayout: Equatable, Sendable {
         case trailingPanel
     }
 
-    /// A column holds this many Chinese characters at the chosen size, counting the verse
+    /// A single column holds this many Chinese characters at the chosen size, counting the verse
     /// number beside it, about 33 characters of text a line.
     public static let columnEms = 36.0
+    /// Each side-by-side column holds this many Chinese ems: about 22 characters of Chinese, and
+    /// about 65 characters a line of the English at its default 16 points. At text size 20 the
+    /// pair is 1080 points, so it stays centred with margins in a 13-inch iPad's landscape window.
+    public static let sideBySideColumnEms = 24.0
+    /// Side-by-side columns narrower than this many Chinese ems give way to one stacked column.
+    public static let minimumSideBySideColumnEms = 14.0
     /// A regular-width window narrower than this, such as half of a 13-inch iPad in
     /// landscape, is laid out as compact width.
     public static let regularWidthThreshold = 700.0
@@ -33,21 +50,22 @@ public struct ReaderLayout: Equatable, Sendable {
     /// The width of the trailing definition panel. The reader keeps the rest of the window.
     public static let definitionPanelWidth = 360.0
 
-    /// How a host shows the word definition in a window: beside the page at regular width,
-    /// otherwise a bottom sheet. Listen, which has no reading layout, asks for this alone.
-    public static func definition(width: WidthClass, windowWidth: Double) -> Definition {
-        isRegular(width, windowWidth) ? .trailingPanel : .bottomSheet
-    }
-
-    private static func isRegular(_ width: WidthClass, _ windowWidth: Double) -> Bool {
-        width == .regular && windowWidth >= regularWidthThreshold
+    /// How a host shows the word definition, which is also whether the window is regular width.
+    /// `availableWidth` is the host's measured content width, which the open panel narrows, so
+    /// the panel is counted back to give the whole window and opening it never turns it back into
+    /// a sheet. Unmeasured (nil), the size class alone decides, so a full-screen iPad starts with
+    /// the panel rather than switching from a sheet on its first frame.
+    public static func definition(width: WidthClass, availableWidth: Double?, panelOpen: Bool) -> Definition {
+        guard width == .regular else { return .bottomSheet }
+        guard let availableWidth else { return .trailingPanel }
+        let window = availableWidth + (panelOpen ? definitionPanelWidth : 0)
+        return window >= regularWidthThreshold ? .trailingPanel : .bottomSheet
     }
 
     public let verses: Verses
     /// The widest each text column may be, in whole points, centred on the page and never
-    /// wider than the window; nil fills the page.
+    /// wider than the width the reader has; nil fills the page.
     public let columnCap: Double?
-    public let definition: Definition
 
     /// The widest a page's rows may be, centred: one column, or for side-by-side verses both
     /// columns and the gap between them; nil fills the page.
@@ -56,24 +74,26 @@ public struct ReaderLayout: Equatable, Sendable {
         return verses == .sideBySide ? columnCap * 2 + Self.columnGap : columnCap
     }
 
-    /// `windowWidth` is the width in points the reader has. `fontScale` is the Dynamic Type
-    /// multiplier on the chosen text size.
-    public init(width: WidthClass, windowWidth: Double, mode: ReadingMode, showEnglish: Bool,
+    /// `definition` is the window's answer from `definition(width:availableWidth:panelOpen:)`: the
+    /// trailing panel means regular width. `availableWidth` is the width in points the reader
+    /// actually has, nil before it is measured. `fontScale` is the Dynamic Type multiplier on the
+    /// chosen text size.
+    public init(definition: Definition, availableWidth: Double?, mode: ReadingMode, showEnglish: Bool,
                 textSize: TextSize, fontScale: Double = 1) {
-        guard Self.isRegular(width, windowWidth) else {
+        guard definition == .trailingPanel else {
             verses = .stacked
             columnCap = nil
-            definition = .bottomSheet
             return
         }
-        let readable = (Self.columnEms * ChineseLine.basePointSize(textSize) * fontScale).rounded()
-        definition = Self.definition(width: width, windowWidth: windowWidth)
-        if mode == .verse, showEnglish {
+        let em = ChineseLine.basePointSize(textSize) * fontScale
+        let available = availableWidth ?? .infinity
+        let shared = ((available - Self.columnGap) / 2).rounded(.down)
+        if mode == .verse, showEnglish, shared >= (Self.minimumSideBySideColumnEms * em).rounded() {
             verses = .sideBySide
-            columnCap = min(readable, ((windowWidth - Self.columnGap) / 2).rounded(.down))
+            columnCap = min((Self.sideBySideColumnEms * em).rounded(), shared)
         } else {
             verses = .stacked
-            columnCap = min(readable, windowWidth)
+            columnCap = min((Self.columnEms * em).rounded(), available)
         }
     }
 }

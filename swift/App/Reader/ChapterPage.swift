@@ -15,7 +15,7 @@ struct ChapterPage: View {
         let rows = english?.pairs(for: chinese) ?? chinese.verses.map { (verse: $0, line: nil as EnglishLine?) }
         let version = english.flatMap { EnglishVersion($0.chosen.version) }
         ReaderScrollPage(chinese: chinese, items: rows, verses: { [$0.verse.reference] }, horizontalPadding: 12,
-                         columnCap: rowCap) { row in
+                         rowCap: rowCap) { row in
             VerseRow(verse: row.verse, englishVersion: version, english: row.line, arrangement: verses)
         }
     }

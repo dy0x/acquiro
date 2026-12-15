@@ -40,16 +40,14 @@ private struct DefinitionSheetPresenter: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.readerColors) private var colors
     @State private var detent = DefinitionSheet.resting
-    /// The host's content width, which the open panel narrows.
-    @State private var contentWidth: CGFloat = 0
+    /// The host's content width, which the open panel narrows; nil until it is first measured.
+    @State private var contentWidth: CGFloat?
     /// Whether the panel is open, so its width is counted back into the window's.
     @State private var panelOpen = false
 
-    /// Decided from the whole window, so opening the panel, which narrows the content, never
-    /// turns it back into a sheet.
     private var presentation: ReaderLayout.Definition {
-        let window = Double(contentWidth) + (panelOpen ? ReaderLayout.definitionPanelWidth : 0)
-        return ReaderLayout.definition(width: sizeClass == .regular ? .regular : .compact, windowWidth: window)
+        ReaderLayout.definition(width: WidthClass(sizeClass), availableWidth: contentWidth.map(Double.init),
+                                panelOpen: panelOpen)
     }
 
     private func isShown(as style: ReaderLayout.Definition) -> Bool {
