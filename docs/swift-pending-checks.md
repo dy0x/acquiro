@@ -6,6 +6,15 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### iPad adaptive shell (issue #125, branch `feature/ipad-shell`)
+The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app no longer asks for full screen on iPad. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
+- [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a tab bar at the top, and the sidebar button opens them as a sidebar. No other destinations appear. Selecting each one works from both.
+- [ ] Rotate on each tab: the selected tab and the reader's place are kept.
+- [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar or sidebar.
+- [ ] Start listening, then go to the Bible with the top tab bar: the recording bar is visible, Stop works, and Return to transcript opens Listen. Repeat with the sidebar open, and in a narrow Split View window. If the bar is hidden or misplaced in any of these, note which; that is a known risk of the stock accessory on iPad.
+- [ ] On Listen while recording, the bar offers Pause/Resume and Stop, and both work.
+- [ ] iPhone: the bottom tab bar, its shrink on scroll and the recording bar behave exactly as before. The iPhone stays portrait only.
+
 ### Live Activity (issue #150)
 The activity's value is tested on the Mac, and the app and extension compile. Nothing of it has been seen on a phone. Use the Dev build.
 - [ ] Start listening, then lock the phone. The Lock Screen shows a pulsing red microphone, "Listening", a running timer, Pause and Stop. Once a sentence finishes, its last clause appears; text still being recognised does not.
