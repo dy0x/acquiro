@@ -48,6 +48,7 @@ struct SavedWordsView: View {
                 }
                 .id(model.settings.theme)
                 .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+                .readableContentMargins()
             }
         }
         .environment(\.editMode, $editMode)
@@ -201,6 +202,7 @@ struct SavedWordDetailView: View {
                 }
                 .id(model.settings.theme)
                 .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+                .readableContentMargins()
             } else {
                 ContentUnavailableView("Word removed", systemImage: "star.slash",
                                        description: Text("This word is no longer in Saved Words."))

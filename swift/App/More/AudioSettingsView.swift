@@ -66,6 +66,7 @@ struct AudioSettingsView: View {
         }
         .id(model.settings.theme)
         .scrollContentBackground(grouped == nil ? .automatic : .hidden)
+        .readableContentMargins()
         .background { grouped?.background.ignoresSafeArea() }
         .navigationTitle("Audio")
         .toolbarTitleDisplayMode(.inline)

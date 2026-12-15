@@ -105,6 +105,7 @@ struct MoreTab: View {
                 .listRowBackground(grouped?.row)
             }
             .id(model.settings.theme)
+            .readableContentMargins()
             .navigationDestination(for: MoreRoute.self) { route in
                 switch route {
                 case .savedVerses: SavedVersesView()

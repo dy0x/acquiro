@@ -26,6 +26,7 @@ struct ListenTab: View {
                         }
                         .font(.callout)
                         .padding()
+                        .readableWidth()
                         .accessibilityIdentifier("listen.notice")
                     }
                     if let transcript = panel.transcript {
@@ -107,7 +108,7 @@ struct ListenTab: View {
             }
         }
         .padding(20)
-        .frame(maxWidth: .infinity)
+        .readableWidth()
     }
 }
 
@@ -171,6 +172,7 @@ struct LiveTranscriptView: View {
                 .padding(20)
             }
             .accessibilityIdentifier("listen.transcript")
+            .readableContentMargins()
             .contentMargins(.bottom, isLive ? Self.returnButtonRoom : 0, for: .scrollContent)
             // Not a zero-distance DragGesture on the scroll view: that took touches from the words' hold recogniser at gate 5.
             .onScrollPhaseChange { _, phase in send(.scrollPhaseChanged(.init(phase)), proxy) }
