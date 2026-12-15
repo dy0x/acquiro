@@ -1,4 +1,5 @@
 import ListenKit
+import SettingsKit
 import SwiftUI
 
 /// The recording controls from `RecordingBar`: the bar above the tab bar at compact width, and
@@ -39,7 +40,8 @@ struct RecordingAccessory: View {
                 .accessibilityIdentifier("recording.stop")
 
             if let column {
-                control("sidebar.trailing") {
+                let side = ReaderLayout.transcriptColumnSide(dictionary: app.settings.dictionarySide)
+                control(side == .left ? "sidebar.leading" : "sidebar.trailing") {
                     withAnimation(.snappy(duration: 0.3)) { app.transcriptBesideBible = column == .show }
                 }
                 .accessibilityLabel(column == .show ? "Show transcript" : "Hide transcript")

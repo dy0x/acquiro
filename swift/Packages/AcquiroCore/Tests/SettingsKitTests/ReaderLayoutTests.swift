@@ -1,7 +1,7 @@
 import Testing
 @testable import SettingsKit
 
-/// The reader's layout at regular width (the trailing panel) or compact width (the bottom sheet),
+/// The reader's layout at regular width (the side panel) or compact width (the bottom sheet),
 /// for the width the reader actually has.
 private func layout(_ definition: ReaderLayout.Definition, _ available: Double?, _ mode: ReadingMode = .verse,
                     showEnglish: Bool = false, textSize: Double = 20, fontScale: Double = 1) -> ReaderLayout {
@@ -16,14 +16,14 @@ private func layout(_ definition: ReaderLayout.Definition, _ available: Double?,
     #expect(ReaderLayout.definition(width: .compact, availableWidth: 1366, panelOpen: false) == .bottomSheet)
     #expect(ReaderLayout.definition(width: .regular, availableWidth: 507, panelOpen: false) == .bottomSheet)
     #expect(ReaderLayout.definition(width: .regular, availableWidth: 699, panelOpen: false) == .bottomSheet)
-    #expect(ReaderLayout.definition(width: .regular, availableWidth: 700, panelOpen: false) == .trailingPanel)
-    #expect(ReaderLayout.definition(width: .regular, availableWidth: 1366, panelOpen: false) == .trailingPanel)
+    #expect(ReaderLayout.definition(width: .regular, availableWidth: 700, panelOpen: false) == .sidePanel)
+    #expect(ReaderLayout.definition(width: .regular, availableWidth: 1366, panelOpen: false) == .sidePanel)
 }
 
 /// An 834-point iPad window narrows to 474 with the 360-point panel open. Counting the panel back
 /// keeps it the panel, rather than flipping to a sheet and back.
 @Test func openPanelCountsBackIntoTheWindow() {
-    #expect(ReaderLayout.definition(width: .regular, availableWidth: 474, panelOpen: true) == .trailingPanel)
+    #expect(ReaderLayout.definition(width: .regular, availableWidth: 474, panelOpen: true) == .sidePanel)
     #expect(ReaderLayout.definition(width: .regular, availableWidth: 474, panelOpen: false) == .bottomSheet)
     #expect(ReaderLayout.definition(width: .regular, availableWidth: 339, panelOpen: true) == .bottomSheet)
     #expect(ReaderLayout.definition(width: .compact, availableWidth: 474, panelOpen: true) == .bottomSheet)
@@ -32,7 +32,7 @@ private func layout(_ definition: ReaderLayout.Definition, _ available: Double?,
 /// Before the first measurement the size class alone decides, so a full-screen iPad starts with
 /// the panel instead of switching from a sheet on launch.
 @Test func unmeasuredWindowFollowsSizeClass() {
-    #expect(ReaderLayout.definition(width: .regular, availableWidth: nil, panelOpen: false) == .trailingPanel)
+    #expect(ReaderLayout.definition(width: .regular, availableWidth: nil, panelOpen: false) == .sidePanel)
     #expect(ReaderLayout.definition(width: .compact, availableWidth: nil, panelOpen: false) == .bottomSheet)
 }
 
@@ -54,7 +54,7 @@ func compactWidthIsTodaysLayout(mode: ReadingMode, showEnglish: Bool) {
 /// Regular width without side-by-side verses: one centred column, capped.
 @Test(arguments: [(ReadingMode.verse, false), (.paragraph, false), (.paragraph, true)])
 func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) {
-    let result = layout(.trailingPanel, 1024, mode, showEnglish: showEnglish)
+    let result = layout(.sidePanel, 1024, mode, showEnglish: showEnglish)
     #expect(result.verses == .stacked)
     #expect(result.columnCap == 792)
 }
@@ -62,47 +62,47 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) {
 /// Worked values: 36 ems of Chinese, which is set a tenth larger than the text size, in
 /// whole points.
 @Test func columnCapScalesWithTextSize() {
-    #expect(layout(.trailingPanel, 1366, textSize: 14).columnCap == 554)
-    #expect(layout(.trailingPanel, 1366, textSize: 20).columnCap == 792)
-    #expect(layout(.trailingPanel, 1366, textSize: 20, fontScale: 1.25).columnCap == 990)
+    #expect(layout(.sidePanel, 1366, textSize: 14).columnCap == 554)
+    #expect(layout(.sidePanel, 1366, textSize: 20).columnCap == 792)
+    #expect(layout(.sidePanel, 1366, textSize: 20, fontScale: 1.25).columnCap == 990)
 }
 
 @Test func columnCapNeverExceedsTheAvailableWidth() {
-    #expect(layout(.trailingPanel, 834, textSize: 32).columnCap == 834)
-    #expect(layout(.trailingPanel, 1366, textSize: 32, fontScale: 1.5).columnCap == 1366)
+    #expect(layout(.sidePanel, 834, textSize: 32).columnCap == 834)
+    #expect(layout(.sidePanel, 1366, textSize: 32, fontScale: 1.5).columnCap == 1366)
     // An 834-point window with the panel open.
-    #expect(layout(.trailingPanel, 474).columnCap == 474)
+    #expect(layout(.sidePanel, 474).columnCap == 474)
 }
 
 /// Unmeasured, the cap is the readable width alone; the page's own frame keeps it in the window.
 @Test func unmeasuredWidthCapsAtTheReadableWidth() {
-    #expect(layout(.trailingPanel, nil).columnCap == 792)
-    #expect(layout(.trailingPanel, nil, .verse, showEnglish: true).verses == .sideBySide)
+    #expect(layout(.sidePanel, nil).columnCap == 792)
+    #expect(layout(.sidePanel, nil, .verse, showEnglish: true).verses == .sideBySide)
 }
 
 // MARK: Regular width, side-by-side verses
 
 @Test func regularWidthWithEnglishInVerseLayoutIsSideBySide() {
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: true).verses == .sideBySide)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true).verses == .sideBySide)
 }
 
 /// Each side-by-side column holds 24 Chinese ems, 528 points at text size 20, so the pair with
 /// its gap is 1080 points: centred with 143-point margins in a 13-inch iPad's 1366-point
 /// landscape window. A narrower window shares its width between the columns.
 @Test func sideBySideColumnsAreCappedAndShareTheWidth() {
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: true, textSize: 14).columnCap == 370)
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: true, textSize: 20).columnCap == 528)
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: true, textSize: 20, fontScale: 1.25).columnCap == 660)
-    #expect(layout(.trailingPanel, 1024, .verse, showEnglish: true, textSize: 20).columnCap == 500)
-    #expect(layout(.trailingPanel, 834, .verse, showEnglish: true, textSize: 20).columnCap == 405)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true, textSize: 14).columnCap == 370)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true, textSize: 20).columnCap == 528)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true, textSize: 20, fontScale: 1.25).columnCap == 660)
+    #expect(layout(.sidePanel, 1024, .verse, showEnglish: true, textSize: 20).columnCap == 500)
+    #expect(layout(.sidePanel, 834, .verse, showEnglish: true, textSize: 20).columnCap == 405)
 }
 
 /// The rows of a page are one column wide, or a side-by-side pair: two columns and the gap.
 @Test func rowCapHoldsBothColumnsOfSideBySideVerses() {
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: true, textSize: 20).rowCap == 1080)
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: true, textSize: 14).rowCap == 764)
-    #expect(layout(.trailingPanel, 1024, .verse, showEnglish: true, textSize: 20).rowCap == 1024)
-    #expect(layout(.trailingPanel, 1366, .verse, showEnglish: false, textSize: 20).rowCap == 792)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true, textSize: 20).rowCap == 1080)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true, textSize: 14).rowCap == 764)
+    #expect(layout(.sidePanel, 1024, .verse, showEnglish: true, textSize: 20).rowCap == 1024)
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: false, textSize: 20).rowCap == 792)
     #expect(layout(.bottomSheet, 393, .verse, showEnglish: true).rowCap == nil)
 }
 
@@ -110,13 +110,52 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) {
 /// an 834-point window with the panel open, the verses stack in one capped column. The
 /// definition stays in the panel.
 @Test func narrowAvailableWidthStacksTheVerses() {
-    let stacked = layout(.trailingPanel, 474, .verse, showEnglish: true)
+    let stacked = layout(.sidePanel, 474, .verse, showEnglish: true)
     #expect(stacked.verses == .stacked)
     #expect(stacked.columnCap == 474)
-    #expect(layout(.trailingPanel, 639, .verse, showEnglish: true).verses == .stacked)
-    #expect(layout(.trailingPanel, 640, .verse, showEnglish: true).verses == .sideBySide)
+    #expect(layout(.sidePanel, 639, .verse, showEnglish: true).verses == .stacked)
+    #expect(layout(.sidePanel, 640, .verse, showEnglish: true).verses == .sideBySide)
     // A 13-inch iPad's 1024-point portrait window with the panel open.
-    #expect(layout(.trailingPanel, 664, .verse, showEnglish: true).columnCap == 320)
+    #expect(layout(.sidePanel, 664, .verse, showEnglish: true).columnCap == 320)
+}
+
+// MARK: Column order
+
+/// The default puts the Chinese next to the definition: English | Chinese, with the panel on the
+/// right.
+@Test func sideBySideDefaultsToEnglishThenChinese() {
+    #expect(layout(.sidePanel, 1366, .verse, showEnglish: true).textColumns == [.english, .chinese])
+}
+
+@Test func sideBySideCanPutTheChineseFirst() {
+    let result = ReaderLayout(definition: .sidePanel, availableWidth: 1366, mode: .verse, showEnglish: true,
+                              textSize: TextSize(20), verseOrder: .chineseFirst)
+    #expect(result.textColumns == [.chinese, .english])
+}
+
+/// Verse order matters only for side-by-side verses: stacked verses keep the English under the
+/// Chinese, so the iPhone and every single column are unchanged.
+@Test(arguments: [VerseOrder.englishFirst, .chineseFirst])
+func stackedVersesIgnoreVerseOrder(order: VerseOrder) {
+    for (definition, available, mode, english) in [(ReaderLayout.Definition.bottomSheet, 393.0, ReadingMode.verse, true),
+                                                    (.sidePanel, 474, .verse, true),
+                                                    (.sidePanel, 1366, .verse, false),
+                                                    (.sidePanel, 1366, .paragraph, true)] {
+        let result = ReaderLayout(definition: definition, availableWidth: available, mode: mode, showEnglish: english,
+                                  textSize: TextSize(20), verseOrder: order)
+        #expect(result.textColumns == [.chinese])
+    }
+}
+
+/// The page's columns from left to right. The definition sits at either edge, never between the
+/// two texts, and only when it is a side panel.
+@Test func pageColumnsPutTheDefinitionAtAnEdge() {
+    let sideBySide = layout(.sidePanel, 1366, .verse, showEnglish: true)
+    #expect(sideBySide.columns(dictionary: .right) == [.english, .chinese, .definition])
+    #expect(sideBySide.columns(dictionary: .left) == [.definition, .english, .chinese])
+    let stacked = layout(.sidePanel, 1366, .verse, showEnglish: false)
+    #expect(stacked.columns(dictionary: .left) == [.definition, .chinese])
+    #expect(layout(.bottomSheet, 393, .verse, showEnglish: true).columns(dictionary: .left) == [.chinese])
 }
 
 // MARK: Recording controls and the transcript column
@@ -166,6 +205,13 @@ private func recording(_ width: WidthClass, _ window: Double?, onReader: Bool = 
 /// points: too narrow for side-by-side verses, so they stack. Without the panel, 860 points keep
 /// them side by side.
 @Test func versesBesideTheColumnFollowTheReaderRule() {
-    #expect(layout(.trailingPanel, 500, .verse, showEnglish: true).verses == .stacked)
-    #expect(layout(.trailingPanel, 860, .verse, showEnglish: true).verses == .sideBySide)
+    #expect(layout(.sidePanel, 500, .verse, showEnglish: true).verses == .stacked)
+    #expect(layout(.sidePanel, 860, .verse, showEnglish: true).verses == .sideBySide)
+}
+
+/// The column sits on the side away from the definition panel, so the Chinese keeps the panel
+/// beside it: transcript | English | Chinese | definition by default.
+@Test func theColumnSitsOppositeTheDictionary() {
+    #expect(ReaderLayout.transcriptColumnSide(dictionary: .right) == .left)
+    #expect(ReaderLayout.transcriptColumnSide(dictionary: .left) == .right)
 }

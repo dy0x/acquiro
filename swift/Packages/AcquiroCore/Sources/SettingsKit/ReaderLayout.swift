@@ -1,3 +1,8 @@
+/// Which text leads in side-by-side verses at regular width.
+public enum VerseOrder: String, Codable, CaseIterable, Sendable { case englishFirst, chineseFirst }
+/// Which edge the definition panel sits on at regular width, in the reader and Listen.
+public enum DictionarySide: String, Codable, CaseIterable, Sendable { case left, right }
+
 /// The window's horizontal size class. The app maps SwiftUI's size class to this, never
 /// the device.
 public enum WidthClass: Sendable {
@@ -9,7 +14,8 @@ public enum WidthClass: Sendable {
 /// definition presenter both follow that one answer. Compact width, including a regular-width
 /// window narrower than `regularWidthThreshold`, is the iPhone reader: the English under each
 /// verse, the page full width and the definition in a bottom sheet. Regular width centres capped
-/// text columns and puts the definition beside the page.
+/// text columns and puts the definition in a panel at the chosen edge, with side-by-side verses in
+/// the chosen order: by default English | Chinese | definition, so the Chinese is next to it.
 ///
 /// Worked values at the default text size of 20, where a Chinese em is 22 points, with the panel
 /// closed and then open (360 points narrower):
@@ -21,7 +27,7 @@ public enum WidthClass: Sendable {
 ///   columns.
 ///
 /// While a Listen session records at regular width, the live transcript can show as a column
-/// beside the reader (`recording(...)`). The reader then lays out for the width the column and
+/// beside the reader (`recording(...)`), on the side away from the definition panel. The reader then lays out for the width the column and
 /// the panel leave it, so side-by-side verses stack when that is too narrow. On an iPad Air's
 /// 1180-point landscape window the reader keeps 860 points beside the column, still side by side,
 /// and 500 with the panel open too, stacked. The column needs a 988-point window at text size 20,
@@ -36,8 +42,17 @@ public struct ReaderLayout: Equatable, Sendable {
 
     public enum Definition: Equatable, Sendable {
         case bottomSheet
-        /// Beside the page, which stays visible.
-        case trailingPanel
+        /// Beside the page, which stays visible, on the side the reader chose.
+        case sidePanel
+    }
+
+    /// One column of a page at regular width, as `columns(dictionary:)` orders them.
+    public enum Column: Equatable, Sendable {
+        /// The Chinese, with the English under each verse when the verses are stacked.
+        case chinese
+        /// The English of side-by-side verses.
+        case english
+        case definition
     }
 
     /// A single column holds this many Chinese characters at the chosen size, counting the verse
@@ -69,9 +84,9 @@ public struct ReaderLayout: Equatable, Sendable {
     /// the panel rather than switching from a sheet on its first frame.
     public static func definition(width: WidthClass, availableWidth: Double?, panelOpen: Bool) -> Definition {
         guard width == .regular else { return .bottomSheet }
-        guard let availableWidth else { return .trailingPanel }
+        guard let availableWidth else { return .sidePanel }
         let window = availableWidth + (panelOpen ? definitionPanelWidth : 0)
-        return window >= regularWidthThreshold ? .trailingPanel : .bottomSheet
+        return window >= regularWidthThreshold ? .sidePanel : .bottomSheet
     }
 
     /// Where a Listen session's controls show while recording.
@@ -91,7 +106,7 @@ public struct ReaderLayout: Equatable, Sendable {
     /// word never moves the column.
     public static func recording(width: WidthClass, windowWidth: Double?, onReader: Bool,
                                  columnWanted: Bool, textSize: TextSize, fontScale: Double = 1) -> Recording {
-        guard definition(width: width, availableWidth: windowWidth, panelOpen: false) == .trailingPanel else {
+        guard definition(width: width, availableWidth: windowWidth, panelOpen: false) == .sidePanel else {
             return .bottomAccessory
         }
         guard onReader else { return .island(offersColumn: false) }
@@ -101,10 +116,28 @@ public struct ReaderLayout: Equatable, Sendable {
         return columnWanted ? .transcriptColumn : .island(offersColumn: true)
     }
 
+    /// The transcript column sits on the side away from the definition panel, so the panel stays
+    /// beside the text it was placed next to.
+    public static func transcriptColumnSide(dictionary: DictionarySide) -> DictionarySide {
+        dictionary == .left ? .right : .left
+    }
+
     public let verses: Verses
     /// The widest each text column may be, in whole points, centred on the page and never
     /// wider than the width the reader has; nil fills the page.
     public let columnCap: Double?
+    /// The texts of a row from left to right: the Chinese alone when the verses are stacked, or
+    /// both in the chosen order for side-by-side verses.
+    public let textColumns: [Column]
+
+    /// The page's columns from left to right. The definition sits at the chosen edge when it is a
+    /// side panel, never between the two texts; a bottom sheet is not a column.
+    public func columns(dictionary: DictionarySide) -> [Column] {
+        guard definition == .sidePanel else { return textColumns }
+        return dictionary == .left ? [.definition] + textColumns : textColumns + [.definition]
+    }
+
+    private let definition: Definition
 
     /// The widest a page's rows may be, centred: one column, or for side-by-side verses both
     /// columns and the gap between them; nil fills the page.
@@ -118,10 +151,12 @@ public struct ReaderLayout: Equatable, Sendable {
     /// actually has, nil before it is measured. `fontScale` is the Dynamic Type multiplier on the
     /// chosen text size.
     public init(definition: Definition, availableWidth: Double?, mode: ReadingMode, showEnglish: Bool,
-                textSize: TextSize, fontScale: Double = 1) {
-        guard definition == .trailingPanel else {
+                textSize: TextSize, fontScale: Double = 1, verseOrder: VerseOrder = .englishFirst) {
+        self.definition = definition
+        guard definition == .sidePanel else {
             verses = .stacked
             columnCap = nil
+            textColumns = [.chinese]
             return
         }
         let em = ChineseLine.basePointSize(textSize) * fontScale
@@ -130,9 +165,11 @@ public struct ReaderLayout: Equatable, Sendable {
         if mode == .verse, showEnglish, shared >= (Self.minimumSideBySideColumnEms * em).rounded() {
             verses = .sideBySide
             columnCap = min((Self.sideBySideColumnEms * em).rounded(), shared)
+            textColumns = verseOrder == .englishFirst ? [.english, .chinese] : [.chinese, .english]
         } else {
             verses = .stacked
             columnCap = min((Self.columnEms * em).rounded(), available)
+            textColumns = [.chinese]
         }
     }
 }
