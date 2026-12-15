@@ -54,9 +54,12 @@ private struct DefinitionSheetPresenter: ViewModifier {
         lookup.session.isPresented(in: host) && presentation == style
     }
 
+    /// Closing the sheet or panel dismisses the word only while it is the one showing it. A sheet or
+    /// panel hidden because the window crossed between compact and regular width leaves the word
+    /// open for the other.
     private func shown(as style: ReaderLayout.Definition) -> Binding<Bool> {
         Binding(get: { isShown(as: style) },
-                set: { if !$0, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
+                set: { if !$0, presentation == style, lookup.session.isPresented(in: host) { lookup.session.dismiss() } })
     }
 
     /// The word whose pronunciation may be playing. Pronunciation stops when it changes or closes.
