@@ -110,8 +110,8 @@ targets:
           - NotoSerifSC-Bold.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        # Split View and Slide Over need every iPad orientation and no full-screen requirement.
-        UIRequiresFullScreen: false
+        # Split View and Slide Over need every iPad orientation. Never add UIRequiresFullScreen
+        # (deprecated in iOS 26): the app must not be full-screen-only.
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

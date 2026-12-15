@@ -7,7 +7,7 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 ## Open
 
 ### iPad adaptive shell (issue #125, branch `feature/ipad-shell`)
-The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app no longer asks for full screen on iPad. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
+The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
 - [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a tab bar at the top, and the sidebar button opens them as a sidebar. No other destinations appear. Selecting each one works from both.
 - [ ] Rotate on each tab: the selected tab and the reader's place are kept.
 - [ ] Split View at half and at a third, and Slide Over: the app runs beside another app. A narrow window shows the bottom tab bar, as on iPhone; widening it brings back the top bar or sidebar.
