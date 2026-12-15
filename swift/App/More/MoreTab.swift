@@ -17,6 +17,7 @@ enum MoreRoute: Hashable {
 
 struct MoreTab: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showsSettings = false
 
     var body: some View {
@@ -123,7 +124,7 @@ struct MoreTab: View {
             .scrollContentBackground(grouped == nil ? .automatic : .hidden)
             .background { grouped?.background.ignoresSafeArea() }
             .navigationTitle("More")
-            .sheet(isPresented: $showsSettings) { ReaderSettingsSheet() }
+            .sheet(isPresented: $showsSettings) { ReaderSettingsSheet(regularWidth: sizeClass == .regular) }
         }
     }
 

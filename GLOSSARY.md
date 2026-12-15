@@ -95,5 +95,5 @@ A window wide enough for the iPad layout: the iPad full screen, and Split View o
 _Avoid_: iPad mode, tablet layout
 
 **Side-by-side verses**:
-At regular width with Show English on and the Verse layout, each verse shows its Chinese on the leading side and its English on the trailing side, in one scroll. At compact width the English sits under the Chinese.
+At regular width with Show English on and the Verse layout, each verse shows its Chinese and English in one row, in one scroll: English first by default, or Chinese first (Reader settings, Wide screen). At compact width the English sits under the Chinese.
 _Avoid_: Split view, parallel panes, two-pane reader

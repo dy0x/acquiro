@@ -205,7 +205,8 @@ private struct ChapterContent: View {
         if mode == .paragraph {
             ParagraphPage(chinese: chinese, rowCap: cap)
         } else {
-            ChapterPage(chinese: chinese, english: english, verses: layout.verses, rowCap: cap)
+            ChapterPage(chinese: chinese, english: english, verses: layout.verses,
+                        englishFirst: layout.textColumns.first == .english, rowCap: cap)
         }
     }
 
@@ -214,6 +215,6 @@ private struct ChapterContent: View {
         let fontScale = ReaderMetrics(dynamicTypeSize: dynamicTypeSize).scaled(base) / base
         return ReaderLayout(definition: definition, availableWidth: availableWidth.map(Double.init), mode: mode,
                             showEnglish: settings.showEnglish && english != nil, textSize: settings.textSize,
-                            fontScale: fontScale)
+                            fontScale: fontScale, verseOrder: settings.verseOrder)
     }
 }
