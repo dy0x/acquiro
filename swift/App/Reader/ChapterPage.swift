@@ -8,6 +8,8 @@ struct ChapterPage: View {
     let chinese: Chapter
     let english: EnglishBibles?
     let verses: ReaderLayout.Verses
+    /// Side by side, whether the English column comes first.
+    let englishFirst: Bool
     /// The widest the rows may be, centred; nil fills the page, as on the iPhone.
     let rowCap: CGFloat?
 
@@ -16,19 +18,20 @@ struct ChapterPage: View {
         let version = english.flatMap { EnglishVersion($0.chosen.version) }
         ReaderScrollPage(chinese: chinese, items: rows, verses: { [$0.verse.reference] }, horizontalPadding: 12,
                          rowCap: rowCap) { row in
-            VerseRow(verse: row.verse, englishVersion: version, english: row.line, arrangement: verses)
+            VerseRow(verse: row.verse, englishVersion: version, english: row.line, arrangement: verses, englishFirst: englishFirst)
         }
     }
 }
 
-/// One verse. Stacked, as on the iPhone, the English sits under the Chinese; side by side,
-/// the Chinese leads and the English trails in two equal columns, so the row, its id and its
-/// frame stay one verse in either arrangement.
+/// One verse. Stacked, as on the iPhone, the English sits under the Chinese; side by side, the
+/// two sit in equal columns in the chosen order, so the row, its id and its frame stay one verse
+/// in either arrangement.
 struct VerseRow: View {
     let verse: Verse
     let englishVersion: EnglishVersion?
     let english: EnglishLine?
     let arrangement: ReaderLayout.Verses
+    let englishFirst: Bool
     @Environment(\.readerColors) private var colors
     @Environment(\.readerSettings) private var settings
     @Environment(AppModel.self) private var model
@@ -58,18 +61,20 @@ struct VerseRow: View {
                     }
                 }
             case .sideBySide:
+                let englishColumn = Group {
+                    if showsEnglish {
+                        englishBlock(metrics: metrics, parallel: parallel, matches: englishMatches)
+                            .padding(.top, englishInset(metrics: metrics, chineseLineHeight: lineHeight))
+                    } else {
+                        Color.clear.frame(height: 0)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(alignment: .top, spacing: ReaderLayout.columnGap) {
+                    if englishFirst { englishColumn }
                     chineseLine(metrics: metrics, pointSize: chineseSize, lineHeight: lineHeight, parallel: parallel)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Group {
-                        if showsEnglish {
-                            englishBlock(metrics: metrics, parallel: parallel, matches: englishMatches)
-                                .padding(.top, englishInset(metrics: metrics, chineseLineHeight: lineHeight))
-                        } else {
-                            Color.clear.frame(height: 0)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !englishFirst { englishColumn }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 8)
