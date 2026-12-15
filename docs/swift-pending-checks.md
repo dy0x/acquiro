@@ -6,7 +6,22 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-### iPad definition panel (issue #127, branch `feature/ipad-definition-panel`)
+### iPad overview (spec #124, issues #129 and #130, branch `feature/ipad`)
+Install the Dev build (`com.dyox.acquiro.dev`) on the iPad; the TestFlight app is untouched. Work through the four iPad sections below in each mode, then the lines here. Nothing on this list has been run.
+
+**Automated results** (from `swift/verify` on `feature/ipad`): the `ReaderLayout` rule (compact and regular width, the 700-point threshold, column caps, side-by-side verses, panel or sheet) and the sheet-to-panel handover in `WordLookupSession` pass as host tests on the Mac, along with the existing place-reporting, scroll and peek-card tests. The unsigned iOS build compiles. These cover logic only; nothing has been seen on an iPad.
+
+**Device results:** record them here as the owner runs them.
+- [ ] Portrait, full screen: shell, reader, definition panel and the other screens as in the sections below.
+- [ ] Landscape, full screen: the same.
+- [ ] Split View at a third, half and two thirds: compact width looks like the iPhone; regular width uses the iPad layout; dragging the divider switches without losing the place or an open word.
+- [ ] Slide Over: the app works at compact width, as on the iPhone.
+- [ ] Rotation with a passage scrolled down and a word open: the place and the word are kept.
+- [ ] Share anchors (#129): in the reader, long-press a verse and choose Share…, then Share with English… (with an English Bible loaded): the share sheet opens as a popover pointing at the verse, never off screen and without crashing. Repeat in Split View at compact width, where it is a sheet. These are SwiftUI `ShareLink`s, which anchor themselves; nothing was changed for them.
+- [ ] Anki export anchor (#129): More → Saved Words → Select, pick words, Export for Anki in the bottom bar; then open one saved word and use its Export for Anki button: each share sheet opens as a popover from its button, and saving the CSV to Files works.
+- [ ] Copy Verse and Copy with English from the verse menu still copy on iPad (no sheet involved).
+
+### iPad definition panel (issue #127, branch `feature/ipad`)
 At regular width the definition is a stock `.inspector` column, 360 points wide, beside the reader and the Listen transcript; at compact width it is the bottom sheet as before. `ReaderLayout.definition` and the sheet-to-panel handover are tested on the Mac. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
 - [ ] iPhone, reader and Listen: tap a word. The bottom sheet, its resting and large heights, scrolling a low word clear of it, and the hold card above it look and behave exactly as before.
 - [ ] iPad full screen, portrait and landscape: tap a word. The definition opens in a panel on the trailing side in the page colour; the passage stays visible and narrows beside it, and words can still be tapped and held in it.
@@ -19,7 +34,7 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] Listen at regular width, live and with a saved transcript: tap a transcript word. It opens in the panel beside the transcript, Previous and Next step through it, new lines do not scroll the transcript while it is open, and the recording bar still shows and works.
 - [ ] With the panel open, open the passage picker, reader settings or a study tab: the panel closes first and the request still opens.
 
-### iPad readable width (issue #131, branch `feature/ipad-layout-rule`)
+### iPad readable width (issue #131, branch `feature/ipad`)
 `ReaderLayout` in SettingsKit is tested on the Mac; the reader caps its text column with it. Nothing has been seen on an iPad or an iPhone. Use the Dev build.
 - [ ] iPhone, Verse and Paragraph layouts, Show English on and off: the reader looks exactly as before, with verses full width.
 - [ ] iPad full screen, portrait and landscape: in the Verse layout the Chinese is a centred column, about 33 characters a line at the default size, with margins either side. The English under each verse stays in the same column.
@@ -29,7 +44,7 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] Rotate and resize with a passage scrolled down: the reader keeps its verse, and relaunching returns to it.
 - [ ] Search result and saved verse jumps land on the right verse at regular width.
 
-### iPad side-by-side verses (issue #126, branch `feature/ipad-side-by-side`)
+### iPad side-by-side verses (issue #126, branch `feature/ipad`)
 `ReaderLayout` decides when verses go side by side and how wide the pair is; that is tested on the Mac. The row itself has not been seen on an iPad or an iPhone. Use the Dev build, Verse layout, Show English on.
 - [ ] iPhone, Show English on and off: the English is under each verse exactly as before.
 - [ ] iPad full screen, portrait and landscape: each verse is one row, the Chinese on the left and its English on the right, two equal columns with a gap between them, the pair centred. The 和合本 and English version tags sit at the end of each column, as on the iPhone.
@@ -40,7 +55,7 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] Scroll partway into a verse, relaunch: the reader returns to the same verse and offset.
 - [ ] Split View: drag the divider from half to two thirds and back: the reader switches between side by side and stacked without losing its verse. Turn Show English off: a single centred column; switch to Paragraph: Chinese only.
 
-### iPad adaptive shell (issue #125, branch `feature/ipad-shell`)
+### iPad adaptive shell (issue #125, branch `feature/ipad`)
 The tab view uses `.tabViewStyle(.sidebarAdaptable)` and the app supports every iPad orientation without asking for full screen. Nothing is host-testable; none of this has been seen on an iPad. Install the Dev build.
 - [ ] iPad, portrait and landscape: the four destinations (Bible, Search, Listen, More) show as a tab bar at the top, and the sidebar button opens them as a sidebar. No other destinations appear. Selecting each one works from both.
 - [ ] Rotate on each tab: the selected tab and the reader's place are kept.
@@ -244,6 +259,7 @@ From the owner's first test of the AI section with Apple on-device AI. Nothing h
 - Supplementary-plane characters in the Characters tab: the bundled data has none, so this cannot be seen. A unit test covers it.
 
 ### Release blockers (not device checks)
+- [ ] At App Store submission, set whether the iPad app is available on Apple-silicon Macs: recommended **off** until a Mac app exists (spec #124). This is a store setting, not code.
 - [ ] Privacy Policy text is the Flutter app's and is wrong for the Swift app.
 
 ## Verified by the owner
