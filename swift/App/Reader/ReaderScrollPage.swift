@@ -19,6 +19,7 @@ struct ReaderScrollPage<Item, Row: View>: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ReadingContexts.self) private var contexts
+    @Environment(\.definitionPresentation) private var definition
     @State private var frames = RowFrames()
     @State private var marker: ReadingContexts.Target?
 
@@ -56,7 +57,7 @@ struct ReaderScrollPage<Item, Row: View>: View {
                 .modifier(BackgroundTap(enabled: dismissesLookupOnBackgroundTap) { model.lookup.session.dismiss() })
             }
             .environment(\.lookupChapter, chinese)
-            .contentMargins(.bottom, model.lookup.session.isPresented(in: .reader) ? 76 + 360 : 76, for: .scrollContent)
+            .contentMargins(.bottom, sheetCoversPage ? 76 + 360 : 76, for: .scrollContent)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
                 model.reader?.scrolled(by: new - old, offset: new)
                 frames.top = new
@@ -67,7 +68,7 @@ struct ReaderScrollPage<Item, Row: View>: View {
                 if current { reportScroll(keyed) }
             }
             .onChange(of: model.lookup.session.reveal) { _, request in
-                guard case .verse(let verse)? = request?.source, verse.chapter == chinese.reference,
+                guard definition == .bottomSheet, case .verse(let verse)? = request?.source, verse.chapter == chinese.reference,
                       let id = row(holding: verse, in: keyed) else { return }
                 withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
             }
@@ -85,6 +86,12 @@ struct ReaderScrollPage<Item, Row: View>: View {
                 contexts.arrived(at: target)
             }
         }
+    }
+
+    /// The bottom sheet covers the lower page, so the last verses can scroll up clear of it.
+    /// The side panel covers none of it.
+    private var sheetCoversPage: Bool {
+        definition == .bottomSheet && model.lookup.session.isPresented(in: .reader)
     }
 
     private func row(holding verse: VerseReference, in keyed: [Keyed]) -> Int? {

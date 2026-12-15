@@ -7,13 +7,17 @@ struct WordPeekLayer: View {
     let lookup: LookupModel
     let bottomReserve: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.definitionPresentation) private var definition
 
     var body: some View {
         GeometryReader { proxy in
             if let word = lookup.peekWord, let definition = lookup.peekDefinition {
                 let frame = proxy.frame(in: .global)
                 let touch = CGPoint(x: lookup.peekLocation.x - frame.minX, y: lookup.peekLocation.y - frame.minY)
-                let sheetTop = lookup.session.isPresented ? lookup.sheetTop.map { $0 - frame.minY } : nil
+                // Only a bottom sheet covers the page. The side panel sits beside this layer, which
+                // the panel narrows, so the card stays on the page without it.
+                let sheetTop = lookup.session.isPresented && definition == .bottomSheet
+                    ? lookup.sheetTop.map { $0 - frame.minY } : nil
                 let bottom = min(proxy.size.height - bottomReserve, sheetTop ?? .infinity)
                 let area = CGRect(x: 0, y: 0, width: proxy.size.width, height: max(0, bottom))
                 let placement = PeekCardPlacement(touch: touch, in: area)
