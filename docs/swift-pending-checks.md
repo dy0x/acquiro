@@ -15,7 +15,7 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] With the panel open, hold a word near the trailing edge of the passage and near the bottom: the hold card stays on the page, never under the panel or off screen.
 - [ ] With the panel open, tap a word in the last verse of a chapter: the page does not jump up, and there is no large empty space under the last verse.
 - [ ] Rotate the iPad with the panel open, then drag Split View from full screen to a third and back: the same word stays open, moving between the panel and the bottom sheet, and the reader keeps its verse. Note any flicker between the two.
-- [ ] iPad portrait with Show English on, once side-by-side verses (#126) land: opening the panel narrows the reader below the side-by-side width, so the verses stack while the panel is open. Note whether that reflow is acceptable.
+- [ ] iPad portrait with Show English on in the Verse layout (side-by-side verses, #126): opening the panel narrows the reader below the side-by-side width, so the verses stack while the panel is open. Note whether that reflow is acceptable.
 - [ ] Listen at regular width, live and with a saved transcript: tap a transcript word. It opens in the panel beside the transcript, Previous and Next step through it, new lines do not scroll the transcript while it is open, and the recording bar still shows and works.
 - [ ] With the panel open, open the passage picker, reader settings or a study tab: the panel closes first and the request still opens.
 
