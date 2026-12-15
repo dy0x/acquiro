@@ -9,7 +9,7 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 ### iPad overview (spec #124, issues #129 and #130, branch `feature/ipad`)
 Install the Dev build (`com.dyox.acquiro.dev`) on the iPad; the TestFlight app is untouched. Work through the four iPad sections below in each mode, then the lines here. Nothing on this list has been run.
 
-**Automated results** (from `swift/verify` on `feature/ipad`): the `ReaderLayout` rule (compact and regular width, the 700-point threshold, column caps, side-by-side verses, panel or sheet) and the sheet-to-panel handover in `WordLookupSession` pass as host tests on the Mac, along with the existing place-reporting, scroll and peek-card tests. The unsigned iOS build compiles. These cover logic only; nothing has been seen on an iPad.
+**Automated results** (from `swift/verify` on `feature/ipad`): the `ReaderLayout` rule (compact and regular width from the size class and the whole window with the open panel counted back, the 700-point threshold, the size class alone before the first measurement, column caps, side-by-side verses capped at 24 ems a column and stacking when two columns no longer fit, panel or sheet) and the sheet-to-panel handover in `WordLookupSession` pass as host tests on the Mac, along with the existing place-reporting, scroll and peek-card tests. The unsigned iOS build compiles. These cover logic only; nothing has been seen on an iPad.
 
 **Device results:** record them here as the owner runs them.
 - [ ] Portrait, full screen: shell, reader, definition panel and the other screens as in the sections below.
@@ -17,6 +17,7 @@ Install the Dev build (`com.dyox.acquiro.dev`) on the iPad; the TestFlight app i
 - [ ] Split View at a third, half and two thirds: compact width looks like the iPhone; regular width uses the iPad layout; dragging the divider switches without losing the place or an open word.
 - [ ] Slide Over: the app works at compact width, as on the iPhone.
 - [ ] Rotation with a passage scrolled down and a word open: the place and the word are kept.
+- [ ] Launch full screen, portrait and landscape: the reader opens straight in the iPad layout, with no flash of the iPhone layout first, and returns to its place. Tap a word: it opens in the panel. Repeat launching in Split View at a third: the iPhone layout, with no flash of the iPad one.
 - [ ] Share anchors (#129): in the reader, long-press a verse and choose Share…, then Share with English… (with an English Bible loaded): the share sheet opens as a popover pointing at the verse, never off screen and without crashing. Repeat in Split View at compact width, where it is a sheet. These are SwiftUI `ShareLink`s, which anchor themselves; nothing was changed for them.
 - [ ] Anki export anchor (#129): More → Saved Words → Select, pick words, Export for Anki in the bottom bar; then open one saved word and use its Export for Anki button: each share sheet opens as a popover from its button, and saving the CSV to Files works.
 - [ ] Copy Verse and Copy with English from the verse menu still copy on iPad (no sheet involved).
@@ -30,7 +31,7 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 - [ ] With the panel open, hold a word near the trailing edge of the passage and near the bottom: the hold card stays on the page, never under the panel or off screen.
 - [ ] With the panel open, tap a word in the last verse of a chapter: the page does not jump up, and there is no large empty space under the last verse.
 - [ ] Rotate the iPad with the panel open, then drag Split View from full screen to a third and back: the same word stays open, moving between the panel and the bottom sheet, and the reader keeps its verse. Note any flicker between the two.
-- [ ] iPad portrait with Show English on in the Verse layout (side-by-side verses, #126): opening the panel narrows the reader below the side-by-side width, so the verses stack while the panel is open. Note whether that reflow is acceptable.
+- [ ] iPad portrait with Show English on in the Verse layout (side-by-side verses, #126): on an 11-inch iPad opening the panel narrows the reader to about 474 points, below the 640 that two columns need at the default size, so the verses stack in one column while the panel is open and the panel stays a panel. On a 13-inch iPad the verses stay side by side in two narrower columns. Note whether that reflow is acceptable.
 - [ ] Listen at regular width, live and with a saved transcript: tap a transcript word. It opens in the panel beside the transcript, Previous and Next step through it, new lines do not scroll the transcript while it is open, and the recording bar still shows and works.
 - [ ] With the panel open, open the passage picker, reader settings or a study tab: the panel closes first and the request still opens.
 
@@ -47,7 +48,7 @@ At regular width the definition is a stock `.inspector` column, 360 points wide,
 ### iPad side-by-side verses (issue #126, branch `feature/ipad`)
 `ReaderLayout` decides when verses go side by side and how wide the pair is; that is tested on the Mac. The row itself has not been seen on an iPad or an iPhone. Use the Dev build, Verse layout, Show English on.
 - [ ] iPhone, Show English on and off: the English is under each verse exactly as before.
-- [ ] iPad full screen, portrait and landscape: each verse is one row, the Chinese on the left and its English on the right, two equal columns with a gap between them, the pair centred. The 和合本 and English version tags sit at the end of each column, as on the iPhone.
+- [ ] iPad full screen, portrait and landscape: each verse is one row, the Chinese on the left and its English on the right, two equal columns with a gap between them, the pair centred. On a 13-inch iPad in landscape at the default size the pair is about 1080 points wide with clear margins either side, and the English runs to about 65 characters a line, not 100. The 和合本 and English version tags sit at the end of each column, as on the iPhone.
 - [ ] Alignment: with pinyin on and off, the English's first line sits level with the first line of Chinese characters (not with the pinyin). Try the smallest and largest text and English sizes. A long English verse makes its row taller and the next verse starts below both columns.
 - [ ] Scroll a long chapter quickly up and down: rows never overlap or jump, and each English stays beside its own Chinese.
 - [ ] Tap a Chinese word and hold a word: the definition and the hold card work as before. Tap the English: an open definition closes. Long-press the verse number and the English: the verse menu opens.
