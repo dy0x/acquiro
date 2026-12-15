@@ -7,11 +7,13 @@ import SwiftUI
 struct ChapterPage: View {
     let chinese: Chapter
     let english: EnglishBibles?
+    let columnCap: CGFloat?
 
     var body: some View {
         let rows = english?.pairs(for: chinese) ?? chinese.verses.map { (verse: $0, line: nil as EnglishLine?) }
         let version = english.flatMap { EnglishVersion($0.chosen.version) }
-        ReaderScrollPage(chinese: chinese, items: rows, verses: { [$0.verse.reference] }, horizontalPadding: 12) { row in
+        ReaderScrollPage(chinese: chinese, items: rows, verses: { [$0.verse.reference] }, horizontalPadding: 12,
+                         columnCap: columnCap) { row in
             VerseRow(verse: row.verse, englishVersion: version, english: row.line)
         }
     }
