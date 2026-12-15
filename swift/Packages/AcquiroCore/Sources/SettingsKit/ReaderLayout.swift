@@ -19,6 +19,12 @@ public enum WidthClass: Sendable {
 /// - 13-inch iPad, 1024 × 1366: portrait, two 500-point columns filling 1024, then two 320-point
 ///   columns; landscape, two 528-point columns centred with 143-point margins, then two 491-point
 ///   columns.
+///
+/// While a Listen session records at regular width, the live transcript can show as a column
+/// beside the reader (`recording(...)`). The reader then lays out for the width the column and
+/// the panel leave it, so side-by-side verses stack when that is too narrow. On an iPad Air's
+/// 1180-point landscape window the reader keeps 860 points beside the column, still side by side,
+/// and 500 with the panel open too, stacked.
 public struct ReaderLayout: Equatable, Sendable {
     public enum Verses: Equatable, Sendable {
         /// The English sits under each verse's Chinese, as on the iPhone.
@@ -49,6 +55,11 @@ public struct ReaderLayout: Equatable, Sendable {
     public static let columnGap = 24.0
     /// The width of the trailing definition panel. The reader keeps the rest of the window.
     public static let definitionPanelWidth = 360.0
+    /// The width of the live transcript column beside the reader while recording.
+    public static let transcriptColumnWidth = 320.0
+    /// The transcript column shows only while the reader keeps this many Chinese ems beside it
+    /// and the open definition panel, the narrowest side-by-side column.
+    public static let minimumReaderEms = minimumSideBySideColumnEms
 
     /// How a host shows the word definition, which is also whether the window is regular width.
     /// `availableWidth` is the host's measured content width, which the open panel narrows, so
@@ -60,6 +71,32 @@ public struct ReaderLayout: Equatable, Sendable {
         guard let availableWidth else { return .trailingPanel }
         let window = availableWidth + (panelOpen ? definitionPanelWidth : 0)
         return window >= regularWidthThreshold ? .trailingPanel : .bottomSheet
+    }
+
+    /// Where a Listen session's controls show while recording.
+    public enum Recording: Equatable, Sendable {
+        /// The bar above the tab bar, as on the iPhone.
+        case bottomAccessory
+        /// A compact floating island. `offersColumn` when the transcript column fits beside the reader.
+        case island(offersColumn: Bool)
+        /// The live transcript beside the reader, with the controls at its top.
+        case transcriptColumn
+    }
+
+    /// Where the recording controls show. `windowWidth` is the whole window, nil before it is
+    /// measured; `onReader` whether the Bible reader is on screen, the only screen with the
+    /// column; `panelOpen` whether its definition panel is open; `columnWanted` the reader's
+    /// choice to show the column.
+    public static func recording(width: WidthClass, windowWidth: Double?, onReader: Bool, panelOpen: Bool,
+                                 columnWanted: Bool, textSize: TextSize, fontScale: Double = 1) -> Recording {
+        guard definition(width: width, availableWidth: windowWidth, panelOpen: false) == .trailingPanel else {
+            return .bottomAccessory
+        }
+        guard onReader else { return .island(offersColumn: false) }
+        let em = ChineseLine.basePointSize(textSize) * fontScale
+        let reader = windowWidth.map { $0 - (panelOpen ? definitionPanelWidth : 0) - transcriptColumnWidth }
+        guard reader ?? .infinity >= (minimumReaderEms * em).rounded() else { return .island(offersColumn: false) }
+        return columnWanted ? .transcriptColumn : .island(offersColumn: true)
     }
 
     public let verses: Verses

@@ -118,3 +118,54 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) {
     // A 13-inch iPad's 1024-point portrait window with the panel open.
     #expect(layout(.trailingPanel, 664, .verse, showEnglish: true).columnCap == 320)
 }
+
+// MARK: Recording controls and the transcript column
+
+private func recording(_ width: WidthClass, _ window: Double?, onReader: Bool = true, panelOpen: Bool = false,
+                       columnWanted: Bool = true, textSize: Double = 20) -> ReaderLayout.Recording {
+    ReaderLayout.recording(width: width, windowWidth: window, onReader: onReader, panelOpen: panelOpen,
+                           columnWanted: columnWanted, textSize: TextSize(textSize))
+}
+
+/// The iPhone guard: compact width, and a regular-width window under the threshold, keep the bar
+/// above the tab bar on every screen.
+@Test func compactWidthKeepsTheBottomAccessory() {
+    for onReader in [false, true] {
+        #expect(recording(.compact, 393, onReader: onReader) == .bottomAccessory)
+        #expect(recording(.compact, nil, onReader: onReader) == .bottomAccessory)
+        #expect(recording(.regular, 507, onReader: onReader) == .bottomAccessory)
+    }
+}
+
+/// At regular width the transcript shows beside the reader when wanted. Hidden, or on any other
+/// screen, the controls float as an island; only the reader offers to show the column.
+@Test func regularWidthShowsTheColumnOnTheReaderAndTheIslandElsewhere() {
+    #expect(recording(.regular, 1180) == .transcriptColumn)
+    #expect(recording(.regular, nil) == .transcriptColumn)
+    #expect(recording(.regular, 1180, columnWanted: false) == .island(offersColumn: true))
+    #expect(recording(.regular, 1180, onReader: false) == .island(offersColumn: false))
+    #expect(recording(.regular, 1180, onReader: false, columnWanted: false) == .island(offersColumn: false))
+}
+
+/// The column is 320 points and leaves the reader at least 14 Chinese ems, 308 points at text
+/// size 20. An 11-inch iPad's 834-point portrait window has room for the column alone (514 left);
+/// with the 360-point panel open only 154 points would be left, so the column gives way to the
+/// definition and returns when it closes.
+@Test func theColumnNeedsRoomBesideTheReaderAndTheOpenPanel() {
+    #expect(recording(.regular, 834) == .transcriptColumn)
+    #expect(recording(.regular, 834, panelOpen: true) == .island(offersColumn: false))
+    #expect(recording(.regular, 834, panelOpen: true, columnWanted: false) == .island(offersColumn: false))
+    // A 13-inch iPad in portrait keeps all three: 344 points for the reader.
+    #expect(recording(.regular, 1024, panelOpen: true) == .transcriptColumn)
+    // Larger text needs a wider reader: 14 ems at text size 32 are 493 points.
+    #expect(recording(.regular, 1024, panelOpen: true, textSize: 32) == .island(offersColumn: false))
+    #expect(recording(.regular, 1180, panelOpen: true, textSize: 32) == .transcriptColumn)
+}
+
+/// An iPad Air's 1180-point landscape window with the column and the panel leaves the reader 500
+/// points: too narrow for side-by-side verses, so they stack. Without the panel, 860 points keep
+/// them side by side.
+@Test func versesBesideTheColumnFollowTheReaderRule() {
+    #expect(layout(.trailingPanel, 500, .verse, showEnglish: true).verses == .stacked)
+    #expect(layout(.trailingPanel, 860, .verse, showEnglish: true).verses == .sideBySide)
+}
