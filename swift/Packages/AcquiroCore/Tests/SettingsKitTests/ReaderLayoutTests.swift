@@ -41,3 +41,12 @@ func regularWidthIsOneCappedColumn(mode: ReadingMode, showEnglish: Bool) throws 
     #expect(layout(.regular, 834, textSize: 32).columnCap == 834)
     #expect(layout(.regular, 1366, textSize: 32, fontScale: 1.5).columnCap == 1366)
 }
+
+/// Half of a 13-inch iPad in landscape reports regular width at 678 points, too narrow
+/// for the iPad layout. The iPad mini in portrait, at 744, is wide enough.
+@Test func narrowRegularWindowIsCompact() {
+    let narrow = layout(.regular, 678, .verse, showEnglish: true)
+    #expect(narrow == layout(.compact, 678, .verse, showEnglish: true))
+    #expect(layout(.regular, 744).definition == .trailingPanel)
+    #expect(layout(.regular, ReaderLayout.regularWidthThreshold).definition == .trailingPanel)
+}

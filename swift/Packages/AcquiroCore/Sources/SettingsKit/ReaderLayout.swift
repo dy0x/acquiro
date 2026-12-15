@@ -20,6 +20,9 @@ public struct ReaderLayout: Equatable, Sendable {
     /// A column holds this many Chinese characters at the chosen size, counting the verse
     /// number beside it, about 33 characters of text a line.
     public static let columnEms = 36.0
+    /// A regular-width window narrower than this, such as half of a 13-inch iPad in
+    /// landscape, is laid out as compact width.
+    public static let regularWidthThreshold = 700.0
 
     public let verses: Verses
     /// The widest each text column may be, in whole points, centred on the page and never
@@ -31,7 +34,7 @@ public struct ReaderLayout: Equatable, Sendable {
     public init(width: WidthClass, windowWidth: Double, mode: ReadingMode, showEnglish: Bool,
                 textSize: TextSize, fontScale: Double = 1) {
         verses = .stacked
-        guard width == .regular else {
+        guard width == .regular, windowWidth >= Self.regularWidthThreshold else {
             columnCap = nil
             definition = .bottomSheet
             return
