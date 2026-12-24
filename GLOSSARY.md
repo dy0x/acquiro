@@ -38,6 +38,10 @@ _Avoid_: Release, checkpoint
 The `AcquiroCore` Swift package: domain logic with no UI imports.
 _Avoid_: Backend, model layer
 
+**Deuterocanon**:
+The books the 1662 Book of Common Prayer reads "for example of life": 1 and 2 Esdras, Tobit, Judith, the Rest of Esther, Wisdom, Sirach, Baruch with the Letter of Jeremiah, the Song of the Three Children, Susanna, Bel and the Dragon, the Prayer of Manasses, and 1 and 2 Maccabees. They sit between the Old and New Testaments.
+_Avoid_: Apocrypha (except as a source's own title), deuterocannon, 次经 in English text
+
 **Word lookup**:
 Inspecting a word from reading text in the bundled dictionary, with the surrounding text kept as context. In the Bible reader, previous and next move between known words in the chapter.
 _Avoid_: Translation (that means showing text in another language)
@@ -93,6 +97,10 @@ _Avoid_: Saved verse, flashcard (that means a review card exported to Anki)
 **Regular width**:
 A window wide enough for the iPad layout: the iPad full screen, and Split View or Slide Over when the app's share is wide. Narrower windows, and the iPhone, are compact width. Layout follows width, never the device.
 _Avoid_: iPad mode, tablet layout
+
+**English-only reading**:
+Reading with the Chinese hidden, so the English is the reading text. Word lookup is off; search, sharing and saved verses use the English. It is a view: nothing stored changes.
+_Avoid_: English mode, Chinese off
 
 **Side-by-side verses**:
 At regular width with Show English on and the Verse layout, each verse shows its Chinese on the leading side and its English on the trailing side, in one scroll. At compact width the English sits under the Chinese.
