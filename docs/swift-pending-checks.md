@@ -6,6 +6,15 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Deuterocanon in Chinese (issues 186 and 177, branch `feature/deuterocanon-glossary`)
+The books, the text, navigation, saving and sharing are tested on the Mac. Nothing has been seen on a phone.
+- [ ] The book list shows a Deuterocanon section between the Old and New Testaments, with 以斯拉续编上卷 (1 Esdras) first and 玛喀比传下卷 (2 Maccabees) last. The passage picker has the same group, and typing "Tobit", "多比" or "duobi" finds Tobit.
+- [ ] Open Tobit 1: simplified Chinese with verse numbers. Each English line shows the usual "unavailable" text. Sirach 24 goes from verse 5 to verse 9.
+- [ ] From Malachi 4, the next chapter is the title page of 1 Esdras and then 1 Esdras 1. From 2 Maccabees 15, the next is the title page of Matthew. Going back works too.
+- [ ] Save a verse in Tobit, pin a study tab in Sirach, and share a verse from Judith. Quit and relaunch: the saved verse and the tab are still there and open.
+- [ ] The rare characters draw, with no empty boxes: 𫠐 in 1 Maccabees 4:23, 𪿫 in 6:51 and 𠡠 in 13:20.
+- [ ] More > Acknowledgements lists "次经全书 (1933)".
+
 ### Live Activity (issue #150)
 The activity's value is tested on the Mac, and the app and extension compile. Nothing of it has been seen on a phone. Use the Dev build.
 - [ ] Start listening, then lock the phone. The Lock Screen shows a pulsing red microphone, "Listening", a running timer, Pause and Stop. Once a sentence finishes, its last clause appears; text still being recognised does not.

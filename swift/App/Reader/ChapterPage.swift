@@ -49,7 +49,7 @@ struct VerseRow: View {
                     .contentShape(Rectangle())
                     .verseMenu(verse)
                 LookupVerseText(verse: verse, pointSize: chineseSize, lineHeight: lineHeight, plainTap: toggleEnglish)
-                if parallel { tag("和合本", height: lineHeight).padding(.leading, 14) }
+                if parallel { tag(verse.reference.chapter.book.chineseTextTag, height: lineHeight).padding(.leading, 14) }
             }
             .fixedSize(horizontal: false, vertical: true)
             if showsEnglish {

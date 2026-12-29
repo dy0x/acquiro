@@ -6,8 +6,7 @@ struct BookListView: View {
 
     var body: some View {
         List {
-            section("Old Testament", .oldTestament)
-            section("New Testament", .newTestament)
+            ForEach(CanonGroup.allCases, id: \.self) { group in section(group) }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -15,7 +14,7 @@ struct BookListView: View {
         .readerSettingsButton()
     }
 
-    private func section(_ title: String, _ group: CanonGroup) -> some View {
+    private func section(_ group: CanonGroup) -> some View {
         Section {
             ForEach(BookID.allCases.filter { $0.metadata.group == group }, id: \.self) { book in
                 NavigationLink(value: BibleRoute.book(book)) {
@@ -33,12 +32,22 @@ struct BookListView: View {
                 .listRowSeparatorTint(colors.divider)
             }
         } header: {
-            Text(title)
+            Text(group.title)
                 .textCase(.uppercase)
                 .font(.caption2.weight(.semibold))
                 .tracking(1.4)
                 .foregroundStyle(colors.muted)
                 .padding(.top, 16)
+        }
+    }
+}
+
+extension CanonGroup {
+    var title: String {
+        switch self {
+        case .oldTestament: "Old Testament"
+        case .deuterocanon: "Deuterocanon"
+        case .newTestament: "New Testament"
         }
     }
 }

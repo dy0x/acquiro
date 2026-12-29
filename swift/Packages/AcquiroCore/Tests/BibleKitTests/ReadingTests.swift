@@ -28,8 +28,8 @@ private func bundledCUV() throws -> Bible {
 
 @Test func bookSearchMatchesNamesAndTonelessPinyin() {
     func found(_ query: String) -> [BookID] { BookID.allCases.filter { $0.matches(search: query) } }
-    #expect(found("").count == 66)
-    #expect(found("  ").count == 66)
+    #expect(found("").count == 80)
+    #expect(found("  ").count == 80)
     #expect(found("chuangshiji") == [.gen])
     #expect(found("chuàngshìjì") == [.gen])
     #expect(found("Shi Pian") == [.ps])

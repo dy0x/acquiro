@@ -1,3 +1,4 @@
+import BibleKit
 import SearchKit
 import SettingsKit
 import SwiftUI
@@ -153,7 +154,7 @@ private struct SearchResultRow: View {
                 .tracking(0.5)
                 .foregroundStyle(colors.muted)
             if let hit = result.reading {
-                snippet("和合本", hit: hit, font: typeface.font(size: size), size: size)
+                snippet(result.reference.chapter.book.chineseTextTag, hit: hit, font: typeface.font(size: size), size: size)
             }
             if let hit = result.english {
                 snippet(EnglishVersion(hit.version)?.shortName ?? "English", hit: hit, font: .system(size: size), size: size)

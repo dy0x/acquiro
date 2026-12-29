@@ -7,7 +7,7 @@ struct ChapterGridView: View {
     let library: Library
 
     var body: some View {
-        NumberGrid(prompt: "Select a chapter", count: library.chinese.book(book).chapterCount) { number in
+        NumberGrid(prompt: "Select a chapter", count: library.chinese.book(book)?.chapterCount ?? 0) { number in
             NavigationLink(value: BibleRoute.verses(library.chinese.chapterReference(book: book, number: number)!)) {
                 NumberTile(number: number)
             }

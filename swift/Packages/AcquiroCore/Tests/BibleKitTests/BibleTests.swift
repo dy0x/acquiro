@@ -87,3 +87,29 @@ func bundledIntegrity(english: Bool) throws {
         try Bible(data: Data("Gen.1:1 a\nGen.1:1 b".utf8), version: .cuv, parser: CUVParser())
     }
 }
+
+@Test func aBibleHoldsOnlyTheBooksItsTextHas() throws {
+    let text = "Gen.1:1 a\nGen.2:1 b\nRuth.1:1 c\nMatt.1:1 d\nMatt.2:1 e\n"
+    let bible = try Bible(data: Data(text.utf8), version: .cuv, parser: CUVParser())
+    #expect(bible.books.map(\.id) == [.gen, .ruth, .matt])
+    #expect(bible.book(.exod) == nil)
+    #expect(bible.book(.ruth)?.chapterCount == 1)
+    #expect(bible.chapterReference(book: .exod, number: 1) == nil)
+    #expect(bible.verseReference(book: .mal, chapter: 1, number: 1) == nil)
+    let gen2 = try #require(bible.chapterReference(book: .gen, number: 2))
+    let ruth1 = try #require(bible.chapterReference(book: .ruth, number: 1))
+    let matt1 = try #require(bible.chapterReference(book: .matt, number: 1))
+    #expect(bible.nextChapter(after: gen2) == ruth1)
+    #expect(bible.nextChapter(after: ruth1) == matt1)
+    #expect(bible.previousChapter(before: matt1) == ruth1)
+    #expect(bible.previousChapter(before: ruth1) == gen2)
+    let sequence = ReadingSequence(bible)
+    #expect(sequence.page(after: .chapter(gen2)) == .title(.ruth))
+    #expect(sequence.page(after: .chapter(ruth1)) == .title(.matt))
+    #expect(sequence.index(of: .title(.exod)) == nil)
+}
+
+@Test func aBibleOutOfCanonOrderIsStillReadInCanonOrder() throws {
+    let bible = try Bible(data: Data("Matt.1:1 d\nGen.1:1 a\n".utf8), version: .cuv, parser: CUVParser())
+    #expect(bible.books.map(\.id) == [.gen, .matt])
+}

@@ -33,10 +33,10 @@ struct PassagePicker: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
-                    ForEach([CanonGroup.oldTestament, .newTestament], id: \.self) { group in
+                    ForEach(CanonGroup.allCases, id: \.self) { group in
                         let members = books.filter { $0.metadata.group == group }
                         if !members.isEmpty {
-                            Section(group == .oldTestament ? "Old Testament" : "New Testament") {
+                            Section(group.title) {
                                 ForEach(members, id: \.self) { book in row(book) }
                             }
                         }
@@ -139,7 +139,7 @@ private struct ChapterChooser: View {
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: width), spacing: 8)], spacing: 8) {
-            ForEach(library.chinese.book(book).chapters, id: \.reference) { chapter in
+            ForEach(library.chinese.book(book)?.chapters ?? [], id: \.reference) { chapter in
                 let number = chapter.reference.number
                 let isSelected = number == selected
                 Button { choose(chapter.reference) } label: {

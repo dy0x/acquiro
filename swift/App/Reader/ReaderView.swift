@@ -72,7 +72,7 @@ struct ReaderView: View {
     @ViewBuilder private func content(for page: ReaderPage) -> some View {
         switch page {
         case .title(let book):
-            TitlePage(book: book, chapterCount: library.chinese.book(book).chapterCount) {
+            TitlePage(book: book, chapterCount: library.chinese.book(book)?.chapterCount ?? 0) {
                 showPicker(PassagePickerRequest(book: book, chapter: nil, focusBooks: false))
             }
         case .chapter(let reference):

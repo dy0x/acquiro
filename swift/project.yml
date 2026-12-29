@@ -31,6 +31,9 @@ targets:
       - path: ../assets/data/CUVS.txt
         group: Resources
         buildPhase: resources
+      - path: ../assets/data/c1933s.txt
+        group: Resources
+        buildPhase: resources
       - path: ../assets/data/bsb.txt
         group: Resources
         buildPhase: resources
