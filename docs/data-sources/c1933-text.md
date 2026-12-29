@@ -6,13 +6,13 @@
 
 The typed text comes from FHL (信望愛資訊中心), from the JSON API `https://bible.fhl.net/json/qsub.php` with version `c1933`, fetched on 30 December 2026. The scans are at https://archive.org/details/1933_20200517: the first edition (初版), from the East China Normal University library.
 
-`tool/import_c1933.py CACHE_DIR` regenerates the file. It walks the API chapter by chapter and keeps each response in `CACHE_DIR`, so a rerun makes no requests. It needs `pip install opencc==1.4.2`. FHL refuses Python's default user agent, so the script sends a generic one.
+`tool/import_c1933.py CACHE_DIR` regenerates the file. It walks the API chapter by chapter and keeps each response in `CACHE_DIR`, so a rerun makes no requests. It needs `pip install opencc==1.4.2`. FHL refuses Python's default user agent, so the script sends curl's.
 
 ## Licence
 
 FHL's copyright page (https://www.fhl.net/main/fhl/fhl8.html, section 7) says of this text: "本譯本的著作財產權保護期已屆滿，現屬公版（Public Domain）". FHL's platform footer also mentions the GNU Free Documentation License. These conflict: the GFDL cannot apply to a public-domain text, though it could cover FHL's own typing. Acquiro treats the text as public domain, as section 7 says. Issue 182 sends FHL a courtesy note before TestFlight; record the reply, or the lack of one, here.
 
-Acknowledgements: `AboutKit.Acknowledgement.all` lists it as "次经全书 (1933)", public domain, crediting FHL for the typed text.
+Acknowledgements: `AboutKit.Acknowledgement.all` lists it as "次经全书 (1933)", public domain, crediting FHL for the typed text and for 1 Esdras 1. In the parallel layout and in search results, its verses are tagged 次经全书, not 和合本 (`BookID.chineseTextTag`).
 
 ## What the import changes
 

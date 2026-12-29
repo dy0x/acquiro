@@ -64,7 +64,7 @@ public struct Acknowledgement: Identifiable, Sendable {
             kind: .bible, licence: .publicDomain, files: ["CUVS.txt"]),
         Acknowledgement(
             title: "次经全书 (1933)",
-            detail: "The Deuterocanon in Chinese, published by the Chung Hua Sheng Kung Hui (中华圣公会) in 1933. Translated by Throop (都孟高) and 黄叶秋, revised into Mandarin by 雷海峰. Typed text from FHL (信望爱资讯中心, bible.fhl.net), converted to simplified script.",
+            detail: "The Deuterocanon in Chinese, published by the Chung Hua Sheng Kung Hui (中华圣公会) in 1933. Translated by Throop (都孟高) and 黄叶秋, revised into Mandarin by 雷海峰. Typed text from FHL (信望爱资讯中心, bible.fhl.net), converted to simplified script. Where the print refers 1 Esdras 1 to Chronicles and Kings, FHL supplies the parallel text.",
             kind: .bible, licence: .publicDomain, files: ["c1933s.txt"]),
         Acknowledgement(
             title: "King James Version (KJV)",

@@ -82,3 +82,19 @@ private let deuterocanonChapters = [5, 16, 14, 16, 6, 19, 51, 6, 1, 1, 1, 1, 16,
     #expect(place.chipBook == "便")
     #expect(place.englishTitle == "Sirach 3")
 }
+
+@MainActor @Test func aStudyTabInTheDeuterocanonSurvivesARelaunch() async throws {
+    let bible = try await Library.load(from: DirectoryBibleTexts(directory: assets)).chinese
+    let suite = "DeuterocanonTests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let place = ReaderPlace(bookAbbr: "Sir", chapter: 3, verse: 4)
+    let contexts = ReadingContexts(bible: bible, store: UserDefaultsStudyTabsStore(key: "library.studyTabs.v2", defaults: defaults))
+    guard case .pin = contexts.pinChoices(for: place) else { Issue.record("Sirach 3:4 cannot be pinned"); return }
+    contexts.perform(.pin(place))
+    let relaunched = ReadingContexts(bible: bible, store: UserDefaultsStudyTabsStore(key: "library.studyTabs.v2", defaults: defaults))
+    let tab = try #require(relaunched.state.tabs.first)
+    #expect(tab.place == place)
+    relaunched.perform(.select(tab.id))
+    #expect(relaunched.currentPlace == place)
+}

@@ -55,7 +55,8 @@ func textThatIsNotAReferenceSearchesExactlyAsBefore(query: String) {
     #expect(results.goTo == nil)
 }
 
-// The bundled index here is the CUV alone; the Deuterocanon's references come with issue 180.
+// This test's index is built from CUVS.txt alone. The app's reading Bible adds the Deuterocanon,
+// whose references issue 180 covers.
 @Test(arguments: BookID.allCases.filter { $0.metadata.group != .deuterocanon })
 func everyBookIsReachedByItsChineseAndEnglishNames(book: BookID) {
     let metadata = book.metadata

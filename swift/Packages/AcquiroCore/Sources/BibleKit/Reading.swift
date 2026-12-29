@@ -6,6 +6,10 @@ extension BookID {
     /// positions can be validated with it before any Bible has loaded.
     public var canonicalChapterCount: Int { Self.chapterCounts[Self.allCases.firstIndex(of: self)!] }
 
+    /// The tag of the Chinese text this book is read in: the CUV, or for the Deuterocanon the
+    /// 1933 edition.
+    public var chineseTextTag: String { metadata.group == .deuterocanon ? "次经全书" : "和合本" }
+
     /// Tone-marked pinyin of the CUV name.
     public var pinyin: String { Self.pinyinTable[Self.allCases.firstIndex(of: self)!] }
 
