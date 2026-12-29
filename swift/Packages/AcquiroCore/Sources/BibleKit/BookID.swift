@@ -1,4 +1,5 @@
-/// The 66-book canon in the same order and spelling as the Flutter reference.
+/// The 66-book canon in the same order and spelling as the Flutter reference, with the
+/// Deuterocanon between the testaments in KJV 1611 order.
 public enum BookID: String, CaseIterable, Sendable {
     case gen = "Gen"
     case exod = "Exod"
@@ -39,6 +40,20 @@ public enum BookID: String, CaseIterable, Sendable {
     case hag = "Hag"
     case zech = "Zech"
     case mal = "Mal"
+    case book1Esd = "1Esd"
+    case book2Esd = "2Esd"
+    case tob = "Tob"
+    case jdt = "Jdt"
+    case addEsth = "AddEsth"
+    case wis = "Wis"
+    case sir = "Sir"
+    case bar = "Bar"
+    case sgThree = "SgThree"
+    case sus = "Sus"
+    case bel = "Bel"
+    case prMan = "PrMan"
+    case book1Macc = "1Macc"
+    case book2Macc = "2Macc"
     case matt = "Matt"
     case mark = "Mark"
     case luke = "Luke"
@@ -108,6 +123,20 @@ public enum BookID: String, CaseIterable, Sendable {
         BookMetadata(vplCode: "HAG", chineseShortName: "该", chineseName: "哈该书", englishName: "Haggai", latinName: "Aggaeus", greekName: "Ἀγγαῖος", group: .oldTestament),
         BookMetadata(vplCode: "ZEC", chineseShortName: "亚", chineseName: "撒迦利亚书", englishName: "Zechariah", latinName: "Zacharias", greekName: "Ζαχαρίας", group: .oldTestament),
         BookMetadata(vplCode: "MAL", chineseShortName: "玛", chineseName: "玛拉基书", englishName: "Malachi", latinName: "Malachias", greekName: "Μαλαχίας", group: .oldTestament),
+        BookMetadata(vplCode: "1ES", chineseShortName: "拉上", chineseName: "以斯拉续编上卷", englishName: "1 Esdras", latinName: "III Esdrae", greekName: "Αʹ Ἔσδρας", group: .deuterocanon),
+        BookMetadata(vplCode: "2ES", chineseShortName: "拉下", chineseName: "以斯拉续编下卷", englishName: "2 Esdras", latinName: "IV Esdrae", greekName: "Δʹ Ἔσδρας", group: .deuterocanon),
+        BookMetadata(vplCode: "TOB", chineseShortName: "比", chineseName: "多比传", englishName: "Tobit", latinName: "Tobiae", greekName: "Τωβίτ", group: .deuterocanon),
+        BookMetadata(vplCode: "JDT", chineseShortName: "滴", chineseName: "犹滴传", englishName: "Judith", latinName: "Iudith", greekName: "Ἰουδίθ", group: .deuterocanon),
+        BookMetadata(vplCode: "ESG", chineseShortName: "斯补", chineseName: "以斯帖补编", englishName: "Rest of Esther", latinName: "Additamenta Esther", greekName: "Προσθῆκαι Ἐσθήρ", group: .deuterocanon),
+        BookMetadata(vplCode: "WIS", chineseShortName: "所", chineseName: "所罗门智训", englishName: "Wisdom", latinName: "Sapientia", greekName: "Σοφία Σαλωμῶνος", group: .deuterocanon),
+        BookMetadata(vplCode: "SIR", chineseShortName: "便", chineseName: "便西拉智训", englishName: "Sirach", latinName: "Ecclesiasticus", greekName: "Σοφία Σιράχ", group: .deuterocanon),
+        BookMetadata(vplCode: "BAR", chineseShortName: "巴", chineseName: "巴录书", englishName: "Baruch", latinName: "Baruch", greekName: "Βαρούχ", group: .deuterocanon),
+        BookMetadata(vplCode: "S3Y", chineseShortName: "童", chineseName: "三童歌", englishName: "Song of the Three Children", latinName: "Canticum trium puerorum", greekName: "Ὕμνος τῶν τριῶν παίδων", group: .deuterocanon),
+        BookMetadata(vplCode: "SUS", chineseShortName: "苏", chineseName: "苏撒拿传", englishName: "Susanna", latinName: "Susanna", greekName: "Σουσάννα", group: .deuterocanon),
+        BookMetadata(vplCode: "BEL", chineseShortName: "勒", chineseName: "彼勒与大龙", englishName: "Bel and the Dragon", latinName: "Bel et draco", greekName: "Βὴλ καὶ Δράκων", group: .deuterocanon),
+        BookMetadata(vplCode: "PRM", chineseShortName: "祷", chineseName: "玛拿西祷言", englishName: "Prayer of Manasses", latinName: "Oratio Manasse", greekName: "Προσευχὴ Μανασσῆ", group: .deuterocanon),
+        BookMetadata(vplCode: "1MA", chineseShortName: "马一", chineseName: "玛喀比传上卷", englishName: "1 Maccabees", latinName: "I Machabaeorum", greekName: "Αʹ Μακκαβαίων", group: .deuterocanon),
+        BookMetadata(vplCode: "2MA", chineseShortName: "马二", chineseName: "玛喀比传下卷", englishName: "2 Maccabees", latinName: "II Machabaeorum", greekName: "Βʹ Μακκαβαίων", group: .deuterocanon),
         BookMetadata(vplCode: "MAT", chineseShortName: "太", chineseName: "马太福音", englishName: "Matthew", latinName: "Matthaeus", greekName: "Κατὰ Ματθαῖον", group: .newTestament),
         BookMetadata(vplCode: "MRK", chineseShortName: "可", chineseName: "马可福音", englishName: "Mark", latinName: "Marcus", greekName: "Κατὰ Μᾶρκον", group: .newTestament),
         BookMetadata(vplCode: "LUK", chineseShortName: "路", chineseName: "路加福音", englishName: "Luke", latinName: "Lucas", greekName: "Κατὰ Λουκᾶν", group: .newTestament),
@@ -138,7 +167,7 @@ public enum BookID: String, CaseIterable, Sendable {
     ]
 }
 
-public enum CanonGroup: Sendable { case oldTestament, newTestament }
+public enum CanonGroup: Sendable, CaseIterable { case oldTestament, deuterocanon, newTestament }
 
 public struct BookMetadata: Sendable {
     public let vplCode: String

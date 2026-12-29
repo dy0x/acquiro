@@ -33,10 +33,10 @@ struct PassagePicker: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
-                    ForEach([CanonGroup.oldTestament, .newTestament], id: \.self) { group in
+                    ForEach(CanonGroup.allCases, id: \.self) { group in
                         let members = books.filter { $0.metadata.group == group }
                         if !members.isEmpty {
-                            Section(group == .oldTestament ? "Old Testament" : "New Testament") {
+                            Section(group.title) {
                                 ForEach(members, id: \.self) { book in row(book) }
                             }
                         }

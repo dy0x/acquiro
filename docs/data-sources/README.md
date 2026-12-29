@@ -9,6 +9,7 @@ These ship in the iOS app.
 | Source | Files | Licence |
 | --- | --- | --- |
 | Chinese Union Version (1919) | `assets/data/CUVS.txt` | Public domain |
+| 中华圣公会《次經全書》 (1933), the Deuterocanon, typed text from FHL | `assets/data/c1933s.txt` | Public domain, by FHL's statement, which conflicts with a GFDL mention in FHL's footer. See [c1933-text.md](c1933-text.md). |
 | Berean Standard Bible | `assets/data/bsb.txt` | Public domain ([BereanBible.com](https://berean.bible)) |
 | King James Version, Project Gutenberg eBook #10 | `assets/data/kjv.txt` | Public domain in the United States, with the Project Gutenberg Licence kept in the file. See [kjv-text.md](kjv-text.md). |
 | CC-CEDICT, via [cc-cedict-yomitan](https://github.com/MarvNC/cc-cedict-yomitan) | `assets/data/cedict_yomitan/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), MDBG and the CC-CEDICT editors |

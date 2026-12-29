@@ -16,7 +16,7 @@ private func utf16(_ text: String, _ range: Range<Int>) -> String {
 @Test func paragraphBlocksKeepEveryVerseAndItsOffsets() throws {
     let bible = try bundledCUV()
     var blockCount = 0
-    for book in BookID.allCases {
+    for book in bible.books.map(\.id) {
         for number in 1...book.canonicalChapterCount {
             let reference = try #require(bible.chapterReference(book: book, number: number))
             let chapter = try #require(bible.chapter(reference))

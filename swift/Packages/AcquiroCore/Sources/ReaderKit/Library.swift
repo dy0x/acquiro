@@ -23,7 +23,8 @@ public struct DirectoryBibleTexts: BibleTexts {
     }
 }
 
-/// The Chinese Bible the reader shows and its reading order.
+/// The Chinese Bible the reader shows and its reading order: the CUV, with the Deuterocanon
+/// from the 1933 edition (`c1933s.txt`, in the same format).
 public struct Library: Sendable {
     public let chinese: Bible
     public let sequence: ReadingSequence
@@ -36,8 +37,13 @@ public struct Library: Sendable {
     }
 
     public static func load(from texts: some BibleTexts) async throws -> Library {
-        let cuv = try await Task.detached(priority: .userInitiated) { try parse("CUVS", version: .cuv, parser: CUVParser(), texts: texts) }.value
-        return Library(chinese: cuv)
+        let chinese = try await Task.detached(priority: .userInitiated) {
+            var data = try read("CUVS", from: texts)
+            data.append(0x0A)
+            data.append(try read("c1933s", from: texts))
+            return try Bible(data: data, version: .cuv, parser: CUVParser())
+        }.value
+        return Library(chinese: chinese)
     }
 
     static func loadEnglish(_ version: EnglishVersion, from texts: some BibleTexts) async throws -> Bible {
@@ -51,7 +57,11 @@ public struct Library: Sendable {
     }
 
     private static func parse(_ name: String, version: BibleVersion, parser: some BibleParser, texts: some BibleTexts) throws -> Bible {
+        try Bible(data: read(name, from: texts), version: version, parser: parser)
+    }
+
+    private static func read(_ name: String, from texts: some BibleTexts) throws -> Data {
         guard let url = texts.url(named: name) else { throw LoadError.missingText(name) }
-        return try Bible(contentsOf: url, version: version, parser: parser)
+        return try Data(contentsOf: url)
     }
 }
