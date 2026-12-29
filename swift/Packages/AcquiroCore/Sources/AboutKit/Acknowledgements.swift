@@ -71,6 +71,10 @@ public struct Acknowledgement: Identifiable, Sendable {
             detail: "The Authorised Version, 1611. Text from Project Gutenberg eBook #10.",
             kind: .bible, licence: .publicDomainUS, files: ["kjv.txt"]),
         Acknowledgement(
+            title: "King James Version Apocrypha",
+            detail: "The Deuterocanon in English: the Authorised Version's Apocrypha, in the standardised text of 1769. Text from eBible.org's King James Version + Apocrypha, courtesy of the CrossWire Bible Society and eBible.org.",
+            kind: .bible, licence: .publicDomainUS, files: ["kjv-apocrypha.txt"]),
+        Acknowledgement(
             title: "Berean Standard Bible (BSB)",
             detail: "Official text from BereanBible.com. Dedicated to the public domain on 30 April 2023.",
             kind: .bible, licence: .publicDomain, files: ["bsb.txt"]),
