@@ -126,7 +126,21 @@ struct StudyTabsStrip: View {
 
     private func tabChip(_ tab: StudyTab, index: Int) -> some View {
         let isActive = contexts.state.active == tab.id
-        return Button {
+        let traits: AccessibilityTraits = isActive ? .isSelected : []
+        let label: String = "\(tab.place.englishTitle), tab"
+        return chipButton(tab, isActive: isActive)
+            .accessibilityAction(named: "Move Left") { model.perform(.move(tab.id, by: -1)) }
+            .accessibilityAction(named: "Move Right") { model.perform(.move(tab.id, by: 1)) }
+            .accessibilityAction(named: "Close Tab") { withAnimation { model.perform(.close(tab.id)) } }
+            .accessibilityHint("Hold for tab options, or hold and drag to reorder")
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(traits)
+            .accessibilityIdentifier("studyTab.\(index)")
+            .id(chipID(tab.id))
+    }
+
+    private func chipButton(_ tab: StudyTab, isActive: Bool) -> some View {
+        Button {
             model.perform(.select(tab.id))
         } label: {
             chipLabel(tab.place)
@@ -140,14 +154,7 @@ struct StudyTabsStrip: View {
         .chipGlass(isActive: isActive, colors: colors, increasedContrast: contrast == .increased)
         .glassEffectID(tab.id, in: glass)
         .contentShape(.dragPreview, Capsule())
-        .draggable(tab.id.uuidString) {
-            chipLabel(tab.place)
-                .padding(.horizontal, 14)
-                .foregroundStyle(isActive ? colors.accent : colors.text)
-                .frame(height: chipHeight)
-                .glassEffect(isActive ? .regular.tint(colors.accentWash) : .regular, in: .capsule)
-                .clipShape(.capsule)
-        }
+        .draggable(tab.id.uuidString) { dragPreview(tab.place, isActive: isActive) }
         .frame(height: rowHeight)
         .onDrop(of: [.plainText], delegate: TabReorderDropDelegate(model: model, target: tab.id))
         .contentShape(.contextMenuPreview, Capsule())
@@ -156,14 +163,15 @@ struct StudyTabsStrip: View {
                 withAnimation { model.perform(.close(tab.id)) }
             }
         }
-        .accessibilityAction(named: "Move Left") { model.perform(.move(tab.id, by: -1)) }
-        .accessibilityAction(named: "Move Right") { model.perform(.move(tab.id, by: 1)) }
-        .accessibilityAction(named: "Close Tab") { withAnimation { model.perform(.close(tab.id)) } }
-        .accessibilityHint("Hold for tab options, or hold and drag to reorder")
-        .accessibilityLabel("\(tab.place.englishTitle), tab")
-        .accessibilityAddTraits(isActive ? .isSelected : [])
-        .accessibilityIdentifier("studyTab.\(index)")
-        .id(chipID(tab.id))
+    }
+
+    private func dragPreview(_ place: ReaderPlace, isActive: Bool) -> some View {
+        chipLabel(place)
+            .padding(.horizontal, 14)
+            .foregroundStyle(isActive ? colors.accent : colors.text)
+            .frame(height: chipHeight)
+            .glassEffect(isActive ? .regular.tint(colors.accentWash) : .regular, in: .capsule)
+            .clipShape(.capsule)
     }
 
     private func chipLabel(_ place: ReaderPlace) -> some View {

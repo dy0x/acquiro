@@ -423,6 +423,10 @@ private struct SaveWordButton: View {
     var body: some View {
         let saved = model.savedWords.word(for: entry)
         let here = saved.map(selection.isSaved(in:)) == true
+        let label: String = saved == nil ? "Save word" : "Saved word"
+        let value: String = here ? "Saved from this \(place)" : saved == nil ? "" : "Not yet saved from this \(place)"
+        let hint: String = saved == nil ? "Adds the word and this \(place) to Saved Words"
+            : here ? "" : "Adds this \(place) to the saved word"
         Button {
             guard !here else { return }
             switch model.savedWords.save(entry, from: context) {
@@ -442,18 +446,21 @@ private struct SaveWordButton: View {
         .buttonStyle(.borderless)
         .sensoryFeedback(.success, trigger: added)
         .accessibilityIdentifier("lookup.saveWord")
-        .accessibilityLabel(saved == nil ? "Save word" : "Saved word")
-        .accessibilityValue(here ? "Saved from this \(place)" : saved == nil ? "" : "Not yet saved from this \(place)")
-        .accessibilityHint(saved == nil ? "Adds the word and this \(place) to Saved Words"
-                           : here ? "" : "Adds this \(place) to the saved word")
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+        .accessibilityHint(hint)
         .alert("Word not saved", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
                presenting: failure) { _ in
             Button("OK", role: .cancel) {}
         } message: { outcome in
-            Text(outcome == .failed(unreadable: true)
-                 ? "Saved words could not be read, so nothing was changed. They are still stored on this iPhone."
-                 : "Saved words could not be written. Try again.")
+            Text(Self.message(for: outcome))
         }
+    }
+
+    private static func message(for outcome: SavedWordsModel.SaveOutcome) -> String {
+        outcome == .failed(unreadable: true)
+            ? "Saved words could not be read, so nothing was changed. They are still stored on this iPhone."
+            : "Saved words could not be written. Try again."
     }
 }
 
