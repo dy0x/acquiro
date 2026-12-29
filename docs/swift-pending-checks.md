@@ -6,10 +6,19 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### KJV Apocrypha under the Deuterocanon (issue 178, branch `feature/deuterocanon-kjv`)
+The pairing, the divergent chapters, the BSB fallback, English search and Copy with English are tested on the Mac. Nothing has been seen on a phone. [The versification audit](data-sources/deuterocanon-versification.md) lists the chapters that show no English.
+- [ ] KJV chosen, Show English on: Tobit 1 shows English under every verse, starting "The book of the words of Tobit", tagged KJV. Show English off: tap Tobit 1:1 and the same English opens, with no tag.
+- [ ] BSB chosen: Tobit 1 shows the same KJV text, with the italic KJV tag, in both modes (tapped open too). Nothing says "BSB verse unavailable."
+- [ ] 1 Esdras 1, Judith 16 and Rest of Esther 1: every English line reads "KJV verse unavailable." (or "BSB verse unavailable." under the BSB, and "Verse unavailable." when tapped open). No English text appears in these chapters.
+- [ ] Search with the KJV chosen for "words of Tobit" finds Tobit 1:1; "Josias held the feast" (1 Esdras 1:1 in the KJV) finds nothing.
+- [ ] KJV chosen: hold Tobit 1:1, and Copy verse with English adds the KJV line and "Tobit 1:1 (KJV)". On Judith 16:2, Copy verse with English is not offered. (Under the BSB it is not offered in the Deuterocanon, as for any verse the BSB lacks.)
+- [ ] More > Acknowledgements lists "King James Version Apocrypha".
+
 ### Deuterocanon in Chinese (issues 186 and 177, branch `feature/deuterocanon-glossary`)
 The books, the text, navigation, saving and sharing are tested on the Mac. Nothing has been seen on a phone.
 - [ ] The book list shows a Deuterocanon section between the Old and New Testaments, with 以斯拉续编上卷 (1 Esdras) first and 玛喀比传下卷 (2 Maccabees) last. The passage picker has the same group, and typing "Tobit", "多比" or "duobi" finds Tobit.
-- [ ] Open Tobit 1: simplified Chinese with verse numbers. Each English line shows the usual "unavailable" text. Sirach 24 goes from verse 5 to verse 9.
+- [ ] Open Tobit 1: simplified Chinese with verse numbers. (Its English is now the KJV; see issue 178 above.) Sirach 24 goes from verse 5 to verse 9.
 - [ ] From Malachi 4, the next chapter is the title page of 1 Esdras and then 1 Esdras 1. From 2 Maccabees 15, the next is the title page of Matthew. Going back works too.
 - [ ] Save a verse in Tobit, pin a study tab in Sirach, and share a verse from Judith. Quit and relaunch: the saved verse and the tab are still there and open.
 - [ ] The rare characters draw, with no empty boxes: 𫠐 in 1 Maccabees 4:23, 𪿫 in 6:51 and 𠡠 in 13:20.

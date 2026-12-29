@@ -42,8 +42,9 @@ public struct EnglishBibles: Sendable {
     /// Each verse of `chinese` with its English line, matched by number. A verse the chosen
     /// version has always shows the chosen version's text; only a verse it lacks takes the
     /// fallback's, except those in `versificationMismatches`, and a verse neither has (or that
-    /// is excluded) gets nil.
+    /// is excluded) gets nil. Every verse of a chapter in `divergentChapters` gets nil.
     public func pairs(for chinese: Chapter) -> [(verse: Verse, line: EnglishLine?)] {
+        if Self.isDivergent(chinese.reference) { return chinese.verses.map { ($0, nil) } }
         let own = chinese.paired(with: chosen.chapter(chinese.reference))
         let lacking = own.contains { $0.counterpart == nil }
         let other = lacking ? fallback.map { chinese.paired(with: $0.chapter(chinese.reference)) } : nil

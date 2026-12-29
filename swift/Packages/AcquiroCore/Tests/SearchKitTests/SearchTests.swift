@@ -177,3 +177,15 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     let count = await Task.detached { Search.run("起初", in: index).results.count }.value
     #expect(count == 37)
 }
+
+@Test func englishMatchesInADivergentDeuterocanonChapterAreLeftOut() throws {
+    func data(_ file: String) throws -> Data { try Data(contentsOf: assets.appendingPathComponent(file)) }
+    let chinese = try Bible(verses: CUVParser().parse(data("CUVS.txt")) + CUVParser().parse(data("c1933s.txt")), version: .cuv)
+    let kjv = try Bible(verses: KJVParser().parse(data("kjv.txt")) + KJVApocryphaParser().parse(data("kjv-apocrypha.txt")),
+                        version: .kjv)
+    let index = SearchIndex(reading: chinese, english: kjv)
+    // Tobit 1 pairs by number, so its English is searched.
+    #expect(Search.run("The book of the words of Tobit", in: index).results.map { label($0.reference) } == ["Tob.1:1"])
+    // 1 Esdras 1 is divergent: a match in KJV 1:1 would open the Chinese 1:1, which may be other text.
+    #expect(Search.run("And Josias held the feast of the passover", in: index).results.isEmpty)
+}

@@ -75,7 +75,11 @@ public struct Bible: Sendable {
     }
 
     public init(data: Data, version: BibleVersion, parser: some BibleParser) throws {
-        let records = try parser.parse(data)
+        try self.init(verses: parser.parse(data), version: version)
+    }
+
+    /// A Bible from parsed records, which may come from more than one file.
+    public init(verses records: [ParsedVerse], version: BibleVersion) throws {
         var grouped: [BookID: [Int: [Int: ParsedVerse]]] = [:]
         for record in records {
             guard record.chapter > 0, record.number > 0 else { throw BibleError.invalidRecord(record.number) }

@@ -18,7 +18,7 @@ private let library = Library(chinese: try! Bible(contentsOf: assets.appendingPa
 private let textsWithoutBSB: DirectoryBibleTexts = {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ReaderKitTests-\(UUID().uuidString)")
     try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    for name in ["CUVS", "kjv"] {
+    for name in ["CUVS", "kjv", "kjv-apocrypha"] {
         try! FileManager.default.createSymbolicLink(at: directory.appendingPathComponent("\(name).txt"),
                                                     withDestinationURL: assets.appendingPathComponent("\(name).txt"))
     }

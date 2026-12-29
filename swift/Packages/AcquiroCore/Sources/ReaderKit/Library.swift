@@ -49,7 +49,10 @@ public struct Library: Sendable {
     static func loadEnglish(_ version: EnglishVersion, from texts: some BibleTexts) async throws -> Bible {
         try await Task.detached(priority: .userInitiated) {
             switch version {
-            case .kjv: try parse("kjv", version: .kjv, parser: KJVParser(), texts: texts)
+            case .kjv:
+                // Project Gutenberg's KJV, with the Deuterocanon from the KJV Apocrypha.
+                try Bible(verses: KJVParser().parse(read("kjv", from: texts))
+                    + KJVApocryphaParser().parse(read("kjv-apocrypha", from: texts)), version: .kjv)
             case .bsb: try parse("bsb", version: .bsb, parser: BSBParser(), texts: texts)
             case .asv, .douayRheims: throw LoadError.missingText(version.rawValue)
             }

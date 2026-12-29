@@ -34,3 +34,16 @@ private func readerVerse(_ book: BookID, _ chapter: Int, _ verse: Int) throws ->
     let verse = try readerVerse(.mark, 9, 44)
     #expect(verse.bilingualText(english: bsb) == nil)
 }
+
+@Test func aVerseInADivergentDeuterocanonChapterHasNoBilingualText() throws {
+    func data(_ file: String) throws -> Data { try Data(contentsOf: assets.appendingPathComponent(file)) }
+    let chinese = try Bible(data: data("c1933s.txt"), version: .cuv, parser: CUVParser())
+    let kjv = try Bible(verses: KJVApocryphaParser().parse(data("kjv-apocrypha.txt")), version: .kjv)
+    func verse(_ book: BookID, _ chapter: Int, _ number: Int) throws -> ReaderVerse {
+        let reference = try #require(chinese.verseReference(book: book, chapter: chapter, number: number))
+        return ReaderVerse(try #require(chinese.verse(reference)))
+    }
+    #expect(try verse(.tob, 1, 1).bilingualText(english: kjv)?.hasSuffix("\nTobit 1:1 (KJV)") == true)
+    #expect(try verse(.book1Esd, 1, 1).bilingualText(english: kjv) == nil)
+    #expect(try verse(.jdt, 16, 2).bilingualText(english: kjv) == nil)
+}

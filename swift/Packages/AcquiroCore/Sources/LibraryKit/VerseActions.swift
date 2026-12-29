@@ -32,9 +32,12 @@ public struct ReaderVerse: Equatable, Sendable {
 
     /// What Copy with English and Share with English send: `clipboardText`, a blank line, the verse from
     /// `english`, then its English reference and version ("Genesis 1:1 (KJV)"). Nil when `english`
-    /// has no text for the verse, so another version's text is never labelled as this one.
+    /// has no text for the verse, so another version's text is never labelled as this one, and
+    /// in a chapter in `EnglishBibles.divergentChapters`, where the verse of the same number is
+    /// other text.
     public func bilingualText(english: Bible) -> String? {
         guard let book = BookID(rawValue: reference.bookAbbr),
+              !EnglishBibles.isDivergent(book: book, chapter: reference.chapter),
               let found = english.verseReference(book: book, chapter: reference.chapter, number: reference.verse),
               let line = english.verse(found)?.text.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty
         else { return nil }

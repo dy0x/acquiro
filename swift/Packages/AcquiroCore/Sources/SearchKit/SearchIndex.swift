@@ -21,7 +21,7 @@ public struct SearchIndex: Sendable {
     public init(reading: Bible, english: Bible? = nil) {
         self.readingBible = reading
         self.reading = Corpus(reading)
-        self.english = english.map(Corpus.init)
+        self.english = english.map { Corpus($0, leavingOut: EnglishBibles.isDivergent) }
     }
 
     struct Corpus: Sendable {
@@ -34,9 +34,11 @@ public struct SearchIndex: Sendable {
         /// original length at the end, so highlight ranges stay valid in the original text.
         let offsets: [Int: [Int]]
 
-        init(_ bible: Bible) {
+        /// `leavingOut` drops chapters whose verses are not the text of the reading verse with
+        /// the same number, so a match there would open on other text.
+        init(_ bible: Bible, leavingOut excluded: (ChapterReference) -> Bool = { _ in false }) {
             version = bible.version
-            let flat = bible.books.flatMap { $0.chapters.flatMap(\.verses) }
+            let flat = bible.books.flatMap { $0.chapters.filter { !excluded($0.reference) }.flatMap(\.verses) }
             var folded: [UInt16] = []
             var starts: [Int] = []
             var offsets: [Int: [Int]] = [:]

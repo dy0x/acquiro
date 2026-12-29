@@ -45,7 +45,8 @@ extension EnglishVersion {
     }
 
     /// The version whose text fills in verses this one leaves out: the KJV, which is bundled
-    /// and has every verse the CUV has. Nil for the KJV itself.
+    /// and has every verse the CUV has, and the Deuterocanon (the BSB has none). Nil for the KJV
+    /// itself.
     public var fallback: EnglishVersion? { self == .kjv ? nil : .kjv }
 
     /// The English line's text for a verse: the line's own text, which is the fallback's for a

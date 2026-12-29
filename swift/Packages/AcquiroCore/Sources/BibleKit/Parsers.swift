@@ -3,21 +3,39 @@ import Foundation
 public struct CUVParser: BibleParser {
     public init() {}
     public func parse(_ data: Data) throws -> [ParsedVerse] {
-        try parseLines(data, pattern: #"^([A-Za-z0-9]+)\.(\d+):(\d+)\s+(.+)$"#, compact: true)
+        try parseLines(data, pattern: osisLine, book: { BookID(rawValue: $0) }, removesSpaces: true)
+    }
+}
+
+/// Parses the KJV Apocrypha (`assets/data/kjv-apocrypha.txt`), in the line format of
+/// `CUVS.txt` with English spacing. The Rest of Esther is left out: the KJV numbers it 10:4 to
+/// 16:24, continuing Esther, and a Bible's chapters start at 1. Every chapter of it in the
+/// Chinese is in `EnglishBibles.divergentChapters`, so nothing is lost; issue 179 decides how
+/// to hold it when it maps those chapters.
+public struct KJVApocryphaParser: BibleParser {
+    public init() {}
+    public func parse(_ data: Data) throws -> [ParsedVerse] {
+        try parseLines(data, pattern: osisLine, book: { BookID(rawValue: $0) }, removesSpaces: false)
+            .filter { $0.book != .addEsth }
     }
 }
 
 public struct BSBParser: BibleParser {
     public init() {}
     public func parse(_ data: Data) throws -> [ParsedVerse] {
-        try parseLines(data, pattern: #"^(.+) (\d+):(\d+)\t(.+)$"#, compact: false)
+        let names = Dictionary(uniqueKeysWithValues: BookID.allCases.map { ($0.metadata.englishName, $0) })
+        return try parseLines(data, pattern: #"^(.+) (\d+):(\d+)\t(.+)$"#, book: { names[$0] ?? names[$0 + "s"] },
+                              removesSpaces: false)
     }
 }
 
-private func parseLines(_ data: Data, pattern: String, compact: Bool) throws -> [ParsedVerse] {
+/// `Gen.1:1 text`, with an OSIS book code.
+private let osisLine = #"^([A-Za-z0-9]+)\.(\d+):(\d+)\s+(.+)$"#
+
+private func parseLines(_ data: Data, pattern: String, book bookNamed: (String) -> BookID?,
+                        removesSpaces: Bool) throws -> [ParsedVerse] {
     guard let source = String(data: data, encoding: .utf8) else { throw BibleError.invalidUTF8 }
     let regex = try NSRegularExpression(pattern: pattern)
-    let names = Dictionary(uniqueKeysWithValues: BookID.allCases.map { ($0.metadata.englishName, $0) })
     var result: [ParsedVerse] = []
     result.reserveCapacity(31_102)
     for (index, line) in source.split(whereSeparator: \.isNewline).enumerated() {
@@ -25,14 +43,12 @@ private func parseLines(_ data: Data, pattern: String, compact: Bool) throws -> 
         let ns = text as NSString
         guard let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { continue }
         let name = ns.substring(with: match.range(at: 1))
-        guard let book = compact ? BookID(rawValue: name) : (names[name] ?? names[name + "s"]) else {
-            throw BibleError.unknownBook(name)
-        }
+        guard let book = bookNamed(name) else { throw BibleError.unknownBook(name) }
         guard let chapter = Int(ns.substring(with: match.range(at: 2))),
               let verse = Int(ns.substring(with: match.range(at: 3))) else { throw BibleError.invalidRecord(index + 1) }
         let raw = ns.substring(with: match.range(at: 4))
         result.append(ParsedVerse(book: book, chapter: chapter, number: verse, rawText: raw,
-                                  text: compact ? raw.replacingOccurrences(of: " ", with: "") : raw))
+                                  text: removesSpaces ? raw.replacingOccurrences(of: " ", with: "") : raw))
     }
     return result
 }
