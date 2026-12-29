@@ -94,7 +94,7 @@ private func loadKJV() throws -> Bible {
     #expect(try text(.rev, 22, 21) == "The grace of our Lord Jesus Christ be with you all. Amen.")
     #expect(try text(.rev, 22, 20) == "He which testifieth these things saith, Surely I come quickly. Amen. Even so, come, Lord Jesus.")
     #expect(try text(.luke, 3, 25).contains("Amos"))
-    #expect(bible.book(.luke).chapters[23].verses.count == 53)
+    #expect(bible.book(.luke)?.chapters[23].verses.count == 53)
     #expect(try text(.gen, 10, 14) == "And Pathrusim, and Casluhim, (out of whom came Philistim,) and Caphtorim.")
     #expect(try text(.esth, 1, 1).hasSuffix("provinces:)"))
     #expect(try text(.mal, 4, 6) == "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse.")

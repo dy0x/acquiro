@@ -44,7 +44,6 @@ public enum BibleError: Error, Sendable {
     case unknownBook(String)
     case invalidRecord(Int)
     case duplicateVerse(BookID, Int, Int)
-    case missingBook(BookID)
     case missingChapter(BookID, Int)
 }
 
@@ -65,9 +64,11 @@ public protocol BibleParser: Sendable {
     func parse(_ data: Data) throws -> [ParsedVerse]
 }
 
+/// A Bible holds only the books its text has, in canon order.
 public struct Bible: Sendable {
     public let version: BibleVersion
     public let books: [Book]
+    private let indices: [BookID: Int]
 
     public init(contentsOf url: URL, version: BibleVersion, parser: some BibleParser) throws {
         try self.init(data: Data(contentsOf: url), version: version, parser: parser)
@@ -84,8 +85,8 @@ public struct Bible: Sendable {
             grouped[record.book, default: [:]][record.chapter, default: [:]][record.number] = record
         }
         self.version = version
-        books = try BookID.allCases.map { id in
-            guard let chapters = grouped[id], let last = chapters.keys.max() else { throw BibleError.missingBook(id) }
+        books = try BookID.allCases.compactMap { id in
+            guard let chapters = grouped[id], let last = chapters.keys.max() else { return nil }
             guard last == chapters.count else { throw BibleError.missingChapter(id, chapters.count) }
             return try Book(id: id, chapters: (1...last).map { number in
                 guard let verses = chapters[number] else { throw BibleError.missingChapter(id, number) }
@@ -97,12 +98,14 @@ public struct Bible: Sendable {
                 })
             })
         }
+        indices = Dictionary(uniqueKeysWithValues: books.enumerated().map { ($1.id, $0) })
     }
 
-    public func book(_ id: BookID) -> Book { books[BookID.allCases.firstIndex(of: id)!] }
+    /// Nil when this Bible's text lacks the book.
+    public func book(_ id: BookID) -> Book? { indices[id].map { books[$0] } }
 
     public func chapterReference(book id: BookID, number: Int) -> ChapterReference? {
-        guard number > 0, number <= book(id).chapterCount else { return nil }
+        guard number > 0, let book = book(id), number <= book.chapterCount else { return nil }
         return ChapterReference(book: id, number: number)
     }
 
@@ -114,8 +117,8 @@ public struct Bible: Sendable {
 
     /// A reference from another version may be absent in this version.
     public func chapter(_ reference: ChapterReference) -> Chapter? {
-        guard reference.number <= book(reference.book).chapterCount else { return nil }
-        return book(reference.book).chapters[reference.number - 1]
+        guard let book = book(reference.book), reference.number <= book.chapterCount else { return nil }
+        return book.chapters[reference.number - 1]
     }
 
     public func verse(_ reference: VerseReference) -> Verse? {
@@ -123,22 +126,20 @@ public struct Bible: Sendable {
     }
 
     public func previousChapter(before reference: ChapterReference) -> ChapterReference? {
-        guard chapter(reference) != nil else { return nil }
+        guard chapter(reference) != nil, let index = indices[reference.book] else { return nil }
         if reference.number > 1 { return chapterReference(book: reference.book, number: reference.number - 1) }
-        let index = BookID.allCases.firstIndex(of: reference.book)!
         guard index > 0 else { return nil }
         let previous = books[index - 1]
         return chapterReference(book: previous.id, number: previous.chapterCount)
     }
 
     public func nextChapter(after reference: ChapterReference) -> ChapterReference? {
-        guard chapter(reference) != nil else { return nil }
-        if reference.number < book(reference.book).chapterCount {
+        guard let book = book(reference.book), chapter(reference) != nil, let index = indices[reference.book] else { return nil }
+        if reference.number < book.chapterCount {
             return chapterReference(book: reference.book, number: reference.number + 1)
         }
-        let index = BookID.allCases.firstIndex(of: reference.book)! + 1
-        guard index < books.count else { return nil }
-        return chapterReference(book: books[index].id, number: 1)
+        guard index + 1 < books.count else { return nil }
+        return chapterReference(book: books[index + 1].id, number: 1)
     }
 }
 

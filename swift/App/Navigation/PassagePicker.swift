@@ -139,7 +139,7 @@ private struct ChapterChooser: View {
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: width), spacing: 8)], spacing: 8) {
-            ForEach(library.chinese.book(book).chapters, id: \.reference) { chapter in
+            ForEach(library.chinese.book(book)?.chapters ?? [], id: \.reference) { chapter in
                 let number = chapter.reference.number
                 let isSelected = number == selected
                 Button { choose(chapter.reference) } label: {
