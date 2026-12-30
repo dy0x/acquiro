@@ -15,17 +15,23 @@ public struct SearchIndex: Sendable {
     public static let matchLimit = 300
 
     let readingBible: Bible
+    let showsDeuterocanon: Bool
     let reading: Corpus
     let english: Corpus?
 
     /// `fallback` is the Bible that fills in the books `english` lacks, as `EnglishBibles` does.
     /// Only its Deuterocanon is searched, in canon order among `english`'s books: the KJV under
     /// the BSB. A 66-book verse the chosen version omits is not searched in the fallback.
-    public init(reading: Bible, english: Bible? = nil, fallback: Bible? = nil) {
+    ///
+    /// With `showingDeuterocanon` false the Deuterocanon is left out of both Bibles before
+    /// matches are counted, so it takes none of the 300, and gets no Go to.
+    public init(reading: Bible, english: Bible? = nil, fallback: Bible? = nil, showingDeuterocanon: Bool = true) {
         self.readingBible = reading
-        self.reading = Corpus(reading)
+        self.showsDeuterocanon = showingDeuterocanon
+        let searched = { (id: BookID) in showingDeuterocanon || id.metadata.group != .deuterocanon }
+        self.reading = Corpus(reading, keeping: { searched($0.reference.chapter.book) })
         self.english = english.map { english in
-            let books = BookID.allCases.compactMap { id -> (Book, BibleVersion)? in
+            let books = BookID.allCases.filter(searched).compactMap { id -> (Book, BibleVersion)? in
                 if let book = english.book(id) { return (book, english.version) }
                 guard id.metadata.group == .deuterocanon, let fallback, let book = fallback.book(id) else { return nil }
                 return (book, fallback.version)
@@ -33,6 +39,9 @@ public struct SearchIndex: Sendable {
             return Corpus(books, keeping: { Self.pairsByNumber($0.reference, reading: reading) })
         }
     }
+
+    /// Whether `book` is searched, and so can be a Go to.
+    func searches(_ book: BookID) -> Bool { showsDeuterocanon || book.metadata.group != .deuterocanon }
 
     /// Whether an English verse shows under the reading verse of the same reference, so a match in
     /// it can open there. A mapped Deuterocanon verse is left out: it shows under another Chinese

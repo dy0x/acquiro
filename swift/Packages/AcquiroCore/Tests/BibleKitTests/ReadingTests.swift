@@ -57,3 +57,12 @@ private func bundledCUV() throws -> Bible {
     #expect(found("Ecclesiastes") == [.eccl])
     #expect(found("Esther") == [.esth, .addEsth])
 }
+
+@Test func theBookListAndPickerLeaveOutTheDeuterocanonWhenItIsHidden() {
+    #expect(BookID.listed(showingDeuterocanon: true).count == 80)
+    let hidden = BookID.listed(showingDeuterocanon: false)
+    #expect(hidden.count == 66 && hidden[38] == .mal && hidden[39] == .matt)
+    #expect(BookID.listed(showingDeuterocanon: true, matching: "Ecclesiasticus") == [.sir])
+    #expect(BookID.listed(showingDeuterocanon: false, matching: "Ecclesiasticus").isEmpty)
+    #expect(BookID.listed(showingDeuterocanon: false, matching: "约翰") == [.john, .book1John, .book2John, .book3John])
+}

@@ -199,4 +199,37 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
         await eventually { reader.english != nil }
         #expect(reader.english?.version == .bsb)
     }
+
+    @Test func turningTheDeuterocanonOffTakesItOutOfSearchButItsVersesStillOpen() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        let library = try await Library.load(from: texts)
+        let harness = Harness(texts: texts, library: library)
+        let reader = harness.reader!
+        await eventually { harness.search.isReady }
+        let query = "这书是多比的自述"
+        harness.search.search(query)
+        await eventually { harness.search.results?.results.isEmpty == false }
+        #expect(harness.search.results?.results.first?.reference.chapter.book == .tob)
+
+        try harness.preferences.update { $0.reader.showDeuterocanon = false }
+        await eventually { harness.search.results?.results.isEmpty == true }
+        #expect(harness.search.results?.query == query && harness.search.results?.results.isEmpty == true)
+
+        #expect(reader.open(.savedVerse(SavedVerseRow.Location(book: .tob, chapter: 1, verse: 1))))
+        #expect(reader.contexts.page == .chapter(try #require(library.chinese.chapterReference(book: .tob, number: 1))))
+        let sirach3 = try #require(library.chinese.chapterReference(book: .sir, number: 3))
+        reader.open(.chapter(sirach3, verse: 4))
+        #expect(reader.contexts.currentPlace?.verse == 4 && reader.contexts.page == .chapter(sirach3))
+    }
+
+    @Test func aDeuterocanonTurnedOffBeforeLaunchIsLeftOutOfTheFirstIndex() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        var choices = PreferenceChoices()
+        choices.showDeuterocanon = false
+        let harness = Harness(texts: texts, choices: choices, library: try await Library.load(from: texts))
+        await eventually { harness.search.isReady }
+        harness.search.search("Tobit 1")
+        await eventually { harness.search.results?.query == "Tobit 1" }
+        #expect(harness.search.results?.goTo == nil)
+    }
 }

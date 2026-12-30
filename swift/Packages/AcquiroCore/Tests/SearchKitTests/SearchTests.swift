@@ -258,3 +258,26 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     #expect(!john.ranges(in: johnLine, of: john.verse).isEmpty)
     #expect(tobit.ranges(in: johnLine, of: john.verse).isEmpty)
 }
+
+// MARK: - Hiding the Deuterocanon (issue 181)
+
+@Test func aHiddenDeuterocanonIsLeftOutBeforeTheCapSoTheNewTestamentStillShows() throws {
+    let deuterocanon = Array(repeating: "again", count: 300)
+    let reading = try tinyBible(.cuv, [.tob: deuterocanon, .matt: ["again"]])
+    let english = try tinyBible(.kjv, [.sir: ["again"]])
+    let shown = Search.run("again", in: SearchIndex(reading: reading, english: english))
+    #expect(shown.isCapped && shown.englishMatchCount == 1)
+    #expect(!shown.results.contains { $0.reference.chapter.book == .matt })
+    let hidden = Search.run("again", in: SearchIndex(reading: reading, english: english, showingDeuterocanon: false))
+    #expect(hidden.results.map { label($0.reference) } == ["Matt.1:1"])
+    #expect(!hidden.isCapped && hidden.readingMatchCount == 1 && hidden.englishMatchCount == 0)
+}
+
+@Test func aHiddenDeuterocanonGivesNoGoTo() {
+    let shown = SearchIndex(reading: bundledChineseWithDeuterocanon)
+    let hidden = SearchIndex(reading: bundledChineseWithDeuterocanon, showingDeuterocanon: false)
+    #expect(Search.run("Tobit 1", in: shown).goTo != nil)
+    #expect(Search.run("Tobit 1", in: hidden).goTo == nil)
+    #expect(Search.run("Sir 3:4", in: hidden).goTo == nil)
+    #expect(Search.run("John 3:16", in: hidden).goTo?.title == "约翰福音 3:16")
+}

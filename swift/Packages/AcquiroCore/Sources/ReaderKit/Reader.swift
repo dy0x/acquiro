@@ -66,6 +66,13 @@ import SettingsKit
                 if version != requested { show(version) }
             }
         }
+        Task { [weak self, preferences] in
+            var indexed = preferences.choices.reader.showDeuterocanon
+            for await shows in Observations({ preferences.choices.reader.showDeuterocanon }) {
+                guard let self else { return }
+                if shows != indexed { indexed = shows; await prepareSearch(english: english, fallback: englishFallback) }
+            }
+        }
     }
 
     /// Saves `version` as the reader's English and loads it. Choosing a version that failed
@@ -132,7 +139,7 @@ import SettingsKit
     private func loadEnglish(_ version: EnglishVersion) {
         englishLoad?.cancel()
         let reusable = [english, englishFallback].compactMap { $0 }
-        let texts = texts, chinese = library.chinese
+        let texts = texts
         englishLoad = Task { [weak self] in
             async let chosen = try? Library.loadEnglish(version, from: texts)
             async let fallback = Self.fallback(for: version, reusing: reusable, texts: texts)
@@ -142,13 +149,21 @@ import SettingsKit
                 if let shown = english.flatMap({ EnglishVersion($0.version) }) {
                     englishVersion = shown
                 } else {
-                    await search.prepare { SearchIndex(reading: chinese, english: nil) }
+                    await prepareSearch(english: nil, fallback: nil)
                 }
                 return
             }
             english = bible
             englishFallback = filler
-            await search.prepare { SearchIndex(reading: chinese, english: bible, fallback: filler) }
+            await prepareSearch(english: bible, fallback: filler)
+        }
+    }
+
+    /// Builds the search index with the Deuterocanon shown or hidden as it is now chosen.
+    private func prepareSearch(english: Bible?, fallback: Bible?) async {
+        let chinese = library.chinese, shows = preferences.choices.reader.showDeuterocanon
+        await search.prepare {
+            SearchIndex(reading: chinese, english: english, fallback: fallback, showingDeuterocanon: shows)
         }
     }
 
