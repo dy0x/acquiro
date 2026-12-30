@@ -13,6 +13,13 @@ extension BookID {
     /// Tone-marked pinyin of the CUV name.
     public var pinyin: String { Self.pinyinTable[Self.allCases.firstIndex(of: self)!] }
 
+    /// The books the book list and passage picker offer, in canon order, filtered by `query`
+    /// as `matches(search:)` does. Hiding the Deuterocanon only takes it out of these lists:
+    /// a saved verse, study tab or place inside it still opens.
+    public static func listed(showingDeuterocanon: Bool, matching query: String = "") -> [BookID] {
+        allCases.filter { (showingDeuterocanon || $0.metadata.group != .deuterocanon) && $0.matches(search: query) }
+    }
+
     /// The passage picker's book filter: any name, an alternative name, the abbreviation or the
     /// VPL code contains the query, or the toneless pinyin contains the toneless query with spaces and apostrophes
     /// ignored.

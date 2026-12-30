@@ -76,7 +76,7 @@ import Testing
             var r = ReaderSettings()
             r.theme = .black; r.accent = .lilac; r.font = .serif; r.textSize = TextSize(30)
             r.englishTextSize = TextSize(15); r.readingMode = .paragraph
-            r.showEnglish = true; r.showPinyin = true; r.toneColoring = true
+            r.showEnglish = true; r.showPinyin = true; r.toneColoring = true; r.showDeuterocanon = false
             return r
         }()
         all.language = .latin; all.englishVersions = [.asv, .kjv]; all.englishVersionOrder = [.bsb]
@@ -88,6 +88,20 @@ import Testing
         all.deepSeekModel = "b"; all.premiumEnabled = true; all.mandarinVoiceID = "voice"
         #expect(PreferenceField.allCases.allSatisfy { $0.isChosen(in: all) })
         #expect(Preferences(storage: InMemoryPreferencesStorage(all)).choices == all)
+    }
+
+    @Test func theDeuterocanonShowsUntilItIsTurnedOffAndStaysOffAfterARelaunch() throws {
+        let storage = InMemoryPreferencesStorage()
+        let preferences = Preferences(storage: storage)
+        #expect(preferences.choices.reader.showDeuterocanon)
+        try preferences.update { $0.reader.showDeuterocanon = false }
+        #expect(!Preferences(storage: storage).choices.reader.showDeuterocanon)
+    }
+
+    @Test func theMigrationLeavesTheDeuterocanonChoiceUnchosen() {
+        var old = ReaderSettings()
+        old.showDeuterocanon = false
+        #expect(PreferenceChoices(choosingAll: old).showDeuterocanon == nil)
     }
 
     @Test func aSavedChangeIsObserved() throws {

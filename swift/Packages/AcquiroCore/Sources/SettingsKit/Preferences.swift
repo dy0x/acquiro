@@ -38,6 +38,7 @@ public struct PreferenceChoices: Equatable, Sendable {
     public var showEnglish: Bool?
     public var showPinyin: Bool?
     public var toneColoring: Bool?
+    public var showDeuterocanon: Bool?
 
     public var language: TargetLanguage?
     public var englishVersions: [EnglishVersion]?
@@ -78,6 +79,7 @@ public struct PreferenceChoices: Equatable, Sendable {
 /// One field of `PreferenceChoices`. Its raw value is the field's name in the stored record.
 public enum PreferenceField: String, CaseIterable, CodingKey, Sendable {
     case theme, accent, font, textSize, englishTextSize, readingMode, showEnglish, showPinyin, toneColoring
+    case showDeuterocanon
     case language, englishVersions, englishVersionOrder, blurTranslation, wordsOfJesus, readerGuidanceDismissed
     case transcriptFontSize, transcriptEnglishFontSize, transcriptShowPinyin, transcriptToneColoring
     case transcriptShowTranslation, transcriptTranslationMode, transcriptRecognitionMode
@@ -99,6 +101,7 @@ public enum PreferenceField: String, CaseIterable, CodingKey, Sendable {
         case .showEnglish: Access(\.showEnglish)
         case .showPinyin: Access(\.showPinyin)
         case .toneColoring: Access(\.toneColoring)
+        case .showDeuterocanon: Access(\.showDeuterocanon)
         case .language: Access(\.language)
         case .englishVersions: Access(\.englishVersions)
         case .englishVersionOrder: Access(\.englishVersionOrder)

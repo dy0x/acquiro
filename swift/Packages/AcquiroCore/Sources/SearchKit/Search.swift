@@ -76,7 +76,8 @@ public enum Search {
             results: order.map { SearchResult(reference: $0, reading: merged[$0]?.reading, english: merged[$0]?.english) },
             readingMatchCount: readingHits.count,
             englishMatchCount: englishHits.count,
-            goTo: PassageTarget.recognise(query, in: index.readingBible),
+            goTo: PassageTarget.recognise(query, in: index.readingBible)
+                .flatMap { index.searches($0.chapter.book) ? $0 : nil },
             isCapped: readingFound.count > limit || englishFound.count > limit)
     }
 
