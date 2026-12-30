@@ -8,7 +8,7 @@ extension BookID {
 
     /// The tag of the Chinese text this book is read in: the CUV, or for the Deuterocanon the
     /// 1933 edition.
-    public var chineseTextTag: String { metadata.group == .deuterocanon ? "次经全书" : "和合本" }
+    public var chineseTextTag: String { isDeuterocanon ? "次经全书" : "和合本" }
 
     /// Tone-marked pinyin of the CUV name.
     public var pinyin: String { Self.pinyinTable[Self.allCases.firstIndex(of: self)!] }
@@ -17,8 +17,12 @@ extension BookID {
     /// as `matches(search:)` does. Hiding the Deuterocanon only takes it out of these lists:
     /// a saved verse, study tab or place inside it still opens.
     public static func listed(showingDeuterocanon: Bool, matching query: String = "") -> [BookID] {
-        allCases.filter { (showingDeuterocanon || $0.metadata.group != .deuterocanon) && $0.matches(search: query) }
+        allCases.filter { $0.isShown(showingDeuterocanon: showingDeuterocanon) && $0.matches(search: query) }
     }
+
+    /// Whether the book is offered when the Deuterocanon is shown or hidden: every book of the
+    /// 66, and the Deuterocanon only when it is shown.
+    public func isShown(showingDeuterocanon: Bool) -> Bool { showingDeuterocanon || !isDeuterocanon }
 
     /// The passage picker's book filter: any name, an alternative name, the abbreviation or the
     /// VPL code contains the query, or the toneless pinyin contains the toneless query with spaces and apostrophes

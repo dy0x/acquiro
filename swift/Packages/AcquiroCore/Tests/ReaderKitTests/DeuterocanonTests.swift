@@ -173,7 +173,7 @@ private struct Texts: Sendable {
         #expect(named.isEmpty, "\(divergent.book.rawValue) \(divergent.chapter) maps verses the Chinese lacks: \(named)")
     }
     #expect(EnglishBibles.divergentChapters.count == 50)
-    #expect(EnglishBibles.divergentChapters.allSatisfy { $0.book.metadata.group == .deuterocanon })
+    #expect(EnglishBibles.divergentChapters.allSatisfy { $0.book.isDeuterocanon })
     // The maps' size, so a change to them is deliberate (tool/deuterocanon_versification.py --maps).
     #expect(mapped + unavailable == 367)
     #expect(unavailable == 128)

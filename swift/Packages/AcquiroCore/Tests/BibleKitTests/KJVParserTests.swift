@@ -43,7 +43,7 @@ private func loadKJV() throws -> Bible {
     print("BibleKit KJV parse and assemble: \(start.duration(to: .now))")
 
     #expect(bible.version == .kjv)
-    #expect(bible.books.map(\.id) == BookID.allCases.filter { $0.metadata.group != .deuterocanon })
+    #expect(bible.books.map(\.id) == BookID.allCases.filter { !$0.isDeuterocanon })
     #expect(bible.books.map { $0.chapters.reduce(0) { $0 + $1.verses.count } } == truth.verseCounts)
     #expect(bible.books.map { $0.chapters.map(\.verses.count) } == truth.chapterVerseCounts)
     #expect(bible.books.allSatisfy { $0.chapterCount == $0.id.canonicalChapterCount })

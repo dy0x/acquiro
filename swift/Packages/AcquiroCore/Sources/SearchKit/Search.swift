@@ -109,7 +109,7 @@ public struct SearchMatchScope: Sendable, Equatable {
     /// not searched, so they get none.
     public func ranges(in line: EnglishLine, of reference: VerseReference) -> [Range<Int>] {
         guard !line.isRenumbered,
-              !line.isFallback || reference.chapter.book.metadata.group == .deuterocanon else { return [] }
+              !line.isFallback || SearchIndex.searchesFallback(in: reference.chapter.book) else { return [] }
         return ranges(in: line.text, of: reference)
     }
 }

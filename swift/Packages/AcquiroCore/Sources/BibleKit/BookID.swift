@@ -83,6 +83,9 @@ public enum BookID: String, CaseIterable, Sendable {
     case rev = "Rev"
 
     public var metadata: BookMetadata { Self.metadataTable[Self.allCases.firstIndex(of: self)!] }
+
+    /// Whether the book is in the Deuterocanon.
+    public var isDeuterocanon: Bool { metadata.group == .deuterocanon }
     private static let metadataTable: [BookMetadata] = [
         BookMetadata(vplCode: "GEN", chineseShortName: "创", chineseName: "创世记", englishName: "Genesis", latinName: "Genesis", greekName: "Γένεσις", group: .oldTestament),
         BookMetadata(vplCode: "EXO", chineseShortName: "出", chineseName: "出埃及记", englishName: "Exodus", latinName: "Exodus", greekName: "Ἔξοδος", group: .oldTestament),

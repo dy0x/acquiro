@@ -28,12 +28,12 @@ public struct SearchIndex: Sendable {
     public init(reading: Bible, english: Bible? = nil, fallback: Bible? = nil, showingDeuterocanon: Bool = true) {
         self.readingBible = reading
         self.showsDeuterocanon = showingDeuterocanon
-        let searched = { (id: BookID) in showingDeuterocanon || id.metadata.group != .deuterocanon }
+        let searched = { (id: BookID) in id.isShown(showingDeuterocanon: showingDeuterocanon) }
         self.reading = Corpus(reading, keeping: { searched($0.reference.chapter.book) })
         self.english = english.map { english in
             let books = BookID.allCases.filter(searched).compactMap { id -> (Book, BibleVersion)? in
                 if let book = english.book(id) { return (book, english.version) }
-                guard id.metadata.group == .deuterocanon, let fallback, let book = fallback.book(id) else { return nil }
+                guard Self.searchesFallback(in: id), let fallback, let book = fallback.book(id) else { return nil }
                 return (book, fallback.version)
             }
             return Corpus(books, keeping: { Self.pairsByNumber($0.reference, reading: reading) })
@@ -41,19 +41,23 @@ public struct SearchIndex: Sendable {
     }
 
     /// Whether `book` is searched, and so can be a Go to.
-    func searches(_ book: BookID) -> Bool { showsDeuterocanon || book.metadata.group != .deuterocanon }
+    func searches(_ book: BookID) -> Bool { book.isShown(showingDeuterocanon: showsDeuterocanon) }
+
+    /// Whether the fallback English is searched in `book`: only in the Deuterocanon, which the
+    /// chosen version may lack. In the 66 books the fallback is never searched.
+    static func searchesFallback(in book: BookID) -> Bool { book.isDeuterocanon }
 
     /// Whether an English verse shows under the reading verse of the same reference, so a match in
     /// it can open there. A mapped Deuterocanon verse is left out: it shows under another Chinese
     /// verse, or under none. So is a Deuterocanon verse the Chinese has no verse for.
     static func pairsByNumber(_ english: VerseReference, reading: Bible) -> Bool {
         guard EnglishBibles.counterpart(for: VerseLocation(english)) == .sameNumber else { return false }
-        return english.chapter.book.metadata.group != .deuterocanon || reading.verse(english) != nil
+        return !english.chapter.book.isDeuterocanon || reading.verse(english) != nil
     }
 
     struct Corpus: Sendable {
-        /// The version of each run of verses: `(first verse index, version)`, in order.
-        let versions: [(start: Int, version: BibleVersion)]
+        /// The version each verse's text is from, parallel to `verses`.
+        let versions: [BibleVersion]
         let verses: [Verse]
         let folded: [UInt16]
         let starts: [Int]
@@ -70,10 +74,11 @@ public struct SearchIndex: Sendable {
         /// Books in the order they are searched, each with the version its text is from.
         init(_ books: [(Book, BibleVersion)], keeping kept: (Verse) -> Bool) {
             var flat: [Verse] = []
-            var versions: [(start: Int, version: BibleVersion)] = []
+            var versions: [BibleVersion] = []
             for (book, version) in books {
-                if versions.last?.version != version { versions.append((flat.count, version)) }
-                flat += book.chapters.flatMap(\.verses).filter(kept)
+                let verses = book.chapters.flatMap(\.verses).filter(kept)
+                flat += verses
+                versions += repeatElement(version, count: verses.count)
             }
             self.versions = versions
             var folded: [UInt16] = []
@@ -114,8 +119,7 @@ public struct SearchIndex: Sendable {
             let verse = verses[index]
             let slice = folded[starts[index]..<starts[index + 1]]
             let ranges = matchRanges(of: needle, in: slice, offsets: offsets[index])
-            let version = versions.last { $0.start <= index }!.version
-            return SearchHit(version: version, verse: verse, ranges: ranges)
+            return SearchHit(version: versions[index], verse: verse, ranges: ranges)
         }
     }
 }
