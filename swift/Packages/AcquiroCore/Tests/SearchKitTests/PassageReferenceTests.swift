@@ -57,7 +57,7 @@ func textThatIsNotAReferenceSearchesExactlyAsBefore(query: String) {
 
 // This test's index is built from CUVS.txt alone. The app's reading Bible adds the Deuterocanon,
 // whose references issue 180 covers.
-@Test(arguments: BookID.allCases.filter { $0.metadata.group != .deuterocanon })
+@Test(arguments: BookID.allCases.filter { !$0.isDeuterocanon })
 func everyBookIsReachedByItsChineseAndEnglishNames(book: BookID) {
     let metadata = book.metadata
     for name in [metadata.chineseShortName, metadata.chineseName, metadata.englishName, book.rawValue] {
@@ -132,7 +132,7 @@ func recognisesDeuterocanonReferences(query: String, title: String) {
     #expect(goToInTheDeuterocanon(query) == title)
 }
 
-@Test(arguments: BookID.allCases.filter { $0.metadata.group == .deuterocanon })
+@Test(arguments: BookID.allCases.filter(\.isDeuterocanon))
 func everyDeuterocanonBookIsReachedByItsChineseAndEnglishNames(book: BookID) {
     let metadata = book.metadata
     let chapter = deuterocanonIndex.readingBible.chapterReference(book: book, number: 1)!

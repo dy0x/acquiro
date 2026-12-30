@@ -233,7 +233,7 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     let books = nineveh.map(\.reference.chapter.book)
     #expect(books.contains(.tob) && books.contains(.jonah) && books.contains(.matt))
     #expect(books == books.sorted { BookID.allCases.firstIndex(of: $0)! < BookID.allCases.firstIndex(of: $1)! })
-    #expect(nineveh.allSatisfy { ($0.english?.version == .kjv) == ($0.reference.chapter.book.metadata.group == .deuterocanon) })
+    #expect(nineveh.allSatisfy { ($0.english?.version == .kjv) == ($0.reference.chapter.book.isDeuterocanon) })
 }
 
 @Test func anEnglishLineIsHighlightedOnlyWhereItsTextWasSearched() throws {
