@@ -6,10 +6,21 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### KJV Apocrypha under the Deuterocanon (issues 178 and 179, branch `feature/deuterocanon-kjv`)
+The pairing, the verse maps, the BSB fallback, English search and Copy with English are tested on the Mac. Nothing has been seen on a phone. [The versification audit](data-sources/deuterocanon-versification.md) has the maps.
+- [ ] KJV chosen, Show English on: Tobit 1 shows English under every verse, starting "The book of the words of Tobit", tagged KJV. Show English off: tap Tobit 1:1 and the same English opens, with no tag.
+- [ ] BSB chosen: Tobit 1 shows the same KJV text, with the italic KJV tag, in both modes (tapped open too). Nothing says "BSB verse unavailable."
+- [ ] Judith 15:14 shows "16:1 Then Judith began to sing this thanksgiving…", and Judith 16:1 shows "16:2 And Judith said…": the KJV numbers are in the English line. Check under the KJV and under the BSB (tagged KJV), with Show English on and when tapped open.
+- [ ] 1 Esdras 1:3 shows two verses, "1:3 … 1:4 …". 1 Esdras 1:11 and 1:60 read "KJV verse unavailable." (or "BSB verse unavailable.", and "Verse unavailable." when tapped open). 2 Esdras 7:50 is the same.
+- [ ] Rest of Esther 1:1 shows "11:2 In the second year of the reign of Artexerxes the great…"; Rest of Esther 6:1 shows "10:4 Then Mardocheus said…". Sirach 42:1 shows "41:23 … 41:24 … 42:1 …".
+- [ ] Search with the KJV chosen for "words of Tobit" finds Tobit 1:1, and "Josias held the feast" finds 1 Esdras 1:1. "Judith began to sing" (Judith 16:1 in the KJV, shown under Chinese 15:14) finds nothing.
+- [ ] KJV chosen: hold Tobit 1:1, and Copy verse with English adds the KJV line and "Tobit 1:1 (KJV)". On Judith 15:14 it adds "16:1 Then Judith began…". On 1 Esdras 1:60 it is not offered. (Under the BSB it is not offered in the Deuterocanon, as for any verse the BSB lacks.)
+- [ ] More > Acknowledgements lists "King James Version Apocrypha".
+
 ### Deuterocanon in Chinese (issues 186 and 177, branch `feature/deuterocanon-glossary`)
 The books, the text, navigation, saving and sharing are tested on the Mac. Nothing has been seen on a phone.
 - [ ] The book list shows a Deuterocanon section between the Old and New Testaments, with 以斯拉续编上卷 (1 Esdras) first and 玛喀比传下卷 (2 Maccabees) last. The passage picker has the same group, and typing "Tobit", "多比" or "duobi" finds Tobit.
-- [ ] Open Tobit 1: simplified Chinese with verse numbers. Each English line shows the usual "unavailable" text. Sirach 24 goes from verse 5 to verse 9.
+- [ ] Open Tobit 1: simplified Chinese with verse numbers. (Its English is now the KJV; see issue 178 above.) Sirach 24 goes from verse 5 to verse 9.
 - [ ] From Malachi 4, the next chapter is the title page of 1 Esdras and then 1 Esdras 1. From 2 Maccabees 15, the next is the title page of Matthew. Going back works too.
 - [ ] Save a verse in Tobit, pin a study tab in Sirach, and share a verse from Judith. Quit and relaunch: the saved verse and the tab are still there and open.
 - [ ] The rare characters draw, with no empty boxes: 𫠐 in 1 Maccabees 4:23, 𪿫 in 6:51 and 𠡠 in 13:20.

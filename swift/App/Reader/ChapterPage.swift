@@ -85,8 +85,8 @@ struct VerseRow: View {
     }
 
     private var englishMatches: [Range<Int>] {
-        guard let english, !english.isFallback else { return [] }
-        return model.reader?.searchScope?.ranges(in: english.verse.text, of: english.verse.reference) ?? []
+        guard let english, !english.isFallback, !english.isRenumbered, let verse = english.verses.first else { return [] }
+        return model.reader?.searchScope?.ranges(in: verse.text, of: verse.reference) ?? []
     }
 
     private var togglesEnglish: Bool { englishVersion != nil && !settings.showEnglish && englishMatches.isEmpty }

@@ -30,13 +30,15 @@ public struct ReaderVerse: Equatable, Sendable {
     /// What Copy verse puts on the clipboard: the reference, a newline, then the text.
     public var clipboardText: String { "\(reference.chineseTitle)\n\(text)" }
 
-    /// What Copy with English and Share with English send: `clipboardText`, a blank line, the verse from
-    /// `english`, then its English reference and version ("Genesis 1:1 (KJV)"). Nil when `english`
-    /// has no text for the verse, so another version's text is never labelled as this one.
+    /// What Copy with English and Share with English send: `clipboardText`, a blank line, the verse's
+    /// English line from `english`, then its English reference and version ("Genesis 1:1 (KJV)").
+    /// The line is the reader's (`EnglishBibles.line`), so a mapped Deuterocanon verse sends its KJV
+    /// verses with their numbers. Nil when `english` has no line for the verse, so another version's
+    /// text is never labelled as this one.
     public func bilingualText(english: Bible) -> String? {
         guard let book = BookID(rawValue: reference.bookAbbr),
-              let found = english.verseReference(book: book, chapter: reference.chapter, number: reference.verse),
-              let line = english.verse(found)?.text.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty
+              let line = EnglishBibles(chosen: english).line(for: VerseLocation(book, reference.chapter, reference.verse))?
+                .text.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty
         else { return nil }
         return "\(clipboardText)\n\n\(line)\n\(reference.englishTitle) (\(english.version.tag))"
     }

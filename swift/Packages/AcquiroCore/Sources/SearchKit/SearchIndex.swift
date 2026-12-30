@@ -21,7 +21,15 @@ public struct SearchIndex: Sendable {
     public init(reading: Bible, english: Bible? = nil) {
         self.readingBible = reading
         self.reading = Corpus(reading)
-        self.english = english.map(Corpus.init)
+        self.english = english.map { Corpus($0, keeping: { Self.pairsByNumber($0.reference, reading: reading) }) }
+    }
+
+    /// Whether an English verse shows under the reading verse of the same reference, so a match in
+    /// it can open there. A mapped Deuterocanon verse is left out: it shows under another Chinese
+    /// verse, or under none. So is a Deuterocanon verse the Chinese has no verse for.
+    static func pairsByNumber(_ english: VerseReference, reading: Bible) -> Bool {
+        guard EnglishBibles.counterpart(for: VerseLocation(english)) == .sameNumber else { return false }
+        return english.chapter.book.metadata.group != .deuterocanon || reading.verse(english) != nil
     }
 
     struct Corpus: Sendable {
@@ -34,9 +42,10 @@ public struct SearchIndex: Sendable {
         /// original length at the end, so highlight ranges stay valid in the original text.
         let offsets: [Int: [Int]]
 
-        init(_ bible: Bible) {
+        /// `keeping` chooses the verses that are searched.
+        init(_ bible: Bible, keeping kept: (Verse) -> Bool = { _ in true }) {
             version = bible.version
-            let flat = bible.books.flatMap { $0.chapters.flatMap(\.verses) }
+            let flat = bible.books.flatMap { $0.chapters.flatMap(\.verses) }.filter(kept)
             var folded: [UInt16] = []
             var starts: [Int] = []
             var offsets: [Int: [Int]] = [:]

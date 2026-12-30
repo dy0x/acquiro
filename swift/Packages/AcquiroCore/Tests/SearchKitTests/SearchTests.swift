@@ -177,3 +177,22 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     let count = await Task.detached { Search.run("起初", in: index).results.count }.value
     #expect(count == 37)
 }
+
+@Test func englishMatchesInTheDeuterocanonOpenOnlyWhereTheyPairByNumber() throws {
+    var cuv = try Data(contentsOf: assets.appendingPathComponent("CUVS.txt"))
+    cuv.append(0x0A)
+    cuv.append(try Data(contentsOf: assets.appendingPathComponent("c1933s.txt")))
+    let chinese = try Bible(data: cuv, version: .cuv, parser: CUVParser())
+    let kjv = try Bible.kjv(text: assets.appendingPathComponent("kjv.txt"), apocrypha: assets.appendingPathComponent("kjv-apocrypha.txt"))
+    let index = SearchIndex(reading: chinese, english: kjv)
+    func found(_ query: String) -> [String] { Search.run(query, in: index).results.map { label($0.reference) } }
+    #expect(found("The book of the words of Tobit") == ["Tob.1:1"])
+    // 1 Esdras 1:1 pairs by number inside a mapped chapter.
+    #expect(found("And Josias held the feast of the passover") == ["1Esd.1:1"])
+    // KJV Judith 16:1 shows under the Chinese 15:14, and KJV Rest of Esther 11:2 under section 1:1,
+    // so a match there would open on other text; they are left out.
+    #expect(found("Then Judith began to sing this thanksgiving").isEmpty)
+    #expect(found("In the second year of the reign of Artexerxes the great").isEmpty)
+    // Sirach 24:6 is held in the Chinese 24:5, which has no verse 6.
+    #expect(found("In the waves of the sea and in all the earth").isEmpty)
+}

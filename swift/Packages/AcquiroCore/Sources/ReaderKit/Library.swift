@@ -49,7 +49,8 @@ public struct Library: Sendable {
     static func loadEnglish(_ version: EnglishVersion, from texts: some BibleTexts) async throws -> Bible {
         try await Task.detached(priority: .userInitiated) {
             switch version {
-            case .kjv: try parse("kjv", version: .kjv, parser: KJVParser(), texts: texts)
+            case .kjv:
+                try Bible.kjv(text: url("kjv", in: texts), apocrypha: url("kjv-apocrypha", in: texts))
             case .bsb: try parse("bsb", version: .bsb, parser: BSBParser(), texts: texts)
             case .asv, .douayRheims: throw LoadError.missingText(version.rawValue)
             }
@@ -61,7 +62,11 @@ public struct Library: Sendable {
     }
 
     private static func read(_ name: String, from texts: some BibleTexts) throws -> Data {
+        try Data(contentsOf: url(name, in: texts))
+    }
+
+    private static func url(_ name: String, in texts: some BibleTexts) throws -> URL {
         guard let url = texts.url(named: name) else { throw LoadError.missingText(name) }
-        return try Data(contentsOf: url)
+        return url
     }
 }

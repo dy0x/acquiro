@@ -34,3 +34,17 @@ private func readerVerse(_ book: BookID, _ chapter: Int, _ verse: Int) throws ->
     let verse = try readerVerse(.mark, 9, 44)
     #expect(verse.bilingualText(english: bsb) == nil)
 }
+
+@Test func aMappedDeuterocanonVerseSendsItsKJVVersesWithTheirNumbers() throws {
+    let chinese = try Bible(contentsOf: assets.appendingPathComponent("c1933s.txt"), version: .cuv, parser: CUVParser())
+    let kjv = try Bible.kjv(text: assets.appendingPathComponent("kjv.txt"), apocrypha: assets.appendingPathComponent("kjv-apocrypha.txt"))
+    func verse(_ book: BookID, _ chapter: Int, _ number: Int) throws -> ReaderVerse {
+        let reference = try #require(chinese.verseReference(book: book, chapter: chapter, number: number))
+        return ReaderVerse(try #require(chinese.verse(reference)))
+    }
+    let tobit = try #require(try verse(.tob, 1, 1).bilingualText(english: kjv))
+    #expect(tobit.contains("\n\nThe book of the words of Tobit") && tobit.hasSuffix("\nTobit 1:1 (KJV)"))
+    let judith = try #require(try verse(.jdt, 15, 14).bilingualText(english: kjv))
+    #expect(judith.contains("\n\n16:1 Then Judith began to sing") && judith.hasSuffix("\nJudith 15:14 (KJV)"))
+    #expect(try verse(.book2Esd, 7, 50).bilingualText(english: kjv) == nil)
+}

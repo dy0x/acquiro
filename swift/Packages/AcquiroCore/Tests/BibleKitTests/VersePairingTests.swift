@@ -13,8 +13,8 @@ private let cuv = try! Bible(contentsOf: assets.appendingPathComponent("CUVS.txt
 private func unpaired(with english: Bible) -> [String] {
     cuv.books.flatMap { book in
         book.chapters.flatMap { chapter in
-            chapter.paired(with: english.chapter(chapter.reference))
-                .filter { $0.counterpart == nil }
+            EnglishBibles(chosen: english).pairs(for: chapter)
+                .filter { $0.line == nil }
                 .map { "\(book.id.rawValue) \(chapter.reference.number):\($0.verse.reference.number)" }
         }
     }
@@ -24,9 +24,9 @@ private func unpaired(with english: Bible) -> [String] {
     let kjv = try Bible(contentsOf: assets.appendingPathComponent("kjv.txt"), version: .kjv, parser: KJVParser())
     #expect(unpaired(with: kjv).isEmpty)
     let chapter = try #require(cuv.chapterReference(book: .book1Chr, number: 16))
-    let rows = try #require(cuv.chapter(chapter)).paired(with: kjv.chapter(chapter))
+    let rows = EnglishBibles(chosen: kjv).pairs(for: try #require(cuv.chapter(chapter)))
     #expect(!rows.contains { $0.verse.reference.number == 13 })
-    #expect(rows.allSatisfy { $0.counterpart?.reference.number == $0.verse.reference.number })
+    #expect(rows.allSatisfy { $0.line?.verses.map(\.reference) == [$0.verse.reference] })
 }
 
 @Test func chineseVersesTheBSBLacksAreTheOnesShownAsUnavailable() throws {
