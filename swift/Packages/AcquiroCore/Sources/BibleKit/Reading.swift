@@ -8,7 +8,7 @@ extension BookID {
 
     /// The tag of the Chinese text this book is read in: the CUV, or for the Deuterocanon the
     /// 1933 edition.
-    public var chineseTextTag: String { isDeuterocanon ? "次经全书" : "和合本" }
+    public var chineseTextTag: String { isDeuterocanon ? "次经" : "和合本" }
 
     /// Tone-marked pinyin of the CUV name.
     public var pinyin: String { Self.pinyinTable[Self.allCases.firstIndex(of: self)!] }
