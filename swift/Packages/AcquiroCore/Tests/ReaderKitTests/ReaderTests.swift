@@ -31,7 +31,8 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
     var pageChanges = 0
     private(set) var reader: Reader!
 
-    init(texts: any BibleTexts = DirectoryBibleTexts(directory: assets), choices: PreferenceChoices = PreferenceChoices()) {
+    init(texts: any BibleTexts = DirectoryBibleTexts(directory: assets), choices: PreferenceChoices = PreferenceChoices(),
+         library: Library = library) {
         preferences = Preferences(storage: InMemoryPreferencesStorage(choices))
         reader = Reader(library: library, texts: texts, preferences: preferences, search: search,
                                 studyTabs: InMemoryStudyTabsStore(), didChangePage: { [weak self] in self?.pageChanges += 1 })
@@ -151,6 +152,18 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
         #expect(reader.englishVersion == .bsb && harness.preferences.choices.readerEnglish == .bsb)
         await eventually { reader.english?.version == .bsb }
         #expect(reader.englishFallback?.version == .kjv)
+    }
+
+    @Test func withTheBSBChosenSearchFindsTheKJVDeuterocanon() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        var choices = PreferenceChoices()
+        choices.chooseEnglish(.bsb)
+        let harness = Harness(texts: texts, choices: choices, library: try await Library.load(from: texts))
+        await eventually { harness.reader.englishFallback != nil && harness.search.isReady }
+        harness.search.search("The book of the words of Tobit")
+        await eventually { harness.search.results?.query == "The book of the words of Tobit" }
+        let hit = try #require(harness.search.results?.results.first)
+        #expect(hit.reference.chapter.book == .tob && hit.english?.version == .kjv)
     }
 
     @Test func aVersionThatFailsToLoadLeavesTheOneShowingAndCanBeTriedAgain() async throws {

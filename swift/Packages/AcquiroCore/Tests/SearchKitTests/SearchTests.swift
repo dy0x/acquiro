@@ -204,3 +204,57 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     // Sirach 24:6 is held in the Chinese 24:5, which has no verse 6.
     #expect(found("In the waves of the sea and in all the earth").isEmpty)
 }
+
+// MARK: - The Deuterocanon (issue 180)
+
+@Test func aChinesePhraseFromTobitIsFound() {
+    let index = SearchIndex(reading: bundledChineseWithDeuterocanon)
+    let results = Search.run("这书是多比的自述", in: index)
+    #expect(results.results.map { label($0.reference) } == ["Tob.1:1"])
+    #expect(results.results.first?.reading?.version == .cuv)
+}
+
+@Test func withTheBSBChosenTheKJVDeuterocanonIsSearchedAndTaggedKJV() throws {
+    let bsb = try bundled("bsb.txt", .bsb, BSBParser())
+    let kjv = try Bible.kjv(text: assets.appendingPathComponent("kjv.txt"), apocrypha: assets.appendingPathComponent("kjv-apocrypha.txt"))
+    let index = SearchIndex(reading: bundledChineseWithDeuterocanon, english: bsb, fallback: kjv)
+    let tobit = Search.run("The book of the words of Tobit", in: index)
+    #expect(tobit.results.map { label($0.reference) } == ["Tob.1:1"])
+    #expect(tobit.results.first?.english?.version == .kjv)
+    // As with the KJV chosen, a mapped verse is left out.
+    #expect(Search.run("Then Judith began to sing this thanksgiving", in: index).isEmpty)
+    // The KJV fills in only the Deuterocanon: KJV wording of the 66 books, even of a verse the
+    // BSB omits (Matthew 17:21), finds nothing.
+    #expect(Search.run("Howbeit this kind goeth not out", in: index).isEmpty)
+    #expect(Search.run("only begotten Son", in: index).isEmpty)
+    // BSB hits are still the BSB's, and the English-only hits stay in canon order across the
+    // Deuterocanon: "Nineve" is KJV Tobit; "Nineveh" is the BSB from Genesis to Matthew.
+    let nineveh = Search.run("Ninev", in: index).results.filter { $0.reading == nil }
+    let books = nineveh.map(\.reference.chapter.book)
+    #expect(books.contains(.tob) && books.contains(.jonah) && books.contains(.matt))
+    #expect(books == books.sorted { BookID.allCases.firstIndex(of: $0)! < BookID.allCases.firstIndex(of: $1)! })
+    #expect(nineveh.allSatisfy { ($0.english?.version == .kjv) == ($0.reference.chapter.book.metadata.group == .deuterocanon) })
+}
+
+@Test func anEnglishLineIsHighlightedOnlyWhereItsTextWasSearched() throws {
+    let bsb = try bundled("bsb.txt", .bsb, BSBParser())
+    let kjv = try Bible.kjv(text: assets.appendingPathComponent("kjv.txt"), apocrypha: assets.appendingPathComponent("kjv-apocrypha.txt"))
+    let english = EnglishBibles(chosen: bsb, fallback: kjv)
+    let chinese = bundledChineseWithDeuterocanon
+    func scope(_ book: BookID, _ chapter: Int, _ verse: Int, _ query: String) throws -> (SearchMatchScope, EnglishLine) {
+        let reference = try #require(chinese.verseReference(book: book, chapter: chapter, number: verse))
+        return (SearchMatchScope(query: query, verse: reference), try #require(english.line(for: VerseLocation(reference))))
+    }
+    // The KJV under the BSB in Tobit is searched, so it is highlighted.
+    let (tobit, tobitLine) = try scope(.tob, 1, 1, "words of Tobit")
+    #expect(tobit.ranges(in: tobitLine, of: tobit.verse) == [16..<30])
+    // The KJV filling in Matthew 17:21 is not searched, nor is a renumbered line.
+    let (matthew, matthewLine) = try scope(.matt, 17, 21, "Howbeit")
+    #expect(matthew.ranges(in: matthewLine, of: matthew.verse).isEmpty)
+    let (judith, judithLine) = try scope(.jdt, 15, 14, "Judith")
+    #expect(judith.ranges(in: judithLine, of: judith.verse).isEmpty)
+    // The chosen version's own line is highlighted, and only in the scope's verse.
+    let (john, johnLine) = try scope(.john, 3, 16, "loved")
+    #expect(!john.ranges(in: johnLine, of: john.verse).isEmpty)
+    #expect(tobit.ranges(in: johnLine, of: john.verse).isEmpty)
+}

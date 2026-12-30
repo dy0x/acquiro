@@ -148,7 +148,7 @@ import SettingsKit
             }
             english = bible
             englishFallback = filler
-            await search.prepare { SearchIndex(reading: chinese, english: bible) }
+            await search.prepare { SearchIndex(reading: chinese, english: bible, fallback: filler) }
         }
     }
 

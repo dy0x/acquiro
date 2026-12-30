@@ -18,10 +18,20 @@ public struct SearchIndex: Sendable {
     let reading: Corpus
     let english: Corpus?
 
-    public init(reading: Bible, english: Bible? = nil) {
+    /// `fallback` is the Bible that fills in the books `english` lacks, as `EnglishBibles` does.
+    /// Only its Deuterocanon is searched, in canon order among `english`'s books: the KJV under
+    /// the BSB. A 66-book verse the chosen version omits is not searched in the fallback.
+    public init(reading: Bible, english: Bible? = nil, fallback: Bible? = nil) {
         self.readingBible = reading
         self.reading = Corpus(reading)
-        self.english = english.map { Corpus($0, keeping: { Self.pairsByNumber($0.reference, reading: reading) }) }
+        self.english = english.map { english in
+            let books = BookID.allCases.compactMap { id -> (Book, BibleVersion)? in
+                if let book = english.book(id) { return (book, english.version) }
+                guard id.metadata.group == .deuterocanon, let fallback, let book = fallback.book(id) else { return nil }
+                return (book, fallback.version)
+            }
+            return Corpus(books, keeping: { Self.pairsByNumber($0.reference, reading: reading) })
+        }
     }
 
     /// Whether an English verse shows under the reading verse of the same reference, so a match in
@@ -33,7 +43,8 @@ public struct SearchIndex: Sendable {
     }
 
     struct Corpus: Sendable {
-        let version: BibleVersion
+        /// The version of each run of verses: `(first verse index, version)`, in order.
+        let versions: [(start: Int, version: BibleVersion)]
         let verses: [Verse]
         let folded: [UInt16]
         let starts: [Int]
@@ -44,8 +55,18 @@ public struct SearchIndex: Sendable {
 
         /// `keeping` chooses the verses that are searched.
         init(_ bible: Bible, keeping kept: (Verse) -> Bool = { _ in true }) {
-            version = bible.version
-            let flat = bible.books.flatMap { $0.chapters.flatMap(\.verses) }.filter(kept)
+            self.init(bible.books.map { ($0, bible.version) }, keeping: kept)
+        }
+
+        /// Books in the order they are searched, each with the version its text is from.
+        init(_ books: [(Book, BibleVersion)], keeping kept: (Verse) -> Bool) {
+            var flat: [Verse] = []
+            var versions: [(start: Int, version: BibleVersion)] = []
+            for (book, version) in books {
+                if versions.last?.version != version { versions.append((flat.count, version)) }
+                flat += book.chapters.flatMap(\.verses).filter(kept)
+            }
+            self.versions = versions
             var folded: [UInt16] = []
             var starts: [Int] = []
             var offsets: [Int: [Int]] = [:]
@@ -84,6 +105,7 @@ public struct SearchIndex: Sendable {
             let verse = verses[index]
             let slice = folded[starts[index]..<starts[index + 1]]
             let ranges = matchRanges(of: needle, in: slice, offsets: offsets[index])
+            let version = versions.last { $0.start <= index }!.version
             return SearchHit(version: version, verse: verse, ranges: ranges)
         }
     }
