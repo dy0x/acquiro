@@ -8,15 +8,12 @@ public struct CUVParser: BibleParser {
 }
 
 /// Parses the KJV Apocrypha (`assets/data/kjv-apocrypha.txt`), in the line format of
-/// `CUVS.txt` with English spacing. The Rest of Esther is left out: the KJV numbers it 10:4 to
-/// 16:24, continuing Esther, and a Bible's chapters start at 1. Every chapter of it in the
-/// Chinese is in `EnglishBibles.divergentChapters`, so nothing is lost; issue 179 decides how
-/// to hold it when it maps those chapters.
+/// `CUVS.txt` with English spacing. The Rest of Esther keeps the KJV's numbers, 10:4 to 16:24;
+/// load it with `Bible(verses:version:fillingLeadingChapters: true)`.
 public struct KJVApocryphaParser: BibleParser {
     public init() {}
     public func parse(_ data: Data) throws -> [ParsedVerse] {
         try parseLines(data, pattern: osisLine, book: { BookID(rawValue: $0) }, removesSpaces: false)
-            .filter { $0.book != .addEsth }
     }
 }
 

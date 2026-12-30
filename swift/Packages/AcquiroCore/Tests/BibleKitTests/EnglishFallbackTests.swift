@@ -45,7 +45,7 @@ private struct KJVWithout: BibleParser {
     for row in rows where row.line?.isFallback == true {
         let line = row.line!
         #expect(line.version == .kjv)
-        #expect(line.verse.text == kjv.verse(row.verse.reference)?.text)
+        #expect(line.text == kjv.verse(row.verse.reference)?.text)
         #expect(bsb.verse(row.verse.reference) == nil)
     }
     #expect(rows.filter { $0.line == nil }.map { name($0.verse) } == notFilled)
@@ -83,7 +83,7 @@ private struct KJVWithout: BibleParser {
     for row in rows(EnglishBibles(chosen: bsb, fallback: kjv)) where row.line?.isFallback == true {
         let expected = try #require(reviewed[name(row.verse)])
         #expect(row.verse.text.contains(expected.chinese), "\(name(row.verse)): Chinese")
-        #expect(row.line?.verse.text.localizedCaseInsensitiveContains(expected.english) == true, "\(name(row.verse)): English")
+        #expect(row.line?.text.localizedCaseInsensitiveContains(expected.english) == true, "\(name(row.verse)): English")
     }
 }
 
@@ -96,8 +96,8 @@ private struct KJVWithout: BibleParser {
         let line = try! #require(after.line)
         #expect(!line.isFallback)
         #expect(line.version == .bsb)
-        #expect(line.verse.text == before.line?.verse.text)
-        #expect(line.verse.reference == before.verse.reference)
+        #expect(line.text == before.line?.text)
+        #expect(line.verses.map(\.reference) == [before.verse.reference])
         compared += 1
     }
     #expect(compared == plain.count - omittedByBSB.count)

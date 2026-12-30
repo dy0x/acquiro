@@ -1,11 +1,23 @@
 import Foundation
 
 public struct EnglishLine: Sendable {
-    public let verse: Verse
-    /// The text `verse` is from. For a fallback line this is the fallback's version, not the
+    /// The verses the line shows, one or more. For a fallback line these are the fallback's.
+    public let verses: [Verse]
+    /// The text `verses` are from. For a fallback line this is the fallback's version, not the
     /// version the reader chose.
     public let version: BibleVersion
     public let isFallback: Bool
+    /// Whether the verses are not the one English verse with the Chinese verse's number, as in a
+    /// mapped Deuterocanon verse. Such a line names each verse's KJV number in its text.
+    public let isRenumbered: Bool
+
+    /// The verses' text. A renumbered line puts each verse's KJV chapter and verse before it
+    /// ("16:2 And Judith said, …"), so the reader can see which KJV verses they are.
+    public var text: String {
+        guard isRenumbered else { return verses[0].text }
+        return verses.map { "\($0.reference.chapter.number):\($0.reference.number) \($0.text)" }
+            .joined(separator: " ")
+    }
 }
 
 public struct EnglishBibles: Sendable {
@@ -33,29 +45,45 @@ public struct EnglishBibles: Sendable {
         (.mark, 9, 44), (.mark, 9, 46), (.rom, 16, 24),
     ]
 
-    private static func isMismatch(_ reference: VerseReference) -> Bool {
-        versificationMismatches.contains {
-            $0.book == reference.chapter.book && $0.chapter == reference.chapter.number && $0.verse == reference.number
+    private static func isMismatch(_ book: BookID, _ chapter: Int, _ verse: Int) -> Bool {
+        versificationMismatches.contains { $0.book == book && $0.chapter == chapter && $0.verse == verse }
+    }
+
+    /// Each verse of `chinese` with its English line (see `line(book:chapter:verse:)`).
+    public func pairs(for chinese: Chapter) -> [(verse: Verse, line: EnglishLine?)] {
+        chinese.verses.map { verse in
+            let reference = verse.reference
+            return (verse, line(book: reference.chapter.book, chapter: reference.chapter.number, verse: reference.number))
         }
     }
 
-    /// Each verse of `chinese` with its English line, matched by number. A verse the chosen
-    /// version has always shows the chosen version's text; only a verse it lacks takes the
-    /// fallback's, except those in `versificationMismatches`, and a verse neither has (or that
-    /// is excluded) gets nil. Every verse of a chapter in `divergentChapters` gets nil.
-    public func pairs(for chinese: Chapter) -> [(verse: Verse, line: EnglishLine?)] {
-        if Self.isDivergent(chinese.reference) { return chinese.verses.map { ($0, nil) } }
-        let own = chinese.paired(with: chosen.chapter(chinese.reference))
-        let lacking = own.contains { $0.counterpart == nil }
-        let other = lacking ? fallback.map { chinese.paired(with: $0.chapter(chinese.reference)) } : nil
-        return own.enumerated().map { index, row in
-            if let verse = row.counterpart {
-                return (row.verse, EnglishLine(verse: verse, version: chosen.version, isFallback: false))
+    /// The English line for a Chinese verse, or nil for "unavailable".
+    ///
+    /// A verse that pairs by number (`EnglishCounterpart.sameNumber`) shows the chosen version's
+    /// verse of the same number; only a verse it lacks takes the fallback's, except those in
+    /// `versificationMismatches`. A mapped Deuterocanon verse shows the KJV verses its map names,
+    /// from the chosen version when that is the KJV, or else from the fallback when that is; a
+    /// verse whose map names none, or whose KJV verses are missing, gets nil.
+    public func line(book: BookID, chapter: Int, verse number: Int) -> EnglishLine? {
+        switch Self.counterpart(book: book, chapter: chapter, verse: number) {
+        case .sameNumber:
+            if let verse = chosen.verse(book: book, chapter: chapter, number: number) {
+                return EnglishLine(verses: [verse], version: chosen.version, isFallback: false, isRenumbered: false)
             }
-            if let fallback, !Self.isMismatch(row.verse.reference), let verse = other?[index].counterpart {
-                return (row.verse, EnglishLine(verse: verse, version: fallback.version, isFallback: true))
+            guard let fallback, !Self.isMismatch(book, chapter, number),
+                  let verse = fallback.verse(book: book, chapter: chapter, number: number) else { return nil }
+            return EnglishLine(verses: [verse], version: fallback.version, isFallback: true, isRenumbered: false)
+        case .kjv(let spans):
+            let source: (bible: Bible, isFallback: Bool)? = chosen.version == .kjv ? (chosen, false)
+                : fallback.flatMap { $0.version == .kjv ? ($0, true) : nil }
+            guard let source, !spans.isEmpty else { return nil }
+            var verses: [Verse] = []
+            for span in spans {
+                guard let found = source.bible.verses(book: book, from: span.from, to: span.to) else { return nil }
+                verses += found
             }
-            return (row.verse, nil)
+            let renumbered = verses.count != 1 || verses[0].reference.chapter.number != chapter || verses[0].reference.number != number
+            return EnglishLine(verses: verses, version: source.bible.version, isFallback: source.isFallback, isRenumbered: renumbered)
         }
     }
 }

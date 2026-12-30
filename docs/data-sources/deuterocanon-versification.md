@@ -1,8 +1,8 @@
 # Deuterocanon versification audit
 
-The reader pairs the Chinese with the English by verse number (`EnglishBibles.pairs`). This audit compares every Deuterocanon chapter of the 1933 Chinese (`assets/data/c1933s.txt`, see [c1933-text.md](c1933-text.md)) with the KJV Apocrypha (`assets/data/kjv-apocrypha.txt`, see [kjv-apocrypha.md](kjv-apocrypha.md)) and lists the chapters where pairing by number would put the wrong English under the Chinese. Those chapters are `EnglishBibles.divergentChapters` (`swift/Packages/AcquiroCore/Sources/BibleKit/DivergentChapters.swift`). Every verse in them shows the "unavailable" English line, whether the KJV is chosen or fills in for the BSB, they are left out of English search, and Copy and Share with English give no English for them. Issue 179 replaces the list with a hand-reviewed map from each Chinese verse to the KJV verses that hold its text.
+The reader pairs the Chinese with the English by verse number (`EnglishBibles.line`). This audit compares every Deuterocanon chapter of the 1933 Chinese (`assets/data/c1933s.txt`, see [c1933-text.md](c1933-text.md)) with the KJV Apocrypha (`assets/data/kjv-apocrypha.txt`, see [kjv-apocrypha.md](kjv-apocrypha.md)) and lists the chapters where pairing by number would put the wrong English under the Chinese. Those chapters are `EnglishBibles.divergentChapters` (`swift/Packages/AcquiroCore/Sources/BibleKit/DivergentChapters.swift`), each with a hand-reviewed map from its Chinese verses to the KJV verses that hold the same text ([the maps](#the-verse-maps), issue 179).
 
-Audited on 30 December 2026 for issue 178, against the files as committed with it.
+The chapter list was audited on 30 December 2026 for issue 178; the maps were made and reviewed the same day for issue 179, against the files as committed with them.
 
 ## The rule
 
@@ -15,12 +15,12 @@ Recension differences are not versification. The 1933 translation follows other 
 
 ## How it was checked
 
-1. **Numbers, every chapter.** `tool/deuterocanon_versification.py` lists every chapter whose verse numbers differ, with the numbers only one text has (`--all` lists every chapter). Its output is below. 44 Chinese chapters differ; all are on the list. A test (`everyChapterWhoseVerseNumbersDifferIsNeverPairedByNumber` in `ReaderKitTests/DeuterocanonTests.swift`) recomputes this from the files and fails if a chapter numbered differently is missing from the list.
+1. **Numbers, every chapter.** `tool/deuterocanon_versification.py` lists every chapter whose verse numbers differ, with the numbers only one text has (`--all` lists every chapter). Its output is below. 44 Chinese chapters differ; all are on the list. A test (`everyChineseVerseOfADivergentChapterIsMappedOrMarkedUnavailable` in `ReaderKitTests/DeuterocanonTests.swift`) recomputes this from the files and fails if a chapter numbered differently is missing from the list.
 2. **Chapter ends, every chapter with the same numbers.** For each of the 124 chapters numbered alike, the first and last verse of the Chinese were read against the KJV by meaning.
 3. **Shift search, every chapter with the same numbers.** Each Chinese verse was glossed word by word with the bundled CC-CEDICT and scored against the KJV verse of the same number and the verses either side. Every verse where a neighbour scored better was read in both texts, and so was every chapter whose verse lengths correlated poorly (Tobit 5, Sirach 14, 15, 51, Judith 16, Bel). This found the six content chapters below. The scorer was a throwaway; it is not in the repository.
 4. **Chapter boundaries.** Where a chapter is missing its last KJV verse, or has one more than the KJV, the start of the next chapter was read in both texts.
 
-What was not done: a verse-by-verse reading of every chapter numbered alike. Step 3 finds runs of shifted verses and most swaps, but a single verse divided at another point inside a long chapter could pass it. If one turns up, add the chapter to the list and to this page.
+What was not done: a verse-by-verse reading of every chapter numbered alike. Step 3 finds runs of shifted verses and most swaps, but a single verse divided at another point inside a long chapter could pass it. If one turns up, add the chapter, with its map, to the list and to this page.
 
 ## Divergent chapters
 
@@ -116,3 +116,45 @@ These were looked at and pair by number:
 - **Sirach.** Many verses read differently from the KJV (5:1, 32:22, 40:30), but line up. **45:1** in the KJV holds the Chinese 44:24 and 45:1 together; the Chinese 45:1 is all in it, so 45 stays paired.
 - **2 Esdras 3, 11**, **Wisdom 4, 6, 13, 14**, **Sirach 5, 8, 9, 11, 12, 15, 27, 30, 32, 34, 35, 39, 46**, **Susanna**, **Song of the Three Children**, **1 Maccabees 2, 5, 12, 14, 16**, **2 Maccabees 7, 9, 13**: verses the shift search flagged, read and found to line up.
 - The chapters after a chapter missing its last verse (2 Esdras 10, Tobit 12, Sirach 48, 1 Maccabees 2 and 5, 2 Maccabees 3) start on the same text as the KJV.
+
+## The verse maps
+
+Each chapter on the list has a map (`DivergentChapter.map`). A Chinese verse the map names shows the KJV verses it gives, joined, or "unavailable" when it gives none; a verse it does not name pairs with the KJV verse of the same number. A map can name verses in another chapter of the same book (Judith 15:14 is KJV 16:1) and a span across chapters (Sirach 42:1 is KJV 41:23 to 42:1). The grammar is in `DivergentChapter.init`.
+
+### How the maps were made
+
+1. A throwaway aligner (the CC-CEDICT scorer above, run as a dynamic-programming alignment of each Chinese chapter against the KJV chapter and a few verses either side) proposed where verses join, split or shift.
+2. Every proposal, and every verse number one text lacks, was read in both texts, in full where verses join or split. The aligner was often wrong (it kept Judith 16:7 on KJV 16:7, and missed most joined verses), so nothing it proposed went in unread. 1 Esdras 1, the Rest of Esther, Bel, the Prayer of Manasses and Judith 16 were read verse by verse.
+3. With the maps in place, the scorer compared each mapped Chinese verse with the KJV verse before and after its span. One verse scored a neighbour higher (2 Esdras 7:28), and reading it showed the map was right.
+4. `tool/deuterocanon_versification.py --show BOOK CHAPTER` prints each Chinese verse over the English it now shows, for review; `--maps` counts them. Both read the maps from the Swift source and fail if a map names a KJV verse the file lacks.
+
+The test `everyChineseVerseOfADivergentChapterIsMappedOrMarkedUnavailable` checks that every Chinese verse of a mapped chapter is either named by the map or has a KJV verse of its number, that every KJV verse a map names exists, and that a map names no verse the Chinese lacks.
+
+### What the maps give
+
+In the 50 chapters, 1,828 Chinese verses: 1,461 pair by number, 239 show other KJV verses (`EnglishLine.isRenumbered`), and 128 show "unavailable". A renumbered line puts each KJV verse's chapter and verse before its text ("16:2 And Judith said, Begin unto my God with timbrels…"), so the reader can see which verses they are.
+
+The 128 with no KJV verse: 1 Esdras 1:11 (2 Chronicles 35:11, which 1 Esdras leaves out), 1:51–74 and 1:78–107 (the 2 Kings 23–24 parallel, see below), 1 Esdras 2:1 (the print's note), 2 Esdras 7:36–105 (the missing fragment), and Bel 12–13.
+
+### Per chapter
+
+Only verses the maps name are listed; the rest pair by number.
+
+- **1 Esdras 1**, checked verse by verse. Chinese 1–48 are 2 Chronicles 35:1–36:21 and line up with KJV 1:1–58, which follows Chronicles closely but divides it differently: 3 is KJV 3–4, 4 is 4–5 (5 also 5), 12 is 11, 13 is 12–13, 14 is 13–14, 15 is 15–16, 16 is 17–18, 17 is 19, 18 is 20–21, 19 is 22; Josiah's death, 20–25, is KJV 25–32 (21 is 26–27, 22 is 28–29, 24 is 31–32); 26 and 27 are both KJV 33; the kings after him, 28–48, are KJV 34–58, with joins at 30 (35–36), 31 (37–38), 35 (42–43), 36 (43–44), 37 (45–46), 43 (51–52), 44 (52–53), 46 (55–56), 47 (56–57) and 48 (57–58). 11 (the Levites kill the passover, 2 Chronicles 35:11) has no verse in 1 Esdras. 49–50, Cyrus's decree (2 Chronicles 36:22–23), are KJV 2:1–2 and 2:3–5. 51–107 are 2 Kings 23–24, which FHL added after the print's note and which repeats the same events from Kings. They are unavailable, except 75–77 (2 Kings 23:25–27: no king like Josiah; the Lord's anger for Manasseh), which are KJV 1:23–24, the verses 1 Esdras adds where Kings has them. **Unsure:** 75 → 1:23 and 76–77 → 1:24 are paraphrases rather than the same wording; 26 and 27 both show KJV 33, which holds both.
+- **1 Esdras 2**: the print's note, unavailable. **3**: 1 is KJV 1–2. **4**: 51 is KJV 51–52. **5**: 1–6 pair by number; 6 ends with the print's note.
+- **2 Esdras 7**: 36–105 unavailable; 106–140 are KJV 36–70. **9**: 46 is KJV 46–47. **14**: 2 is KJV 2–3. **16**: 30 is KJV 30–31, 31–34 are KJV 32–35, 47 is KJV 47–48. **Unsure:** none.
+- **Tobit 11**: pairs by number; KJV 19 (the wedding kept seven days) has no Chinese verse.
+- **Judith 15–16**: 15:14 is KJV 16:1; 16:1–6 are KJV 16:2–7; 16:7 and 16:8 are both KJV 16:8 (the Chinese divides it); 9 on pair by number.
+- **Rest of Esther**: section 1 is KJV 11:2–12:6 (1–11 are 11:2–12, 12–17 are 12:1–6); 2 is 13:1–7; 3 is 13:8–14:19 (1–11 are 13:8–18, 12–30 are 14:1–19); 4 is 15:1–16, except 11 ("请你亲近我", come near) is 15:10 and 12 is 15:11–12; 5 is 16:1–24; 6 is 10:4–13 with 11:1 as its 11.
+- **Sirach.** 1, 3, 13, 18, 20 and 23 pair by number: the KJV verses the print lacks (1:5, 7, 21; 3:19; 13:14; 18:3; 20:3, 32; 23:1, 28) are from the longer Greek text and are not in the Chinese at all. The rest join or swap: 10:16 is KJV 15–16 and 10:32 the second half of KJV 31; 17:4 is KJV 4 and 7 (17:5, 16, 18, 21 are not in the Chinese); 19:2 is KJV 2–3 (19:18–19, 21 not in the Chinese); 21:20 and 21 are KJV 21 and 20; 22:9–10 are KJV 7–8 (22:9–10, children living honestly, not in the Chinese); 24:5 is KJV 5–8 (24:18, 24 not in the Chinese); 25:7 is KJV 7–8 (25:12 not in the Chinese); 28:8 is KJV 8–9; 37:20 is KJV 20–21; 41:20 is KJV 21 and 41:21 is KJV 20–21; 42:1 is KJV 41:23–42:1; 43:6 is KJV 6–7; 44:24 is KJV 45:1 (whose first half it is; the Chinese 45:1 also pairs with KJV 45:1); 47:24 is KJV 24–25. **Unsure:** 17:4 → 4 and 7 (the Chinese adds 7's clause to 4); 41:20–21, where the Chinese lists the shames in another order.
+- **Bel**: 31 and 32 are KJV 32 and 31. 12–13 (Daniel proposes sealing the door) are unavailable: in the KJV the priests propose it, in 11, and the Chinese 11 (the food and wine set before Bel) keeps KJV 11. **Unsure:** 11–13; the 1933 text follows another form of the story here.
+- **Prayer of Manasses**: 3 is KJV 3, 4 also KJV 3 (its second half), 5 is KJV 4–5.
+- **1 Maccabees 1**: 5 is KJV 5–6, 62 is KJV 62–63, 63 is KJV 64. **3**: 47 is KJV 47–48. **4**: 3 is KJV 3–4, 60 is KJV 60–61. **6**: 22 is KJV 22–24. **9**: 28 is KJV 28–29. **10**: 25 is KJV 25–26. **13**: 45 is KJV 45–46, 46 is the first half of KJV 47, and 47 its second half. **15**: 11 is KJV 11–12. **Unsure:** 1:60–61, which divide the decree against circumcision a little differently from the KJV but are kept by number.
+- **2 Maccabees 1**: 20 is KJV 20–21. **2**: 30 is KJV 30–31, 31 is KJV 32.
+
+### Where the maps are used
+
+- **The reader**, with the KJV chosen or filling in for the BSB (tagged KJV), in both Show English and a tapped-open verse: both go through `EnglishBibles.pairs`.
+- **Copy and Share with English** (`ReaderVerse.bilingualText`) use the same line, with the KJV numbers in a renumbered line.
+- **English search** searches only English verses that pair by number with a Chinese verse that exists. A mapped verse (Judith 16:1, the Rest of Esther, Sirach 24:6) is left out: a result opens at the Chinese verse with the English verse's reference, and the reader highlights the match only in a verse-for-verse line, so a mapped match would open on the wrong verse or with nothing highlighted. Searching it would need results keyed by the Chinese verse a KJV verse maps to.
+

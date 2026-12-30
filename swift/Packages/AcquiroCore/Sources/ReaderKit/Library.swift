@@ -52,7 +52,8 @@ public struct Library: Sendable {
             case .kjv:
                 // Project Gutenberg's KJV, with the Deuterocanon from the KJV Apocrypha.
                 try Bible(verses: KJVParser().parse(read("kjv", from: texts))
-                    + KJVApocryphaParser().parse(read("kjv-apocrypha", from: texts)), version: .kjv)
+                    + KJVApocryphaParser().parse(read("kjv-apocrypha", from: texts)), version: .kjv,
+                    fillingLeadingChapters: true)
             case .bsb: try parse("bsb", version: .bsb, parser: BSBParser(), texts: texts)
             case .asv, .douayRheims: throw LoadError.missingText(version.rawValue)
             }

@@ -30,7 +30,7 @@ The script makes these changes, and no others:
 - **Rest of Esther.** The print numbers its six sections 1–6, where the KJV has chapters 10:4–16:24. Each section's first verse begins with the print's note on where the section belongs.
 - **Baruch.** The print has the Letter of Jeremiah as a separate book. The import makes it Baruch 6, as in the KJV.
 - **Sirach.** 1:1 begins with the translator's prologue (希臘譯本原序), in brackets. The print has it on the page before chapter 1.
-- **Verse numbers.** These differ from the KJV in places. 2 Esdras 7 has 140 verses because it includes the missing fragment. [deuterocanon-versification.md](deuterocanon-versification.md) lists the chapters that are not paired with the KJV by number (issue 178); issue 179 maps them.
+- **Verse numbers.** These differ from the KJV in places. 2 Esdras 7 has 140 verses because it includes the missing fragment. [deuterocanon-versification.md](deuterocanon-versification.md) lists the chapters that are not paired with the KJV by number and maps each of their verses to the KJV verses that hold it (issues 178 and 179).
 - **Book order.** The print starts with 1 and 2 Maccabees. The app follows the KJV's order instead.
 
 ## Spot-check against the scans

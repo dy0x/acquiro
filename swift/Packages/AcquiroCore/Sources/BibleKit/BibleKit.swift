@@ -78,8 +78,10 @@ public struct Bible: Sendable {
         try self.init(verses: parser.parse(data), version: version)
     }
 
-    /// A Bible from parsed records, which may come from more than one file.
-    public init(verses records: [ParsedVerse], version: BibleVersion) throws {
+    /// A Bible from parsed records, which may come from more than one file. With
+    /// `fillingLeadingChapters`, a book whose text starts after chapter 1 holds the chapters
+    /// before it empty, keeping its own numbers: the KJV's Rest of Esther starts at 10:4.
+    public init(verses records: [ParsedVerse], version: BibleVersion, fillingLeadingChapters: Bool = false) throws {
         var grouped: [BookID: [Int: [Int: ParsedVerse]]] = [:]
         for record in records {
             guard record.chapter > 0, record.number > 0 else { throw BibleError.invalidRecord(record.number) }
@@ -91,9 +93,10 @@ public struct Bible: Sendable {
         self.version = version
         books = try BookID.allCases.compactMap { id in
             guard let chapters = grouped[id], let last = chapters.keys.max() else { return nil }
-            guard last == chapters.count else { throw BibleError.missingChapter(id, chapters.count) }
+            let first = fillingLeadingChapters ? chapters.keys.min()! : 1
+            guard last - first + 1 == chapters.count else { throw BibleError.missingChapter(id, chapters.count) }
             return try Book(id: id, chapters: (1...last).map { number in
-                guard let verses = chapters[number] else { throw BibleError.missingChapter(id, number) }
+                guard let verses = chapters[number] ?? (number < first ? [:] : nil) else { throw BibleError.missingChapter(id, number) }
                 let reference = ChapterReference(book: id, number: number)
                 return Chapter(reference: reference, verses: verses.keys.sorted().map { verse in
                     let record = verses[verse]!
@@ -127,6 +130,22 @@ public struct Bible: Sendable {
 
     public func verse(_ reference: VerseReference) -> Verse? {
         chapter(reference.chapter)?.verses.first { $0.reference == reference }
+    }
+
+    /// The verse with these numbers, or nil when this Bible lacks it.
+    public func verse(book: BookID, chapter number: Int, number verse: Int) -> Verse? {
+        chapterReference(book: book, number: number).flatMap(chapter)?.verses.first { $0.reference.number == verse }
+    }
+
+    /// The verses of `book` from `from` to `to`, inclusive, in order across chapters; nil unless
+    /// both ends are in this Bible.
+    public func verses(book id: BookID, from: KJVVerseNumber, to: KJVVerseNumber) -> [Verse]? {
+        guard verse(book: id, chapter: from.chapter, number: from.verse) != nil,
+              verse(book: id, chapter: to.chapter, number: to.verse) != nil, let book = book(id) else { return nil }
+        return book.chapters[(from.chapter - 1)...(to.chapter - 1)].flatMap(\.verses).filter {
+            let at = KJVVerseNumber(chapter: $0.reference.chapter.number, verse: $0.reference.number)
+            return from <= at && at <= to
+        }
     }
 
     public func previousChapter(before reference: ChapterReference) -> ChapterReference? {

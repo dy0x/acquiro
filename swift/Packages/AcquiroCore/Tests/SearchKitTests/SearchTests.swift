@@ -178,14 +178,20 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
     #expect(count == 37)
 }
 
-@Test func englishMatchesInADivergentDeuterocanonChapterAreLeftOut() throws {
+@Test func englishMatchesInTheDeuterocanonOpenOnlyWhereTheyPairByNumber() throws {
     func data(_ file: String) throws -> Data { try Data(contentsOf: assets.appendingPathComponent(file)) }
     let chinese = try Bible(verses: CUVParser().parse(data("CUVS.txt")) + CUVParser().parse(data("c1933s.txt")), version: .cuv)
     let kjv = try Bible(verses: KJVParser().parse(data("kjv.txt")) + KJVApocryphaParser().parse(data("kjv-apocrypha.txt")),
-                        version: .kjv)
+                        version: .kjv, fillingLeadingChapters: true)
     let index = SearchIndex(reading: chinese, english: kjv)
-    // Tobit 1 pairs by number, so its English is searched.
-    #expect(Search.run("The book of the words of Tobit", in: index).results.map { label($0.reference) } == ["Tob.1:1"])
-    // 1 Esdras 1 is divergent: a match in KJV 1:1 would open the Chinese 1:1, which may be other text.
-    #expect(Search.run("And Josias held the feast of the passover", in: index).results.isEmpty)
+    func found(_ query: String) -> [String] { Search.run(query, in: index).results.map { label($0.reference) } }
+    #expect(found("The book of the words of Tobit") == ["Tob.1:1"])
+    // 1 Esdras 1:1 pairs by number inside a mapped chapter.
+    #expect(found("And Josias held the feast of the passover") == ["1Esd.1:1"])
+    // KJV Judith 16:1 shows under the Chinese 15:14, and KJV Rest of Esther 11:2 under section 1:1,
+    // so a match there would open on other text; they are left out.
+    #expect(found("Then Judith began to sing this thanksgiving").isEmpty)
+    #expect(found("In the second year of the reign of Artexerxes the great").isEmpty)
+    // Sirach 24:6 is held in the Chinese 24:5, which has no verse 6.
+    #expect(found("In the waves of the sea and in all the earth").isEmpty)
 }

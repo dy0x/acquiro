@@ -35,15 +35,17 @@ private func readerVerse(_ book: BookID, _ chapter: Int, _ verse: Int) throws ->
     #expect(verse.bilingualText(english: bsb) == nil)
 }
 
-@Test func aVerseInADivergentDeuterocanonChapterHasNoBilingualText() throws {
+@Test func aMappedDeuterocanonVerseSendsItsKJVVersesWithTheirNumbers() throws {
     func data(_ file: String) throws -> Data { try Data(contentsOf: assets.appendingPathComponent(file)) }
     let chinese = try Bible(data: data("c1933s.txt"), version: .cuv, parser: CUVParser())
-    let kjv = try Bible(verses: KJVApocryphaParser().parse(data("kjv-apocrypha.txt")), version: .kjv)
+    let kjv = try Bible(verses: KJVApocryphaParser().parse(data("kjv-apocrypha.txt")), version: .kjv, fillingLeadingChapters: true)
     func verse(_ book: BookID, _ chapter: Int, _ number: Int) throws -> ReaderVerse {
         let reference = try #require(chinese.verseReference(book: book, chapter: chapter, number: number))
         return ReaderVerse(try #require(chinese.verse(reference)))
     }
-    #expect(try verse(.tob, 1, 1).bilingualText(english: kjv)?.hasSuffix("\nTobit 1:1 (KJV)") == true)
-    #expect(try verse(.book1Esd, 1, 1).bilingualText(english: kjv) == nil)
-    #expect(try verse(.jdt, 16, 2).bilingualText(english: kjv) == nil)
+    let tobit = try #require(try verse(.tob, 1, 1).bilingualText(english: kjv))
+    #expect(tobit.contains("\n\nThe book of the words of Tobit") && tobit.hasSuffix("\nTobit 1:1 (KJV)"))
+    let judith = try #require(try verse(.jdt, 15, 14).bilingualText(english: kjv))
+    #expect(judith.contains("\n\n16:1 Then Judith began to sing") && judith.hasSuffix("\nJudith 15:14 (KJV)"))
+    #expect(try verse(.book2Esd, 7, 50).bilingualText(english: kjv) == nil)
 }

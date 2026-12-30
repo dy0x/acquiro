@@ -99,7 +99,7 @@ private let deuterocanonChapters = [5, 16, 14, 16, 6, 19, 51, 6, 1, 1, 1, 1, 16,
     #expect(relaunched.currentPlace == place)
 }
 
-// MARK: - The KJV Apocrypha (issue 178)
+// MARK: - The KJV Apocrypha (issues 178 and 179)
 
 private let texts = DirectoryBibleTexts(directory: assets)
 
@@ -111,83 +111,169 @@ private func deuterocanonChapters(_ bible: Bible) -> [Chapter] {
     bible.books.filter { $0.metadata.group == .deuterocanon }.flatMap(\.chapters)
 }
 
+/// "16:2 16:3" for a line's KJV verses.
+private func numbers(_ line: EnglishLine?) -> String {
+    line?.verses.map { "\($0.reference.chapter.number):\($0.reference.number)" }.joined(separator: " ") ?? "-"
+}
+
+private struct Texts: Sendable {
+    let chinese: Bible, kjv: Bible, bsb: Bible
+    static func load() async throws -> Texts {
+        try await Texts(chinese: Library.load(from: texts).chinese, kjv: Library.loadEnglish(.kjv, from: texts),
+                        bsb: Library.loadEnglish(.bsb, from: texts))
+    }
+}
+
 @Test func theKJVGainsTheDeuterocanonFromItsOwnFile() async throws {
     let kjv = try await Library.loadEnglish(.kjv, from: texts)
     #expect(kjv.version == .kjv)
-    // The Rest of Esther is held back: the KJV numbers it 10:4 to 16:24, and a Bible's chapters
-    // start at 1. Every one of its Chinese chapters is divergent anyway.
-    #expect(kjv.books.filter { $0.metadata.group == .deuterocanon }.map(\.id.rawValue)
-        == deuterocanon.filter { $0 != "AddEsth" })
+    #expect(kjv.books.filter { $0.metadata.group == .deuterocanon }.map(\.id.rawValue) == deuterocanon)
     #expect(try chapter(kjv, .tob, 1).verses.first?.text.hasPrefix("The book of the words of Tobit") == true)
     #expect(try chapter(kjv, .bar, 6).verses.count == 73)
+    // The Rest of Esther keeps the KJV's numbers, 10:4 to 16:24; chapters 1 to 9 are empty.
+    #expect(kjv.book(.addEsth)?.chapterCount == 16)
+    #expect(try chapter(kjv, .addEsth, 9).verses.isEmpty)
+    #expect(try chapter(kjv, .addEsth, 10).verses.first?.reference.number == 4)
+    #expect(kjv.verse(book: .addEsth, chapter: 16, number: 24) != nil)
     // kjv.txt is read as before.
     #expect(kjv.books.filter { $0.metadata.group != .deuterocanon }.count == 66)
     #expect(try chapter(kjv, .gen, 1).verses.first?.text == "In the beginning God created the heaven and the earth.")
-    #expect(try chapter(kjv, .mal, 4).verses.count == 6)
+    #expect(try chapter(kjv, .esth, 10).verses.count == 3)
 }
 
-@Test func everyChapterWhoseVerseNumbersDifferIsNeverPairedByNumber() async throws {
-    let chinese = try await Library.load(from: texts).chinese
-    let kjv = try await Library.loadEnglish(.kjv, from: texts)
-    var sameNumbersButDivergent: [String] = []
-    for zh in deuterocanonChapters(chinese) {
-        let en = kjv.chapter(zh.reference)
-        let same = Set(zh.verses.map(\.reference.number)) == Set(en?.verses.map(\.reference.number) ?? [])
-        let name = "\(zh.reference.book.rawValue) \(zh.reference.number)"
-        if !same { #expect(EnglishBibles.isDivergent(zh.reference), "\(name) is numbered differently") }
-        if same, EnglishBibles.isDivergent(zh.reference) { sameNumbersButDivergent.append(name) }
-    }
-    // Numbered alike, but the text runs a verse off or is divided differently; found by reading
-    // both texts (docs/data-sources/deuterocanon-versification.md).
-    #expect(sameNumbersButDivergent == ["Jdt 16", "Sir 21", "Sir 42", "Bel 1", "PrMan 1", "1Macc 13"])
-    #expect(EnglishBibles.divergentChapters.count == 50)
-    #expect(EnglishBibles.divergentChapters.allSatisfy { $0.book.metadata.group == .deuterocanon })
-}
-
-@Test func anAlignedChapterShowsTheKJV() async throws {
-    let chinese = try await Library.load(from: texts).chinese
-    let kjv = try await Library.loadEnglish(.kjv, from: texts)
-    let rows = EnglishBibles(chosen: kjv).pairs(for: try chapter(chinese, .tob, 1))
-    #expect(rows.count == 22)
-    #expect(rows.allSatisfy { $0.line?.version == .kjv && $0.line?.isFallback == false })
-    #expect(rows.allSatisfy { $0.line?.verse.reference == $0.verse.reference })
-    // 多比 and Tobit, 尼尼微 and Nineve.
-    #expect(rows[0].line?.verse.text.hasPrefix("The book of the words of Tobit") == true)
-    #expect(rows[21].verse.text.contains("尼尼微") && rows[21].line?.verse.text.contains("Nineve") == true)
-    // Every chapter not on the list pairs every verse.
-    for zh in deuterocanonChapters(chinese) where !EnglishBibles.isDivergent(zh.reference) {
-        #expect(EnglishBibles(chosen: kjv).pairs(for: zh).allSatisfy { $0.line != nil },
-                "\(zh.reference.book.rawValue) \(zh.reference.number)")
-    }
-}
-
-@Test func aDivergentChapterShowsNoEnglishWhicheverVersionIsChosen() async throws {
-    let chinese = try await Library.load(from: texts).chinese
-    let kjv = try await Library.loadEnglish(.kjv, from: texts)
-    let bsb = try await Library.loadEnglish(.bsb, from: texts)
-    for english in [EnglishBibles(chosen: kjv), EnglishBibles(chosen: bsb, fallback: kjv)] {
-        for (book, number) in [(BookID.book1Esd, 1), (.jdt, 16), (.sir, 21), (.addEsth, 1), (.prMan, 1)] {
-            let zh = try chapter(chinese, book, number)
-            #expect(EnglishBibles.isDivergent(zh.reference))
-            let rows = english.pairs(for: zh)
-            #expect(rows.count == zh.verses.count)
-            #expect(rows.allSatisfy { $0.line == nil }, "\(book.rawValue) \(number) under \(english.chosen.version.rawValue)")
+@Test func everyChineseVerseOfADivergentChapterIsMappedOrMarkedUnavailable() async throws {
+    let t = try await Texts.load()
+    var mapped = 0, unavailable = 0
+    for zh in deuterocanonChapters(t.chinese) {
+        let book = zh.reference.book, number = zh.reference.number
+        let kjvNumbers = Set(t.kjv.chapter(zh.reference)?.verses.map(\.reference.number) ?? [])
+        let zhNumbers = Set(zh.verses.map(\.reference.number))
+        // Every chapter numbered differently has a map.
+        if zhNumbers != kjvNumbers { #expect(EnglishBibles.isDivergent(book: book, chapter: number), "\(book.rawValue) \(number)") }
+        for verse in zh.verses {
+            let name = "\(book.rawValue) \(number):\(verse.reference.number)"
+            switch EnglishBibles.counterpart(book: book, chapter: number, verse: verse.reference.number) {
+            case .sameNumber:
+                #expect(kjvNumbers.contains(verse.reference.number), "\(name) pairs by number, but the KJV lacks it")
+            case .kjv(let spans) where spans.isEmpty:
+                unavailable += 1
+            case .kjv(let spans):
+                mapped += 1
+                for span in spans {
+                    #expect(t.kjv.verse(book: book, chapter: span.from.chapter, number: span.from.verse) != nil, "\(name)")
+                    #expect(t.kjv.verse(book: book, chapter: span.to.chapter, number: span.to.verse) != nil, "\(name)")
+                }
+            }
         }
     }
-    // 1 Esdras 1:1 has a KJV verse 1, about the same Passover, yet the chapter is not paired.
-    #expect(kjv.chapter(try chapter(chinese, .book1Esd, 1).reference)?.verses.count == 58)
+    for divergent in EnglishBibles.divergentChapters {
+        let zh = try chapter(t.chinese, divergent.book, divergent.chapter)
+        let named = Set(divergent.map.keys).subtracting(zh.verses.map(\.reference.number))
+        #expect(named.isEmpty, "\(divergent.book.rawValue) \(divergent.chapter) maps verses the Chinese lacks: \(named)")
+    }
+    #expect(EnglishBibles.divergentChapters.count == 50)
+    #expect(EnglishBibles.divergentChapters.allSatisfy { $0.book.metadata.group == .deuterocanon })
+    // The maps' size, so a change to them is deliberate (tool/deuterocanon_versification.py --maps).
+    #expect(mapped + unavailable == 367)
+    #expect(unavailable == 128)
+    // With the KJV chosen, every Chinese verse the maps do not mark unavailable has English.
+    let english = EnglishBibles(chosen: t.kjv)
+    let missing = deuterocanonChapters(t.chinese).flatMap { english.pairs(for: $0) }.filter { $0.line == nil }
+    #expect(missing.count == unavailable)
+}
+
+@Test func anAlignedChapterShowsTheKJVByNumber() async throws {
+    let t = try await Texts.load()
+    let rows = EnglishBibles(chosen: t.kjv).pairs(for: try chapter(t.chinese, .tob, 1))
+    #expect(rows.count == 22)
+    #expect(rows.allSatisfy { $0.line?.version == .kjv && $0.line?.isFallback == false && $0.line?.isRenumbered == false })
+    #expect(rows.allSatisfy { $0.line?.verses.map(\.reference) == [$0.verse.reference] })
+    #expect(rows[0].line?.text.hasPrefix("The book of the words of Tobit") == true)
+    #expect(rows[21].verse.text.contains("尼尼微") && rows[21].line?.text.contains("Nineve") == true)
+}
+
+@Test func firstEsdrasOneFollowsChroniclesAndLeavesTheKingsParallelUnavailable() async throws {
+    let t = try await Texts.load()
+    let rows = EnglishBibles(chosen: t.kjv).pairs(for: try chapter(t.chinese, .book1Esd, 1))
+    #expect(rows.count == 107)
+    func at(_ verse: Int) -> EnglishLine? { rows[verse - 1].line }
+    #expect(numbers(at(1)) == "1:1" && at(1)?.isRenumbered == false)
+    // 2 Chronicles 35:3, the ark no longer carried, is KJV 1:3-4.
+    #expect(numbers(at(3)) == "1:3 1:4")
+    #expect(at(3)?.text.hasPrefix("1:3 And he spake unto the Levites") == true)
+    // 35:11, the Levites killing the passover, has no verse in 1 Esdras.
+    #expect(at(11) == nil)
+    // Josiah's death at Megiddo: 35:20-24 are KJV 1:25-32.
+    #expect(numbers(at(20)) == "1:25")
+    #expect(numbers(at(22)) == "1:28 1:29")
+    // Cyrus's decree, 2 Chronicles 36:22-23, is KJV 2:1-5.
+    #expect(numbers(at(49)) == "2:1 2:2")
+    #expect(numbers(at(50)) == "2:3 2:4 2:5")
+    // 2 Kings 23-24 repeats the story; only 23:25-27 has a KJV verse, 1:23-24.
+    #expect((51...74).allSatisfy { at($0) == nil })
+    #expect(numbers(at(75)) == "1:23")
+    #expect((78...107).allSatisfy { at($0) == nil })
+    #expect(rows.filter { $0.line != nil }.count == 52)
+}
+
+@Test func judithsShiftedSongPairsWithTheKJVVersesThatHoldIt() async throws {
+    let t = try await Texts.load()
+    let english = EnglishBibles(chosen: t.kjv)
+    // Judith 15:14, the start of the song, is KJV 16:1, across the chapter.
+    let fifteen = english.pairs(for: try chapter(t.chinese, .jdt, 15))
+    #expect(numbers(fifteen[13].line) == "16:1")
+    #expect(fifteen[13].line?.text == "16:1 Then Judith began to sing this thanksgiving in all Israel, and all the people sang after her this song of praise.")
+    #expect(numbers(fifteen[12].line) == "15:13" && fifteen[12].line?.isRenumbered == false)
+    let sixteen = english.pairs(for: try chapter(t.chinese, .jdt, 16))
+    #expect(sixteen[0].verse.text.contains("击鼓") && sixteen[0].line?.text.contains("timbrels") == true)
+    #expect((1...6).map { numbers(sixteen[$0 - 1].line) } == ["16:2", "16:3", "16:4", "16:5", "16:6", "16:7"])
+    #expect(numbers(sixteen[6].line) == "16:8" && numbers(sixteen[7].line) == "16:8")
+    #expect(numbers(sixteen[8].line) == "16:9" && sixteen[8].line?.isRenumbered == false)
+}
+
+@Test func aRangeCanCrossAChapter() async throws {
+    let t = try await Texts.load()
+    let line = EnglishBibles(chosen: t.kjv).line(book: .sir, chapter: 42, verse: 1)
+    #expect(numbers(line) == "41:23 41:24 42:1")
+    #expect(line?.text.hasPrefix("41:23 Or of iterating and speaking again") == true)
+    #expect(line?.text.contains(" 42:1 Of these things be not thou ashamed") == true)
+}
+
+@Test func theRestOfEstherMapsToTheKJVsOwnNumbers() async throws {
+    let t = try await Texts.load()
+    let english = EnglishBibles(chosen: t.kjv)
+    #expect(numbers(english.line(book: .addEsth, chapter: 1, verse: 1)) == "11:2")
+    #expect(numbers(english.line(book: .addEsth, chapter: 3, verse: 12)) == "14:1")
+    #expect(numbers(english.line(book: .addEsth, chapter: 6, verse: 11)) == "11:1")
+    #expect(english.line(book: .addEsth, chapter: 6, verse: 1)?.text == "10:4 Then Mardocheus said, God hath done these things.")
+}
+
+@Test func aVerseWithNoKJVCounterpartIsUnavailableWhicheverVersionIsChosen() async throws {
+    let t = try await Texts.load()
+    for english in [EnglishBibles(chosen: t.kjv), EnglishBibles(chosen: t.bsb, fallback: t.kjv)] {
+        // 2 Esdras 7:36-105, the missing fragment; 1 Esdras 2:1, the print's note.
+        #expect(english.line(book: .book2Esd, chapter: 7, verse: 36) == nil)
+        #expect(english.line(book: .book2Esd, chapter: 7, verse: 105) == nil)
+        #expect(english.line(book: .book1Esd, chapter: 2, verse: 1) == nil)
+        #expect(numbers(english.line(book: .book2Esd, chapter: 7, verse: 106)) == "7:36")
+    }
 }
 
 @Test func withTheBSBChosenTheKJVFillsInTheDeuterocanonTaggedKJV() async throws {
-    let chinese = try await Library.load(from: texts).chinese
-    let kjv = try await Library.loadEnglish(.kjv, from: texts)
-    let bsb = try await Library.loadEnglish(.bsb, from: texts)
-    let rows = EnglishBibles(chosen: bsb, fallback: kjv).pairs(for: try chapter(chinese, .tob, 1))
+    let t = try await Texts.load()
+    let english = EnglishBibles(chosen: t.bsb, fallback: t.kjv)
+    let rows = english.pairs(for: try chapter(t.chinese, .tob, 1))
     let first = try #require(rows.first?.line)
     #expect(first.isFallback && first.version == .kjv && first.tag == "KJV")
-    #expect(first.verse.text.hasPrefix("The book of the words of Tobit"))
+    #expect(first.text.hasPrefix("The book of the words of Tobit"))
     #expect(rows.allSatisfy { $0.line?.isFallback == true && $0.line?.version == .kjv })
+    // A mapped verse fills in from the KJV too.
+    let mapped = try #require(english.line(book: .jdt, chapter: 15, verse: 14))
+    #expect(mapped.isFallback && mapped.tag == "KJV" && numbers(mapped) == "16:1")
     // Under every verse and on a tapped-open verse alike, the line names the KJV.
-    #expect(EnglishVersion.bsb.tag(for: first, underEveryVerse: true) == "KJV")
-    #expect(EnglishVersion.bsb.tag(for: first, underEveryVerse: false) == "KJV")
+    for line in [first, mapped] {
+        #expect(EnglishVersion.bsb.tag(for: line, underEveryVerse: true) == "KJV")
+        #expect(EnglishVersion.bsb.tag(for: line, underEveryVerse: false) == "KJV")
+        #expect(EnglishVersion.bsb.lineText(line, underEveryVerse: false) == line.text)
+    }
 }

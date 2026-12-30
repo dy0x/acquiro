@@ -6,13 +6,15 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
-### KJV Apocrypha under the Deuterocanon (issue 178, branch `feature/deuterocanon-kjv`)
-The pairing, the divergent chapters, the BSB fallback, English search and Copy with English are tested on the Mac. Nothing has been seen on a phone. [The versification audit](data-sources/deuterocanon-versification.md) lists the chapters that show no English.
+### KJV Apocrypha under the Deuterocanon (issues 178 and 179, branch `feature/deuterocanon-kjv`)
+The pairing, the verse maps, the BSB fallback, English search and Copy with English are tested on the Mac. Nothing has been seen on a phone. [The versification audit](data-sources/deuterocanon-versification.md) has the maps.
 - [ ] KJV chosen, Show English on: Tobit 1 shows English under every verse, starting "The book of the words of Tobit", tagged KJV. Show English off: tap Tobit 1:1 and the same English opens, with no tag.
 - [ ] BSB chosen: Tobit 1 shows the same KJV text, with the italic KJV tag, in both modes (tapped open too). Nothing says "BSB verse unavailable."
-- [ ] 1 Esdras 1, Judith 16 and Rest of Esther 1: every English line reads "KJV verse unavailable." (or "BSB verse unavailable." under the BSB, and "Verse unavailable." when tapped open). No English text appears in these chapters.
-- [ ] Search with the KJV chosen for "words of Tobit" finds Tobit 1:1; "Josias held the feast" (1 Esdras 1:1 in the KJV) finds nothing.
-- [ ] KJV chosen: hold Tobit 1:1, and Copy verse with English adds the KJV line and "Tobit 1:1 (KJV)". On Judith 16:2, Copy verse with English is not offered. (Under the BSB it is not offered in the Deuterocanon, as for any verse the BSB lacks.)
+- [ ] Judith 15:14 shows "16:1 Then Judith began to sing this thanksgiving…", and Judith 16:1 shows "16:2 And Judith said…": the KJV numbers are in the English line. Check under the KJV and under the BSB (tagged KJV), with Show English on and when tapped open.
+- [ ] 1 Esdras 1:3 shows two verses, "1:3 … 1:4 …". 1 Esdras 1:11 and 1:60 read "KJV verse unavailable." (or "BSB verse unavailable.", and "Verse unavailable." when tapped open). 2 Esdras 7:50 is the same.
+- [ ] Rest of Esther 1:1 shows "11:2 In the second year of the reign of Artexerxes the great…"; Rest of Esther 6:1 shows "10:4 Then Mardocheus said…". Sirach 42:1 shows "41:23 … 41:24 … 42:1 …".
+- [ ] Search with the KJV chosen for "words of Tobit" finds Tobit 1:1, and "Josias held the feast" finds 1 Esdras 1:1. "Judith began to sing" (Judith 16:1 in the KJV, shown under Chinese 15:14) finds nothing.
+- [ ] KJV chosen: hold Tobit 1:1, and Copy verse with English adds the KJV line and "Tobit 1:1 (KJV)". On Judith 15:14 it adds "16:1 Then Judith began…". On 1 Esdras 1:60 it is not offered. (Under the BSB it is not offered in the Deuterocanon, as for any verse the BSB lacks.)
 - [ ] More > Acknowledgements lists "King James Version Apocrypha".
 
 ### Deuterocanon in Chinese (issues 186 and 177, branch `feature/deuterocanon-glossary`)

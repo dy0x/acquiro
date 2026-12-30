@@ -30,8 +30,8 @@ It keeps the lines of the 14 books (`1ES`, `4ES`, `TOB`, `JDT`, `ESG`, `WIS`, `S
 
 The text has 5,720 verses. The Letter of Jeremiah is Baruch 6, as in the 1611 printing. The Prayer of Manasses is one chapter. There is no prologue to Sirach, as VPL holds verses only.
 
-The Rest of Esther keeps the KJV's numbering, 10:4 to 16:24. The app does not load it (`KJVApocryphaParser` leaves it out): a Bible's chapters start at 1, and every chapter of the Rest of Esther in the 1933 Chinese is in the versification audit's list, so it would show no English anyway. Issue 179 decides how to hold it when it maps those chapters.
+The Rest of Esther keeps the KJV's numbering, 10:4 to 16:24. The app loads it under those numbers: `Library` builds the KJV with `Bible(verses:version:fillingLeadingChapters: true)`, which holds the Rest of Esther's chapters 1 to 9 empty, so KJV Rest of Esther 11:2 is an ordinary verse reference. The six sections of the 1933 Chinese map to it (issue 179).
 
 ## Pairing with the Chinese
 
-The 1933 Chinese and the KJV number some chapters differently. [deuterocanon-versification.md](deuterocanon-versification.md) is the audit: the chapters it lists show "unavailable" English and are never paired by number.
+The 1933 Chinese and the KJV number some chapters differently. [deuterocanon-versification.md](deuterocanon-versification.md) is the audit and the verse maps: in the chapters it lists, each Chinese verse shows the KJV verses that hold its text, or "unavailable" when there are none.
