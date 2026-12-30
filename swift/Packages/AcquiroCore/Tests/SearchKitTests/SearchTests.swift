@@ -179,10 +179,11 @@ private func utf16Ranges(_ text: String, _ query: String) -> [String] {
 }
 
 @Test func englishMatchesInTheDeuterocanonOpenOnlyWhereTheyPairByNumber() throws {
-    func data(_ file: String) throws -> Data { try Data(contentsOf: assets.appendingPathComponent(file)) }
-    let chinese = try Bible(verses: CUVParser().parse(data("CUVS.txt")) + CUVParser().parse(data("c1933s.txt")), version: .cuv)
-    let kjv = try Bible(verses: KJVParser().parse(data("kjv.txt")) + KJVApocryphaParser().parse(data("kjv-apocrypha.txt")),
-                        version: .kjv, fillingLeadingChapters: true)
+    var cuv = try Data(contentsOf: assets.appendingPathComponent("CUVS.txt"))
+    cuv.append(0x0A)
+    cuv.append(try Data(contentsOf: assets.appendingPathComponent("c1933s.txt")))
+    let chinese = try Bible(data: cuv, version: .cuv, parser: CUVParser())
+    let kjv = try Bible.kjv(text: assets.appendingPathComponent("kjv.txt"), apocrypha: assets.appendingPathComponent("kjv-apocrypha.txt"))
     let index = SearchIndex(reading: chinese, english: kjv)
     func found(_ query: String) -> [String] { Search.run(query, in: index).results.map { label($0.reference) } }
     #expect(found("The book of the words of Tobit") == ["Tob.1:1"])

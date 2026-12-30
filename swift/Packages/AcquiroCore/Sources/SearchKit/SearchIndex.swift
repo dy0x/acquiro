@@ -28,9 +28,8 @@ public struct SearchIndex: Sendable {
     /// it can open there. A mapped Deuterocanon verse is left out: it shows under another Chinese
     /// verse, or under none. So is a Deuterocanon verse the Chinese has no verse for.
     static func pairsByNumber(_ english: VerseReference, reading: Bible) -> Bool {
-        let book = english.chapter.book, chapter = english.chapter.number
-        guard EnglishBibles.counterpart(book: book, chapter: chapter, verse: english.number) == .sameNumber else { return false }
-        return book.metadata.group != .deuterocanon || reading.verse(book: book, chapter: chapter, number: english.number) != nil
+        guard EnglishBibles.counterpart(for: VerseLocation(english)) == .sameNumber else { return false }
+        return english.chapter.book.metadata.group != .deuterocanon || reading.verse(english) != nil
     }
 
     struct Corpus: Sendable {

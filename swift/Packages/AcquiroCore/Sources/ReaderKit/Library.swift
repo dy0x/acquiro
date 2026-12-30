@@ -50,10 +50,7 @@ public struct Library: Sendable {
         try await Task.detached(priority: .userInitiated) {
             switch version {
             case .kjv:
-                // Project Gutenberg's KJV, with the Deuterocanon from the KJV Apocrypha.
-                try Bible(verses: KJVParser().parse(read("kjv", from: texts))
-                    + KJVApocryphaParser().parse(read("kjv-apocrypha", from: texts)), version: .kjv,
-                    fillingLeadingChapters: true)
+                try Bible.kjv(text: url("kjv", in: texts), apocrypha: url("kjv-apocrypha", in: texts))
             case .bsb: try parse("bsb", version: .bsb, parser: BSBParser(), texts: texts)
             case .asv, .douayRheims: throw LoadError.missingText(version.rawValue)
             }
@@ -65,7 +62,11 @@ public struct Library: Sendable {
     }
 
     private static func read(_ name: String, from texts: some BibleTexts) throws -> Data {
+        try Data(contentsOf: url(name, in: texts))
+    }
+
+    private static func url(_ name: String, in texts: some BibleTexts) throws -> URL {
         guard let url = texts.url(named: name) else { throw LoadError.missingText(name) }
-        return try Data(contentsOf: url)
+        return url
     }
 }

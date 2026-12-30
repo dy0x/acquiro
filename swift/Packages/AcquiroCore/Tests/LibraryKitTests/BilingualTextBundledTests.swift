@@ -36,9 +36,8 @@ private func readerVerse(_ book: BookID, _ chapter: Int, _ verse: Int) throws ->
 }
 
 @Test func aMappedDeuterocanonVerseSendsItsKJVVersesWithTheirNumbers() throws {
-    func data(_ file: String) throws -> Data { try Data(contentsOf: assets.appendingPathComponent(file)) }
-    let chinese = try Bible(data: data("c1933s.txt"), version: .cuv, parser: CUVParser())
-    let kjv = try Bible(verses: KJVApocryphaParser().parse(data("kjv-apocrypha.txt")), version: .kjv, fillingLeadingChapters: true)
+    let chinese = try Bible(contentsOf: assets.appendingPathComponent("c1933s.txt"), version: .cuv, parser: CUVParser())
+    let kjv = try Bible.kjv(text: assets.appendingPathComponent("kjv.txt"), apocrypha: assets.appendingPathComponent("kjv-apocrypha.txt"))
     func verse(_ book: BookID, _ chapter: Int, _ number: Int) throws -> ReaderVerse {
         let reference = try #require(chinese.verseReference(book: book, chapter: chapter, number: number))
         return ReaderVerse(try #require(chinese.verse(reference)))

@@ -37,7 +37,7 @@ public struct ReaderVerse: Equatable, Sendable {
     /// text is never labelled as this one.
     public func bilingualText(english: Bible) -> String? {
         guard let book = BookID(rawValue: reference.bookAbbr),
-              let line = EnglishBibles(chosen: english).line(book: book, chapter: reference.chapter, verse: reference.verse)?
+              let line = EnglishBibles(chosen: english).line(for: VerseLocation(book, reference.chapter, reference.verse))?
                 .text.trimmingCharacters(in: .whitespacesAndNewlines), !line.isEmpty
         else { return nil }
         return "\(clipboardText)\n\n\(line)\n\(reference.englishTitle) (\(english.version.tag))"

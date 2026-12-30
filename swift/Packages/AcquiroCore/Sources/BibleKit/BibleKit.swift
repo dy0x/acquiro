@@ -21,6 +21,19 @@ public struct VerseReference: Hashable, Sendable {
     fileprivate init(chapter: ChapterReference, number: Int) { self.chapter = chapter; self.number = number }
 }
 
+/// A verse by its book, chapter and verse numbers, unchecked against any Bible: a coordinate for
+/// data that holds across versions, such as the verse maps, where a `VerseReference` (which only a
+/// loaded Bible creates) cannot be made. `Bible.verseReference(_:)` checks one against a text.
+public struct VerseLocation: Hashable, Sendable {
+    public let book: BookID
+    public let chapter: Int
+    public let verse: Int
+    public init(_ book: BookID, _ chapter: Int, _ verse: Int) { self.book = book; self.chapter = chapter; self.verse = verse }
+    public init(_ reference: VerseReference) {
+        self.init(reference.chapter.book, reference.chapter.number, reference.number)
+    }
+}
+
 public struct Verse: Sendable {
     public let reference: VerseReference
     public let rawText: String
@@ -132,19 +145,19 @@ public struct Bible: Sendable {
         chapter(reference.chapter)?.verses.first { $0.reference == reference }
     }
 
-    /// The verse with these numbers, or nil when this Bible lacks it.
-    public func verse(book: BookID, chapter number: Int, number verse: Int) -> Verse? {
-        chapterReference(book: book, number: number).flatMap(chapter)?.verses.first { $0.reference.number == verse }
+    /// The reference for `location`, or nil when this Bible lacks the verse.
+    public func verseReference(_ location: VerseLocation) -> VerseReference? {
+        verseReference(book: location.book, chapter: location.chapter, number: location.verse)
     }
 
-    /// The verses of `book` from `from` to `to`, inclusive, in order across chapters; nil unless
+    /// The verses from `from` to `to`, inclusive, in order across chapters of one book; nil unless
     /// both ends are in this Bible.
-    public func verses(book id: BookID, from: KJVVerseNumber, to: KJVVerseNumber) -> [Verse]? {
-        guard verse(book: id, chapter: from.chapter, number: from.verse) != nil,
-              verse(book: id, chapter: to.chapter, number: to.verse) != nil, let book = book(id) else { return nil }
+    public func verses(from: VerseLocation, to: VerseLocation) -> [Verse]? {
+        precondition(from.book == to.book, "A span of verses stays in one book")
+        guard let first = verseReference(from), let last = verseReference(to), let book = book(from.book) else { return nil }
+        func order(_ reference: VerseReference) -> (Int, Int) { (reference.chapter.number, reference.number) }
         return book.chapters[(from.chapter - 1)...(to.chapter - 1)].flatMap(\.verses).filter {
-            let at = KJVVerseNumber(chapter: $0.reference.chapter.number, verse: $0.reference.number)
-            return from <= at && at <= to
+            order(first) <= order($0.reference) && order($0.reference) <= order(last)
         }
     }
 
@@ -163,17 +176,5 @@ public struct Bible: Sendable {
         }
         guard index + 1 < books.count else { return nil }
         return chapterReference(book: books[index + 1].id, number: 1)
-    }
-}
-
-extension Chapter {
-    /// Each verse of this chapter with the verse of the same number in `other`. A verse `other`
-    /// lacks gets nil; a verse only `other` has is dropped.
-    public func paired(with other: Chapter?) -> [(verse: Verse, counterpart: Verse?)] {
-        var byNumber: [Int: Verse] = [:]
-        for verse in other?.verses ?? [] where byNumber[verse.reference.number] == nil {
-            byNumber[verse.reference.number] = verse
-        }
-        return verses.map { ($0, byNumber[$0.reference.number]) }
     }
 }

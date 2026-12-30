@@ -134,7 +134,7 @@ private struct Texts: Sendable {
     #expect(kjv.book(.addEsth)?.chapterCount == 16)
     #expect(try chapter(kjv, .addEsth, 9).verses.isEmpty)
     #expect(try chapter(kjv, .addEsth, 10).verses.first?.reference.number == 4)
-    #expect(kjv.verse(book: .addEsth, chapter: 16, number: 24) != nil)
+    #expect(kjv.verseReference(VerseLocation(.addEsth, 16, 24)) != nil)
     // kjv.txt is read as before.
     #expect(kjv.books.filter { $0.metadata.group != .deuterocanon }.count == 66)
     #expect(try chapter(kjv, .gen, 1).verses.first?.text == "In the beginning God created the heaven and the earth.")
@@ -149,10 +149,12 @@ private struct Texts: Sendable {
         let kjvNumbers = Set(t.kjv.chapter(zh.reference)?.verses.map(\.reference.number) ?? [])
         let zhNumbers = Set(zh.verses.map(\.reference.number))
         // Every chapter numbered differently has a map.
-        if zhNumbers != kjvNumbers { #expect(EnglishBibles.isDivergent(book: book, chapter: number), "\(book.rawValue) \(number)") }
+        if zhNumbers != kjvNumbers {
+            #expect(EnglishBibles.divergentChapters.contains { $0.book == book && $0.chapter == number }, "\(book.rawValue) \(number)")
+        }
         for verse in zh.verses {
             let name = "\(book.rawValue) \(number):\(verse.reference.number)"
-            switch EnglishBibles.counterpart(book: book, chapter: number, verse: verse.reference.number) {
+            switch EnglishBibles.counterpart(for: VerseLocation(verse.reference)) {
             case .sameNumber:
                 #expect(kjvNumbers.contains(verse.reference.number), "\(name) pairs by number, but the KJV lacks it")
             case .kjv(let spans) where spans.isEmpty:
@@ -160,8 +162,7 @@ private struct Texts: Sendable {
             case .kjv(let spans):
                 mapped += 1
                 for span in spans {
-                    #expect(t.kjv.verse(book: book, chapter: span.from.chapter, number: span.from.verse) != nil, "\(name)")
-                    #expect(t.kjv.verse(book: book, chapter: span.to.chapter, number: span.to.verse) != nil, "\(name)")
+                    #expect(t.kjv.verseReference(span.from) != nil && t.kjv.verseReference(span.to) != nil, "\(name)")
                 }
             }
         }
@@ -233,7 +234,7 @@ private struct Texts: Sendable {
 
 @Test func aRangeCanCrossAChapter() async throws {
     let t = try await Texts.load()
-    let line = EnglishBibles(chosen: t.kjv).line(book: .sir, chapter: 42, verse: 1)
+    let line = EnglishBibles(chosen: t.kjv).line(for: VerseLocation(.sir, 42, 1))
     #expect(numbers(line) == "41:23 41:24 42:1")
     #expect(line?.text.hasPrefix("41:23 Or of iterating and speaking again") == true)
     #expect(line?.text.contains(" 42:1 Of these things be not thou ashamed") == true)
@@ -242,20 +243,20 @@ private struct Texts: Sendable {
 @Test func theRestOfEstherMapsToTheKJVsOwnNumbers() async throws {
     let t = try await Texts.load()
     let english = EnglishBibles(chosen: t.kjv)
-    #expect(numbers(english.line(book: .addEsth, chapter: 1, verse: 1)) == "11:2")
-    #expect(numbers(english.line(book: .addEsth, chapter: 3, verse: 12)) == "14:1")
-    #expect(numbers(english.line(book: .addEsth, chapter: 6, verse: 11)) == "11:1")
-    #expect(english.line(book: .addEsth, chapter: 6, verse: 1)?.text == "10:4 Then Mardocheus said, God hath done these things.")
+    #expect(numbers(english.line(for: VerseLocation(.addEsth, 1, 1))) == "11:2")
+    #expect(numbers(english.line(for: VerseLocation(.addEsth, 3, 12))) == "14:1")
+    #expect(numbers(english.line(for: VerseLocation(.addEsth, 6, 11))) == "11:1")
+    #expect(english.line(for: VerseLocation(.addEsth, 6, 1))?.text == "10:4 Then Mardocheus said, God hath done these things.")
 }
 
 @Test func aVerseWithNoKJVCounterpartIsUnavailableWhicheverVersionIsChosen() async throws {
     let t = try await Texts.load()
     for english in [EnglishBibles(chosen: t.kjv), EnglishBibles(chosen: t.bsb, fallback: t.kjv)] {
         // 2 Esdras 7:36-105, the missing fragment; 1 Esdras 2:1, the print's note.
-        #expect(english.line(book: .book2Esd, chapter: 7, verse: 36) == nil)
-        #expect(english.line(book: .book2Esd, chapter: 7, verse: 105) == nil)
-        #expect(english.line(book: .book1Esd, chapter: 2, verse: 1) == nil)
-        #expect(numbers(english.line(book: .book2Esd, chapter: 7, verse: 106)) == "7:36")
+        #expect(english.line(for: VerseLocation(.book2Esd, 7, 36)) == nil)
+        #expect(english.line(for: VerseLocation(.book2Esd, 7, 105)) == nil)
+        #expect(english.line(for: VerseLocation(.book1Esd, 2, 1)) == nil)
+        #expect(numbers(english.line(for: VerseLocation(.book2Esd, 7, 106))) == "7:36")
     }
 }
 
@@ -268,7 +269,7 @@ private struct Texts: Sendable {
     #expect(first.text.hasPrefix("The book of the words of Tobit"))
     #expect(rows.allSatisfy { $0.line?.isFallback == true && $0.line?.version == .kjv })
     // A mapped verse fills in from the KJV too.
-    let mapped = try #require(english.line(book: .jdt, chapter: 15, verse: 14))
+    let mapped = try #require(english.line(for: VerseLocation(.jdt, 15, 14)))
     #expect(mapped.isFallback && mapped.tag == "KJV" && numbers(mapped) == "16:1")
     // Under every verse and on a tapped-open verse alike, the line names the KJV.
     for line in [first, mapped] {

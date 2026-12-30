@@ -9,11 +9,21 @@ public struct CUVParser: BibleParser {
 
 /// Parses the KJV Apocrypha (`assets/data/kjv-apocrypha.txt`), in the line format of
 /// `CUVS.txt` with English spacing. The Rest of Esther keeps the KJV's numbers, 10:4 to 16:24;
-/// load it with `Bible(verses:version:fillingLeadingChapters: true)`.
+/// `Bible.kjv(text:apocrypha:)` loads it under them.
 public struct KJVApocryphaParser: BibleParser {
     public init() {}
     public func parse(_ data: Data) throws -> [ParsedVerse] {
         try parseLines(data, pattern: osisLine, book: { BookID(rawValue: $0) }, removesSpaces: false)
+    }
+}
+
+extension Bible {
+    /// The KJV the app shows: Project Gutenberg's KJV (`kjv.txt`) with the Deuterocanon from the
+    /// KJV Apocrypha (`kjv-apocrypha.txt`). The Rest of Esther's chapters before 10 are held
+    /// empty, so its verses keep the KJV's own numbers.
+    public static func kjv(text: URL, apocrypha: URL) throws -> Bible {
+        try Bible(verses: KJVParser().parse(Data(contentsOf: text)) + KJVApocryphaParser().parse(Data(contentsOf: apocrypha)),
+                  version: .kjv, fillingLeadingChapters: true)
     }
 }
 

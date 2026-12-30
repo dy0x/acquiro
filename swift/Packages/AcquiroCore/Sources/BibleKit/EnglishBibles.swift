@@ -1,6 +1,11 @@
 import Foundation
 
 public struct EnglishLine: Sendable {
+    init(verses: [Verse], version: BibleVersion, isFallback: Bool, isRenumbered: Bool) {
+        precondition(!verses.isEmpty, "An English line shows at least one verse")
+        self.verses = verses; self.version = version; self.isFallback = isFallback; self.isRenumbered = isRenumbered
+    }
+
     /// The verses the line shows, one or more. For a fallback line these are the fallback's.
     public let verses: [Verse]
     /// The text `verses` are from. For a fallback line this is the fallback's version, not the
@@ -41,20 +46,15 @@ public struct EnglishBibles: Sendable {
     /// the wrong English under the Chinese; these keep the "unavailable" line instead. This list
     /// was reviewed by hand against `CUVS.txt`, `kjv.txt` and `bsb.txt`; a new fallback version
     /// or a changed text needs it reviewed again.
-    public static let versificationMismatches: [(book: BookID, chapter: Int, verse: Int)] = [
-        (.mark, 9, 44), (.mark, 9, 46), (.rom, 16, 24),
+    public static let versificationMismatches: [VerseLocation] = [
+        VerseLocation(.mark, 9, 44), VerseLocation(.mark, 9, 46), VerseLocation(.rom, 16, 24),
     ]
 
-    private static func isMismatch(_ book: BookID, _ chapter: Int, _ verse: Int) -> Bool {
-        versificationMismatches.contains { $0.book == book && $0.chapter == chapter && $0.verse == verse }
-    }
+    private static func isMismatch(_ verse: VerseLocation) -> Bool { versificationMismatches.contains(verse) }
 
-    /// Each verse of `chinese` with its English line (see `line(book:chapter:verse:)`).
+    /// Each verse of `chinese` with its English line (see `line(for:)`).
     public func pairs(for chinese: Chapter) -> [(verse: Verse, line: EnglishLine?)] {
-        chinese.verses.map { verse in
-            let reference = verse.reference
-            return (verse, line(book: reference.chapter.book, chapter: reference.chapter.number, verse: reference.number))
-        }
+        chinese.verses.map { ($0, line(for: VerseLocation($0.reference))) }
     }
 
     /// The English line for a Chinese verse, or nil for "unavailable".
@@ -64,14 +64,14 @@ public struct EnglishBibles: Sendable {
     /// `versificationMismatches`. A mapped Deuterocanon verse shows the KJV verses its map names,
     /// from the chosen version when that is the KJV, or else from the fallback when that is; a
     /// verse whose map names none, or whose KJV verses are missing, gets nil.
-    public func line(book: BookID, chapter: Int, verse number: Int) -> EnglishLine? {
-        switch Self.counterpart(book: book, chapter: chapter, verse: number) {
+    public func line(for chinese: VerseLocation) -> EnglishLine? {
+        switch Self.counterpart(for: chinese) {
         case .sameNumber:
-            if let verse = chosen.verse(book: book, chapter: chapter, number: number) {
+            if let verse = chosen.verseReference(chinese).flatMap(chosen.verse) {
                 return EnglishLine(verses: [verse], version: chosen.version, isFallback: false, isRenumbered: false)
             }
-            guard let fallback, !Self.isMismatch(book, chapter, number),
-                  let verse = fallback.verse(book: book, chapter: chapter, number: number) else { return nil }
+            guard let fallback, !Self.isMismatch(chinese),
+                  let verse = fallback.verseReference(chinese).flatMap(fallback.verse) else { return nil }
             return EnglishLine(verses: [verse], version: fallback.version, isFallback: true, isRenumbered: false)
         case .kjv(let spans):
             let source: (bible: Bible, isFallback: Bool)? = chosen.version == .kjv ? (chosen, false)
@@ -79,10 +79,10 @@ public struct EnglishBibles: Sendable {
             guard let source, !spans.isEmpty else { return nil }
             var verses: [Verse] = []
             for span in spans {
-                guard let found = source.bible.verses(book: book, from: span.from, to: span.to) else { return nil }
+                guard let found = source.bible.verses(from: span.from, to: span.to) else { return nil }
                 verses += found
             }
-            let renumbered = verses.count != 1 || verses[0].reference.chapter.number != chapter || verses[0].reference.number != number
+            let renumbered = verses.map { VerseLocation($0.reference) } != [chinese]
             return EnglishLine(verses: verses, version: source.bible.version, isFallback: source.isFallback, isRenumbered: renumbered)
         }
     }

@@ -1,16 +1,10 @@
 import Foundation
 
-/// A KJV verse by the KJV's own numbers, in the book of the Chinese verse it is mapped from.
-public struct KJVVerseNumber: Hashable, Sendable, Comparable {
-    public let chapter: Int
-    public let verse: Int
-    public static func < (a: Self, b: Self) -> Bool { (a.chapter, a.verse) < (b.chapter, b.verse) }
-}
-
-/// KJV verses from `from` to `to`, inclusive, in the KJV's order. It may cross a chapter.
+/// KJV verses from `from` to `to`, inclusive, by the KJV's own numbers, in the book of the
+/// Chinese verse they are mapped from. It may cross a chapter.
 public struct KJVSpan: Hashable, Sendable {
-    public let from: KJVVerseNumber
-    public let to: KJVVerseNumber
+    public let from: VerseLocation
+    public let to: VerseLocation
 }
 
 /// Which English a Chinese verse is shown with.
@@ -52,20 +46,19 @@ public struct DivergentChapter: Sendable, Hashable {
         self.book = book
         self.chapter = chapter
         self.reason = reason
-        self.map = Self.parse(map, chapter: chapter)
+        self.map = Self.parse(map, book: book, chapter: chapter)
     }
 
-    static func parse(_ text: String, chapter: Int) -> [Int: [KJVSpan]] {
-        func verse(_ text: Substring, defaultChapter: Int) -> KJVVerseNumber {
+    static func parse(_ text: String, book: BookID, chapter: Int) -> [Int: [KJVSpan]] {
+        func verse(_ text: Substring, defaultChapter: Int) -> VerseLocation {
             let parts = text.split(separator: ":").map { Int($0)! }
-            return parts.count == 2 ? KJVVerseNumber(chapter: parts[0], verse: parts[1])
-                : KJVVerseNumber(chapter: defaultChapter, verse: parts[0])
+            return parts.count == 2 ? VerseLocation(book, parts[0], parts[1]) : VerseLocation(book, defaultChapter, parts[0])
         }
         func span(_ text: Substring) -> KJVSpan {
             let ends = text.split(separator: "-")
             let from = verse(ends[0], defaultChapter: chapter)
             let to = ends.count == 2 ? verse(ends[1], defaultChapter: from.chapter) : from
-            precondition(from <= to, "Backward KJV span \(text)")
+            precondition((from.chapter, from.verse) <= (to.chapter, to.verse), "Backward KJV span \(text)")
             return KJVSpan(from: from, to: to)
         }
         var map: [Int: [KJVSpan]] = [:]
@@ -85,7 +78,7 @@ public struct DivergentChapter: Sendable, Hashable {
             } else {
                 let start = verse(sides[1], defaultChapter: chapter)
                 for (offset, verse) in (first...last).enumerated() {
-                    let kjv = KJVVerseNumber(chapter: start.chapter, verse: start.verse + offset)
+                    let kjv = VerseLocation(book, start.chapter, start.verse + offset)
                     set(verse, [KJVSpan(from: kjv, to: kjv)])
                 }
             }
@@ -166,18 +159,12 @@ extension EnglishBibles {
         .init(.book2Macc, 2, .numbering, "30=30-31; 31=32"),
     ]
 
-    private static let maps: [ChapterKey: [Int: [KJVSpan]]] = Dictionary(
-        uniqueKeysWithValues: divergentChapters.map { (ChapterKey(book: $0.book, chapter: $0.chapter), $0.map) })
+    private static let maps: [VerseLocation: [KJVSpan]] = Dictionary(uniqueKeysWithValues: divergentChapters.flatMap { chapter in
+        chapter.map.map { (VerseLocation(chapter.book, chapter.chapter, $0.key), $0.value) }
+    })
 
     /// The English a Chinese verse is shown with.
-    public static func counterpart(book: BookID, chapter: Int, verse: Int) -> EnglishCounterpart {
-        maps[ChapterKey(book: book, chapter: chapter)]?[verse].map(EnglishCounterpart.kjv) ?? .sameNumber
+    public static func counterpart(for verse: VerseLocation) -> EnglishCounterpart {
+        maps[verse].map(EnglishCounterpart.kjv) ?? .sameNumber
     }
-
-    /// Whether the chapter is in `divergentChapters`.
-    public static func isDivergent(book: BookID, chapter: Int) -> Bool {
-        maps[ChapterKey(book: book, chapter: chapter)] != nil
-    }
-
-    private struct ChapterKey: Hashable { let book: BookID; let chapter: Int }
 }

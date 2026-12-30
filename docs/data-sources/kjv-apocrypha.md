@@ -30,7 +30,7 @@ It keeps the lines of the 14 books (`1ES`, `4ES`, `TOB`, `JDT`, `ESG`, `WIS`, `S
 
 The text has 5,720 verses. The Letter of Jeremiah is Baruch 6, as in the 1611 printing. The Prayer of Manasses is one chapter. There is no prologue to Sirach, as VPL holds verses only.
 
-The Rest of Esther keeps the KJV's numbering, 10:4 to 16:24. The app loads it under those numbers: `Library` builds the KJV with `Bible(verses:version:fillingLeadingChapters: true)`, which holds the Rest of Esther's chapters 1 to 9 empty, so KJV Rest of Esther 11:2 is an ordinary verse reference. The six sections of the 1933 Chinese map to it (issue 179).
+The Rest of Esther keeps the KJV's numbering, 10:4 to 16:24. The app loads it under those numbers: the app builds the KJV with `Bible.kjv(text:apocrypha:)`, which holds the Rest of Esther's chapters 1 to 9 empty, so KJV Rest of Esther 11:2 is an ordinary verse reference. The six sections of the 1933 Chinese map to it (issue 179).
 
 ## Pairing with the Chinese
 
