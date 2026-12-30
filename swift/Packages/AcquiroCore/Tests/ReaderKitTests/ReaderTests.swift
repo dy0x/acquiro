@@ -222,6 +222,21 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
         #expect(reader.contexts.currentPlace?.verse == 4 && reader.contexts.page == .chapter(sirach3))
     }
 
+    @Test func aStudyTabInTheDeuterocanonStillOpensWhenItIsHidden() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        let harness = Harness(texts: texts, library: try await Library.load(from: texts))
+        let contexts = harness.reader!.contexts
+        let place = ReaderPlace(bookAbbr: "Sir", chapter: 3, verse: 4)
+        guard case .pin = contexts.pinChoices(for: place) else { Issue.record("Sirach 3:4 cannot be pinned"); return }
+        contexts.perform(.pin(place))
+        let tab = try #require(contexts.state.tabs.first { $0.place == place })
+        contexts.perform(.select(nil))
+
+        try harness.preferences.update { $0.reader.showDeuterocanon = false }
+        contexts.perform(.select(tab.id))
+        #expect(contexts.currentPlace == place)
+    }
+
     @Test func aDeuterocanonTurnedOffBeforeLaunchIsLeftOutOfTheFirstIndex() async throws {
         let texts = DirectoryBibleTexts(directory: assets)
         var choices = PreferenceChoices()

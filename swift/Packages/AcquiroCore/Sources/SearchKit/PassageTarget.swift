@@ -52,7 +52,7 @@ public enum PassageTarget: Sendable, Hashable {
         for book in BookID.allCases {
             let metadata = book.metadata
             let all = [metadata.chineseShortName, metadata.chineseName, metadata.englishName, book.rawValue]
-                + (englishAbbreviations[book] ?? []) + book.alternativeNames
+                + book.alternativeNames
             for name in all {
                 let key = fold(name)
                 assert(names[key] == nil || names[key] == book, "\(name) names two books")
@@ -61,29 +61,4 @@ public enum PassageTarget: Sendable, Hashable {
         }
         return names
     }()
-
-    /// Common English abbreviations beyond the OSIS codes (`BookID.rawValue`). None of them is
-    /// shared by two books, so `Jud`, which some lists use for Judges and others for Jude,
-    /// is left out.
-    private static let englishAbbreviations: [BookID: [String]] = [
-        .gen: ["Ge", "Gn"], .exod: ["Ex", "Exo"], .lev: ["Le", "Lv"], .num: ["Nu", "Nm"],
-        .deut: ["Dt", "De"], .josh: ["Jos"], .judg: ["Jdg", "Jg"], .ruth: ["Ru", "Rt"],
-        .book1Sam: ["1 Sa", "1 Sm"], .book2Sam: ["2 Sa", "2 Sm"],
-        .book1Kgs: ["1 Ki", "1 Kg"], .book2Kgs: ["2 Ki", "2 Kg"],
-        .book1Chr: ["1 Ch", "1 Chron"], .book2Chr: ["2 Ch", "2 Chron"],
-        .ezra: ["Ezr"], .neh: ["Ne"], .esth: ["Est", "Es"], .job: ["Jb"],
-        .ps: ["Psa", "Psalm", "Pss"], .prov: ["Pr", "Pro", "Prv"], .eccl: ["Ecc", "Ec", "Qoh"],
-        .song: ["Song of Songs", "SoS", "Sg"], .isa: ["Is"], .jer: ["Je", "Jr"], .lam: ["La"],
-        .ezek: ["Eze", "Ezk"], .dan: ["Da", "Dn"], .hos: ["Ho"], .joel: ["Jl"], .amos: ["Am"],
-        .obad: ["Ob"], .jonah: ["Jon", "Jnh"], .mic: ["Mi"], .nah: ["Na"], .hab: ["Hb"],
-        .zeph: ["Zep", "Zp"], .hag: ["Hg"], .zech: ["Zec", "Zc"], .mal: ["Ml"],
-        .matt: ["Mt", "Mat"], .mark: ["Mk", "Mr", "Mrk"], .luke: ["Lk", "Lu", "Luk"],
-        .john: ["Jn", "Jhn", "Joh"], .acts: ["Ac", "Act"], .rom: ["Ro", "Rm"],
-        .book1Cor: ["1 Co"], .book2Cor: ["2 Co"], .gal: ["Ga"], .eph: ["Ephes"],
-        .phil: ["Php", "Pp"], .book1Thess: ["1 Th", "1 Thes"], .book2Thess: ["2 Th", "2 Thes"],
-        .book1Tim: ["1 Ti"], .book2Tim: ["2 Ti"], .titus: ["Tit"], .phlm: ["Phm", "Philem"],
-        .jas: ["Jm"], .book1Pet: ["1 Pe", "1 Pt"], .book2Pet: ["2 Pe", "2 Pt"],
-        .book1John: ["1 Jn", "1 Jhn", "1 Jo"], .book2John: ["2 Jn", "2 Jhn", "2 Jo"],
-        .book3John: ["3 Jn", "3 Jhn", "3 Jo"], .rev: ["Re", "Rv", "Revelations"],
-    ]
 }

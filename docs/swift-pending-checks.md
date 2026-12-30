@@ -12,6 +12,7 @@ The preference, search and the book lists are tested on the Mac. The settings sc
 - [ ] Turn it off. The book list goes from Malachi straight to the New Testament, with no Deuterocanon heading. The passage picker has no Deuterocanon group, and typing "Tobit" or "Ecclesiasticus" finds no books.
 - [ ] With it off, search "这书是多比的自述" finds nothing, and "Tobit 1" and "Sir 3:4" offer no Go to. "John 3:16" still does. A search already showing results updates when you come back to it.
 - [ ] With it off, a saved verse in Tobit opens from Saved verses, a study tab in Sirach opens, and a place left in Judith opens at launch. Quit and relaunch: the toggle is still off.
+- [ ] With it off, swipe forward from Malachi 4 and tap the next-chapter button there: both go to Matthew. Open a study tab in Sirach, page through a few chapters, then swipe back past Sirach 1: the page before is Malachi 4, not Wisdom. Swiping from the end of Sirach into Matthew doesn't jump or flicker.
 - [ ] Turn it back on: the book list, picker and search show the Deuterocanon again.
 
 ### Finding the Deuterocanon (issue 180, branch `feature/deuterocanon-search`)

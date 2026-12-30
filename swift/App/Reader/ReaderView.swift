@@ -20,7 +20,7 @@ struct ReaderView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    ForEach(library.sequence.pages, id: \.self) { page in
+                    ForEach(sequence.pages, id: \.self) { page in
                         content(for: page)
                             .containerRelativeFrame(.horizontal)
                             .id(page)
@@ -36,7 +36,7 @@ struct ReaderView: View {
         }
         .readerBackground(colors)
         .overlay { WordPeekLayer(lookup: model.lookup, bottomReserve: toolbarVisible ? 56 : 0) }
-        .overlay(alignment: .bottom) { ChapterButtons(sequence: library.sequence) }
+        .overlay(alignment: .bottom) { ChapterButtons(sequence: sequence) }
         .overlay(alignment: .bottom) {
             Group {
                 if let undo = contexts.undo { StudyTabsUndoBar(notice: undo) } else { ReaderNoticeBar() }
@@ -57,6 +57,10 @@ struct ReaderView: View {
         .readerSettingsButton()
         .sheet(item: $picker) { PassagePicker(request: $0, library: library) }
         .definitionSheet(model.lookup, host: .reader)
+    }
+
+    private var sequence: ReadingSequence {
+        library.sequence.showing(deuterocanon: model.settings.showDeuterocanon, keeping: contexts.page?.book)
     }
 
     private var pagerPage: Binding<ReaderPage?> {

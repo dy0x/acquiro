@@ -42,12 +42,31 @@ extension BookID {
     }
 
     /// Other names the book goes by, in English and Chinese, beyond its metadata and OSIS code:
-    /// abbreviations, Anglican, Catholic and Protestant titles. Only the Deuterocanon has them
-    /// here; the 66 books' English abbreviations are in `PassageTarget`. None names another book,
-    /// so `Ecc`, `Pr`, `Est` and `Sg`, which other books use, are left out.
+    /// common abbreviations, and for the Deuterocanon its Anglican, Catholic and Protestant
+    /// titles. None names two books, so `Jud`, which some lists use for Judges and others for
+    /// Jude, is left out.
     public var alternativeNames: [String] { Self.alternativeNameTable[self] ?? [] }
 
     private static let alternativeNameTable: [BookID: [String]] = [
+        .gen: ["Ge", "Gn"], .exod: ["Ex", "Exo"], .lev: ["Le", "Lv"], .num: ["Nu", "Nm"],
+        .deut: ["Dt", "De"], .josh: ["Jos"], .judg: ["Jdg", "Jg"], .ruth: ["Ru", "Rt"],
+        .book1Sam: ["1 Sa", "1 Sm"], .book2Sam: ["2 Sa", "2 Sm"],
+        .book1Kgs: ["1 Ki", "1 Kg"], .book2Kgs: ["2 Ki", "2 Kg"],
+        .book1Chr: ["1 Ch", "1 Chron"], .book2Chr: ["2 Ch", "2 Chron"],
+        .ezra: ["Ezr"], .neh: ["Ne"], .esth: ["Est", "Es"], .job: ["Jb"],
+        .ps: ["Psa", "Psalm", "Pss"], .prov: ["Pr", "Pro", "Prv"], .eccl: ["Ecc", "Ec", "Qoh"],
+        .song: ["Song of Songs", "SoS", "Sg"], .isa: ["Is"], .jer: ["Je", "Jr"], .lam: ["La"],
+        .ezek: ["Eze", "Ezk"], .dan: ["Da", "Dn"], .hos: ["Ho"], .joel: ["Jl"], .amos: ["Am"],
+        .obad: ["Ob"], .jonah: ["Jon", "Jnh"], .mic: ["Mi"], .nah: ["Na"], .hab: ["Hb"],
+        .zeph: ["Zep", "Zp"], .hag: ["Hg"], .zech: ["Zec", "Zc"], .mal: ["Ml"],
+        .matt: ["Mt", "Mat"], .mark: ["Mk", "Mr", "Mrk"], .luke: ["Lk", "Lu", "Luk"],
+        .john: ["Jn", "Jhn", "Joh"], .acts: ["Ac", "Act"], .rom: ["Ro", "Rm"],
+        .book1Cor: ["1 Co"], .book2Cor: ["2 Co"], .gal: ["Ga"], .eph: ["Ephes"],
+        .phil: ["Php", "Pp"], .book1Thess: ["1 Th", "1 Thes"], .book2Thess: ["2 Th", "2 Thes"],
+        .book1Tim: ["1 Ti"], .book2Tim: ["2 Ti"], .titus: ["Tit"], .phlm: ["Phm", "Philem"],
+        .jas: ["Jm"], .book1Pet: ["1 Pe", "1 Pt"], .book2Pet: ["2 Pe", "2 Pt"],
+        .book1John: ["1 Jn", "1 Jhn", "1 Jo"], .book2John: ["2 Jn", "2 Jhn", "2 Jo"],
+        .book3John: ["3 Jn", "3 Jhn", "3 Jo"], .rev: ["Re", "Rv", "Revelations"],
         .book1Esd: ["1 Esdr", "以斯拉续编上"],
         .book2Esd: ["2 Esdr", "以斯拉续编下"],
         .tob: ["Tb", "Tobias", "多俾亚传"],
@@ -177,10 +196,22 @@ public struct ReadingSequence: Sendable {
     private let indices: [ReaderPage: Int]
 
     public init(_ bible: Bible) {
-        pages = bible.books.flatMap { book in
+        self.init(pages: bible.books.flatMap { book in
             [ReaderPage.title(book.id)] + book.chapters.map { .chapter($0.reference) }
-        }
+        })
+    }
+
+    private init(pages: [ReaderPage]) {
+        self.pages = pages
         indices = Dictionary(uniqueKeysWithValues: pages.enumerated().map { ($1, $0) })
+    }
+
+    /// The pages paged through with the Deuterocanon shown or hidden. Hidden, its books are
+    /// skipped, so Malachi turns to Matthew, except `book`, the one being read, so a place inside
+    /// it still opens and pages through its chapters.
+    public func showing(deuterocanon shows: Bool, keeping book: BookID?) -> ReadingSequence {
+        if shows { return self }
+        return ReadingSequence(pages: pages.filter { $0.book.isShown(showingDeuterocanon: false) || $0.book == book })
     }
 
     public func index(of page: ReaderPage) -> Int? { indices[page] }

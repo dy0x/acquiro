@@ -103,13 +103,10 @@ public struct SearchMatchScope: Sendable, Equatable {
         reference == verse ? Search.matchRanges(in: text, query: query) : []
     }
 
-    /// Highlight ranges in `line`, the English shown under the reading verse `reference`, where
-    /// search looked for the query (see `SearchIndex`): the chosen version's line, or the fallback
-    /// filling in the Deuterocanon. A renumbered line, and a fallback line in the 66 books, are
-    /// not searched, so they get none.
+    /// Highlight ranges in `line`, the English shown under the reading verse `reference`; empty
+    /// for a line search did not look in (see `SearchIndex.searches(_:in:)`).
     public func ranges(in line: EnglishLine, of reference: VerseReference) -> [Range<Int>] {
-        guard !line.isRenumbered,
-              !line.isFallback || SearchIndex.searchesFallback(in: reference.chapter.book) else { return [] }
+        guard SearchIndex.searches(line, in: reference.chapter.book) else { return [] }
         return ranges(in: line.text, of: reference)
     }
 }

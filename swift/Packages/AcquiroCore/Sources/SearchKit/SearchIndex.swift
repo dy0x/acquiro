@@ -9,7 +9,7 @@ import LibraryKit
 ///
 /// Build it once, off the main thread; it is immutable afterwards:
 ///
-///     let index = await Task.detached { SearchIndex(reading: cuv, english: bsb) }.value
+///     let index = await Task.detached { SearchIndex(reading: cuv, english: EnglishBibles(chosen: bsb)) }.value
 ///     let results = Search.run(text, in: index)
 public struct SearchIndex: Sendable {
     public static let matchLimit = 300
@@ -19,21 +19,22 @@ public struct SearchIndex: Sendable {
     let reading: Corpus
     let english: Corpus?
 
-    /// `fallback` is the Bible that fills in the books `english` lacks, as `EnglishBibles` does.
-    /// Only its Deuterocanon is searched, in canon order among `english`'s books: the KJV under
+    /// `english`'s fallback fills in the books its chosen version lacks. Only the fallback's
+    /// Deuterocanon is searched, in canon order among the chosen version's books: the KJV under
     /// the BSB. A 66-book verse the chosen version omits is not searched in the fallback.
     ///
     /// With `showingDeuterocanon` false the Deuterocanon is left out of both Bibles before
     /// matches are counted, so it takes none of the 300, and gets no Go to.
-    public init(reading: Bible, english: Bible? = nil, fallback: Bible? = nil, showingDeuterocanon: Bool = true) {
+    public init(reading: Bible, english: EnglishBibles? = nil, showingDeuterocanon: Bool = true) {
         self.readingBible = reading
         self.showsDeuterocanon = showingDeuterocanon
-        let searched = { (id: BookID) in id.isShown(showingDeuterocanon: showingDeuterocanon) }
-        self.reading = Corpus(reading, keeping: { searched($0.reference.chapter.book) })
+        let isSearched = { (id: BookID) in id.isShown(showingDeuterocanon: showingDeuterocanon) }
+        self.reading = Corpus(reading, keeping: { isSearched($0.reference.chapter.book) })
         self.english = english.map { english in
-            let books = BookID.allCases.filter(searched).compactMap { id -> (Book, BibleVersion)? in
-                if let book = english.book(id) { return (book, english.version) }
-                guard Self.searchesFallback(in: id), let fallback, let book = fallback.book(id) else { return nil }
+            let books = BookID.allCases.filter(isSearched).compactMap { id -> (Book, BibleVersion)? in
+                if let book = english.chosen.book(id) { return (book, english.chosen.version) }
+                guard Self.searchesFallback(in: id), let fallback = english.fallback, let book = fallback.book(id)
+                else { return nil }
                 return (book, fallback.version)
             }
             return Corpus(books, keeping: { Self.pairsByNumber($0.reference, reading: reading) })
@@ -43,9 +44,16 @@ public struct SearchIndex: Sendable {
     /// Whether `book` is searched, and so can be a Go to.
     func searches(_ book: BookID) -> Bool { book.isShown(showingDeuterocanon: showsDeuterocanon) }
 
+    /// Whether search looked in `line`, the English shown under a reading verse in `book`: the
+    /// chosen version's line, or the fallback filling in the Deuterocanon. A renumbered line, and
+    /// a fallback line in the 66 books, are not searched.
+    static func searches(_ line: EnglishLine, in book: BookID) -> Bool {
+        !line.isRenumbered && (!line.isFallback || searchesFallback(in: book))
+    }
+
     /// Whether the fallback English is searched in `book`: only in the Deuterocanon, which the
     /// chosen version may lack. In the 66 books the fallback is never searched.
-    static func searchesFallback(in book: BookID) -> Bool { book.isDeuterocanon }
+    private static func searchesFallback(in book: BookID) -> Bool { book.isDeuterocanon }
 
     /// Whether an English verse shows under the reading verse of the same reference, so a match in
     /// it can open there. A mapped Deuterocanon verse is left out: it shows under another Chinese
@@ -56,9 +64,13 @@ public struct SearchIndex: Sendable {
     }
 
     struct Corpus: Sendable {
-        /// The version each verse's text is from, parallel to `verses`.
-        let versions: [BibleVersion]
-        let verses: [Verse]
+        /// A searched verse and the version its text is from.
+        struct Entry: Sendable {
+            let verse: Verse
+            let version: BibleVersion
+        }
+
+        let entries: [Entry]
         let folded: [UInt16]
         let starts: [Int]
         /// Folding can lengthen a verse (`İ` lowercases to two units). For those few verses,
@@ -73,27 +85,22 @@ public struct SearchIndex: Sendable {
 
         /// Books in the order they are searched, each with the version its text is from.
         init(_ books: [(Book, BibleVersion)], keeping kept: (Verse) -> Bool) {
-            var flat: [Verse] = []
-            var versions: [BibleVersion] = []
-            for (book, version) in books {
-                let verses = book.chapters.flatMap(\.verses).filter(kept)
-                flat += verses
-                versions += repeatElement(version, count: verses.count)
+            let entries = books.flatMap { book, version in
+                book.chapters.flatMap(\.verses).filter(kept).map { Entry(verse: $0, version: version) }
             }
-            self.versions = versions
             var folded: [UInt16] = []
             var starts: [Int] = []
             var offsets: [Int: [Int]] = [:]
-            starts.reserveCapacity(flat.count + 1)
-            folded.reserveCapacity(flat.reduce(0) { $0 + $1.text.utf16.count })
-            for (index, verse) in flat.enumerated() {
+            starts.reserveCapacity(entries.count + 1)
+            folded.reserveCapacity(entries.reduce(0) { $0 + $1.verse.text.utf16.count })
+            for (index, entry) in entries.enumerated() {
                 starts.append(folded.count)
-                let unit = FoldedText(verse.text)
+                let unit = FoldedText(entry.verse.text)
                 folded.append(contentsOf: unit.units)
                 if let map = unit.offsets { offsets[index] = map }
             }
             starts.append(folded.count)
-            self.verses = flat
+            self.entries = entries
             self.folded = folded
             self.starts = starts
             self.offsets = offsets
@@ -104,7 +111,7 @@ public struct SearchIndex: Sendable {
             var result: [Int] = []
             folded.withUnsafeBufferPointer { text in
                 needle.withUnsafeBufferPointer { needle in
-                    for index in 0..<verses.count {
+                    for index in 0..<entries.count {
                         if firstMatch(needle, in: text, from: starts[index], to: starts[index + 1]) != nil {
                             result.append(index)
                             if result.count == limit { return }
@@ -116,10 +123,10 @@ public struct SearchIndex: Sendable {
         }
 
         func hit(at index: Int, needle: [UInt16]) -> SearchHit {
-            let verse = verses[index]
+            let entry = entries[index]
             let slice = folded[starts[index]..<starts[index + 1]]
             let ranges = matchRanges(of: needle, in: slice, offsets: offsets[index])
-            return SearchHit(version: versions[index], verse: verse, ranges: ranges)
+            return SearchHit(version: entry.version, verse: entry.verse, ranges: ranges)
         }
     }
 }
