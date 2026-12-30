@@ -27,7 +27,7 @@ struct PassagePicker: View {
         _expanded = State(initialValue: request.focusBooks ? nil : request.book)
     }
 
-    private var books: [BookID] { BookID.allCases.filter { $0.matches(search: query) } }
+    private var books: [BookID] { BookID.listed(showingDeuterocanon: model.settings.showDeuterocanon, matching: query) }
 
     var body: some View {
         NavigationStack {

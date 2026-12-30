@@ -109,6 +109,14 @@ struct ReaderSettingsSheet: View {
                 }
                 .listRowBackground(grouped?.row)
 
+                Section("Bible") {
+                    Toggle(isOn: setting(\.showDeuterocanon)) {
+                        Text("Show Deuterocanon")
+                        Text("Books between the Old and New Testaments read in Anglican and Catholic churches.")
+                    }
+                }
+                .listRowBackground(grouped?.row)
+
                 Section {
                     Picker("Layout", selection: setting(\.readingMode)) {
                         Text("Verse").tag(ReadingMode.verse)

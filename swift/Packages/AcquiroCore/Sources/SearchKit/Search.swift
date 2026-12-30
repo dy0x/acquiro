@@ -76,7 +76,8 @@ public enum Search {
             results: order.map { SearchResult(reference: $0, reading: merged[$0]?.reading, english: merged[$0]?.english) },
             readingMatchCount: readingHits.count,
             englishMatchCount: englishHits.count,
-            goTo: PassageTarget.recognise(query, in: index.readingBible),
+            goTo: PassageTarget.recognise(query, in: index.readingBible)
+                .flatMap { index.searches($0.chapter.book) ? $0 : nil },
             isCapped: readingFound.count > limit || englishFound.count > limit)
     }
 
@@ -100,5 +101,12 @@ public struct SearchMatchScope: Sendable, Equatable {
     /// Highlight ranges in `text`, which is the text of `reference`; empty outside the scope.
     public func ranges(in text: String, of reference: VerseReference) -> [Range<Int>] {
         reference == verse ? Search.matchRanges(in: text, query: query) : []
+    }
+
+    /// Highlight ranges in `line`, the English shown under the reading verse `reference`; empty
+    /// for a line search did not look in (see `SearchIndex.searches(_:in:)`).
+    public func ranges(in line: EnglishLine, of reference: VerseReference) -> [Range<Int>] {
+        guard SearchIndex.searches(line, in: reference.chapter.book) else { return [] }
+        return ranges(in: line.text, of: reference)
     }
 }

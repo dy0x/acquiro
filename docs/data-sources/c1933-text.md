@@ -12,7 +12,7 @@ The typed text comes from FHL (信望愛資訊中心), from the JSON API `https:
 
 FHL's copyright page (https://www.fhl.net/main/fhl/fhl8.html, section 7) says of this text: "本譯本的著作財產權保護期已屆滿，現屬公版（Public Domain）". FHL's platform footer also mentions the GNU Free Documentation License. These conflict: the GFDL cannot apply to a public-domain text, though it could cover FHL's own typing. Acquiro treats the text as public domain, as section 7 says. Issue 182 sends FHL a courtesy note before TestFlight; record the reply, or the lack of one, here.
 
-Acknowledgements: `AboutKit.Acknowledgement.all` lists it as "次经全书 (1933)", public domain, crediting FHL for the typed text and for 1 Esdras 1. In the parallel layout and in search results, its verses are tagged 次经全书, not 和合本 (`BookID.chineseTextTag`).
+Acknowledgements: `AboutKit.Acknowledgement.all` lists it as "次经全书 (1933)", public domain, crediting FHL for the typed text and for 1 Esdras 1. In the parallel layout and in search results, its verses are tagged `次经`, not `和合本` (`BookID.chineseTextTag`).
 
 ## What the import changes
 

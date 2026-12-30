@@ -34,6 +34,9 @@ public struct ReaderSettings: Equatable, Sendable {
     public var showEnglish = false
     public var showPinyin = false
     public var toneColoring = false
+    /// Whether the book list, passage picker and search offer the Deuterocanon. Saved verses,
+    /// study tabs and a place inside it open either way.
+    public var showDeuterocanon = true
     public init() {}
 }
 
@@ -50,6 +53,7 @@ extension ReaderSettings {
         if let v = choices.showEnglish { showEnglish = v }
         if let v = choices.showPinyin { showPinyin = v }
         if let v = choices.toneColoring { toneColoring = v }
+        if let v = choices.showDeuterocanon { showDeuterocanon = v }
     }
 }
 
@@ -69,11 +73,13 @@ extension PreferenceChoices {
             if newValue.showEnglish != old.showEnglish { showEnglish = newValue.showEnglish }
             if newValue.showPinyin != old.showPinyin { showPinyin = newValue.showPinyin }
             if newValue.toneColoring != old.toneColoring { toneColoring = newValue.toneColoring }
+            if newValue.showDeuterocanon != old.showDeuterocanon { showDeuterocanon = newValue.showDeuterocanon }
         }
     }
 
-    /// Every reader field set to `settings`, chosen or not. The migration uses this so the old
-    /// app's defaults stay with the reader where they differ from this app's.
+    /// Every reader field the old app had set to `settings`, chosen or not. The migration uses
+    /// this so the old app's defaults stay with the reader where they differ from this app's.
+    /// The old app had no Deuterocanon, so `showDeuterocanon` stays never chosen.
     public init(choosingAll settings: ReaderSettings) {
         self.init()
         theme = settings.theme; accent = settings.accent; font = settings.font

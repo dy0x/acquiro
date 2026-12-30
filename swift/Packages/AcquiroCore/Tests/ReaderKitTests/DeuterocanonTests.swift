@@ -63,6 +63,24 @@ private let deuterocanonChapters = [5, 16, 14, 16, 6, 19, 51, 6, 1, 1, 1, 1, 16,
     #expect(library.sequence.page(after: .chapter(maccabees15)) == .title(.matt))
 }
 
+@Test func aHiddenDeuterocanonIsSkippedWhenPagingExceptTheBookBeingRead() async throws {
+    let library = try await Library.load(from: DirectoryBibleTexts(directory: assets))
+    let bible = library.chinese
+    let malachi4 = ReaderPage.chapter(try #require(bible.chapterReference(book: .mal, number: 4)))
+    let tobit14 = ReaderPage.chapter(try #require(bible.chapterReference(book: .tob, number: 14)))
+    #expect(library.sequence.showing(deuterocanon: true, keeping: .mal).page(after: malachi4) == .title(.book1Esd))
+
+    let hidden = library.sequence.showing(deuterocanon: false, keeping: .mal)
+    #expect(hidden.page(after: malachi4) == .title(.matt))
+    #expect(hidden.page(before: .title(.matt)) == malachi4)
+    #expect(!hidden.pages.contains { $0.book.isDeuterocanon })
+
+    let inTobit = library.sequence.showing(deuterocanon: false, keeping: .tob)
+    #expect(inTobit.page(after: malachi4) == .title(.tob))
+    #expect(inTobit.page(after: tobit14) == .title(.matt))
+    #expect(inTobit.pages.filter { $0.book.isDeuterocanon }.allSatisfy { $0.book == .tob })
+}
+
 @MainActor @Test func deuterocanonVersesSaveShareAndPinLikeAnyOther() async throws {
     let bible = try await Library.load(from: DirectoryBibleTexts(directory: assets)).chinese
     let reference = try #require(bible.verseReference(book: .tob, chapter: 1, number: 1))
@@ -173,7 +191,7 @@ private struct Texts: Sendable {
         #expect(named.isEmpty, "\(divergent.book.rawValue) \(divergent.chapter) maps verses the Chinese lacks: \(named)")
     }
     #expect(EnglishBibles.divergentChapters.count == 50)
-    #expect(EnglishBibles.divergentChapters.allSatisfy { $0.book.metadata.group == .deuterocanon })
+    #expect(EnglishBibles.divergentChapters.allSatisfy { $0.book.isDeuterocanon })
     // The maps' size, so a change to them is deliberate (tool/deuterocanon_versification.py --maps).
     #expect(mapped + unavailable == 367)
     #expect(unavailable == 128)

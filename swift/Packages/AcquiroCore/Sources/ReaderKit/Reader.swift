@@ -60,10 +60,24 @@ import SettingsKit
         requested = version
         relay.reader = self
         loadEnglish(version)
-        Task { [weak self, preferences] in
-            for await version in Observations({ preferences.choices.readerEnglish }) {
+        observe({ preferences.choices.readerEnglish }) { reader, version in
+            if version != reader.requested { reader.show(version) }
+        }
+        var indexedShowsDeuterocanon = preferences.choices.reader.showDeuterocanon
+        observe({ preferences.choices.reader.showDeuterocanon }) { reader, shows in
+            guard shows != indexedShowsDeuterocanon else { return }
+            indexedShowsDeuterocanon = shows
+            await reader.prepareSearch()
+        }
+    }
+
+    /// Runs `changed` with each value `value` takes, for as long as the reader lives.
+    private func observe<Value: Sendable>(_ value: @escaping @MainActor @Sendable () -> Value,
+                                          _ changed: @escaping @MainActor (Reader, Value) async -> Void) {
+        Task { [weak self] in
+            for await next in Observations(value) {
                 guard let self else { return }
-                if version != requested { show(version) }
+                await changed(self, next)
             }
         }
     }
@@ -132,7 +146,7 @@ import SettingsKit
     private func loadEnglish(_ version: EnglishVersion) {
         englishLoad?.cancel()
         let reusable = [english, englishFallback].compactMap { $0 }
-        let texts = texts, chinese = library.chinese
+        let texts = texts
         englishLoad = Task { [weak self] in
             async let chosen = try? Library.loadEnglish(version, from: texts)
             async let fallback = Self.fallback(for: version, reusing: reusable, texts: texts)
@@ -142,14 +156,20 @@ import SettingsKit
                 if let shown = english.flatMap({ EnglishVersion($0.version) }) {
                     englishVersion = shown
                 } else {
-                    await search.prepare { SearchIndex(reading: chinese, english: nil) }
+                    await prepareSearch()
                 }
                 return
             }
             english = bible
             englishFallback = filler
-            await search.prepare { SearchIndex(reading: chinese, english: bible) }
+            await prepareSearch()
         }
+    }
+
+    /// Builds the search index with the Deuterocanon shown or hidden as it is now chosen.
+    private func prepareSearch() async {
+        let chinese = library.chinese, english = englishBibles, shows = preferences.choices.reader.showDeuterocanon
+        await search.prepare { SearchIndex(reading: chinese, english: english, showingDeuterocanon: shows) }
     }
 
     private nonisolated static func fallback(for version: EnglishVersion, reusing loaded: [Bible], texts: some BibleTexts) async -> Bible? {

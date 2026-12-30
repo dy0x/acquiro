@@ -40,3 +40,29 @@ private func bundledCUV() throws -> Bible {
     #expect(found("Ἰώβ") == [.job])
     #expect(found("zzz").isEmpty)
 }
+
+@Test func bookSearchFindsTheDeuterocanonByItsOtherNames() {
+    func found(_ query: String) -> [BookID] { BookID.allCases.filter { $0.matches(search: query) } }
+    #expect(found("Ecclesiasticus") == [.sir])
+    #expect(found("Ecclus") == [.sir])
+    #expect(found("德训") == [.sir])
+    #expect(found("马加比传上") == [.book1Macc])
+    #expect(found("马加比") == [.book1Macc, .book2Macc])
+    #expect(found("玛喀比") == [.book1Macc, .book2Macc])
+    #expect(found("1 Mac") == [.book1Macc])
+    #expect(found("Wisdom of Solomon") == [.wis])
+    #expect(found("Prayer of Azariah") == [.sgThree])
+    #expect(found("多俾亚") == [.tob])
+    // The 66 books match as before: their names, not other books' abbreviations.
+    #expect(found("Ecclesiastes") == [.eccl])
+    #expect(found("Esther") == [.esth, .addEsth])
+}
+
+@Test func theBookListAndPickerLeaveOutTheDeuterocanonWhenItIsHidden() {
+    #expect(BookID.listed(showingDeuterocanon: true).count == 80)
+    let hidden = BookID.listed(showingDeuterocanon: false)
+    #expect(hidden.count == 66 && hidden[38] == .mal && hidden[39] == .matt)
+    #expect(BookID.listed(showingDeuterocanon: true, matching: "Ecclesiasticus") == [.sir])
+    #expect(BookID.listed(showingDeuterocanon: false, matching: "Ecclesiasticus").isEmpty)
+    #expect(BookID.listed(showingDeuterocanon: false, matching: "约翰") == [.john, .book1John, .book2John, .book3John])
+}

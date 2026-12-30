@@ -31,7 +31,8 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
     var pageChanges = 0
     private(set) var reader: Reader!
 
-    init(texts: any BibleTexts = DirectoryBibleTexts(directory: assets), choices: PreferenceChoices = PreferenceChoices()) {
+    init(texts: any BibleTexts = DirectoryBibleTexts(directory: assets), choices: PreferenceChoices = PreferenceChoices(),
+         library: Library = library) {
         preferences = Preferences(storage: InMemoryPreferencesStorage(choices))
         reader = Reader(library: library, texts: texts, preferences: preferences, search: search,
                                 studyTabs: InMemoryStudyTabsStore(), didChangePage: { [weak self] in self?.pageChanges += 1 })
@@ -153,6 +154,18 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
         #expect(reader.englishFallback?.version == .kjv)
     }
 
+    @Test func withTheBSBChosenSearchFindsTheKJVDeuterocanon() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        var choices = PreferenceChoices()
+        choices.chooseEnglish(.bsb)
+        let harness = Harness(texts: texts, choices: choices, library: try await Library.load(from: texts))
+        await eventually { harness.reader.englishFallback != nil && harness.search.isReady }
+        harness.search.search("The book of the words of Tobit")
+        await eventually { harness.search.results?.query == "The book of the words of Tobit" }
+        let hit = try #require(harness.search.results?.results.first)
+        #expect(hit.reference.chapter.book == .tob && hit.english?.version == .kjv)
+    }
+
     @Test func aVersionThatFailsToLoadLeavesTheOneShowingAndCanBeTriedAgain() async throws {
         let harness = Harness(texts: textsWithoutBSB)
         let reader = harness.reader!
@@ -185,5 +198,53 @@ private let textsWithoutBSB: DirectoryBibleTexts = {
         #expect(reader.englishVersion == .bsb)
         await eventually { reader.english != nil }
         #expect(reader.english?.version == .bsb)
+    }
+
+    @Test func turningTheDeuterocanonOffTakesItOutOfSearchButItsVersesStillOpen() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        let library = try await Library.load(from: texts)
+        let harness = Harness(texts: texts, library: library)
+        let reader = harness.reader!
+        await eventually { harness.search.isReady }
+        let query = "这书是多比的自述"
+        harness.search.search(query)
+        await eventually { harness.search.results?.results.isEmpty == false }
+        #expect(harness.search.results?.results.first?.reference.chapter.book == .tob)
+
+        try harness.preferences.update { $0.reader.showDeuterocanon = false }
+        await eventually { harness.search.results?.results.isEmpty == true }
+        #expect(harness.search.results?.query == query && harness.search.results?.results.isEmpty == true)
+
+        #expect(reader.open(.savedVerse(SavedVerseRow.Location(book: .tob, chapter: 1, verse: 1))))
+        #expect(reader.contexts.page == .chapter(try #require(library.chinese.chapterReference(book: .tob, number: 1))))
+        let sirach3 = try #require(library.chinese.chapterReference(book: .sir, number: 3))
+        reader.open(.chapter(sirach3, verse: 4))
+        #expect(reader.contexts.currentPlace?.verse == 4 && reader.contexts.page == .chapter(sirach3))
+    }
+
+    @Test func aStudyTabInTheDeuterocanonStillOpensWhenItIsHidden() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        let harness = Harness(texts: texts, library: try await Library.load(from: texts))
+        let contexts = harness.reader!.contexts
+        let place = ReaderPlace(bookAbbr: "Sir", chapter: 3, verse: 4)
+        guard case .pin = contexts.pinChoices(for: place) else { Issue.record("Sirach 3:4 cannot be pinned"); return }
+        contexts.perform(.pin(place))
+        let tab = try #require(contexts.state.tabs.first { $0.place == place })
+        contexts.perform(.select(nil))
+
+        try harness.preferences.update { $0.reader.showDeuterocanon = false }
+        contexts.perform(.select(tab.id))
+        #expect(contexts.currentPlace == place)
+    }
+
+    @Test func aDeuterocanonTurnedOffBeforeLaunchIsLeftOutOfTheFirstIndex() async throws {
+        let texts = DirectoryBibleTexts(directory: assets)
+        var choices = PreferenceChoices()
+        choices.showDeuterocanon = false
+        let harness = Harness(texts: texts, choices: choices, library: try await Library.load(from: texts))
+        await eventually { harness.search.isReady }
+        harness.search.search("Tobit 1")
+        await eventually { harness.search.results?.query == "Tobit 1" }
+        #expect(harness.search.results?.goTo == nil)
     }
 }
