@@ -13,14 +13,15 @@ extension BookID {
     /// Tone-marked pinyin of the CUV name.
     public var pinyin: String { Self.pinyinTable[Self.allCases.firstIndex(of: self)!] }
 
-    /// The passage picker's book filter: any name, the abbreviation or the VPL code contains the
-    /// query, or the toneless pinyin contains the toneless query with spaces and apostrophes
+    /// The passage picker's book filter: any name, an alternative name, the abbreviation or the
+    /// VPL code contains the query, or the toneless pinyin contains the toneless query with spaces and apostrophes
     /// ignored.
     public func matches(search query: String) -> Bool {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if query.isEmpty { return true }
         let meta = metadata
         let names = [meta.chineseName, meta.englishName, meta.latinName, meta.greekName, rawValue, meta.vplCode]
+            + alternativeNames
         if names.contains(where: { $0.lowercased().contains(query) }) { return true }
         func compact(_ text: String) -> String {
             String(text.folding(options: .diacriticInsensitive, locale: nil)
@@ -28,6 +29,32 @@ extension BookID {
         }
         return compact(pinyin).contains(compact(query))
     }
+
+    /// Other names the book goes by, in English and Chinese, beyond its metadata and OSIS code:
+    /// abbreviations, Anglican, Catholic and Protestant titles. Only the Deuterocanon has them
+    /// here; the 66 books' English abbreviations are in `PassageTarget`. None names another book,
+    /// so `Ecc`, `Pr`, `Est` and `Sg`, which other books use, are left out.
+    public var alternativeNames: [String] { Self.alternativeNameTable[self] ?? [] }
+
+    private static let alternativeNameTable: [BookID: [String]] = [
+        .book1Esd: ["1 Esdr", "以斯拉续编上"],
+        .book2Esd: ["2 Esdr", "以斯拉续编下"],
+        .tob: ["Tb", "Tobias", "多俾亚传"],
+        .jdt: ["Jth", "Jdth", "友弟德传"],
+        .addEsth: ["Additions to Esther", "Esther (Greek)", "Add Est"],
+        .wis: ["Wisdom of Solomon", "Wisd", "Ws", "智慧篇"],
+        .sir: ["Ecclesiasticus", "Ecclus", "Ben Sira", "德训篇"],
+        .bar: ["Ba", "巴路克"],
+        .sgThree: ["Song of Three", "Song of the Three Young Men", "Song of the Three Holy Children",
+                   "Prayer of Azariah", "Pr Azar"],
+        .sus: ["Su"],
+        .bel: ["Bel and Dragon"],
+        .prMan: ["Prayer of Manasseh", "Pr Manasseh"],
+        .book1Macc: ["1 Mac", "1 Ma", "1 Mc", "马加比传上", "马加比传上卷", "马加比上", "马加比一书",
+                     "玛喀比传上", "玛加伯上"],
+        .book2Macc: ["2 Mac", "2 Ma", "2 Mc", "马加比传下", "马加比传下卷", "马加比下", "马加比二书",
+                     "玛喀比传下", "玛加伯下"],
+    ]
 
     private static let chapterCounts = [
         50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48,

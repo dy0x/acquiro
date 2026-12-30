@@ -6,6 +6,12 @@ Nothing in the Swift app has been checked by an agent on a screen. Automated che
 
 ## Open
 
+### Finding the Deuterocanon (issue 180, branch `feature/deuterocanon-search`)
+Search, Go to references and the picker's filter are tested on the Mac. Nothing has been seen on a phone.
+- [ ] Search "这书是多比的自述": Tobit 1:1 is found. Search "Sir 3:4", "Ecclesiasticus 3", "便西拉智训 3:4" and "马加比传上 2": each offers Go to, titled 便西拉智训 3:4, 便西拉智训 3, 便西拉智训 3:4 and 玛喀比传上卷 2, and opens there. "John 3:16" still goes to 约翰福音 3:16.
+- [ ] BSB chosen: search "words of Tobit". Tobit 1:1 is found, its English tagged KJV. Open it: the English opens by itself, with "words of Tobit" highlighted. "Howbeit" still finds nothing for Matthew 17:21.
+- [ ] Passage picker: typing "Ecclesiasticus" or "德训" lists Sirach; "马加比" lists both books of Maccabees; "1 Mac" lists 1 Maccabees. Typing a full reference such as "Sir 3" lists no books, as "John 3" does.
+
 ### KJV Apocrypha under the Deuterocanon (issues 178 and 179, branch `feature/deuterocanon-kjv`)
 The pairing, the verse maps, the BSB fallback, English search and Copy with English are tested on the Mac. Nothing has been seen on a phone. [The versification audit](data-sources/deuterocanon-versification.md) has the maps.
 - [ ] KJV chosen, Show English on: Tobit 1 shows English under every verse, starting "The book of the words of Tobit", tagged KJV. Show English off: tap Tobit 1:1 and the same English opens, with no tag.
