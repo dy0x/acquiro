@@ -2,11 +2,16 @@ import BibleKit
 import SwiftUI
 
 struct BookListView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.readerColors) private var colors
 
     var body: some View {
+        let books = BookID.listed(showingDeuterocanon: model.settings.showDeuterocanon)
         List {
-            ForEach(CanonGroup.allCases, id: \.self) { group in section(group) }
+            ForEach(CanonGroup.allCases, id: \.self) { group in
+                let members = books.filter { $0.metadata.group == group }
+                if !members.isEmpty { section(group, members) }
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -14,9 +19,9 @@ struct BookListView: View {
         .readerSettingsButton()
     }
 
-    private func section(_ group: CanonGroup) -> some View {
+    private func section(_ group: CanonGroup, _ members: [BookID]) -> some View {
         Section {
-            ForEach(BookID.allCases.filter { $0.metadata.group == group }, id: \.self) { book in
+            ForEach(members, id: \.self) { book in
                 NavigationLink(value: BibleRoute.book(book)) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(book.metadata.chineseName)

@@ -18,6 +18,7 @@ live with each feature's view of the choices: `ReaderSettings(_:)`, `AISettings(
 | textSize, englishTextSize | 20, 16 points, clamped 14...32 | fontSize, englishFontSize |
 | readingMode | verse | readingMode (index verse=0, paragraph=1) |
 | showEnglish, showPinyin, toneColoring | false | parallelMode, showPinyin, toneColoring |
+| showDeuterocanon | true | none; Flutter had no Deuterocanon (#181). Hides it from the book list, passage picker and search; saved verses, study tabs and places in it still open |
 | language | Chinese CUV | targetLang (index) |
 | englishVersions, englishVersionOrder | KJV; all versions | englishBibleVersions (or the older englishBibleVersion index), englishBibleVersionOrder |
 | blurTranslation, wordsOfJesus, readerGuidanceDismissed | false, off, false | same names (wordsOfJesusMode) |
