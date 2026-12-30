@@ -52,7 +52,7 @@ public enum PassageTarget: Sendable, Hashable {
         for book in BookID.allCases {
             let metadata = book.metadata
             let all = [metadata.chineseShortName, metadata.chineseName, metadata.englishName, book.rawValue]
-                + (englishAbbreviations[book] ?? [])
+                + (englishAbbreviations[book] ?? []) + book.alternativeNames
             for name in all {
                 let key = fold(name)
                 assert(names[key] == nil || names[key] == book, "\(name) names two books")

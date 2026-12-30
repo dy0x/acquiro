@@ -19,6 +19,14 @@ let bundledIndex: SearchIndex = {
     return SearchIndex(reading: cuv, english: bsb)
 }()
 
+/// The CUV with the 1933 edition's Deuterocanon, as the app's reading Bible.
+let bundledChineseWithDeuterocanon: Bible = {
+    var cuv = try! Data(contentsOf: assets.appendingPathComponent("CUVS.txt"))
+    cuv.append(0x0A)
+    cuv.append(try! Data(contentsOf: assets.appendingPathComponent("c1933s.txt")))
+    return try! Bible(data: cuv, version: .cuv, parser: CUVParser())
+}()
+
 let bundledKJVIndex: SearchIndex = {
     let cuv = try! bundled("CUVS.txt", .cuv, CUVParser())
     let kjv = try! bundled("kjv.txt", .kjv, KJVParser())
